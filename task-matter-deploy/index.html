@@ -5283,13 +5283,13 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
   async function generateTasks(){
     if(llmBusy)return;const out=$('llm-results'),status=$('llm-status');
     if(location.protocol==='file:'){status.textContent='LLM 생성은 배포된 사이트에서만 동작해요. 위의 라이브러리는 여기서도 쓸 수 있어요.';return;}
-    llmBusy=true;$('llm-generate').disabled=true;status.textContent='지금 값에 맞는 행동을 만드는 중…';out.replaceChildren();
+    llmBusy=true;$('llm-generate').disabled=true;status.textContent='지금 값에 맞는 행동을 만드는 중… (무료 모델이면 20초쯤 걸려요)';out.replaceChildren();
     try{
       const res=await fetch('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mood:state.mood,axes:state.axes,geo:state.geo,appearance:{material:state.appearance.material,pattern:state.appearance.pattern,core:state.appearance.core},area:$('llm-area').value.slice(0,40),count:6})});
       const data=await res.json().catch(()=>({}));
       if(!res.ok||!Array.isArray(data.tasks))throw new Error(data.error||('응답 오류 '+res.status));
       for(const t of data.tasks){const li=document.createElement('li');li.appendChild(taskButton(t.task));if(t.why){const w=document.createElement('span');w.className='llm-why';w.textContent=t.why;li.appendChild(w);}out.appendChild(li);}
-      status.textContent=data.tasks.length+'개를 만들었어요. 누르면 과업 이름으로 들어가요.';
+      status.textContent=data.tasks.length+'개를 만들었어요'+(/free/.test(data.model||'')?' (무료 모델)':'')+'. 누르면 과업 이름으로 들어가요.';
     }catch(error){status.textContent='만들지 못했어요: '+error.message;}
     finally{llmBusy=false;$('llm-generate').disabled=false;}
   }
@@ -5325,10 +5325,10 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
   async function autoShape(force){
     const text=state.task.trim();if(text.length<2)return;
     if(!force&&text===AUTO.last)return;AUTO.last=text;const seq=++AUTO.seq;
-    $('auto-shape').disabled=true;setAutoStatus('‘'+text+'’의 모양을 만드는 중…');
+    $('auto-shape').disabled=true;setAutoStatus('‘'+text+'’의 모양을 만드는 중… (무료 모델이면 20초쯤 걸려요)');
     let form=null,note='';
     if(location.protocol!=='file:'){
-      try{const res=await fetch('/api/shape',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task:text})});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||res.status);form=data;note=data.reason||'';}
+      try{const res=await fetch('/api/shape',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task:text})});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||res.status);form=data;note=(data.reason||'').replace(/[.。]?$/,'.')+(/free/.test(data.model||'')?' (무료 모델로 만들었어요)':'');}
       catch(error){note='LLM을 쓰지 못해 키워드로 추정했어요 ('+error.message+').';}
     }else note='배포된 사이트가 아니라서 키워드로 추정했어요.';
     if(seq!==AUTO.seq)return;

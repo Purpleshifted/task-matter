@@ -1,16 +1,16 @@
-// Temporary: compare free-tier models on the real shape prompt (verification only; branch will be deleted).
-const MODELS = ['nvidia/nemotron-3.5-lightning-free'];
+// Temporary: run the real handlers through AI Gateway with GET (verification only; branch will be deleted).
+import shape from './shape.js';
+import tasks from './tasks.js';
+const run = (handler, body, headers) => new Promise(resolve => {
+  const t0 = Date.now();
+  const res = { code: 200, setHeader() {}, status(c) { this.code = c; return this; }, json(b) { resolve({ code: this.code, ms: Date.now() - t0, body: b }); return this; } };
+  handler({ method: 'POST', headers, body }, res);
+});
 export default async function handler(req, res) {
-  const token = req.headers['x-vercel-oidc-token'];
-  const sys = '너는 할일을 3D 형태 값으로 바꾸는 도우미야. 모든 숫자는 0~1. JSON만 답해: {"mood":{"weight","pull","tension","urgency","cohesion"},"prim":"blob|pebble|box|pillar|cone|ring|crystal|star","material":"pearl|fur|thorn|obsidian|ceramic","reason":"40자 이내 한국어","tasks":["같은 느낌의 한국어 할일 3개, 동사형"]}';
-  const out = {};
-  await Promise.all(MODELS.map(async m => {
-    const t0 = Date.now();
-    try {
-      const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: m, max_tokens: 3000, temperature: 0.4, messages: [{ role: 'system', content: sys }, { role: 'user', content: '할일: 교수님께 늦은 과제 사과 메일 보내기' }], response_format: { type: 'json_object' } }) });
-      const d = await r.json().catch(() => ({}));
-      out[m] = { status: r.status, ms: Date.now() - t0, content: (d.choices?.[0]?.message?.content || JSON.stringify(d).slice(0, 300)).slice(0, 1200) };
-    } catch (e) { out[m] = { error: String(e) }; }
-  }));
-  res.status(200).json(out);
+  const headers = { host: req.headers.host, 'x-vercel-oidc-token': req.headers['x-vercel-oidc-token'] };
+  const [a, b] = await Promise.all([
+    run(shape, { task: '교수님께 늦은 과제 사과 메일 보내기' }, headers),
+    run(tasks, { mood: { weight: .8, pull: .15, tension: .8, urgency: .85, cohesion: .7 }, axes: { angularity: .7, regularity: .6, entanglement: .1, porosity: .05, texture: .3 }, geo: { prim: 'cone', flip: true, taper: .3 }, appearance: { material: 'obsidian', core: 'none' }, area: '대학원', count: 4 }, headers),
+  ]);
+  res.status(200).json({ shape: a, tasks: b });
 }

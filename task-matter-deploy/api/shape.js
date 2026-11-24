@@ -2,6 +2,8 @@
 // The person fine-tunes afterwards. Same OIDC → AI Gateway path as api/tasks.js; structured output with enums + clamped numbers.
 
 const MODEL = 'anthropic/claude-haiku-5.5';
+// Used while the team has no AI Gateway credits (paid models answer 403 on the free tier). Slower; reasons in-band, so it needs a larger budget.
+const FREE_MODEL = 'nvidia/nemotron-3.5-lightning-free';
 const GATEWAY = 'https://ai-gateway.vercel.sh/v1/chat/completions';
 const PRIMS = ['blob', 'pebble', 'box', 'pillar', 'cone', 'ring', 'crystal', 'star'];
 const FOLDS = [0, 2, 3, 4, 5, 6, 8];
@@ -56,6 +58,16 @@ function parse(content) {
   return clean(JSON.parse(text));
 }
 
+async function callGateway(token, payload) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 45000);
+  try {
+    const r = await fetch(GATEWAY, { method: 'POST', signal: controller.signal, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const data = await r.json().catch(() => ({}));
+    return { r, data, model: payload.model };
+  } finally { clearTimeout(timer); }
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'POST만 받아요.' }); }
@@ -69,24 +81,21 @@ export default async function handler(req, res) {
   if (!token) return res.status(503).json({ error: 'AI Gateway 인증 정보가 없어요.' });
 
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 25000);
-    const r = await fetch(GATEWAY, {
-      method: 'POST', signal: controller.signal,
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    const payload = {
         model: MODEL, max_tokens: 700, temperature: 0.4,
-        messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: `할일: ${task}\nJSON으로만 답해.` }],
+        messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: `할일: ${task}\n이 형태의 JSON으로만 답해: {"mood":{"weight":0.0,"pull":0.0,"tension":0.0,"urgency":0.0,"cohesion":0.0},"axes":{"angularity":0.0,"regularity":0.0,"entanglement":0.0,"porosity":0.0,"texture":0.0},"geo":{"prim":"blob","fold":0,"flip":false,"twist":0.0,"taper":0.5,"stretch":0.5,"facet":0.0},"look":{"material":"pearl","core":"none","pattern":"gradient"},"reason":""}` }],
         response_format: { type: 'json_schema', json_schema: { name: 'task_form', strict: true, schema: SCHEMA } },
-      }),
-    });
-    clearTimeout(timer);
-    const data = await r.json().catch(() => ({}));
+      };
+    let { r, data, model } = await callGateway(token, payload);
+    if (r.status === 403 && /free tier/i.test(JSON.stringify(data))) {
+      // No credits yet: retry on the free model with a plain JSON request (strict schemas aren't supported there).
+      ({ r, data, model } = await callGateway(token, { ...payload, model: FREE_MODEL, max_tokens: 3000, response_format: { type: 'json_object' } }));
+    }
     if (!r.ok) {
       console.error('gateway error', r.status, JSON.stringify(data).slice(0, 400));
-      return res.status(502).json({ error: r.status === 401 || r.status === 403 ? 'AI Gateway 인증에 실패했어요.' : r.status === 402 ? 'AI Gateway 크레딧이 부족해요.' : 'LLM 응답 오류 (' + r.status + ')' });
+      return res.status(502).json({ error: r.status === 401 ? 'AI Gateway 인증에 실패했어요.' : r.status === 402 || r.status === 403 ? 'AI Gateway 크레딧이 부족해요.' : 'LLM 응답 오류 (' + r.status + ')' });
     }
-    return res.status(200).json({ ...parse(data.choices?.[0]?.message?.content), model: MODEL });
+    return res.status(200).json({ ...parse(data.choices?.[0]?.message?.content), model });
   } catch (error) {
     console.error('shape handler', error);
     return res.status(502).json({ error: error.name === 'AbortError' ? '응답이 늦어 중단했어요.' : '모양을 만들지 못했어요.' });
