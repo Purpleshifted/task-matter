@@ -80,6 +80,7 @@ export default async function handler(req, res) {
   const token = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY;
   if (!token) return res.status(503).json({ error: 'AI Gateway 인증 정보가 없어요.' });
 
+  let lastContent = null;
   try {
     const payload = {
         model: MODEL, max_tokens: 700, temperature: 0.4,
@@ -95,10 +96,12 @@ export default async function handler(req, res) {
       console.error('gateway error', r.status, JSON.stringify(data).slice(0, 400));
       return res.status(502).json({ error: r.status === 401 ? 'AI Gateway 인증에 실패했어요.' : r.status === 402 || r.status === 403 ? 'AI Gateway 크레딧이 부족해요.' : 'LLM 응답 오류 (' + r.status + ')' });
     }
+    lastContent = data.choices?.[0]?.message?.content;
     return res.status(200).json({ ...parse(data.choices?.[0]?.message?.content), model });
   } catch (error) {
     console.error('shape handler', error);
-    return res.status(502).json({ error: error.name === 'AbortError' ? '응답이 늦어 중단했어요.' : '모양을 만들지 못했어요.' });
+    const debug = process.env.VERCEL_ENV !== 'production' ? { detail: String(error && error.message), content: typeof lastContent === 'string' ? lastContent.slice(0, 400) : lastContent } : {};
+    return res.status(502).json({ error: error.name === 'AbortError' ? '응답이 늦어 중단했어요.' : '모양을 만들지 못했어요.', ...debug });
   }
 }
 

@@ -98,6 +98,7 @@ export default async function handler(req, res) {
   const area = typeof body.area === 'string' ? body.area.replace(/[\u0000-\u001f<>`]/g, '').trim().slice(0, 40) : '';
   const user = `${describe(body)}\n${area ? `영역: ${area}\n` : ''}위 느낌과 형태에 어울리는 할일 ${count}개를 JSON {"tasks":[{"task","why"}]}로만 답해.`;
 
+  let lastContent = null;
   try {
     const payload = {
         model: MODEL, max_tokens: 900, temperature: 0.9,
@@ -113,12 +114,14 @@ export default async function handler(req, res) {
       console.error('gateway error', r.status, JSON.stringify(data).slice(0, 400));
       return res.status(502).json({ error: r.status === 401 ? 'AI Gateway 인증에 실패했어요.' : r.status === 402 || r.status === 403 ? 'AI Gateway 크레딧이 부족해요.' : 'LLM 응답 오류 (' + r.status + ')' });
     }
+    lastContent = data.choices?.[0]?.message?.content;
     const tasks = parseTasks(data.choices?.[0]?.message?.content).slice(0, count);
     if (!tasks.length) return res.status(502).json({ error: '할일을 만들지 못했어요. 다시 시도해 주세요.' });
     return res.status(200).json({ tasks, model });
   } catch (error) {
     console.error('tasks handler', error);
-    return res.status(502).json({ error: error.name === 'AbortError' ? '응답이 늦어 중단했어요.' : '할일을 만들지 못했어요.' });
+    const debug = process.env.VERCEL_ENV !== 'production' ? { detail: String(error && error.message), content: typeof lastContent === 'string' ? lastContent.slice(0, 400) : lastContent } : {};
+    return res.status(502).json({ error: error.name === 'AbortError' ? '응답이 늦어 중단했어요.' : '할일을 만들지 못했어요.', ...debug });
   }
 }
 
