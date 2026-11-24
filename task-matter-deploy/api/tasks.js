@@ -3,6 +3,8 @@
 // plus an optional ≤40-char "area"; the prompt is built here so the endpoint can't be used as a general chatbot.
 
 const MODEL = 'anthropic/claude-haiku-5.5';
+// Used while the team has no AI Gateway credits (paid models answer 403 on the free tier). Reasoning is switched off so the answer fits the budget.
+const FREE_MODEL = 'nvidia/nemotron-3.5-lightning-free';
 const GATEWAY = 'https://ai-gateway.vercel.sh/v1/chat/completions';
 
 const MOOD = {
@@ -68,6 +70,16 @@ function parseTasks(content) {
     .map(t => ({ task: t.task.trim().slice(0, 40), why: typeof t.why === 'string' ? t.why.trim().slice(0, 60) : '' }));
 }
 
+async function callGateway(token, payload) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 45000);
+  try {
+    const r = await fetch(GATEWAY, { method: 'POST', signal: controller.signal, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const data = await r.json().catch(() => ({}));
+    return { r, data, model: payload.model };
+  } finally { clearTimeout(timer); }
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'POST만 받아요.' }); }
@@ -86,30 +98,30 @@ export default async function handler(req, res) {
   const area = typeof body.area === 'string' ? body.area.replace(/[\u0000-\u001f<>`]/g, '').trim().slice(0, 40) : '';
   const user = `${describe(body)}\n${area ? `영역: ${area}\n` : ''}위 느낌과 형태에 어울리는 할일 ${count}개를 JSON {"tasks":[{"task","why"}]}로만 답해.`;
 
+  let lastContent = null;
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 25000);
-    const r = await fetch(GATEWAY, {
-      method: 'POST', signal: controller.signal,
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    const payload = {
         model: MODEL, max_tokens: 900, temperature: 0.9,
         messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: user }],
         response_format: { type: 'json_schema', json_schema: { name: 'task_list', strict: true, schema: SCHEMA } },
-      }),
-    });
-    clearTimeout(timer);
-    const data = await r.json().catch(() => ({}));
+      };
+    let { r, data, model } = await callGateway(token, payload);
+    if (r.status === 403 && /free tier/i.test(JSON.stringify(data))) {
+      // No credits yet: retry on the free model with a plain JSON request (strict schemas aren't supported there).
+      ({ r, data, model } = await callGateway(token, { ...payload, model: FREE_MODEL, max_tokens: 1200, reasoning_effort: 'none', response_format: { type: 'json_object' } }));
+    }
     if (!r.ok) {
       console.error('gateway error', r.status, JSON.stringify(data).slice(0, 400));
-      return res.status(502).json({ error: r.status === 401 || r.status === 403 ? 'AI Gateway 인증에 실패했어요.' : r.status === 402 ? 'AI Gateway 크레딧이 부족해요.' : 'LLM 응답 오류 (' + r.status + ')' });
+      return res.status(502).json({ error: r.status === 401 ? 'AI Gateway 인증에 실패했어요.' : r.status === 402 || r.status === 403 ? 'AI Gateway 크레딧이 부족해요.' : 'LLM 응답 오류 (' + r.status + ')' });
     }
+    lastContent = data.choices?.[0]?.message?.content;
     const tasks = parseTasks(data.choices?.[0]?.message?.content).slice(0, count);
     if (!tasks.length) return res.status(502).json({ error: '할일을 만들지 못했어요. 다시 시도해 주세요.' });
-    return res.status(200).json({ tasks, model: MODEL });
+    return res.status(200).json({ tasks, model });
   } catch (error) {
     console.error('tasks handler', error);
-    return res.status(502).json({ error: error.name === 'AbortError' ? '응답이 늦어 중단했어요.' : '할일을 만들지 못했어요.' });
+    const debug = process.env.VERCEL_ENV !== 'production' ? { detail: String(error && error.message), content: typeof lastContent === 'string' ? lastContent.slice(0, 400) : lastContent } : {};
+    return res.status(502).json({ error: error.name === 'AbortError' ? '응답이 늦어 중단했어요.' : '할일을 만들지 못했어요.', ...debug });
   }
 }
 
