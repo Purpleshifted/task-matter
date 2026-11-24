@@ -2,7 +2,7 @@
 // The person fine-tunes afterwards. Same OIDC → AI Gateway path as api/tasks.js; structured output with enums + clamped numbers.
 
 const MODEL = 'anthropic/claude-haiku-5.5';
-// Used while the team has no AI Gateway credits (paid models answer 403 on the free tier). Slower; reasons in-band, so it needs a larger budget.
+// Used while the team has no AI Gateway credits (paid models answer 403 on the free tier). Reasoning is switched off so the answer fits the budget.
 const FREE_MODEL = 'nvidia/nemotron-3.5-lightning-free';
 const GATEWAY = 'https://ai-gateway.vercel.sh/v1/chat/completions';
 const PRIMS = ['blob', 'pebble', 'box', 'pillar', 'cone', 'ring', 'crystal', 'star'];
@@ -90,7 +90,7 @@ export default async function handler(req, res) {
     let { r, data, model } = await callGateway(token, payload);
     if (r.status === 403 && /free tier/i.test(JSON.stringify(data))) {
       // No credits yet: retry on the free model with a plain JSON request (strict schemas aren't supported there).
-      ({ r, data, model } = await callGateway(token, { ...payload, model: FREE_MODEL, max_tokens: 3000, response_format: { type: 'json_object' } }));
+      ({ r, data, model } = await callGateway(token, { ...payload, model: FREE_MODEL, max_tokens: 1200, reasoning_effort: 'none', response_format: { type: 'json_object' } }));
     }
     if (!r.ok) {
       console.error('gateway error', r.status, JSON.stringify(data).slice(0, 400));

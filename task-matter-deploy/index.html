@@ -5283,7 +5283,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
   async function generateTasks(){
     if(llmBusy)return;const out=$('llm-results'),status=$('llm-status');
     if(location.protocol==='file:'){status.textContent='LLM 생성은 배포된 사이트에서만 동작해요. 위의 라이브러리는 여기서도 쓸 수 있어요.';return;}
-    llmBusy=true;$('llm-generate').disabled=true;status.textContent='지금 값에 맞는 행동을 만드는 중… (무료 모델이면 20초쯤 걸려요)';out.replaceChildren();
+    llmBusy=true;$('llm-generate').disabled=true;status.textContent='지금 값에 맞는 행동을 만드는 중…';out.replaceChildren();
     try{
       const res=await fetch('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mood:state.mood,axes:state.axes,geo:state.geo,appearance:{material:state.appearance.material,pattern:state.appearance.pattern,core:state.appearance.core},area:$('llm-area').value.slice(0,40),count:6})});
       const data=await res.json().catch(()=>({}));
@@ -5325,7 +5325,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
   async function autoShape(force){
     const text=state.task.trim();if(text.length<2)return;
     if(!force&&text===AUTO.last)return;AUTO.last=text;const seq=++AUTO.seq;
-    $('auto-shape').disabled=true;setAutoStatus('‘'+text+'’의 모양을 만드는 중… (무료 모델이면 20초쯤 걸려요)');
+    $('auto-shape').disabled=true;setAutoStatus('‘'+text+'’의 모양을 만드는 중…');
     let form=null,note='';
     if(location.protocol!=='file:'){
       try{const res=await fetch('/api/shape',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task:text})});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||res.status);form=data;note=(data.reason||'').replace(/[.。]?$/,'.')+(/free/.test(data.model||'')?' (무료 모델로 만들었어요)':'');}
