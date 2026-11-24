@@ -1,0 +1,96 @@
+// Task Matter — read one task sentence and propose a full starting form (mood, geometry, shape axes, surface).
+// The person fine-tunes afterwards. Same OIDC → AI Gateway path as api/tasks.js; structured output with enums + clamped numbers.
+
+const MODEL = 'anthropic/claude-haiku-5.5';
+const GATEWAY = 'https://ai-gateway.vercel.sh/v1/chat/completions';
+const PRIMS = ['blob', 'pebble', 'box', 'pillar', 'cone', 'ring', 'crystal', 'star'];
+const FOLDS = [0, 2, 3, 4, 5, 6, 8];
+const MATERIALS = ['pearl', 'cobalt', 'chrome', 'obsidian', 'ceramic', 'glass', 'frost', 'jelly', 'velvet', 'fur', 'moss', 'thorn'];
+const CORES = ['none', 'glow', 'seed', 'beads', 'knot'];
+const PATTERNS = ['gradient', 'patches', 'solid', 'stripes', 'dots', 'grid', 'fractal'];
+const NUM = { type: 'number' };
+const obj = (keys, extra = {}) => ({ type: 'object', additionalProperties: false, required: Object.keys({ ...Object.fromEntries(keys.map(k => [k, 1])), ...extra }), properties: { ...Object.fromEntries(keys.map(k => [k, NUM])), ...extra } });
+
+const SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['mood', 'axes', 'geo', 'look', 'reason'],
+  properties: {
+    mood: obj(['weight', 'pull', 'tension', 'urgency', 'cohesion']),
+    axes: obj(['angularity', 'regularity', 'entanglement', 'porosity', 'texture']),
+    geo: obj(['twist', 'taper', 'stretch', 'facet'], { prim: { type: 'string', enum: PRIMS }, fold: { type: 'integer', enum: FOLDS }, flip: { type: 'boolean' } }),
+    look: { type: 'object', additionalProperties: false, required: ['material', 'core', 'pattern'], properties: { material: { type: 'string', enum: MATERIALS }, core: { type: 'string', enum: CORES }, pattern: { type: 'string', enum: PATTERNS } } },
+    reason: { type: 'string' },
+  },
+};
+
+const SYSTEM = `너는 ADHD 플래너 'Task Matter'의 형태 설계자야. 사용자가 적은 할일 한 줄을 보고, 보통 사람이 그 일을 떠올릴 때 느낄 법한 마음과 그에 맞는 3D 추상 형태를 숫자로 제안한다. 사용자는 나중에 직접 미세 조정한다.
+
+모든 숫자는 0~1.
+[마음] weight 주관적 무게(0 깃털~1 바위) · pull 끌림(0 피하고 싶음~1 설렘) · tension 긴장(0 평온~1 숨 막힘) · urgency 급함(0 언젠가~1 오늘. 문장에 시점이 없으면 0.3 근처) · cohesion 하나됨(0 막연함~1 또렷한 하나의 행동)
+[형태 축] angularity 각짐 · regularity 규칙성 · entanglement 얽힘(여러 사람·조건이 엮일수록) · porosity 빈 공간(모르는 것·빠진 정보가 많을수록) · texture 표면 결(손볼 디테일이 많을수록)
+[기하] prim 바탕: blob 막연·말랑 / pebble 오래 묵은·가라앉은 / box 정리·반듯 / pillar 꾸준함·중심 / cone 하나에 집중 / ring 반복·루틴 / crystal 결정·확정 / star 여러 갈래로 뻗은
+fold 회전 대칭 0,2,3,4,5,6,8 (정돈되고 긍정적일수록 4~6) · flip 위아래 뒤집기(뿔을 아래로 향하게 하면 위협감) · twist 비틀림(애쓰는 느낌) · taper 0.5 고름, 0에 가까우면 아래로 뾰족(위협·부담), 1에 가까우면 위로 솟음(기대) · stretch 0.5 기본, 작으면 납작, 크면 길쭉 · facet 면 깎기(딱딱·날 선 느낌)
+[겉·속] material: pearl·cobalt·jelly 광택=끌림 / fur·velvet 부드러움=편안 / moss 오래 방치 / thorn 거칠고 손대기 어려움 / obsidian·chrome 단단·경직 / ceramic 담담 / glass·frost 투명=속이 보이는 일
+core: none, glow 작은 동기, seed 핵심 하나, beads 작은 마음 여럿, knot 속이 얽힘 · pattern: gradient 기본, fractal 편안, stripes 긴장, grid 체계, dots 산만, patches 들쭉날쭉, solid 단순
+
+연구 경향을 따른다: 편안하고 끌리는 일은 둥글고(곡선) 대칭적이며 밝고 부드러운 재질, 긴장·회피되는 일은 각지고 복잡하며 아래로 뾰족하고 거친·단단한 재질, 무거운 일은 낮고 넓게. 극단값만 쓰지 말고 문장에 근거한 만큼만 움직여.
+reason에는 왜 이렇게 만들었는지 40자 이내 한 문장.`;
+
+const clamp01 = v => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.5);
+const oneOf = (v, list, d) => (list.includes(v) ? v : d);
+
+function clean(raw) {
+  const m = raw.mood || {}, a = raw.axes || {}, g = raw.geo || {}, l = raw.look || {};
+  return {
+    mood: Object.fromEntries(['weight', 'pull', 'tension', 'urgency', 'cohesion'].map(k => [k, clamp01(m[k])])),
+    axes: Object.fromEntries(['angularity', 'regularity', 'entanglement', 'porosity', 'texture'].map(k => [k, clamp01(a[k])])),
+    geo: { prim: oneOf(g.prim, PRIMS, 'blob'), fold: oneOf(Math.round(g.fold), FOLDS, 0), flip: !!g.flip, twist: clamp01(g.twist), taper: clamp01(g.taper), stretch: clamp01(g.stretch), facet: clamp01(g.facet) },
+    look: { material: oneOf(l.material, MATERIALS, 'pearl'), core: oneOf(l.core, CORES, 'none'), pattern: oneOf(l.pattern, PATTERNS, 'gradient') },
+    reason: typeof raw.reason === 'string' ? raw.reason.trim().slice(0, 80) : '',
+  };
+}
+
+function parse(content) {
+  let text = String(content || '').trim();
+  const s = text.indexOf('{'), e = text.lastIndexOf('}');
+  if (s >= 0 && e > s) text = text.slice(s, e + 1);
+  return clean(JSON.parse(text));
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'POST만 받아요.' }); }
+  const origin = req.headers.origin;
+  if (origin) { try { if (new URL(origin).host !== req.headers.host) return res.status(403).json({ error: '다른 사이트에서는 쓸 수 없어요.' }); } catch { return res.status(403).json({ error: '잘못된 요청이에요.' }); } }
+  let body = req.body;
+  if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
+  const task = body && typeof body.task === 'string' ? body.task.replace(/[\u0000-\u001f<>`]/g, ' ').trim().slice(0, 80) : '';
+  if (task.length < 2) return res.status(400).json({ error: '할일을 두 글자 이상 적어 주세요.' });
+  const token = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY;
+  if (!token) return res.status(503).json({ error: 'AI Gateway 인증 정보가 없어요.' });
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25000);
+    const r = await fetch(GATEWAY, {
+      method: 'POST', signal: controller.signal,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: MODEL, max_tokens: 700, temperature: 0.4,
+        messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: `할일: ${task}\nJSON으로만 답해.` }],
+        response_format: { type: 'json_schema', json_schema: { name: 'task_form', strict: true, schema: SCHEMA } },
+      }),
+    });
+    clearTimeout(timer);
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      console.error('gateway error', r.status, JSON.stringify(data).slice(0, 400));
+      return res.status(502).json({ error: r.status === 401 || r.status === 403 ? 'AI Gateway 인증에 실패했어요.' : r.status === 402 ? 'AI Gateway 크레딧이 부족해요.' : 'LLM 응답 오류 (' + r.status + ')' });
+    }
+    return res.status(200).json({ ...parse(data.choices?.[0]?.message?.content), model: MODEL });
+  } catch (error) {
+    console.error('shape handler', error);
+    return res.status(502).json({ error: error.name === 'AbortError' ? '응답이 늦어 중단했어요.' : '모양을 만들지 못했어요.' });
+  }
+}
+
+export { clean, parse };

@@ -305,6 +305,16 @@
 @media(max-width:850px){.lib-levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.library{padding:16px}.lib-levels{grid-template-columns:1fr 1fr}}
 
+/* ---- v7: auto shape from the task sentence ---- */
+.task-field .autoshape{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;flex-wrap:wrap}
+.autoshape-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:9px;background:#343044;color:#fff;font-size:13px;font-weight:600}
+.autoshape-btn span{color:#ffb98f}
+.autoshape-btn:hover{background:#54436d}
+.autoshape-toggle{display:flex;align-items:center;gap:6px;font-size:12px;color:#86799a;cursor:pointer}
+.autoshape-toggle input{accent-color:#7661bb}
+.task-field .autoshape-status{font-size:12px;line-height:1.7;color:#7d6a92;margin:9px 0 23px}
+.autoshape-undo{font-size:12px;color:#7661bb;text-decoration:underline;text-underline-offset:2px;padding:0 2px}
+
 </style>
 <!-- Bundled dependency: Three.js 0.187.0
 The MIT License
@@ -357,7 +367,7 @@ THE SOFTWARE.
       <footer class="visual-footer"><span>모양은 과업의 평가가 아니라, 당신의 해석이에요.</span><span class="wordmark">MADE OF POSSIBILITIES</span></footer>
     </section>
     <aside class="control-panel" aria-label="과업의 마음, 기하 요소, 형태, 재질 컨트롤">
-      <div class="task-field"><label for="task-name">어떤 일을 떠올리고 있나요?</label><input id="task-name" type="text" maxlength="80" value="스케치에 선 하나 긋기" placeholder="예: 문장의 마지막 단어 정하기" autocomplete="off"><p>더 나누지 않는 하나의 행동을 적고, 먼저 마음이 느끼는 무게부터 골라 보세요.</p></div>
+      <div class="task-field"><label for="task-name">어떤 일을 떠올리고 있나요?</label><input id="task-name" type="text" maxlength="80" value="스케치에 선 하나 긋기" placeholder="예: 문장의 마지막 단어 정하기" autocomplete="off"><div class="autoshape"><button type="button" class="autoshape-btn" id="auto-shape"><span aria-hidden="true">✦</span> 이 할일로 모양 만들기</button><label class="autoshape-toggle"><input type="checkbox" id="auto-shape-toggle" checked> 입력하면 자동으로</label></div><p class="autoshape-status" id="auto-shape-status" aria-live="polite">할일을 적으면 마음·형태·재질을 먼저 제안해요. 그다음 아래 슬라이더로 다듬으면 돼요.</p></div>
 
       <section class="mood-section" aria-labelledby="mood-heading">
         <div class="controls-heading"><h2 id="mood-heading">마음의 무게</h2><span>느끼는 대로 · 정답 없음</span></div>
@@ -5108,7 +5118,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     syncAppearance();
   }
   /* Research-informed starting point (see RESEARCH). Only moves geometry + shape axes; the person keeps the final say. */
-  function suggestFromMood(){
+  function suggestFromMood(quiet){
     const m=state.mood,a=state.axes,g=state.geo;
     a.angularity=clamp(.06+.55*m.tension+.35*(.5-m.pull),0,1);
     a.regularity=clamp(.35+.4*(m.pull-.5)+.35*m.cohesion-.25*m.tension,0,1);
@@ -5119,7 +5129,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     g.fold=m.pull>=.6&&m.tension<.45?6:(m.cohesion>=.7?4:0);
     g.facet=m.tension>=.7?.3:0;
     g.flip=false;
-    state.preset=null;syncUI();invalidate();persist();
+    state.preset=null;if(quiet)return;syncUI();invalidate();persist();
     const why=[];
     why.push(a.angularity>.45?'긴장·회피가 커서 각을 세웠어요':'편안한 쪽이라 곡선을 살렸어요');
     if(g.taper<.4)why.push('피하고 싶고 긴장된 일이라 아래로 뾰족하게');else if(g.taper>.55)why.push('끌리는 일이라 위로 솟게');
@@ -5232,7 +5242,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
   const PRIM_TASKS={blob:['아이디어 하나 적어 두기','오늘 할 일 하나 고르기','생각 하나 말로 해 보기'],pebble:['서랍 속 물건 하나 제자리 두기','오래된 메모 하나 버리기','묵은 사진 한 장 정리하기'],box:['택배 상자 하나 접기','서류 하나 파일에 넣기','체크리스트 한 칸 채우기'],pillar:['하루 일정 첫 칸 고정하기','계획표의 중심 할일 하나 정하기','꾸준히 할 습관 하나 정하기'],cone:['가장 중요한 일 하나 표시하기','결론 문장 먼저 쓰기','목표 하나에 집중해 첫 줄 쓰기'],ring:['물 한 잔 마시기','아침 스트레칭 하기','일기 한 줄 쓰기'],crystal:['최종 결정 하나 기록하기','제출 버튼 누르기','약속 시간 확정해 보내기'],star:['떠오른 아이디어 중 하나 고르기','여러 연락 중 하나 먼저 답하기','열린 탭 하나만 남기기']};
 
   /* Research-informed colour / pattern / surface starting point (see RESEARCH: colour, pattern, touch). */
-  function suggestLook(){
+  function suggestLook(quiet){
     const m=state.mood,a=state.appearance,arousal=Math.max(m.tension,m.urgency),why=[];
     a.palette='mood';why.push('끌림은 밝기로, 긴장·급함은 채도·색상으로 맞춘 마음 색');
     if(m.tension>=.6&&m.pull<.4){a.material=m.tension>=.75?'thorn':'obsidian';why.push(m.tension>=.75?'거칠고 손대기 어려운 가시':'단단하고 굳은 흑요석');}
@@ -5244,7 +5254,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     if(m.tension>=.65){a.pattern='stripes';a.contrast=.9;why.push('긴장을 드러내는 강한 대비의 줄무늬');}
     else if(m.pull>=.55&&m.tension<.45){a.pattern='fractal';a.contrast=.6;why.push('편안한 프랙탈 결');}
     else{a.pattern='gradient';a.contrast=.8;}
-    state.preset=null;syncAppearance();invalidate();persist();
+    state.preset=null;if(quiet)return why;syncAppearance();invalidate();persist();
     toast('연구 경향으로 제안했어요: '+why.join(', ')+'.',5600);
   }
   /* ---------- Task library ---------- */
@@ -5289,6 +5299,49 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     $('llm-area').addEventListener('keydown',e=>{if(e.key==='Enter')generateTasks();});
     $('suggest-look').addEventListener('click',suggestLook);
     $('pattern-contrast').addEventListener('input',e=>{state.appearance.contrast=Number(e.target.value)/100;syncAppearance();invalidate();persist();});
+  }
+
+  /* ---------- Auto shape from the task sentence (LLM, with a keyword fallback) ---------- */
+  const AUTO={on:true,last:'',timer:null,undo:null,seq:0};
+  const has=(t,words)=>words.some(w=>t.includes(w));
+  function heuristicForm(t){
+    const m={weight:.35,pull:.5,tension:.2,urgency:.3,cohesion:.5};let prim='blob';
+    if(has(t,['오늘','지금','당장','마감','급하']))m.urgency=.9;else if(has(t,['내일']))m.urgency=.75;else if(has(t,['이번 주','주말']))m.urgency=.55;else if(has(t,['언젠가','나중에','배우고 싶']))m.urgency=.08;
+    if(has(t,['사과','거절','면접','발표','상사','교수','결과','성적','어려운','무서','항의','이의','독촉']))m.tension=.75;else if(has(t,['전화','처음','연락','답장','피드백','병원']))m.tension=.5;
+    if(has(t,['여행','친구','좋아하는','설레','산책','음악','그림','그리기','놀','맛있','선물','취미']))m.pull=.85;else if(has(t,['서류','세금','고지서','청소','빨래','설거지','정산','영수증','연체','미룬','밀린']))m.pull=.22;
+    if(has(t,['세금','보고서','논문','과제','이사','계약','병원','사과','서류']))m.weight=.72;else if(has(t,['물 ','물한','창문','알람','이모지','스트레칭','한 잔']))m.weight=.1;
+    if(/(보내기|누르기|쓰기|읽기|열기|마시기|끄기|넣기|하기|고르기|정하기|적기)$/.test(t))m.cohesion=.78;if(has(t,['생각','고민','구상','아이디어','막연','어떻게']))m.cohesion=.22;
+    if(has(t,['매일','루틴','습관','마시기','스트레칭','일기']))prim='ring';else if(has(t,['결정','제출','확정','선택','고르기']))prim='crystal';else if(has(t,['정리','상자','청소','비우기','넣기']))prim='box';else if(has(t,['미룬','묵은','오래','밀린','연체']))prim='pebble';else if(has(t,['여러','동시에','여기저기']))prim='star';else if(has(t,['꾸준','계획','중심']))prim='pillar';else if(has(t,['집중','하나만','결론']))prim='cone';
+    return {mood:m,prim};
+  }
+  const snapshot=()=>JSON.parse(JSON.stringify({mood:state.mood,axes:state.axes,geo:state.geo,appearance:state.appearance}));
+  function setAutoStatus(text,undo){const el=$('auto-shape-status');el.replaceChildren(document.createTextNode(text));if(undo&&AUTO.undo){const b=document.createElement('button');b.type='button';b.className='text-button autoshape-undo';b.textContent='되돌리기';b.addEventListener('click',()=>{Object.assign(state,AUTO.undo);AUTO.undo=null;state.preset=null;syncUI();invalidate();persist();setAutoStatus('이전 값으로 되돌렸어요.');});el.append(' ',b);}}
+  function applyForm(f){
+    AUTO.undo=snapshot();
+    state.mood={...f.mood};state.axes={...f.axes};state.geo={...BASE_GEO,...f.geo};
+    Object.assign(state.appearance,{material:f.look.material,core:f.look.core,pattern:f.look.pattern});
+    state.preset=null;syncUI();invalidate();persist();
+  }
+  async function autoShape(force){
+    const text=state.task.trim();if(text.length<2)return;
+    if(!force&&text===AUTO.last)return;AUTO.last=text;const seq=++AUTO.seq;
+    $('auto-shape').disabled=true;setAutoStatus('‘'+text+'’의 모양을 만드는 중…');
+    let form=null,note='';
+    if(location.protocol!=='file:'){
+      try{const res=await fetch('/api/shape',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task:text})});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||res.status);form=data;note=data.reason||'';}
+      catch(error){note='LLM을 쓰지 못해 키워드로 추정했어요 ('+error.message+').';}
+    }else note='배포된 사이트가 아니라서 키워드로 추정했어요.';
+    if(seq!==AUTO.seq)return;
+    if(!form){const h=heuristicForm(text);AUTO.undo=snapshot();state.mood=h.mood;state.geo={...BASE_GEO,prim:h.prim};suggestFromMood(true);suggestLook(true);if(h.prim==='ring')state.geo.fold=0;const keepUndo=AUTO.undo;state.preset=null;syncUI();invalidate();persist();AUTO.undo=keepUndo;}
+    else applyForm(form);
+    $('auto-shape').disabled=false;
+    const n=(note||'할일에 맞춰 모양을 만들었어요').replace(/[.。]?$/,'.');setAutoStatus('✦ '+n+' 이제 슬라이더로 다듬어 보세요.',true);
+  }
+  function createAutoShape(){
+    $('auto-shape').addEventListener('click',()=>autoShape(true));
+    $('auto-shape-toggle').addEventListener('change',e=>{AUTO.on=e.target.checked;});
+    $('task-name').addEventListener('input',()=>{if(!AUTO.on)return;clearTimeout(AUTO.timer);AUTO.timer=setTimeout(()=>autoShape(false),1400);});
+    $('task-name').addEventListener('keydown',e=>{if(e.key==='Enter'){clearTimeout(AUTO.timer);autoShape(true);}});
   }
 
   /* ---------- Rendering ---------- */
@@ -5359,7 +5412,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     try{if(file.size>100000)throw new Error('설정 파일은 100KB 이하여야 합니다.');const data=JSON.parse(await file.text());applyConfiguration(data);syncUI();invalidate();persist();toast('과업의 마음과 형태, 재질을 불러왔어요.');}
     catch(error){toast('불러오기 실패: '+error.message);}finally{event.target.value='';}
   });
-  restore();createMoodControls();createGeoControls();createControls();createPresets();createAppearanceControls();createLibrary();setupOrbit();initRenderer();syncUI();
+  restore();createMoodControls();createGeoControls();createControls();createPresets();createAppearanceControls();createLibrary();createAutoShape();setupOrbit();initRenderer();syncUI();
   new ResizeObserver(resize).observe($('canvas-shell'));
   window.addEventListener('beforeunload',()=>{if(IS_QA)return;try{localStorage.setItem(STORAGE_KEY,JSON.stringify(serialise()));}catch{}});
   window.TaskMatter={getState:serialise,
@@ -5369,7 +5422,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     setGeo:geo=>{state.geo=cleanGeo({...state.geo,...geo});state.preset=null;syncUI();renderNow();persist();},
     setAppearance:appearance=>{state.appearance=cleanAppearance({...state.appearance,...appearance});syncAppearance();renderNow();persist();},
     setMotion:on=>{state.motion=!!on;syncMotion();},
-    suggest:suggestFromMood,suggestLook,generateTasks,
+    suggest:suggestFromMood,suggestLook,generateTasks,autoShape,heuristicForm,
     applyPreset:id=>document.querySelector(`.preset[data-preset="${id}"]`)?.click(),
     getDiagnostics:()=>({renderFailed,renderer:renderer?.getDiagnostics?.(),rangeControls:document.querySelectorAll('.axis-range,.mood-range,.fur-range').length})};
 })();
