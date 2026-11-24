@@ -19,7 +19,7 @@ const SCHEMA = {
     mood: obj(['weight', 'pull', 'tension', 'urgency', 'cohesion']),
     axes: obj(['angularity', 'regularity', 'entanglement', 'porosity', 'texture']),
     geo: obj(['twist', 'taper', 'stretch', 'facet'], { prim: { type: 'string', enum: PRIMS }, fold: { type: 'integer', enum: FOLDS }, flip: { type: 'boolean' } }),
-    look: { type: 'object', additionalProperties: false, required: ['material', 'core', 'pattern'], properties: { material: { type: 'string', enum: MATERIALS }, core: { type: 'string', enum: CORES }, pattern: { type: 'string', enum: PATTERNS } } },
+    look: { type: 'object', additionalProperties: false, required: ['material', 'core', 'pattern', 'blur'], properties: { material: { type: 'string', enum: MATERIALS }, core: { type: 'string', enum: CORES }, pattern: { type: 'string', enum: PATTERNS }, blur: { type: 'number' } } },
     reason: { type: 'string' },
   },
 };
@@ -32,7 +32,7 @@ const SYSTEM = `너는 ADHD 플래너 'Task Matter'의 형태 설계자야. 사�
 [기하] prim 바탕: blob 막연·말랑 / pebble 오래 묵은·가라앉은 / box 정리·반듯 / pillar 꾸준함·중심 / cone 하나에 집중 / ring 반복·루틴 / crystal 결정·확정 / star 여러 갈래로 뻗은
 fold 회전 대칭 0,2,3,4,5,6,8 (정돈되고 긍정적일수록 4~6) · flip 위아래 뒤집기(뿔을 아래로 향하게 하면 위협감) · twist 비틀림(애쓰는 느낌) · taper 0.5 고름, 0에 가까우면 아래로 뾰족(위협·부담), 1에 가까우면 위로 솟음(기대) · stretch 0.5 기본, 작으면 납작, 크면 길쭉 · facet 면 깎기(딱딱·날 선 느낌)
 [겉·속] material: pearl·cobalt·jelly 광택=끌림 / fur·velvet 부드러움=편안 / moss 오래 방치 / thorn 거칠고 손대기 어려움 / obsidian·chrome 단단·경직 / ceramic 담담 / glass·frost 투명=속이 보이는 일
-core: none, glow 작은 동기, seed 핵심 하나, beads 작은 마음 여럿, knot 속이 얽힘 · pattern: gradient 기본, fractal 편안, stripes 긴장, grid 체계, dots 산만, patches 들쭉날쭉, solid 단순
+core: none, glow 작은 동기, seed 핵심 하나, beads 작은 마음 여럿, knot 속이 얽힘 · pattern: gradient 기본, fractal 편안, stripes 긴장, grid 체계, dots 산만, patches 들쭉날쭉, solid 단순 · blur 경계 번짐(0 또렷~1 흐릿): 무엇을 할지 아직 막연하거나 알아보기·고민·구상 단계면 0.4~0.7, 구체적인 한 동작이면 0
 
 연구 경향을 따른다: 편안하고 끌리는 일은 둥글고(곡선) 대칭적이며 밝고 부드러운 재질, 긴장·회피되는 일은 각지고 복잡하며 아래로 뾰족하고 거친·단단한 재질, 무거운 일은 낮고 넓게. 극단값만 쓰지 말고 문장에 근거한 만큼만 움직여.
 reason에는 왜 이렇게 만들었는지 40자 이내 한 문장.`;
@@ -46,7 +46,7 @@ function clean(raw) {
     mood: Object.fromEntries(['weight', 'pull', 'tension', 'urgency', 'cohesion'].map(k => [k, clamp01(m[k])])),
     axes: Object.fromEntries(['angularity', 'regularity', 'entanglement', 'porosity', 'texture'].map(k => [k, clamp01(a[k])])),
     geo: { prim: oneOf(g.prim, PRIMS, 'blob'), fold: oneOf(Math.round(g.fold), FOLDS, 0), flip: !!g.flip, twist: clamp01(g.twist), taper: clamp01(g.taper), stretch: clamp01(g.stretch), facet: clamp01(g.facet) },
-    look: { material: oneOf(l.material, MATERIALS, 'pearl'), core: oneOf(l.core, CORES, 'none'), pattern: oneOf(l.pattern, PATTERNS, 'gradient') },
+    look: { material: oneOf(l.material, MATERIALS, 'pearl'), core: oneOf(l.core, CORES, 'none'), pattern: oneOf(l.pattern, PATTERNS, 'gradient'), blur: typeof l.blur === 'number' && Number.isFinite(l.blur) ? Math.min(1, Math.max(0, l.blur)) : 0 },
     reason: typeof raw.reason === 'string' ? raw.reason.trim().slice(0, 80) : '',
   };
 }
@@ -84,7 +84,7 @@ export default async function handler(req, res) {
   try {
     const payload = {
         model: MODEL, max_tokens: 700, temperature: 0.4,
-        messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: `할일: ${task}\n이 형태의 JSON으로만 답해: {"mood":{"weight":0.0,"pull":0.0,"tension":0.0,"urgency":0.0,"cohesion":0.0},"axes":{"angularity":0.0,"regularity":0.0,"entanglement":0.0,"porosity":0.0,"texture":0.0},"geo":{"prim":"blob","fold":0,"flip":false,"twist":0.0,"taper":0.5,"stretch":0.5,"facet":0.0},"look":{"material":"pearl","core":"none","pattern":"gradient"},"reason":""}` }],
+        messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: `할일: ${task}\n이 형태의 JSON으로만 답해: {"mood":{"weight":0.0,"pull":0.0,"tension":0.0,"urgency":0.0,"cohesion":0.0},"axes":{"angularity":0.0,"regularity":0.0,"entanglement":0.0,"porosity":0.0,"texture":0.0},"geo":{"prim":"blob","fold":0,"flip":false,"twist":0.0,"taper":0.5,"stretch":0.5,"facet":0.0},"look":{"material":"pearl","core":"none","pattern":"gradient","blur":0.0},"reason":""}` }],
         response_format: { type: 'json_schema', json_schema: { name: 'task_form', strict: true, schema: SCHEMA } },
       };
     let { r, data, model } = await callGateway(token, payload);

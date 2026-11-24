@@ -5401,14 +5401,16 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     if(has(t,['세금','보고서','논문','과제','이사','계약','병원','사과','서류']))m.weight=.72;else if(has(t,['물 ','물한','창문','알람','이모지','스트레칭','한 잔']))m.weight=.1;
     if(/(보내기|누르기|쓰기|읽기|열기|마시기|끄기|넣기|하기|고르기|정하기|적기)$/.test(t))m.cohesion=.78;if(has(t,['생각','고민','구상','아이디어','막연','어떻게']))m.cohesion=.22;
     if(has(t,['매일','루틴','습관','마시기','스트레칭','일기']))prim='ring';else if(has(t,['결정','제출','확정','선택','고르기']))prim='crystal';else if(has(t,['정리','상자','청소','비우기','넣기']))prim='box';else if(has(t,['미룬','묵은','오래','밀린','연체']))prim='pebble';else if(has(t,['여러','동시에','여기저기']))prim='star';else if(has(t,['꾸준','계획','중심']))prim='pillar';else if(has(t,['집중','하나만','결론']))prim='cone';
-    return {mood:m,prim};
+    /* vagueness → edge blur (Reber et al. 1998: clear = fluent; blur reads as not-yet-grasped) */
+    let blur=0;if(has(t,['막연','뭔가','어떻게','방향','구상','아이디어','언젠가','알아보','찾아보','고민','생각해','탐색','조사','계획 세우','뭘 ','무엇을']))blur=.6;else if(has(t,['생각','계획','정리해 보','살펴보']))blur=.35;if(m.cohesion>=.78)blur=Math.min(blur,.15);
+    return {mood:m,prim,blur};
   }
   const snapshot=()=>JSON.parse(JSON.stringify({mood:state.mood,axes:state.axes,geo:state.geo,appearance:state.appearance}));
   function setAutoStatus(text,undo){const el=$('auto-shape-status');el.replaceChildren(document.createTextNode(text));if(undo&&AUTO.undo){const b=document.createElement('button');b.type='button';b.className='text-button autoshape-undo';b.textContent='되돌리기';b.addEventListener('click',()=>{Object.assign(state,AUTO.undo);AUTO.undo=null;state.preset=null;syncUI();invalidate();persist();setAutoStatus('이전 값으로 되돌렸어요.');});el.append(' ',b);}}
   function applyForm(f){
     AUTO.undo=snapshot();
     state.mood={...f.mood};state.axes={...f.axes};state.geo={...BASE_GEO,...f.geo};
-    Object.assign(state.appearance,{material:f.look.material,core:f.look.core,pattern:f.look.pattern});
+    Object.assign(state.appearance,{material:f.look.material,core:f.look.core,pattern:f.look.pattern,blur:typeof f.look.blur==='number'?f.look.blur:0});
     state.preset=null;syncUI();invalidate();persist();
   }
   async function autoShape(force){
@@ -5421,7 +5423,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
       catch(error){note='LLM을 쓰지 못해 키워드로 추정했어요 ('+error.message+').';}
     }else note='배포된 사이트가 아니라서 키워드로 추정했어요.';
     if(seq!==AUTO.seq)return;
-    if(!form){const h=heuristicForm(text);AUTO.undo=snapshot();state.mood=h.mood;state.geo={...BASE_GEO,prim:h.prim};suggestFromMood(true);suggestLook(true);if(h.prim==='ring')state.geo.fold=0;const keepUndo=AUTO.undo;state.preset=null;syncUI();invalidate();persist();AUTO.undo=keepUndo;}
+    if(!form){const h=heuristicForm(text);AUTO.undo=snapshot();state.mood=h.mood;state.geo={...BASE_GEO,prim:h.prim};suggestFromMood(true);suggestLook(true);if(h.prim==='ring')state.geo.fold=0;state.appearance.blur=h.blur;const keepUndo=AUTO.undo;state.preset=null;syncUI();invalidate();persist();AUTO.undo=keepUndo;}
     else applyForm(form);
     $('auto-shape').disabled=false;
     const n=(note||'할일에 맞춰 모양을 만들었어요').replace(/[.。]?$/,'.');setAutoStatus('✦ '+n+' 이제 슬라이더로 다듬어 보세요.',true);
