@@ -2,9 +2,7 @@
 // POST (from this site, signed in or not) stores a snapshot and returns its id; GET ?id= serves it to the demo, which picks
 // the chunk whose task text is closest to each demo task. Nothing else from the record (values, account) is published.
 import { randomBytes } from 'node:crypto';
-import { sql, ensureSchema, sameOrigin, fail, KINDS, optionalUser } from './_lib/store.js';
-
-const DEMO_ORIGINS = ['https://task-matter-demo.vercel.app'];
+import { sql, ensureSchema, sameOrigin, fail, KINDS, optionalUser, userIdFrom, demoCors, guessKind } from './_lib/store.js';
 const MAX_PER_KIND = 6, MAX_THUMB = 90000;
 const ID = /^[A-Za-z0-9]{12}$/;
 
@@ -26,9 +24,18 @@ function cleanKit(body) {
 
 export default async function handler(req, res) {
   const origin = req.headers.origin;
-  if (origin && DEMO_ORIGINS.includes(origin)) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
   try {
-    if (req.method === 'OPTIONS') { res.setHeader('Access-Control-Allow-Methods', 'GET'); return res.status(204).end(); }
+    if (demoCors(req, res)) return res.status(204).end();
+    if (req.method === 'GET' && req.query?.me === '1') {
+      /* Live kit for the signed-in person: their latest records per task type, using the transparent chip pictures. */
+      res.setHeader('Cache-Control', 'private, no-store');
+      const user = await userIdFrom(req);
+      await ensureSchema();
+      const rows = await sql()`SELECT kind, task, chip, family, at FROM tm_records WHERE user_id = ${user} AND chip IS NOT NULL ORDER BY at DESC LIMIT 200`;
+      const kinds = {};
+      for (const r of rows) { const k = KINDS.includes(r.kind) ? r.kind : guessKind(r.task); (kinds[k] ||= []); if (kinds[k].length < MAX_PER_KIND) kinds[k].push({ task: r.task, thumb: r.chip, family: r.family?.name || null, at: Number(r.at) }); }
+      return res.status(200).json({ v: 1, live: true, kinds });
+    }
     if (req.method === 'GET') {
       const id = String(req.query?.id || '');
       if (!ID.test(id)) return res.status(400).json({ error: '키트 주소가 잘못됐어요.' });

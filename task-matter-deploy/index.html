@@ -458,7 +458,7 @@ THE SOFTWARE.
         <div class="stage-bottom"><span class="orbit-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-28 12 12)"/><circle cx="12" cy="12" r="6"/></svg>드래그해 돌려보기<span class="keyboard-hint"> · 방향키로도 회전</span></span><div class="stage-tools"><button type="button" class="chip-toggle" id="toggle-motion" aria-pressed="true"><i aria-hidden="true"></i>숨 쉬기</button><button type="button" class="chip-toggle" id="toggle-cut" aria-pressed="false"><i aria-hidden="true"></i>속 들여다보기</button><button type="button" id="reset-view" class="text-button">시점 되돌리기 <span aria-hidden="true">↺</span></button></div></div>
       </div>
 
-      <section class="records" id="records" aria-labelledby="records-heading"><div class="records-head"><div><h2 id="records-heading">내 기록</h2><p id="records-note">최종 저장한 덩어리가 쌓이고, 다음 제안이 이 취향을 따라가요.</p></div><div class="records-actions"><button type="button" class="text-button demo-link" id="records-demo">데모에 적용 ↗</button><button type="button" class="text-button" id="records-export">기록 내보내기</button><button type="button" class="text-button" id="records-import">가져오기</button><input type="file" id="records-file" accept="application/json,.json" hidden></div></div><ul class="records-grid" id="records-grid"></ul></section>
+      <section class="records" id="records" aria-labelledby="records-heading"><div class="records-head"><div><h2 id="records-heading">내 기록</h2><p id="records-note">최종 저장한 덩어리가 쌓이고, 다음 제안이 이 취향을 따라가요.</p></div><div class="records-actions"><button type="button" class="text-button demo-link" id="records-demo">플래너에서 보기 ↗</button><button type="button" class="text-button" id="records-export">기록 내보내기</button><button type="button" class="text-button" id="records-import">가져오기</button><input type="file" id="records-file" accept="application/json,.json" hidden></div></div><ul class="records-grid" id="records-grid"></ul></section>
 
       <div class="examples"><div class="examples-heading"><h2>이런 형태와 마음에서 시작해 보세요</h2><span>의미를 정답으로 고정하지 않는 탐색 예시</span></div><div class="preset-grid" id="presets"></div></div>
       <section class="library" id="library" aria-labelledby="library-heading">
@@ -510,6 +510,7 @@ THE SOFTWARE.
         </fieldset>
         <div class="appearance-row core-row"><h3 id="core-label">속 <small>안에 담긴 것</small></h3><div class="appearance-options core-options" id="appearance-core" role="group" aria-labelledby="core-label"></div></div>
         <div class="see-block"><div class="contrast-row see-row"><label for="see-through">비침 정도</label><input id="see-through" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="see-ends"><output id="see-value" for="see-through"></output></div><div class="axis-ends" id="see-ends"><span>속이 안 보이는</span><span>속이 훤히 비치는</span></div></div>
+        <div class="see-block rough-block"><div class="contrast-row see-row"><label for="rough">표면 거칠기</label><input id="rough" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="rough-ends"><output id="rough-value" for="rough"></output></div><div class="axis-ends" id="rough-ends"><span>매끈하고 반짝이는</span><span>거칠고 빛을 먹는</span></div></div>
         <p class="material-hint" id="material-hint">곡면을 따라 은은하게 달라지는 진주빛을 살펴보세요.</p>
         <div class="appearance-row palette-row"><h3 id="palette-label">색 팔레트</h3><div class="appearance-options" id="appearance-palette" role="group" aria-labelledby="palette-label"></div></div>
         <div class="appearance-row pattern-row"><h3 id="pattern-label">색 분포 <small>무늬</small></h3><div class="appearance-options" id="appearance-pattern" role="group" aria-labelledby="pattern-label"></div>
@@ -4805,8 +4806,11 @@ case 16:{/* polyhedron 다면체: smooth max of face planes */let[N,ri]=TM_POLY[
 case 17:{/* stacked discs 원판 쌓기 */let n=2+Math.round(2*a),h=.1+.08*b,gap=.07,tot=n*2*h+(n-1)*gap,R=.72,rr=.07,m=1e9;for(let i=0;i<n;i++){let yc=-tot/2+h+i*(2*h+gap),dx=Math.hypot(x,z)-R+rr,dy=Math.abs(y-yc)-h+rr,d=Math.min(Math.max(dx,dy),0)+Math.hypot(Math.max(dx,0),Math.max(dy,0))-rr;if(d<m)m=d}return m}
 case 18:{/* twisted prism 비튼 기둥 */let m=3+Math.round(3*a),an=y*(.8+1.6*b),c=Math.cos(an),s=Math.sin(an),u=x*c-z*s,w=x*s+z*c,ap=.46,d=-1e9;for(let i=0;i<m;i++){let q=i/m*Math.PI*2,e=u*Math.cos(q)+w*Math.sin(q)-ap;d=i?tmSmax(d,e,.08):e}return tmSmax(d,Math.abs(y)-.78,.1)*.8}
 case 19:{/* sparkle star 반짝 별: pillowy concave star — 4 points in plane, or 6 points in 3D */let n=.78-.26*b,X=Math.abs(x),Y=Math.abs(y),Z=Math.abs(z);if(a<.5){let q=Math.pow(Math.pow(X,n)+Math.pow(Y,n),1/n),zs=.42+.2*a;return(Math.sqrt(q*q+(z/zs)*(z/zs))-1.05)*.42}let g=Math.pow(X,n)+Math.pow(Y,n)+Math.pow(Z,n);return(Math.pow(g,1/n)-1.08)*.36}
-case 20:{/* burst 성게 */let N=Math.round(10+22*a),dirs=tmFibCache[N]||(tmFibCache[N]=TM_FIB(N)),h=.5+.42*b,r1=.13,r2=.035,bb=(r1-r2)/h,aa=Math.sqrt(1-bb*bb),d=Math.hypot(x,y,z)-.46;
-for(const[u,v,w]of dirs){let al=x*u+y*v+z*w-.3,px=x-u*(al+.3),py=y-v*(al+.3),pz=z-w*(al+.3),pr=Math.sqrt(px*px+py*py+pz*pz),kq=-bb*pr+aa*al,e=kq<0?Math.hypot(pr,al)-r1:kq>aa*h?Math.hypot(pr,al-h)-r2:aa*pr+bb*al-r1;d=tmSmin(d,e,.09)}return d}
+case 20:{/* burst 성게 — spikes grow out of the body: radius tapers along a concave curve (wide, soft root → thin round tip)
+   and each spike is melted in with a wide fillet, so the joins read as one organic piece instead of cones stuck on a ball. */
+let N=Math.round(10+22*a),dirs=tmFibCache[N]||(tmFibCache[N]=TM_FIB(N)),h=.48+.38*b,R=.46,r1=.19-.0035*N,r2=.052,d=Math.hypot(x,y,z)-R,k=.14+.06*(1-b);
+for(const[u,v,w]of dirs){let al=x*u+y*v+z*w-(R-.12),L=h+.12;if(al<-.2)continue;let px=x-u*(al+R-.12),py=y-v*(al+R-.12),pz=z-w*(al+R-.12),pr=Math.sqrt(px*px+py*py+pz*pz);
+ let t=Math.min(1,Math.max(0,al/L)),rad=r2+(r1-r2)*Math.pow(1-t,1.5),e=al<0?Math.hypot(pr,al)-r1:al>L?Math.hypot(pr,al-L)-r2:(pr-rad)*.9;d=tmSmin(d,e,k)}return d}
 case 21:{/* flower 꽃 */let n=Math.round(5+5*a),rho=Math.hypot(x,y),th=Math.atan2(y,x),r=.5+.38*Math.pow(Math.abs(Math.cos(n*th/2)),.7);return tmRoundExtrude((rho-r)*.55,z,.17+.12*b,.13)}
 case 22:{/* box frame 큐브 프레임 */let B=.7,e=.08+.08*b,px=Math.abs(x)-B,py=Math.abs(y)-B,pz=Math.abs(z)-B,qx=Math.abs(px+e)-e,qy=Math.abs(py+e)-e,qz=Math.abs(pz+e)-e,
 f=(u,v,w)=>Math.hypot(Math.max(u,0),Math.max(v,0),Math.max(w,0))+Math.min(Math.max(u,Math.max(v,w)),0);return Math.min(f(px,qy,qz),f(qx,py,qz),f(qx,qy,pz))-.03}
@@ -5065,6 +5069,33 @@ var TM_HASH="vec3 mHash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yx
 var TM_CORE_GEO={};
 function tmCoreGeometry(kind){if(!TM_CORE_GEO[kind])TM_CORE_GEO[kind]=kind==="knot"?ph({angularity:.04,regularity:1,entanglement:1,porosity:0,texture:0}):ph({angularity:0,regularity:1,entanglement:0,porosity:0,texture:0});return TM_CORE_GEO[kind]}
 /* Shared shader patch: colour pattern, mood tint (pull/weight), tension ripples and shell strands for moss/thorns. */
+/* Transmission with the shell's own light kept: three.js shows what is behind the shell (on the default dark stage that is near
+   black), so a see-through chunk went dark. Where the refracted view is dark, the shell's lit colour is added back; brighter
+   things behind it (the core) still show through. */
+const TM_TRANSMISSION=`#ifdef USE_TRANSMISSION
+	material.transmission = transmission;
+	material.transmissionAlpha = 1.0;
+	material.thickness = thickness;
+	material.attenuationDistance = attenuationDistance;
+	material.attenuationColor = attenuationColor;
+	#ifdef USE_TRANSMISSIONMAP
+		material.transmission *= texture2D( transmissionMap, vTransmissionMapUv ).r;
+	#endif
+	#ifdef USE_THICKNESSMAP
+		material.thickness *= texture2D( thicknessMap, vThicknessMapUv ).g;
+	#endif
+	vec3 pos = vWorldPosition;
+	vec3 v = normalize( cameraPosition - pos );
+	vec3 n = transformNormalByInverseViewMatrix( normal, viewMatrix );
+	vec4 transmitted = getIBLVolumeRefraction(
+		n, v, material.roughness, material.diffuseContribution, material.specularColorBlended, material.specularF90,
+		pos, modelMatrix, viewMatrix, projectionMatrix, material.dispersion, material.ior, material.thickness,
+		material.attenuationColor, material.attenuationDistance );
+	float tmBehind = dot( transmitted.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+	vec3 tmSeen = transmitted.rgb + totalDiffuse * 0.9 * ( 1.0 - smoothstep( 0.04, 0.45, tmBehind ) );
+	material.transmissionAlpha = mix( material.transmissionAlpha, transmitted.a, material.transmission );
+	totalDiffuse = mix( totalDiffuse, tmSeen, material.transmission );
+#endif`;
 function tmPatch(r,sh,shell,k,under){
 Object.assign(r.uniforms,{matterPattern:sh.pattern,matterColorA:sh.colA,matterColorB:sh.colB,matterColorC:sh.colC,uTime:sh.time,uPull:sh.pull,uWeight:sh.weight,uTension:sh.tension,uContrast:sh.contrast,uMoodTint:sh.moodTint,uUnder:{value:under}});
 let vh="varying vec3 vMatterPosition;uniform float uTime;uniform float uTension;\n",
@@ -5109,9 +5140,9 @@ if(uShell>.001&&(mD>mR||mRn.y<uFurSparse||uShell>.55+.45*mRn.z))discard;
 diffuseColor.rgb*=mix(uFurShade,1.06,uShell)*(uShell>.001?.86+.26*mRn.z:1.);`;
 }
 r.vertexShader=vh+r.vertexShader.replace("#include <begin_vertex>",vb);
-r.fragmentShader=fh+r.fragmentShader.replace("#include <color_fragment>",fb);
+r.fragmentShader=fh+r.fragmentShader.replace("#include <color_fragment>",fb).replace("#include <transmission_fragment>",TM_TRANSMISSION);
 }
-var TM_CORES=["none","glow","seed","beads","knot"],TM_BEADS=[[.2,.14,.06,"#ffd36b"],[-.21,.17,-.07,"#7fd6c9"],[.04,-.2,.19,"#f38db6"],[-.13,-.16,-.19,"#8ea8ff"],[.19,-.06,-.21,"#fff3e8"],[-.04,.3,.13,"#c59cff"],[.02,.02,-.02,"#ffb07a"]];
+var TM_CORES=["none","glow","beads","knot"],TM_BEADS=[[.2,.14,.06,"#ffd36b"],[-.21,.17,-.07,"#7fd6c9"],[.04,-.2,.19,"#f38db6"],[-.13,-.16,-.19,"#8ea8ff"],[.19,-.06,-.21,"#fff3e8"],[-.04,.3,.13,"#c59cff"],[.02,.02,-.02,"#ffb07a"]];
 var rl=class{constructor(t,e={}){this.canvas=t,this.options=e,this.axes={...Fa},this.appearance={material:"pearl",pattern:"gradient",background:"dark",palette:"material",core:"none",cut:!1,...$n},this.geometryKey="",this.lost=!1,this.time=0,this.motion=0,this.bottom=-1.05,this.footprint=2.1,this.ground=-1.25,
 this.renderer=new Ia({canvas:t,antialias:!0,alpha:!1,preserveDrawingBuffer:!0,powerPreference:"high-performance"}),this.renderer.setPixelRatio(1),this.renderer.outputColorSpace=Re,this.renderer.toneMapping=As,this.renderer.toneMappingExposure=1,this.renderer.localClippingEnabled=!0,
 this.scene=new kn,this.backgrounds={dark:gh(!1),light:gh(!0),white:new Ct(8,8,8)},this.scene.background=this.backgrounds.dark,this.camera=new Ce(39,1,.1,30),this.camera.position.set(0,0,4.6),
@@ -5129,12 +5160,14 @@ this.shadow=new ee(new ri(1,1),this.shadowMaterial),this.shadow.rotation.x=-Math
 this.targets={};for(let k of["source","mask","colorX","colorY","maskX","maskY"])this.targets[k]=new Ne(1,1,{type:Ve,depthBuffer:k==="source"||k==="mask",samples:k==="source"||k==="mask"?4:0});this.sourceTarget=this.targets.source,this.passScene=new kn,this.passCamera=new li(-1,1,1,-1,0,1),this.maskMaterial=new Tr({color:16777215,side:Fe}),this.maskMaterial.clippingPlanes=[this.clipPlane],this.blurMaterial=new Je({vertexShader:pg,fragmentShader:TM_BLUR_FRAG,uniforms:{inputMap:{value:null},direction:{value:new Ot}},depthTest:!1,depthWrite:!1,toneMapped:!1}),this.finalMaterial=new Je({vertexShader:pg,fragmentShader:TM_FINAL_FRAG,uniforms:{sourceMap:{value:this.targets.source.texture},softMap:{value:this.targets.colorY.texture},maskMap:{value:this.targets.mask.texture},haloMap:{value:this.targets.maskY.texture},amount:{value:0},lightBackground:{value:0},tintA:{value:new Ct(.21,.65,1)},tintB:{value:new Ct(1,.22,.54)}},depthTest:!1,depthWrite:!1}),this.quad=new ee(new ri(2,2),this.finalMaterial),this.passScene.add(this.quad),
 this.onLost=a=>{a.preventDefault(),this.lost=!0,this.environmentTarget?.dispose(),this.environmentTarget=null,e.onError?.(new Error("WebGL context lost"))},this.onRestored=()=>{try{this.regenerateEnvironment(),this.lost=!1,this.geometryKey="",e.onRestored?.()}catch(a){this.lost=!0,e.onError?.(a)}},t.addEventListener("webglcontextlost",this.onLost),t.addEventListener("webglcontextrestored",this.onRestored)}
 regenerateEnvironment(){this.environmentTarget?.dispose();let t=new Da,e=new Yi(this.renderer);this.environmentTarget=e.fromScene(t,.04),this.scene.environment=this.environmentTarget.texture,t.dispose(),e.dispose()}
-makeMaterial(Mat,params,shell,k,under){let m=new Mat({color:16777215,side:Fe,...params}),sh=this.shared;m.clippingPlanes=[this.clipPlane];m.onBeforeCompile=r=>tmPatch(r,sh,shell,k,under);m.customProgramCacheKey=()=>shell?"matter-v5-shell":"matter-v5";return m}
+makeMaterial(Mat,params,shell,k,under){let m=new Mat({color:16777215,side:Fe,...params}),sh=this.shared;m.clippingPlanes=[this.clipPlane];m.onBeforeCompile=r=>tmPatch(r,sh,shell,k,under);m.customProgramCacheKey=()=>shell?"matter-v6-shell":"matter-v6";return m}
 palette(){let def=sl[this.appearance.material]||sl.pearl,hx=this.appearance.color;if(/^#[0-9a-f]{6}$/i.test(hx||"")){let h2=this.appearance.color2;if(/^#[0-9a-f]{6}$/i.test(h2||""))return[new Ct(hx),new Ct(h2),new Ct(hx).lerp(new Ct(h2),.5).offsetHSL(0,.05,0)];return[new Ct(hx),new Ct(hx).offsetHSL(.012,.02,.07),new Ct(hx).offsetHSL(-.012,0,-.08)]}return this.appearance.palette==="mood"?tmMoodPalette(this.axes):TM_PALETTES[this.appearance.palette]||def.palette}
-applyPalette(){let p=this.palette(),fu=this.fur.uniforms,fp=this.appearance.palette==="mood"?p:TM_PALETTES[this.appearance.palette]||zs;let cu=/^#[0-9a-f]{6}$/i.test(this.appearance.color||"");if(cu)fp=p;this.shared.moodTint.value=this.appearance.palette==="mood"||cu?0:1;this.shared.colA.value.set(p[0]),this.shared.colB.value.set(p[1]),this.shared.colC.value.set(p[2]),fu.furColorA.value.set(fp[0]),fu.furColorB.value.set(fp[1]),fu.furColorC.value.set(fp[2]);let m=this.mesh&&this.mesh.material;m&&m.transmission>0&&!(sl[this.appearance.material]||{}).transmission&&m.attenuationColor.copy(this.shared.colA.value)}
+applyPalette(){let p=this.palette(),fu=this.fur.uniforms,fp=this.appearance.palette==="mood"?p:TM_PALETTES[this.appearance.palette]||zs;let cu=/^#[0-9a-f]{6}$/i.test(this.appearance.color||"");if(cu)fp=p;this.shared.moodTint.value=this.appearance.palette==="mood"||cu?0:1;this.shared.colA.value.set(p[0]),this.shared.colB.value.set(p[1]),this.shared.colC.value.set(p[2]),fu.furColorA.value.set(fp[0]),fu.furColorB.value.set(fp[1]),fu.furColorC.value.set(fp[2]);let m=this.mesh&&this.mesh.material;m&&m.transmission>0&&!(sl[this.appearance.material]||{}).transmission&&m.attenuationColor.copy(this.shared.colA.value).lerp(new Ct(1,1,1),.45)}
 applySee(){/* "비침 정도": how much light passes through the shell, so the core shows. Material default when unset. */
 let m=this.mesh.material,d=sl[this.appearance.material]||sl.pearl,tr=typeof this.appearance.see==="number"?this.appearance.see:d.transmission||0;if(!m||!m.isMeshPhysicalMaterial)return;
-m.transmission=tr;m.metalness=(d.metalness||0)*(1-tr);m.roughness=(d.roughness??.5)*(d.transmission?1:1-.65*tr);if(tr>0){m.thickness=d.thickness??.9;m.ior=d.ior??1.42;if(!d.transmission){m.attenuationColor.copy(this.shared.colA.value);m.attenuationDistance=1.4+2.5*(1-tr)}}}
+m.transmission=tr;m.metalness=(d.metalness||0)*(1-tr);m.roughness=(d.roughness??.5)*(d.transmission?1:1-.65*tr);if(tr>0){m.thickness=d.thickness??.9;m.ior=d.ior??1.42;if(!d.transmission){m.attenuationColor.copy(this.shared.colA.value).lerp(new Ct(1,1,1),.45);m.attenuationDistance=2.4+3*(1-tr)}}
+/* "표면 거칠기": one roughness for the shell; the clear coat follows so a rough setting really loses its gloss. */
+let rg=this.appearance.rough;if(typeof rg==="number"){m.roughness=pi.clamp(rg*(1-.5*tr),.02,1);if(m.clearcoat>0)m.clearcoatRoughness=pi.clamp(.04+rg*.9,0,1);m.sheenRoughness!==void 0&&(m.sheenRoughness=pi.clamp(.2+rg*.8,0,1))}else{m.clearcoatRoughness=d.clearcoatRoughness??m.clearcoatRoughness}}
 buildSurface(){let def=sl[this.appearance.material]||sl.pearl,{palette:p,shell:f,under:u,strands:st,...params}=def,old=[this.mesh.material,...this.shells.map(s=>s.material)];
 for(let s of this.shells)this.group.remove(s);this.shells=[];
 this.mesh.material=this.makeMaterial(oi,params,f,0,u??1);
@@ -5142,11 +5175,10 @@ if(f)for(let k=1;k<=f.shells;k++){let m=new ee(this.mesh.geometry,this.makeMater
 for(let m of old)m&&m.dispose()}
 buildCore(){for(let c of[...this.coreGroup.children])this.coreGroup.remove(c),c.material.dispose();this.glow=null;let kind=this.appearance.core;
 if(kind==="glow"){let m=new ee(tmCoreGeometry("sphere"),new ai({color:"#fff2dc",emissive:"#ffb15a",emissiveIntensity:2.2,roughness:.4}));m.scale.setScalar(.3),this.coreGroup.add(m),this.glow=m}
-else if(kind==="seed"){let m=new ee(tmCoreGeometry("sphere"),new oi({color:"#5b3a2b",roughness:.42,clearcoat:.9,clearcoatRoughness:.18}));m.scale.set(.26,.38,.26),m.rotation.z=.35,this.coreGroup.add(m)}
 else if(kind==="beads")for(let[x,y,z,c]of TM_BEADS){let m=new ee(tmCoreGeometry("sphere"),new oi({color:c,roughness:.16,clearcoat:1,clearcoatRoughness:.08}));m.scale.setScalar(.115),m.position.set(x,y,z),this.coreGroup.add(m)}
 else if(kind==="knot"){let m=new ee(tmCoreGeometry("knot"),new oi({color:"#ef6f86",roughness:.38,clearcoat:.6,clearcoatRoughness:.2}));m.scale.setScalar(.4),m.rotation.set(.5,.3,0),this.coreGroup.add(m)}}
 setAppearance(t){let a={...this.appearance,...t},e=sl[a.material]?a.material:"pearl",n=TM_PATTERNS[a.pattern]!==void 0?a.pattern:"gradient",s=this.backgrounds[a.background]?a.background:"dark",c=TM_CORES.includes(a.core)?a.core:"none",pal=TM_PALETTES[a.palette]||a.palette==="mood"?a.palette:"material",old=this.appearance;
-this.appearance={...a,material:e,pattern:n,background:s,core:c,palette:pal,cut:!!a.cut,furLength:mh(a.furLength,$n.furLength),furDensity:mh(a.furDensity,$n.furDensity),contrast:mh(a.contrast,.8),blur:mh(a.blur,0),color:typeof a.color==="string"?a.color:"",color2:typeof a.color2==="string"?a.color2:"",see:typeof a.see==="number"?pi.clamp(a.see,0,1):null,shadow:a.shadow!==!1};this.shadow&&(this.shadow.visible=this.appearance.shadow);this.renderer.toneMappingExposure=this.appearance.background==="white"?.8:1;this.shared.contrast.value=this.appearance.contrast;
+this.appearance={...a,material:e,pattern:n,background:s,core:c,palette:pal,cut:!!a.cut,furLength:mh(a.furLength,$n.furLength),furDensity:mh(a.furDensity,$n.furDensity),contrast:mh(a.contrast,.8),blur:mh(a.blur,0),color:typeof a.color==="string"?a.color:"",color2:typeof a.color2==="string"?a.color2:"",see:typeof a.see==="number"?pi.clamp(a.see,0,1):null,rough:typeof a.rough==="number"?pi.clamp(a.rough,0,1):null,shadow:a.shadow!==!1};this.shadow&&(this.shadow.visible=this.appearance.shadow);this.renderer.toneMappingExposure=this.appearance.background==="white"?.8:1;this.shared.contrast.value=this.appearance.contrast;
 if(e!==old.material||!this.surfaceBuilt)this.buildSurface(),this.surfaceBuilt=!0;if(c!==old.core||!this.coreBuilt)this.buildCore(),this.coreBuilt=!0;
 this.applySee(),this.fur.setAppearance(this.appearance),this.fur.uniforms.furPattern.value=TM_PATTERNS[n],this.furBase=this.fur.uniforms.furLength.value,this.applyPalette();
 this.shared.pattern.value=TM_PATTERNS[n],this.clipPlane.constant=this.appearance.cut?0:50,this.scene.background=this.backgrounds[s]}
@@ -5248,6 +5280,9 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
   const FEEL_NOTES={glossy:'광택 있는 표면은 대체로 끌리게 느껴져요(Meert 외 2014).',soft:'부드러운 촉감은 쾌하고 다가가고 싶게 느껴져요(Löken 외 2009).',rough:'거친 촉감은 상황을 더 어렵게 느끼게 했어요(Ackerman 외 2010).',hard:'단단한 촉감은 판단을 더 경직되게 만들었어요(Ackerman 외 2010).'};
   const SEE_THROUGH=['glass','frost','jelly'],SEE_DEFAULT={glass:.97,frost:.96,jelly:.9};
   const seeValue=()=>typeof state.appearance.see==='number'?state.appearance.see:(SEE_DEFAULT[state.appearance.material]||0);
+  /* Surface roughness: unset = the material's own (glossy pearl ≈ .2, matte ≈ .9); set = one value for the whole shell. */
+  const ROUGH_DEFAULT={pearl:.23,cobalt:.14,chrome:.07,obsidian:.05,ceramic:.83,glass:.08,frost:.39,jelly:.2,velvet:.9,fur:1,moss:1,thorn:.55,plastic:.48,flock:1};
+  const roughValue=()=>typeof state.appearance.rough==='number'?state.appearance.rough:(ROUGH_DEFAULT[state.appearance.material]??.5);
   const LEGACY_MATERIAL={plush:'fur',shaggy:'fur'};
   const APPEARANCE_OPTIONS={
     material:[
@@ -5269,7 +5304,6 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     core:[
       {id:'none',label:'비어 있음',hint:''},
       {id:'glow',label:'작은 불씨',hint:'안에 남아 있는 작은 동기예요. 끌릴수록 따뜻하게, 급할수록 빠르게 깜빡여요.'},
-      {id:'seed',label:'단단한 씨앗',hint:'끝내 남길 핵심 하나예요.'},
       {id:'beads',label:'여러 알갱이',hint:'안에 담긴 작은 마음들이에요.'},
       {id:'knot',label:'엉킨 실타래',hint:'겉은 단순해 보여도 속이 얽혀 있는 일이에요.'}
     ],
@@ -5310,7 +5344,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     {id:'excited',title:'설레는 일',desc:'보송하고 따뜻한',art:'furry',task:'여행지 후보 하나 찾아보기',axes:{angularity:.04,regularity:.85,entanglement:0,porosity:0,texture:.02},mood:{weight:.15,pull:.95,tension:.08,urgency:.3,cohesion:.8},appearance:{material:'fur',core:'none'}},
     {id:'deadline',title:'마감 직전',desc:'속이 두근대는',art:'pulse',task:'보고서 마지막 문단 고치기',axes:{angularity:.2,regularity:.6,entanglement:0,porosity:0,texture:.05},mood:{weight:.75,pull:.35,tension:.65,urgency:.95,cohesion:.6},appearance:{material:'jelly',core:'glow'}},
     {id:'routine',title:'반복되는 루틴',desc:'매일 도는 고리',art:'ring',task:'물 한 잔 마시기',axes:{angularity:.1,regularity:.95,entanglement:0,porosity:0,texture:.03},mood:{weight:.12,pull:.55,tension:.05,urgency:.35,cohesion:.85},geo:{prim:'ring'},appearance:{material:'ceramic',core:'none'}},
-    {id:'decisive',title:'단단한 결심',desc:'대칭인 결정',art:'crystal',task:'제출 버튼 누르기',axes:{angularity:.85,regularity:1,entanglement:0,porosity:0,texture:0},mood:{weight:.4,pull:.6,tension:.35,urgency:.6,cohesion:.95},geo:{prim:'crystal',fold:6,facet:.25},appearance:{material:'glass',core:'seed'}},
+    {id:'decisive',title:'단단한 결심',desc:'대칭인 결정',art:'crystal',task:'제출 버튼 누르기',axes:{angularity:.85,regularity:1,entanglement:0,porosity:0,texture:0},mood:{weight:.4,pull:.6,tension:.35,urgency:.6,cohesion:.95},geo:{prim:'crystal',fold:6,facet:.25},appearance:{material:'glass',core:'none'}},
     {id:'daunting',title:'버거운 첫 걸음',desc:'아래로 뾰족한',art:'conedown',task:'어려운 메일 열어 보기',axes:{angularity:.6,regularity:.8,entanglement:0,porosity:0,texture:.15},mood:{weight:.7,pull:.15,tension:.75,urgency:.5,cohesion:.55},geo:{prim:'cone',flip:true,twist:.25},appearance:{material:'obsidian',core:'none'}},
     {id:'stacked',title:'차곡차곡',desc:'반듯한 상자',art:'box',task:'책상 한 칸 비우기',axes:{angularity:.45,regularity:1,entanglement:0,porosity:0,texture:0},mood:{weight:.45,pull:.5,tension:.15,urgency:.3,cohesion:.9},geo:{prim:'box',stretch:.38,fold:4},appearance:{material:'velvet',core:'none'}}
   ];
@@ -5342,7 +5376,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
   }
   function cleanAppearance(input){
     if(!input||typeof input!=='object'||Array.isArray(input))throw new Error('재질과 색 분포 정보가 없는 설정입니다.');
-    const src={...input};if(LEGACY_MATERIAL[src.material])src.material=LEGACY_MATERIAL[src.material];
+    const src={...input};if(LEGACY_MATERIAL[src.material])src.material=LEGACY_MATERIAL[src.material];if(src.core==='seed')src.core='none';
     const result={};
     for(const [key,options]of Object.entries(APPEARANCE_OPTIONS)){
       if(src[key]===undefined&&(key==='core'||key==='palette')){result[key]=DEFAULT_APPEARANCE[key];continue;}
@@ -5359,6 +5393,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     result.color=typeof src.color==='string'&&/^#[0-9a-f]{6}$/i.test(src.color)?src.color.toLowerCase():'';
     result.shadow=src.shadow!==false;
     result.see=typeof src.see==='number'&&Number.isFinite(src.see)?clamp(src.see,0,1):null;
+    result.rough=typeof src.rough==='number'&&Number.isFinite(src.rough)?clamp(src.rough,0,1):null;
     result.color2=typeof src.color2==='string'&&/^#[0-9a-f]{6}$/i.test(src.color2)?src.color2.toLowerCase():'';
     return result;
   }
@@ -5485,7 +5520,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
         const button=document.createElement('button');button.type='button';button.className='appearance-option';button.dataset.appearance=key;button.dataset.value=option.id;button.setAttribute('aria-pressed','false');
         const swatch=document.createElement('span');swatch.className='appearance-swatch '+key+'-'+option.id;swatch.setAttribute('aria-hidden','true');button.appendChild(swatch);
         const label=document.createElement('span');label.textContent=option.label;button.appendChild(label);
-        button.addEventListener('click',()=>{state.appearance[key]=option.id;if(key==='material')state.appearance.see=null;syncAppearance();changed();});container.appendChild(button);
+        button.addEventListener('click',()=>{state.appearance[key]=option.id;if(key==='material'){state.appearance.see=null;state.appearance.rough=null;}syncAppearance();changed();});container.appendChild(button);
       }
     }
     for(const {key}of FUR_CONTROLS){
@@ -5531,6 +5566,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     $('pattern-note').textContent=warn.join(' ');$('pattern-note').hidden=!warn.length;
     $('pattern-contrast').value=Math.round(c*100);$('pattern-contrast').style.setProperty('--value',Math.round(c*100)+'%');$('contrast-value').textContent=Math.round(c*100);
     const sv=Math.round(seeValue()*100);$('see-through').value=sv;$('see-through').style.setProperty('--value',sv+'%');$('see-value').textContent=sv;
+    {const rv=Math.round(roughValue()*100);$('rough').value=rv;$('rough').style.setProperty('--value',rv+'%');$('rough-value').textContent=rv;}
     const bl=Math.round((state.appearance.blur||0)*100);$('edge-blur').value=bl;$('edge-blur').style.setProperty('--value',bl+'%');$('blur-value').textContent=bl;
     for(const {key}of FUR_CONTROLS)syncFurControl(key);
   }
@@ -5623,6 +5659,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     $('suggest-look').addEventListener('click',suggestLook);
     $('pattern-contrast').addEventListener('input',e=>{state.appearance.contrast=Number(e.target.value)/100;syncAppearance();invalidate();persist();});
     $('see-through').addEventListener('input',e=>{state.appearance.see=Number(e.target.value)/100;syncAppearance();invalidate();persist();});
+    $('rough').addEventListener('input',e=>{state.appearance.rough=Number(e.target.value)/100;syncAppearance();invalidate();persist();});
     $('edge-blur').addEventListener('input',e=>{state.appearance.blur=Number(e.target.value)/100;syncAppearance();invalidate();persist();});
   }
 
@@ -5928,7 +5965,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
       const server=(data.records||[]).filter(validRecord),byId=new Map(server.map(r=>[r.id,r])),byTask=new Map(server.map(r=>[r.task,r])),push=[];
       for(const r of RECORDS){const s=byId.get(r.id)||byTask.get(r.task);if(!s){push.push(r);server.push(r);}else if((r.at||0)>(s.at||0)){push.push({...r,id:s.id});Object.assign(s,r,{id:s.id});}}
       if(push.length){for(let i=0;i<push.length;i+=50){await fetch('/api/records',{method:'POST',headers:{'Content-Type':'application/json',...await authHeader()},body:JSON.stringify({records:push.slice(i,i+50)})});}}
-      RECORDS=server.sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,REC_MAX);saveRecords();renderRecords();
+      RECORDS=server.sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,REC_MAX);saveRecords();renderRecords();setTimeout(backfillChips,1500);
       if(push.length)toast('이 브라우저의 기록 '+push.length+'개를 계정으로 옮겼어요.');
     }catch(e){toast('계정 기록을 불러오지 못했어요: '+e.message);}
     finally{ACCOUNT.syncing=false;paintAccount();}
@@ -5957,7 +5994,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
   function confirmSave(){
     const text=state.task.trim()||'이름 없는 과업',done=[];
     if($('save-record').checked){const rec={id:(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,''),task:text,kind:SAVE_KIND,at:Date.now(),base:JSON.parse(JSON.stringify(baseFor(text))),final:snapshot(),thumb:grabThumb(128),family:(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:null;})()};
-      const i=RECORDS.findIndex(r=>r.task===text);if(i>=0){rec.id=RECORDS[i].id;RECORDS.splice(i,1);}RECORDS.unshift(rec);pushRecord(rec);if(RECORDS.length>REC_MAX)RECORDS.length=REC_MAX;if(saveRecords())done.push('내 기록');renderRecords();}
+      const i=RECORDS.findIndex(r=>r.task===text);if(i>=0){rec.id=RECORDS[i].id;RECORDS.splice(i,1);}RECORDS.unshift(rec);pushRecord(rec);makeChip(rec.final).then(c=>{if(c){rec.chip=c;saveRecords();pushRecord(rec);}}).catch(()=>{});if(RECORDS.length>REC_MAX)RECORDS.length=REC_MAX;if(saveRecords())done.push('내 기록');renderRecords();}
     if($('save-image').checked){exportPNG();done.push('이미지');}
     if($('save-json').checked){downloadBlob(new Blob([JSON.stringify({...serialise(),base:baseFor(text),savedAt:new Date().toISOString()},null,2)],{type:'application/json'}),filename()+'.json');done.push('데이터 파일');}
     closeSave();if(done.length){setStep(5);toast('저장했어요: '+done.join(' · ')+'.'+(done.includes('내 기록')?' 기록 '+RECORDS.length+'개 — 다음 제안부터 이 취향을 따라가요.':''),4200);}
@@ -5994,7 +6031,15 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     if(x1>x0&&y1>y0){const side=Math.min(Math.max(W,H),Math.round(Math.max(x1-x0,y1-y0)*1.12)+2),cx=(x0+x1)/2,cy=(y0+y1)/2,o=document.createElement('canvas');o.width=o.height=128;
       o.getContext('2d').drawImage(c,cx-side/2,cy-side/2,side,side,0,0,128,128);c.width=c.height=128;c.getContext('2d').drawImage(o,0,0);}
     let out=c.toDataURL('image/webp',.86);if(!out.startsWith('data:image/webp'))out=c.toDataURL('image/png');ok(out);}catch{ok(url);}};im.onerror=()=>ok(url);im.src=url;});}
+  /* The record's chip: its chunk on a white shadowless stage, background cut out — what the planner shows in the task's place. */
+  async function makeChip(f){if(!f)return'';return keyOut(await previewOf({mood:f.mood,axes:f.axes,geo:f.geo,appearance:{...f.appearance,background:'white',shadow:false}},72,320));}
+  let chipJob=null;
+  function backfillChips(){if(chipJob||!renderer||renderFailed)return chipJob;chipJob=(async()=>{let n=0;
+    for(const r of RECORDS.slice(0,60)){if(r.chip)continue;try{const c=await makeChip(r.final);if(c){r.chip=c;n++;pushRecord(r);}}catch{}await new Promise(z=>setTimeout(z,30));}
+    if(n){saveRecords();}})().finally(()=>{chipJob=null;});return chipJob;}
   async function sendToDemo(){
+    /* Signed in with a database: the planner reads this same account directly, so just open it (same site, same sign-in). */
+    if(ACCOUNT.user&&ACCOUNT.db){if(!RECORDS.length)return toast('먼저 ‘최종 저장’으로 기록을 남겨 주세요.');const w=window.open('/planner#demo','_blank');await backfillChips();if(!w)location.href='/planner#demo';return;}
     if(!RECORDS.length)return toast('먼저 ‘최종 저장’으로 기록을 남겨 주세요.');
     const btn=$('records-demo'),label=btn.textContent;btn.disabled=true;btn.textContent='덩어리 굽는 중…';
     const win=window.open('','_blank');
@@ -6002,7 +6047,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
       const groups={};for(const r of RECORDS){const k=kindOf(r);(groups[k]||=[]);if(groups[k].length<6)groups[k].push(r);}
       const kinds={};
       for(const[k,list]of Object.entries(groups)){kinds[k]=[];for(const r of list){
-        const f=r.final,thumb=(await keyOut(await previewOf({mood:f.mood,axes:f.axes,geo:f.geo,appearance:{...f.appearance,background:'white',shadow:false}},72,320)))||r.thumb||'';
+        const thumb=r.chip||(await makeChip(r.final))||r.thumb||'';
         if(thumb)kinds[k].push({task:r.task,thumb,family:(r.family&&r.family.name)||null,at:r.at});}}
       const res=await fetch('/api/kit',{method:'POST',headers:{'Content-Type':'application/json',...await authHeader()},body:JSON.stringify({kinds})});
       const d=await res.json().catch(()=>({}));if(!res.ok||!d.id)throw new Error(d.error||('응답 '+res.status));

@@ -21,6 +21,7 @@ export function ensureSchema() {
       updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (user_id, id))`;
     await q`CREATE INDEX IF NOT EXISTS tm_records_user_at ON tm_records (user_id, at DESC)`;
     await q`ALTER TABLE tm_records ADD COLUMN IF NOT EXISTS kind text`;
+    await q`ALTER TABLE tm_records ADD COLUMN IF NOT EXISTS chip text`;
     /* Published snapshots for the demo planner: per task type, a few pictures with their task text. Read by id only. */
     await q`CREATE TABLE IF NOT EXISTS tm_kits (id text PRIMARY KEY, user_id text, kit jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`;
   })().catch(e => { ready = null; throw e; }));
@@ -42,3 +43,18 @@ export const fail = (res, e) => res.status(e.status || 500).json({ error: e.stat
 export const KINDS = ['project', 'weekly', 'chores', 'classes'];
 /* Signed-in user id when a valid token is sent, otherwise null (for endpoints that also work signed out). */
 export async function optionalUser(req) { try { return await userIdFrom(req); } catch (e) { if (e.status === 401 && !(req.headers.authorization || '').startsWith('Bearer ')) return null; throw e; } }
+
+/* The demo planner lives on its own domain; it may read this site's public config and the signed-in person's own kit. */
+export const DEMO_ORIGINS = ['https://task-matter-demo.vercel.app'];
+export function demoCors(req, res, methods = 'GET') {
+  const o = req.headers.origin;
+  if (o && DEMO_ORIGINS.includes(o)) {
+    res.setHeader('Access-Control-Allow-Origin', o); res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', methods); res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    res.setHeader('Access-Control-Max-Age', '600');
+  }
+  return req.method === 'OPTIONS';
+}
+const KIND_RX = [['classes', /수업|강의|과제|레포트|리포트|시험|퀴즈|읽기\s*자료|lecture|homework/i], ['chores', /빨래|청소|설거지|장보기|분리수거|쓰레기|세탁|요리|화분|이불|욕실|냉장고|필터|집\s*정리/], ['weekly', /주간|회고|이메일|메일|답장|정산|미팅|회의|보고|일정|계획|가계부|예약|연락/]];
+export const guessKind = t => { for (const [k, rx] of KIND_RX) if (rx.test(t || '')) return k; return 'project'; };
+export const okImage = (v, max) => typeof v === 'string' && v.length <= max && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);

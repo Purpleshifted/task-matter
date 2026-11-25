@@ -8,7 +8,7 @@ const GATEWAY = 'https://ai-gateway.vercel.sh/v1/chat/completions';
 const PRIMS = ['blob', 'pebble', 'box', 'pillar', 'cone', 'ring', 'crystal', 'star', 'capsule', 'arch', 'coil', 'knot', 'link', 'peanut', 'cluster', 'ribbed', 'gem', 'stack', 'twistbar', 'sparkle', 'burst', 'flower', 'frame', 'honeycomb'];
 const FOLDS = [0, 2, 3, 4, 5, 6, 8];
 const MATERIALS = ['plastic', 'flock', 'pearl', 'cobalt', 'chrome', 'obsidian', 'ceramic', 'glass', 'frost', 'jelly', 'velvet', 'fur', 'moss', 'thorn'];
-const CORES = ['none', 'glow', 'seed', 'beads', 'knot'];
+const CORES = ['none', 'glow', 'beads', 'knot'];
 const PATTERNS = ['gradient', 'patches', 'solid', 'stripes', 'dots', 'grid', 'fractal'];
 const NUM = { type: 'number' };
 const obj = (keys, extra = {}) => ({ type: 'object', additionalProperties: false, required: Object.keys({ ...Object.fromEntries(keys.map(k => [k, 1])), ...extra }), properties: { ...Object.fromEntries(keys.map(k => [k, NUM])), ...extra } });
@@ -37,7 +37,7 @@ const SYSTEM = `너는 ADHD 플래너 'Task Matter'의 형태 설계자야. 사�
  틀: frame 큐브 틀(뼈대·계획; pb 살 두께) / honeycomb 벌집(칸 나눠 하는 일; pa 칸 수, pb 벽 두께)
 fold 회전 대칭 0,2,3,4,5,6,8 (정돈되고 긍정적일수록 4~6) · flip 위아래 뒤집기(뿔을 아래로 향하게 하면 위협감) · twist 비틀림(애쓰는 느낌) · taper 0.5 고름, 0에 가까우면 아래로 뾰족(위협·부담), 1에 가까우면 위로 솟음(기대) · stretch 0.5 기본, 작으면 납작, 크면 길쭉 · facet 면 깎기(딱딱·날 선 느낌)
 [겉·속] material: plastic 깔끔한 반무광(기본, 형태가 잘 읽힘) / flock 보드라운 무광 / pearl·cobalt·jelly 광택=끌림 / fur·velvet 부드러움=편안 / moss 오래 방치 / thorn 거칠고 손대기 어려움 / obsidian·chrome 단단·경직 / ceramic 담담 / glass·frost 투명=속이 보이는 일
-core: none, glow 작은 동기, seed 핵심 하나, beads 작은 마음 여럿, knot 속이 얽힘 · pattern: gradient 기본, fractal 편안, stripes 긴장, grid 체계, dots 산만, patches 들쭉날쭉, solid 단순 · blur 경계 번짐(0 또렷~1 흐릿): 무엇을 할지 아직 막연하거나 알아보기·고민·구상 단계면 0.4~0.7, 구체적인 한 동작이면 0
+core: none, glow 작은 동기, beads 작은 마음 여럿, knot 속이 얽힘 · pattern: gradient 기본, fractal 편안, stripes 긴장, grid 체계, dots 산만, patches 들쭉날쭉, solid 단순 · blur 경계 번짐(0 또렷~1 흐릿): 무엇을 할지 아직 막연하거나 알아보기·고민·구상 단계면 0.4~0.7, 구체적인 한 동작이면 0
 
 연구 경향을 따른다: 편안하고 끌리는 일은 둥글고(곡선) 대칭적이며 밝고 부드러운 재질, 긴장·회피되는 일은 각지고 복잡하며 아래로 뾰족하고 거친·단단한 재질, 무거운 일은 낮고 넓게. 극단값만 쓰지 말고 문장에 근거한 만큼만 움직여.
 reason에는 왜 이렇게 만들었는지 40자 이내 한 문장.`;
