@@ -17,6 +17,8 @@ html,body{margin:0;background:var(--page);color:var(--fg);font-family:var(--font
 button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(16px,env(safe-area-inset-left));max-width:1000px;margin:0 auto;height:60px}
+.homebtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:10px;background:#fff;color:#1B1E25;font-weight:600;font-size:12.5px;text-decoration:none;box-shadow:0 1px 2px rgba(27,30,37,.06),0 4px 14px -6px rgba(27,30,37,.12);flex:none}.homebtn:hover{box-shadow:0 0 0 2px #1B1E25}.bar .lead{display:flex;align-items:center;gap:12px;min-width:0}
+.bar .mode{flex:none}.bar .mode a{white-space:nowrap}@media (max-width:520px){.bar{gap:8px}.bar .brand{display:none}.homebtn{padding:0 10px}}
 .bar .brand{font-weight:700;font-size:15px;text-decoration:none;color:var(--fg)}
 .mode{display:flex;background:var(--card);border-radius:12px;padding:3px;box-shadow:var(--sh)}
 .mode a{padding:6px 16px;border-radius:9px;font-weight:600;font-size:13px;color:var(--dim);text-decoration:none}
@@ -181,7 +183,8 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 </style>
 </head>
 <body>
-<header class="bar"><a class="brand" href="/">Task Matter</a><nav class="mode" aria-label="화면 선택"><a class="on" href="/tasks" aria-current="page">과업 저장</a><a href="/planner#app">플래너</a></nav></header>
+<header class="bar"><div class="lead"><a class="homebtn" id="tm-home" href="/" aria-label="홈으로"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>홈</a><a class="brand" href="/">Task Matter</a></div><nav class="mode" aria-label="화면 선택"><a class="on" href="/tasks" aria-current="page">과업 저장</a><a href="/planner#app">플래너</a></nav></header>
+<script>/* home button: the lab's home (/) on the lab domain, the lab's address anywhere else */(()=>{const a=document.getElementById('tm-home');if(a&&!/task-matter-psi\.vercel\.app$/.test(location.hostname)&&!location.pathname.startsWith('/planner')&&!location.pathname.startsWith('/tasks'))a.href='https://task-matter-psi.vercel.app/'})()</script>
 <main class="stage"><div class="frame" id="frame"><div class="phone" id="phone"><div class="status"><span>9:41</span><span class="dots"><i></i><i></i></span></div><div class="scr" id="scr"></div></div></div></main>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
