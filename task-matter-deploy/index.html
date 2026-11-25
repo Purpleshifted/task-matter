@@ -6122,11 +6122,42 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
       o.getContext('2d').drawImage(c,cx-side/2,cy-side/2,side,side,0,0,128,128);c.width=c.height=128;c.getContext('2d').drawImage(o,0,0);}
     let out=c.toDataURL('image/webp',.86);if(!out.startsWith('data:image/webp'))out=c.toDataURL('image/png');ok(out);}catch{ok(url);}};im.onerror=()=>ok(url);im.src=url;});}
   /* The record's chip: its chunk on a white shadowless stage, background cut out — what the planner shows in the task's place. */
-  async function makeChip(f){if(!f)return'';return keyOut(await previewOf({mood:f.mood,axes:f.axes,geo:f.geo,appearance:{...f.appearance,background:'white',shadow:false}},72,320));}
+  /* The record's chip for the planner. Earlier chips were a JPEG on a white stage with the white keyed out: hard white fringes,
+     JPEG noise at the edge, raw (unsmoothed) shape, front-on camera, so they looked pasted onto the planner. Now:
+     - the shape is drawn at 아이콘화 ≥ .85, so it reads as its base shape at token size;
+     - a fixed three-quarter view from slightly above, like the planner's own tokens;
+     - true alpha from two renders (white and black backdrop): alpha = 1 - (white - black). Soft edges and see-through
+       materials keep their real transparency, no keying;
+     - cropped by visible area (not bounding box) so a thin ring and a solid box carry the same weight;
+     - a faint contact shadow so the token sits on the surface instead of floating. */
+  async function makeChip(f){if(!f||!renderer||renderFailed)return'';
+    const keep=snapshot(),q=renderer.quality,yaw=state.yaw,pitch=state.pitch;previewing=true;
+    try{
+      applyPatch({mood:f.mood,axes:f.axes,geo:{...f.geo,icon:Math.max(f.geo?.icon||0,.85)},appearance:{...f.appearance,background:'white',shadow:false,blur:0,core:'none'}});
+      state.yaw=-.5;state.pitch=.38;renderer.quality=84;renderNow();
+      const R=renderer,gl=R.renderer,src=$('matter'),W=src.width,H=src.height,S=Math.min(W,H),ox=(W-S)/2,oy=(H-S)/2,N=Math.min(512,S);
+      const grab=()=>{const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,ox,oy,S,S,0,0,N,N);return x.getImageData(0,0,N,N).data;};
+      const bg=R.scene.background,exp=gl.toneMappingExposure;gl.toneMappingExposure=.62;R.render();const A=grab();
+      R.scene.background=R.backgrounds.white.clone().setRGB(0,0,0);R.render();const B=grab();R.scene.background=bg;gl.toneMappingExposure=exp;
+      const out=new ImageData(N,N),o=out.data;let x0=N,y0=N,x1=-1,y1=-1,area=0,sx=0,sy=0;
+      for(let i=0;i<N*N;i++){const j=i*4,a=1-Math.max(A[j]-B[j],A[j+1]-B[j+1],A[j+2]-B[j+2])/255;if(a<.02)continue;
+        o[j]=Math.min(255,B[j]/a);o[j+1]=Math.min(255,B[j+1]/a);o[j+2]=Math.min(255,B[j+2]/a);o[j+3]=Math.round(255*a);
+        if(a>.5){area++;const u=i%N,v=(i/N)|0;sx+=u;sy+=v;if(u<x0)x0=u;if(u>x1)x1=u;if(v<y0)y0=v;if(v>y1)y1=v;}}
+      if(x1<x0)return'';
+      const full=document.createElement('canvas');full.width=full.height=N;full.getContext('2d').putImageData(out,0,0);
+      const T=256,c=document.createElement('canvas');c.width=c.height=T;const x=c.getContext('2d');
+      const s=Math.min(Math.sqrt(T*T*.3/area),T*.78/Math.max(x1-x0+1,y1-y0+1)),cx=(x0+x1)/2,cy=(y0+y1)/2,bot=T/2+(y1-cy)*s;
+      x.save();x.translate(T/2,Math.min(T*.94,bot+T*.025));x.scale(1,.22);const sh=x.createRadialGradient(0,0,0,0,0,(x1-x0)*s*.42);
+      sh.addColorStop(0,'rgba(30,24,48,.22)');sh.addColorStop(1,'rgba(30,24,48,0)');x.fillStyle=sh;x.beginPath();x.arc(0,0,(x1-x0)*s*.42,0,Math.PI*2);x.fill();x.restore();
+      x.imageSmoothingQuality='high';x.drawImage(full,T/2-cx*s,T/2-cy*s-T*.02,N*s,N*s);
+      let url=c.toDataURL('image/webp',.9);if(!url.startsWith('data:image/webp'))url=c.toDataURL('image/png');return url;
+    }catch{return'';}
+    finally{state.mood=keep.mood;state.axes=keep.axes;state.geo=keep.geo;state.appearance=keep.appearance;state.yaw=yaw;state.pitch=pitch;renderer.quality=q;renderNow();previewing=false;await new Promise(r=>setTimeout(r,0));}}
   let chipJob=null;
   function backfillChips(){if(chipJob||!renderer||renderFailed)return chipJob;chipJob=(async()=>{let n=0;
-    for(const r of RECORDS.slice(0,60)){if(r.chip)continue;try{const c=await makeChip(r.final);if(c){r.chip=c;n++;pushRecord(r);}}catch{}await new Promise(z=>setTimeout(z,30));}
-    if(n){saveRecords();}})().finally(()=>{chipJob=null;});return chipJob;}
+    /* chips made before the v2 pipeline (keyed JPEG) are redrawn once per browser */let redo=false;try{redo=localStorage.getItem('tm-chip-v2')!=='1';}catch{}
+    for(const r of RECORDS.slice(0,60)){if(r.chip&&!redo)continue;try{const c=await makeChip(r.final);if(c){r.chip=c;n++;pushRecord(r);}}catch{}await new Promise(z=>setTimeout(z,30));}
+    if(n){saveRecords();}try{localStorage.setItem('tm-chip-v2','1');}catch{}})().finally(()=>{chipJob=null;});return chipJob;}
   async function sendToDemo(){
     /* Signed in with a database: the planner reads this same account directly, so just open it (same site, same sign-in). */
     if(ACCOUNT.user&&ACCOUNT.db){if(!RECORDS.length)return toast('먼저 ‘최종 저장’으로 기록을 남겨 주세요.');const w=window.open('/planner#demo','_blank');await backfillChips();if(!w)location.href='/planner#demo';return;}
