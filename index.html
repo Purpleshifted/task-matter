@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Task Matter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* One soft surface for every phone screen, white cards on it, ink for actions. Shell around the phone stays quiet. */
+:root{--page:#E4E6EC;--surf:#EEF0F4;--card:#fff;--fg:#1B1E25;--dim:#6B7180;--faint:#9AA0AE;--line:#DADDE5;--soft:#F4F5F8;--accent:#5B4FA8;--acc2:#8F84E0;--grey:#B9BFCC;--hint:#F08A24;
+--r-s:10px;--r-m:14px;--r-l:20px;--sh:0 1px 2px rgba(27,30,37,.06),0 4px 14px -6px rgba(27,30,37,.12);
+--font:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--fg);font-family:var(--font);font-size:14px;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* ---- shell ---- */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(16px,env(safe-area-inset-left));max-width:1000px;margin:0 auto;height:60px}
+.bar .brand{font-weight:700;font-size:15px;text-decoration:none;color:var(--fg)}
+.mode{display:flex;background:var(--card);border-radius:12px;padding:3px;box-shadow:var(--sh)}
+.mode a{padding:6px 16px;border-radius:9px;font-weight:600;font-size:13px;color:var(--dim);text-decoration:none}
+.mode a.on{background:var(--fg);color:#fff}
+.wrap{display:grid;grid-template-columns:minmax(0,360px) auto;gap:48px;justify-content:center;align-items:start;padding:4px max(16px,env(safe-area-inset-right)) 32px max(16px,env(safe-area-inset-left))}
+.guide{position:sticky;top:12px;display:grid;gap:12px;min-width:0;max-height:calc(100vh - 84px);overflow:auto;padding:2px}
+.eyebrow{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.now{background:var(--card);border-radius:var(--r-l);padding:16px;box-shadow:var(--sh)}
+.now .k{font-family:var(--mono);font-size:11.5px;color:var(--faint);display:flex;justify-content:space-between}
+.now h2{margin:6px 0 4px;font-size:17px;line-height:1.35}
+.now p{margin:0;color:var(--fg);line-height:1.55;font-size:13.5px}
+.now .why{margin-top:6px;font-size:12.5px;color:var(--dim)}
+.ctl{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.ctl button{border:none;background:var(--soft);color:var(--fg);border-radius:var(--r-s);padding:8px 12px;font-size:13px;font-weight:600}
+.ctl button.main{background:var(--fg);color:#fff}
+.jump{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.jump .k{margin-bottom:6px}
+.jump div{display:flex;gap:4px;flex-wrap:wrap}
+.jump button{border:none;background:var(--soft);color:var(--dim);border-radius:8px;padding:5px 9px;font-size:12px;font-weight:600}
+.jump button.on{background:var(--accent);color:#fff}
+.tbl{background:var(--card);border-radius:var(--r-l);padding:12px 14px;box-shadow:var(--sh)}
+.tbl h3{margin:0 0 8px;font-size:12.5px;color:var(--dim);font-weight:600}
+.tbl .s{display:none}
+.tbl table{width:100%;border-collapse:separate;border-spacing:3px;font-size:11.5px}
+.tbl th{font-weight:500;color:var(--faint);font-size:10.5px;text-align:center}
+.tbl th.cur{color:var(--accent);font-weight:700}
+.tbl td:first-child{white-space:nowrap;padding-right:6px;color:var(--dim)}
+.tbl td.c{height:11px;border-radius:4px;min-width:24px}
+.c.ai{background:var(--fg)}.c.rg{background:var(--grey)}.c.fr{background:#fff;box-shadow:inset 0 0 0 1.5px var(--fg)}
+.tbl .curcol{outline:2px solid var(--accent);outline-offset:1px}
+.key{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--dim);margin-top:8px}
+.key span{display:flex;gap:4px;align-items:center}.key i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:1px}
+.steps li{display:grid;grid-template-columns:22px 1fr auto;gap:6px;align-items:center;padding:4px 8px;border-radius:8px;color:var(--faint);font-size:12.5px;cursor:pointer}
+.steps li:hover{background:rgba(255,255,255,.5)}
+.steps li b{font-family:var(--mono);font-size:11px;font-weight:500}
+.steps li.done{color:var(--dim)}
+.steps li.cur{background:var(--card);color:var(--fg);font-weight:600;box-shadow:var(--sh)}
+.steps li small{font-size:11px;color:var(--accent)}
+.note{font-size:11.5px;color:var(--faint);line-height:1.6;margin:0 4px}
+@media (max-width:880px){.wrap{grid-template-columns:minmax(0,1fr);gap:12px}.guide{position:static;max-height:none;overflow:visible}.steps,.note,.tbl{display:none}}
+.stage{display:grid;justify-items:center;min-width:0}
+.home{max-width:760px;margin:0 auto;padding:32px 16px 60px}
+.home h1{margin:6px 0 0;font-size:28px;line-height:1.25;text-wrap:balance}
+.home .lede{margin:8px 0 0;color:var(--dim);line-height:1.6;font-size:14.5px;max-width:560px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:24px}
+.card{display:block;background:var(--card);border-radius:var(--r-l);padding:20px;text-decoration:none;color:var(--fg);box-shadow:var(--sh);transition:box-shadow .15s,transform .15s}
+.card:hover{box-shadow:0 0 0 2px var(--fg);transform:translateY(-2px)}
+.card .eyebrow{margin-bottom:8px}.card h2{margin:0 0 6px;font-size:20px}.card p{margin:0;color:var(--dim);line-height:1.55;font-size:13.5px}
+.card .go{margin-top:14px;font-weight:600;font-size:13.5px}
+body.m-home .wrap{display:none}body:not(.m-home) .home{display:none}
+body.m-app .guide{display:none}body.m-app .wrap{grid-template-columns:auto}
+.apphint{display:none}
+/* ---- phone ---- */
+.frame{position:relative;width:390px;height:844px;max-width:100%}
+.phone{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:top left;background:var(--surf);border-radius:46px;overflow:hidden;box-shadow:0 0 0 10px #15171C,0 0 0 11px #2A2D35,0 30px 60px -20px rgba(20,24,40,.5);display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+.status{height:44px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:4px 30px 0;font-size:14px;font-weight:600}
+.status i{display:inline-block;width:16px;height:9px;border-radius:2px;background:var(--fg);margin-left:4px}
+.view{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.tb{flex:none;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 20px}
+.tb .ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--fg);background:var(--card);box-shadow:var(--sh);border:none;padding:0}
+.tb .ic.flat{background:none;box-shadow:none;color:var(--dim)}
+.tb .chip{font-family:var(--mono);font-size:11.5px;color:var(--dim);background:var(--card);border-radius:999px;padding:5px 10px;box-shadow:var(--sh)}
+.btn{border:none;border-radius:var(--r-m);background:var(--fg);color:#fff;font-weight:600;height:52px;padding:0 16px;width:100%;font-size:15px;display:grid;place-items:center}
+.sub{font-size:13px;color:var(--dim)}
+.hint{animation:hint 1.4s ease-in-out infinite}
+@keyframes hint{0%,100%{box-shadow:0 0 0 3px rgba(240,138,36,.95)}50%{box-shadow:0 0 0 9px rgba(240,138,36,.12)}}
+/* check-in chat */
+.chat{flex:1;min-height:0;overflow:auto;padding:4px 16px 12px;display:flex;flex-direction:column;gap:8px}
+.bb{align-self:flex-start;max-width:84%;background:var(--card);border-radius:18px 18px 18px 6px;padding:10px 14px;font-size:14.5px;line-height:1.45;box-shadow:var(--sh)}
+.bb .lead{display:block;color:var(--dim);font-size:13px;margin-bottom:2px}
+.bb .star{color:var(--accent);font-weight:700}
+.ub{align-self:flex-end;max-width:80%;background:var(--fg);color:#fff;border-radius:18px 18px 6px 18px;padding:9px 14px;font-weight:600;font-size:14px}
+.gcard{align-self:stretch;background:var(--card);border-radius:var(--r-l);padding:12px;box-shadow:var(--sh)}
+.ag{position:relative}
+.ag .sq{position:relative;height:196px;border-radius:12px;background:linear-gradient(90deg,#F4DCD6,#F6F4F2 50%,#DCEDE1);cursor:crosshair;touch-action:none;overflow:hidden}
+.ag .sq:before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px solid rgba(27,30,37,.18)}
+.ag .sq:after{content:"";position:absolute;top:50%;left:0;right:0;border-top:1px solid rgba(27,30,37,.18)}
+.ag .lb{position:absolute;font-size:11px;font-weight:600;color:var(--dim);z-index:1;pointer-events:none}
+.ag .lb.t{top:6px;left:50%;transform:translateX(-50%)}.ag .lb.b{bottom:6px;left:50%;transform:translateX(-50%)}.ag .lb.l{left:8px;top:50%;transform:translateY(-50%);font-size:15px}.ag .lb.r{right:8px;top:50%;transform:translateY(-50%);font-size:15px}
+.ans{flex:none;padding:8px 16px 20px}
+.chips{display:flex;gap:6px;border-radius:var(--r-m)}
+.chips button{flex:1;min-width:0;border:none;background:var(--card);border-radius:var(--r-s);height:48px;padding:0 2px;font-weight:600;font-size:13.5px;box-shadow:var(--sh)}
+.chips button:active{background:var(--fg);color:#fff}
+.ans .ends{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:6px;padding:0 4px}
+.ans .meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--faint);margin-top:8px;padding:0 2px}
+.ans .meta button{border:none;background:none;color:var(--faint);padding:4px 0;font-size:12px;text-decoration:underline}
+.aic{align-self:stretch;background:var(--fg);color:#fff;border-radius:var(--r-l);padding:14px;font-size:12px}
+.aic h4{margin:0 0 2px;font-size:13px}.aic p{margin:0 0 8px;color:#A9AEBC;font-size:11.5px;line-height:1.45}
+.ix{display:grid;grid-template-columns:14px 1fr 96px 24px;gap:6px;align-items:center;padding:2px 0}
+.ix code{font-family:var(--mono);color:#A9AEBC}.ix span{color:#D5D8E0}
+.ix i,.ixc .r i{height:6px;border-radius:3px;background:#3A3F4C;position:relative;overflow:hidden}.ix i b,.ixc .r i b{position:absolute;left:0;top:0;bottom:0;background:var(--acc2);border-radius:3px}
+.ix em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+/* today */
+.top{display:flex;gap:12px;padding:8px 20px 0;align-items:stretch;min-height:124px}
+.box{position:relative;width:112px;height:112px;border-radius:28px;border:none;display:grid;place-items:center;flex:none;background:#E6E9EF;padding:0;
+ box-shadow:inset 8px 8px 16px rgba(27,30,37,.17),inset -8px -8px 16px rgba(255,255,255,.95),0 1px 0 rgba(255,255,255,.9);transition:box-shadow .15s}
+.box.over{box-shadow:inset 12px 12px 22px rgba(27,30,37,.26),inset -8px -8px 16px rgba(255,255,255,.95),0 0 0 3px rgba(91,79,168,.55)}
+.box.full img{filter:drop-shadow(0 4px 5px rgba(27,30,37,.25))}
+.box.hint{animation:none}.box.hint:after{content:"";position:absolute;inset:-3px;border-radius:31px;animation:hint 1.4s ease-in-out infinite;pointer-events:none}
+.box img,.pile img{display:block;-webkit-user-drag:none;user-select:none}
+.ghost{position:fixed;pointer-events:none;z-index:999;transform:translate(-50%,-50%) scale(1.08);filter:drop-shadow(0 10px 12px rgba(27,30,37,.3))}
+.pop{background:var(--fg);color:#fff;border-radius:var(--r-l);padding:12px;position:relative;flex:1;min-width:0;align-self:flex-start}
+.pop:before{content:"";position:absolute;left:-7px;top:48px;border:7px solid transparent;border-left:0;border-right-color:var(--fg)}
+.pop .q{font-size:12.5px;font-weight:600;margin:0 0 8px;color:#C9CCD6}
+.pop.idle{background:none;color:var(--dim);padding:12px 4px;font-size:13px;line-height:1.55}.pop.idle:before{display:none}
+.run{display:flex;align-items:center;gap:7px;font-size:12px;color:#C9CCD6;margin-bottom:10px}.run b{color:#fff;font-size:15px;font-variant-numeric:tabular-nums}
+.run:before{content:"";width:7px;height:7px;border-radius:50%;background:#7EE0A0;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.timer{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.01em}
+.pop .meta2{font-size:12px;color:#A9AEBC;margin-top:8px;line-height:1.5}
+.scale5,.verdict{display:flex;gap:6px;border-radius:var(--r-s)}
+.scale5 button{flex:1;border:none;background:#2E323D;color:#fff;border-radius:var(--r-s);height:40px;font-weight:600;font-size:14px}
+.scale5 button.on,.scale5 button:active{background:#fff;color:var(--fg)}
+.verdict{flex-direction:column}
+.verdict button{border:none;background:#2E323D;color:#fff;border-radius:var(--r-s);height:40px;padding:0 12px;text-align:left;font-weight:600}
+.verdict button:first-child{background:#fff;color:var(--fg)}
+.tm{background:#2A2E38;border-radius:var(--r-s);padding:8px 12px 8px;margin-bottom:10px}
+.tmv{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.tml{float:right;font-size:11px;color:#B5ACE6;margin-top:8px}
+.trk{position:relative;height:24px;margin-top:6px;touch-action:none;cursor:pointer}
+.trk:before{content:"";position:absolute;left:0;right:0;top:10px;height:4px;border-radius:2px;background:#4A4F5D}
+.rng{position:absolute;top:8px;height:8px;border-radius:4px;background:var(--acc2)}
+.th{position:absolute;top:1px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.45);transition:left .35s cubic-bezier(.3,1.5,.5,1)}
+.th.drag{transition:none}
+.mid{flex:1;min-height:0;position:relative;display:grid;place-items:center}
+.pile{position:relative;height:150px;flex:none;margin:0 10px 22px}
+.pile button{position:absolute;padding:0;border:none;background:none;border-radius:50%;touch-action:none;cursor:grab}
+.discbtn{position:absolute;right:20px;bottom:190px;width:52px;height:52px;border-radius:50%;border:none;background:var(--accent);display:grid;place-items:center;z-index:3;box-shadow:0 8px 18px -8px rgba(60,50,140,.7)}
+.discbtn.dark{background:var(--fg);box-shadow:0 8px 18px -8px rgba(20,22,30,.7)}
+.discbtn span{width:20px;height:20px;border-radius:50%;border:2px solid #fff;display:grid;place-items:center}
+.discbtn span:after{content:"";width:6px;height:6px;border-radius:50%;background:#fff}
+.disc{position:relative;display:grid;justify-items:center}
+.disc svg{display:block;touch-action:none}
+.crumb{position:absolute;left:0;top:-4px;background:var(--card);color:var(--fg);border:none;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;z-index:2;box-shadow:var(--sh)}
+.addaxis{display:block;margin:4px auto 0;background:var(--accent);color:#fff;border:none;border-radius:999px;height:36px;padding:0 16px;font-weight:600;min-width:44px}
+.scrim{position:absolute;inset:0;background:rgba(20,22,30,.35);display:flex;align-items:flex-end;z-index:20}
+.sheet{background:var(--fg);color:#fff;width:100%;border-radius:28px 28px 0 0;padding:20px 20px 28px}
+.sheet h3{margin:0 0 4px;font-size:17px}
+.sheet p{margin:0 0 12px;font-size:12.5px;color:#B8BCC8;line-height:1.5}
+.rec{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.rec div{background:#262A33;border-radius:var(--r-s);padding:9px 10px;font-size:12px;color:#AEB3C1}
+.rec b{display:block;color:#fff;font-size:15px;margin-top:2px}
+.acc{display:flex;gap:4px;align-items:flex-end;height:56px;margin:4px 0 20px;position:relative}
+.acc i{flex:1;background:#3A3F4C;border-radius:4px 4px 0 0;position:relative}
+.acc i.ok{background:var(--acc2)}
+.acc em{position:absolute;left:0;right:0;bottom:-16px;font-style:normal;font-size:10px;text-align:center;color:#8C91A0}
+.thr{border-top:1.5px dashed #F0A24E;position:absolute;left:0;right:0;bottom:70%}
+.thr span{position:absolute;right:0;top:-16px;font-size:10px;color:#F0A24E}
+.sheet .btn{background:#fff;color:var(--fg)}
+.toast{position:absolute;left:16px;right:16px;top:8px;background:var(--accent);color:#fff;border-radius:var(--r-m);padding:12px 14px;font-size:13.5px;font-weight:600;z-index:21;box-shadow:0 10px 24px -12px rgba(60,50,140,.7)}
+.toast small{display:block;font-weight:400;color:#DCD7F7;margin-top:2px}
+/* evening */
+.eve{flex:1;overflow:auto;padding:4px 16px 20px;display:flex;flex-direction:column;gap:10px}
+.ecard{background:var(--card);border-radius:var(--r-l);padding:14px;box-shadow:var(--sh)}
+.ecard h4{margin:0 0 8px;font-size:12px;color:var(--dim);font-weight:600;letter-spacing:.04em}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cmp div{background:var(--soft);border-radius:var(--r-s);padding:10px 12px;font-size:12px;color:var(--dim);font-weight:600;display:flex;flex-direction:column;gap:4px}
+.cmp b{color:var(--fg);font-size:14px}
+.ixc{display:grid;gap:6px}
+.ixc .r{display:grid;grid-template-columns:76px 1fr 1fr;gap:8px;align-items:center;font-size:12px;color:var(--dim)}
+.ixc .r i{background:var(--soft)}.ixc .r i b{background:#B5ACE6}.ixc .r i.pm b{background:var(--accent)}
+.ixc .h{font-size:11px;font-weight:600;color:var(--faint)}
+.vt{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:14px}
+.vt+.vt{border-top:1px solid var(--soft)}
+.vt span:last-child{margin-left:auto;font-weight:600;font-size:13px}
+.ico{width:16px;height:16px;display:inline-block;vertical-align:-3px}
+@media (prefers-reduced-motion: reduce){.hint,.box.hint:after,.run:before{animation:none}.hint{box-shadow:0 0 0 3px var(--hint)}.box.hint:after{box-shadow:0 0 0 3px var(--hint)}}
+</style>
+</head>
+<body class="m-home">
+<header class="bar"><a class="brand" href="#">Task Matter</a><nav class="mode" aria-label="보기 선택"><a href="#app" id="m-app">앱</a><a href="#demo" id="m-demo">데모</a></nav></header>
+<section class="home"><div class="eyebrow">ADHD 플래너</div><h1>할 일 하나를 상자에 넣는 순간 시작</h1>
+ <p class="lede">아침엔 짧은 대화로 기분을 묻고, 낮엔 상자 하나에 한 가지만, 저녁엔 하루를 나란히 봐요. 조작은 기록이 쌓여 예측이 맞을 때 하나씩 손에 들어와요.</p>
+ <div class="cards"><a class="card" href="#app"><div class="eyebrow">앱</div><h2>그냥 써 보기</h2><p>안내 없이 실제 앱처럼 써요. 판정이 쌓이면 새 조작이 저절로 생겨요.</p><div class="go">앱 열기 →</div></a>
+ <a class="card" href="#demo"><div class="eyebrow">데모</div><h2>단계별로 따라가기</h2><p>옆 안내가 다음 동작을 짚어 줘요. 아무 단계나 건너뛰고, 단계 1~5와 저녁으로 바로 갈 수 있어요.</p><div class="go">데모 열기 →</div></a></div></section>
+<div class="wrap">
+  <aside class="guide">
+    <div class="now" id="now"></div>
+    <div class="tbl"><h3>조작은 능력이 자리 잡는 만큼 넘어와요</h3><p class="s">넘겨받지 않은 조작은 잠긴 게 아니라 화면에 아예 없어요.</p><div id="tbl"></div>
+      <div class="key"><span><i style="background:var(--fg)"></i>AI가 관리</span><span><i style="background:var(--grey)"></i>AI가 정한 범위 안에서</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--fg)"></i>자유롭게</span></div></div>
+    <ol class="steps" id="steps"></ol>
+    <p class="note">구슬 자리의 덩어리는 임시 3D 렌더예요. 슬라이드 규칙대로 모양 = 축(유형), 색 = 프로젝트, 크기 = 예상 시간, 재질 = 느끼는 부담(털뭉치 → 금속)이에요. AI 예측과 정확도는 데모용으로 흉내 낸 값이에요. <span id="kitnote"></span></p>
+  </aside>
+  <main class="stage"><p class="apphint">실제 앱처럼 동작해요. 판정 두 번마다 며칠이 지난 셈 치고, 예측이 맞으면 새 조작이 생겨요.</p><div class="frame" id="frame"><div class="phone" id="phone"><div class="status"><span>9:41</span><span><i></i><i></i></span></div><div class="view" id="view"></div></div></div></main>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+/* ---------- model: axis = shape, project = hue inside the axis band, minutes = size, burden = material ---------- */
+const AXES={project:{ko:'프로젝트',shape:'ball',h:224},weekly:{ko:'주간',shape:'cone',h:28},chores:{ko:'집안일',shape:'box',h:162},classes:{ko:'수업',shape:'sparkle',h:322}};
+const PROJS=[{id:'thesis',ko:'논문',h:222},{id:'port',ko:'포트폴리오',h:194},{id:'side',ko:'사이드 앱',h:258}];
+const TASKS=[
+ {id:'a1',name:'논문 3장 초안',axis:'project',proj:'thesis',min:90,burden:.88},
+ {id:'a2',name:'포트폴리오 사진 고르기',axis:'project',proj:'port',min:45,burden:.42},
+ {id:'a3',name:'사이드 앱 버그 하나',axis:'project',proj:'side',min:30,burden:.58},
+ {id:'b1',name:'주간 회고 쓰기',axis:'weekly',min:25,burden:.3},
+ {id:'b2',name:'이메일 답장 3개',axis:'weekly',min:20,burden:.72},
+ {id:'c1',name:'빨래 개기',axis:'chores',min:15,burden:.08},
+ {id:'c2',name:'세탁기 필터 청소',axis:'chores',min:10,burden:.22},
+ {id:'d1',name:'수업 읽기 자료',axis:'classes',min:40,burden:.62},
+];
+const matOf=b=>Math.min(5,Math.floor(b*6));
+/* Generative check-in (slide 21): six indices a-f asked as a short chat. Each sentence comes from a bank and carries
+   fixed hidden weights over a-f, so wording rotates but day-to-day scores stay comparable. ★ = verbatim I-PANAS-SF anchor. */
+const IDX=[['a','기분의 결'],['b','각성'],['c','긍정 정동'],['d','부정 정동'],['e','여유 vs 부담'],['f','다가가기']];
+const BANK={
+ am:[
+  {k:'a',q:'오늘에 온도가 있다면, 지금은 따뜻한 쪽이에요 차가운 쪽이에요?',n5:['차가움','따뜻함'],w:{a:1,c:.4}},
+  {k:'d',q:'배 속에 뭉친 게 있어요?',opts:['없어요','조금','꽤','단단히'],w:{d:1,b:.4}},
+  {k:'e',q:'할 일이 구슬이라면, 오늘 손에 몇 개나 들어올까요?',opts:['없음','하나','몇 개','잔뜩'],w:{e:1,f:.4}},
+  {k:'b',q:'몸 안의 엔진, 지금 몇 단쯤 돌아가요?',n5:['꺼짐','풀가동'],w:{b:1,a:.4}},
+  {k:'c',q:'아주 작은 거라도, 반짝하는 게 있었어요?',opts:['아직','조금','있어요'],w:{c:1,a:.4,f:.4}},
+  {k:'f',q:'지금은 뭔가에 손을 뻗고 싶어요, 이불 속에 있고 싶어요?',opts:['이불 속','반반','뻗고 싶어요'],w:{f:1,c:.4}}],
+ pm:[
+  {k:'a',q:'오늘 하루에 색이 있었다면, 밝은 쪽이었어요 어두운 쪽이었어요?',n5:['어두움','밝음'],w:{a:1,c:.4}},
+  {k:'d',q:'어깨에 얹힌 게 아직 남아 있어요?',opts:['없어요','조금','꽤','많이'],w:{d:1,b:.4}},
+  {k:'e',q:'내일은 손에 몇 개쯤 들어올 것 같아요?',opts:['없음','하나','몇 개','잔뜩'],w:{e:1,f:.4}},
+  {k:'b',q:'지금 배터리, 몇 칸 남았어요?',n5:['0칸','꽉 참'],w:{b:1,a:.4}},
+  {k:'c',q:'‘활기찬’ 느낌이 지금 어느 정도예요?',n5:['전혀','아주 많이'],w:{c:1,b:.4},anchor:true},
+  {k:'f',q:'오늘 다시 열어 보고 싶은 일이 있어요?',opts:['없어요','하나','몇 개'],w:{f:1,c:.4}}]};
+const optsOf=it=>it.opts||['1','2','3','4','5'];
+const fresh=()=>({screen:'am',stage:1,day:1,grid:null,amMood:'-',order:null,ans:[],skipped:false,amIdx:null,pmIdx:null,box:null,moment:0,motiv:0,mins:null,verdicts:{},records:0,sheet:null,toast:null,accHist:[.42],
+ bal:null,dot:null,discOpen:false,inner:false,innerW:null,innerDot:null,axes:['project','weekly','chores'],ai:{project:.4,weekly:.33,chores:.27},dragged:false,innerDragged:false,eve:false,closed:false,lastTask:null});
+let S=fresh();
+
+/* ---------- placeholder 3D tokens ---------- */
+let ren=null,scene,cam,woven,fur;
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function tex(draw,rep){const c=document.createElement('canvas');c.width=c.height=256;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);return t}
+try{ren=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});ren.setPixelRatio(1);ren.setSize(256,256);ren.outputColorSpace=THREE.SRGBColorSpace;ren.toneMapping=THREE.ACESFilmicToneMapping;
+ scene=new THREE.Scene();scene.environment=new THREE.PMREMGenerator(ren).fromScene(new RoomEnvironment(),.04).texture;
+ const k=new THREE.DirectionalLight(0xffffff,1.5);k.position.set(2,4,3);scene.add(k);scene.add(new THREE.HemisphereLight(0xffffff,0xb8bccc,.6));
+ cam=new THREE.PerspectiveCamera(28,1,.1,50);cam.position.set(2.4,2,4.4);cam.lookAt(0,0,0);
+ woven=tex(g=>{g.fillStyle='#808080';g.fillRect(0,0,256,256);for(let y=0;y<256;y+=8)for(let x=0;x<256;x+=8){g.fillStyle=((x+y)/8)%2?'#fff':'#333';g.fillRect(x+1,y+1,6,6)}},4);
+ fur=tex(g=>{const r=mul(3);g.fillStyle='#777';g.fillRect(0,0,256,256);for(let i=0;i<9000;i++){g.fillStyle=r()>.5?'#fff':'#000';g.fillRect(r()*256,r()*256,1.4,1.4)}},3);
+}catch(e){ren=null}
+function material(b,hex){const c=new THREE.Color(hex);switch(matOf(b)){
+ case 0:return new THREE.MeshPhysicalMaterial({color:c,roughness:1,sheen:1,sheenRoughness:.3,sheenColor:c.clone().lerp(new THREE.Color('#fff'),.6),bumpMap:fur,bumpScale:6,envMapIntensity:.4});
+ case 1:return new THREE.MeshStandardMaterial({color:c,roughness:.85,bumpMap:woven,bumpScale:3,envMapIntensity:.5});
+ case 2:return new THREE.MeshStandardMaterial({color:c,roughness:.5,envMapIntensity:.8});
+ case 3:return new THREE.MeshPhysicalMaterial({color:c,roughness:.05,transmission:.7,thickness:1,ior:1.4,clearcoat:1});
+ case 4:return new THREE.MeshPhysicalMaterial({color:c,roughness:.3,clearcoat:1,clearcoatRoughness:.05});
+ default:return new THREE.MeshStandardMaterial({color:c.clone().multiplyScalar(.8),roughness:.18,metalness:1,envMapIntensity:1.3})}}
+function geom(shape){
+ if(shape==='ball')return new THREE.SphereGeometry(.8,64,48);
+ if(shape==='cone')return new THREE.ConeGeometry(.75,1.3,64,1);
+ if(shape==='box')return new RoundedBoxGeometry(1.15,1.15,1.15,6,.22);
+ const s=new THREE.Shape();for(let i=0;i<=10;i++){const a=i/10*Math.PI*2+Math.PI/2,r=i%2?.42:.95;i?s.lineTo(Math.cos(a)*r,Math.sin(a)*r):s.moveTo(Math.cos(a)*r,Math.sin(a)*r)}
+ const g=new THREE.ExtrudeGeometry(s,{depth:.22,bevelEnabled:true,bevelThickness:.16,bevelSize:.12,bevelSegments:6});g.center();return g}
+const cache=new Map();
+function tokenURL(shape,hex,b){const k=shape+hex+matOf(b);if(cache.has(k))return cache.get(k);let u;
+ if(!ren)u='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="${hex}"/></svg>`);
+ else{const g=geom(shape),m=material(b,hex),me=new THREE.Mesh(g,m);me.rotation.set(shape==='sparkle'?-.25:0,-.4,0);scene.add(me);ren.render(scene,cam);u=ren.domElement.toDataURL('image/png');scene.remove(me);g.dispose();m.dispose()}
+ cache.set(k,u);return u}
+const hsl=h=>{const c=new THREE.Color();c.setHSL((((h%360)+360)%360)/360,.72,.5);return '#'+c.getHexString()};
+const hueOf=t=>t.axis==='project'&&S.stage>=5?PROJS.find(p=>p.id===t.proj).h:AXES[t.axis].h;
+/* ---------- Task Matter lab kit: the person's own tuned chunks, placed by task type ----------
+   The lab ("데모에 적용") publishes, per axis, a few transparent pictures with the task each was made for. ?kit=<id> loads one
+   (and remembers it); ?kit=off goes back to the placeholder renders. Each demo task takes the chunk from its own axis whose
+   task text is closest (character bigrams), so similar tasks share a look and the rest fall back to that type's latest chunk. */
+const LAB='https://task-matter-psi.vercel.app';let KIT=null;
+const grams=s=>{s=String(s).replace(/\s+/g,'');const o=new Set();for(let i=0;i<s.length-1;i++)o.add(s.slice(i,i+2));if(s.length===1)o.add(s);return o};
+const textSim=(a,b)=>{const A=grams(a),B=grams(b);let n=0;for(const x of A)if(B.has(x))n++;return n/Math.max(1,A.size+B.size-n)};
+function kitPick(axis,name){const L=KIT&&KIT.kinds&&KIT.kinds[axis];if(!L||!L.length)return null;let best=L[0],bs=-1;for(const r of L){const v=textSim(r.task,name||'');if(v>bs){bs=v;best=r}}return best}
+const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+async function loadKit(){
+ const q=new URLSearchParams(location.search).get('kit');
+ if(q==='off'){store.set('tm-kit-id',null);KIT=null;paintKitNote();return}
+ const id=q||store.get('tm-kit-id');if(!id||!/^[A-Za-z0-9]{12}$/.test(id))return;
+ try{const r=await fetch(LAB+'/api/kit?id='+id);if(!r.ok)throw new Error(r.status);const k=await r.json();if(!k||!k.kinds)throw new Error('empty');KIT=k;store.set('tm-kit-id',id)}
+ catch{if(q)store.set('tm-kit-id',null);KIT=null}
+ paintKitNote();render()}
+function paintKitNote(){const el=document.getElementById('kitnote');if(!el)return;
+ if(!KIT){el.innerHTML='';return}
+ const names=Object.keys(AXES).filter(a=>KIT.kinds[a]&&KIT.kinds[a].length).map(a=>AXES[a].ko);
+ el.innerHTML=`지금은 실험실에서 다듬은 내 덩어리가 ${names.join('·')} 자리에 들어가 있어요. 그 유형 안에서 할 일 이름이 가장 비슷한 덩어리를 골라요(색·재질은 실험실에서 정한 그대로). <a href="?kit=off${location.hash}">임시 렌더로 되돌리기</a>`}
+const kitImg=(t,size)=>{const r=kitPick(t.axis,t.name);return r?`<img draggable="false" alt="${esc(t.name)}" class="kit" style="width:${size}px;height:${size}px;object-fit:contain" src="${r.thumb}">`:null};
+const axisURL=a=>{const r=kitPick(a,'');return r?r.thumb:tokenURL(AXES[a].shape,hsl(AXES[a].h),.4)};
+const tok=(t,size)=>kitImg(t,size)||`<img draggable="false" alt="${t.name}" style="width:${size}px;height:${size}px" src="${tokenURL(AXES[t.axis].shape,hsl(hueOf(t)),t.burden)}">`;
+const sizeOf=m=>(34+30*(1-Math.exp(-m/40)))*1.35;
+
+/* ---------- balance → pile mix ---------- */
+const weights=()=>S.bal||S.ai;
+function pile(){const w=weights(),ax=S.axes,N=7,raw=ax.map(a=>(w[a]||0)*N),n=raw.map(Math.floor);const left=N-n.reduce((a,b)=>a+b,0);
+ raw.map((r,i)=>[r-Math.floor(r),i]).sort((a,b)=>b[0]-a[0]).slice(0,left).forEach(([,i])=>n[i]++);
+ const out=[],iw=S.innerW||{thesis:1/3,port:1/3,side:1/3};
+ ax.forEach((a,i)=>{let pool=TASKS.filter(t=>t.axis===a&&!S.verdicts[t.id]&&t.id!==S.box);if(!pool.length)pool=TASKS.filter(t=>t.axis===a);
+  if(a==='project'&&S.stage>=5)pool=Object.entries(iw).sort((x,y)=>y[1]-x[1]).flatMap(([p,v])=>Array(Math.max(1,Math.round(v*6))).fill(TASKS.find(t=>t.proj===p)));
+  for(let k=0;k<n[i];k++)out.push(pool[k%pool.length])});
+ const r=mul(13);return out.map(t=>[r(),t]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}
+
+/* ---------- views ---------- */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+function moodText(g){if(!g)return '-';const[x,y]=g;return `${y<.5?'활성':'차분'} · ${x<.4?'불쾌':x>.6?'쾌':'중립'}`}
+/* --- conversation engine: fixed items, adaptive order and connective words --- */
+const phase=()=>S.eve?'pm':'am';
+const D=()=>MODE==='demo';
+const IC={sun:'<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>',
+ moon:'<svg class="ico" viewBox="0 0 16 16" fill="currentColor"><path d="M10.8 1.6a6.4 6.4 0 1 0 3.6 10.6A5.4 5.4 0 0 1 10.8 1.6z"/></svg>'};
+const topbar=(left,right)=>`<div class="tb">${left||'<span></span>'}${right||''}</div>`;
+const chip=t=>D()?`<span class="chip">${t}</span>`:'';   // explanatory words live in the demo only; the app shows numbers and shapes
+const ckDone=()=>S.skipped||(S.order&&S.ans.length>=6);
+function setGrid(g){S.grid=g;const[x,y]=g,bank=BANK[phase()];let o=bank.map((_,i)=>i);
+ if(x<.4)o=[1,...o.filter(i=>i!==1)];            // unpleasant morning: ask about the knot first, gently
+ else if(y<.35)o=[3,...o.filter(i=>i!==3)];       // very activated: check the engine first
+ S.order=o;S.ans=[]}
+function reaction(it,v){if(!it)return '';const n=v/(optsOf(it).length-1);
+ if(it.k==='d'&&n>=.6)return '말해 줘서 고마워요. 그럼 천천히 가요.';
+ if(it.k==='d'&&n===0)return '다행이에요.';
+ if(it.k==='e'&&n<=.34)return '그럼 오늘은 하나만 해도 충분해요.';
+ if(it.k==='b'&&n<=.25)return '엔진이 낮은 날도 있죠.';
+ if(it.k==='a'&&n>=.75)return '좋은 온도네요.';
+ return ['알겠어요.','오케이.','좋아요.'][S.ans.length%3]}
+function opener(){const g=S.grid;if(!g)return '';const[x,y]=g;
+ if(x<.4)return y<.5?'조금 버거운 출발 같네요.':'가라앉은 쪽이네요. 괜찮아요.';
+ return x>.6?'좋은 출발이네요.':'알겠어요.'}
+function indices(p,order,ans){if(!ans.length)return null;const num={},den={};
+ ans.forEach((v,i)=>{const it=BANK[p][order[i]],n=v/(optsOf(it).length-1);for(const k in it.w){num[k]=(num[k]||0)+it.w[k]*n;den[k]=(den[k]||0)+it.w[k]}});
+ const o={};IDX.forEach(([k])=>o[k]=den[k]?Math.round(num[k]/den[k]*100):null);return o}
+function moodBubble(g){return `<span style="display:inline-flex;align-items:center;gap:6px"><svg width="18" height="18" viewBox="0 0 18 18"><rect x=".75" y=".75" width="16.5" height="16.5" rx="4" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="${2+g[0]*14}" cy="${2+g[1]*14}" r="2.6" fill="#fff"/></svg>${moodText(g)}</span>`}
+function vChat(){const p=phase(),bank=BANK[p],ev=S.eve;let h=topbar(`<span class="ic flat">${ev?IC.moon:IC.sun}</span>`,chip(`${S.day}일차 · ${ev?'저녁':'아침'}`))+`<div class="chat" id="chat">
+ <div class="bb">${ev?'하루 수고했어요.':'좋은 아침이에요.'} 먼저, 지금 기분 자리를 한 번 눌러 줄래요?</div>${S.grid?'':`<div class="gcard"><div class="ag"><div class="sq" id="ag" data-h="grid"></div><span class="lb t">활성</span><span class="lb b">차분</span><span class="lb l">−</span><span class="lb r">+</span></div>${D()?'<div class="sub" style="margin-top:8px;font-size:12px">왼쪽은 불쾌, 오른쪽은 쾌. 한 번만 눌러요.</div>':''}</div>`}`;
+ if(S.grid){h+=`<div class="ub">${moodBubble(S.grid)}</div>`;
+  const n=S.ans.length;
+  for(let i=0;i<=Math.min(n,5);i++){if(S.skipped&&i>=n)break;const it=bank[S.order[i]],lead=i?reaction(bank[S.order[i-1]],S.ans[i-1]):opener();
+   h+=`<div class="bb"><span class="lead">${lead}</span>${it.anchor?'<span class="star">★ </span>':''}${it.q}</div>`;
+   if(i<n)h+=`<div class="ub">${optsOf(it)[S.ans[i]]}${it.n5?` <span style="opacity:.6;font-weight:400">/ 5</span>`:''}</div>`}
+  if(ckDone()){const ix=indices(p,S.order,S.ans);
+   h+=`<div class="bb">${S.skipped?'괜찮아요, 오늘은 여기까지만.':ev?'고마워요. 오늘을 아침과 나란히 놓아 볼게요.':`${reaction(bank[S.order[5]],S.ans[5])} 고마워요, 40초쯤 걸렸어요.`}</div>`;
+   if(ix&&MODE==='demo')h+=aiCard(ix)}}
+ h+=`</div>`;
+ const q=S.grid&&!ckDone()?bank[S.order[S.ans.length]]:null;
+ h+=`<div class="ans">${q?`<div class="chips" data-h="chips">${optsOf(q).map((o,i)=>`<button data-a="ans" data-v="${i}">${o}</button>`).join('')}</div>${q.n5?`<div class="ends"><span>${q.n5[0]}</span><span>${q.n5[1]}</span></div>`:''}
+  <div class="meta"><span>${S.ans.length+1} / 6</span><button data-a="skipck" data-h="skipck">오늘은 건너뛰기</button></div>`
+  :ckDone()?`<button class="btn" data-a="start" data-h="start" aria-label="${ev?'오늘 나란히 보기':'하루 시작'}">${D()?(ev?'오늘 나란히 보기':'하루 시작'):(ev?IC.moon:'→')}</button>`
+  :D()?`<div class="meta" style="margin:0"><span>기분 자리 → 짧은 질문 여섯 개</span><span>약 40초</span></div>`:''}</div>`;
+ return h}
+function aiCard(ix){return `<div class="aic"><h4>AI가 쥔 값 (원래는 안 보여요)</h4><p>문장마다 a~f에 고정된 숨은 가중치가 있어요. 점수는 가중 평균 0~100. 문장은 매일 바뀌어도 점수는 날마다 비교돼요.</p>
+ ${IDX.map(([k,l])=>`<div class="ix"><code>${k}</code><span>${l}</span><i><b style="width:${ix[k]??0}%"></b></i><em>${ix[k]??'-'}</em></div>`).join('')}</div>`}
+function vToday(){const cur=TASKS.find(t=>t.id===S.box);let pop='';
+ if(!cur)pop=D()?`<div class="pop idle">아래 더미에서 하나를<br>상자로 끌어다 놓으면<br>바로 시작이에요.</div>`:'';
+ else if(S.moment===1)pop=`<div class="pop"><div class="run"><b class="clk">${fmt(left())}</b>${D()?'남음 · 벌써 시작했어요':''}</div>${S.stage>=2?slider(cur):''}${D()?'<div class="q">동기는 어느 정도?</div>':''}<div class="scale5" data-h="motiv">${[1,2,3,4,5].map(i=>`<button data-a="motiv" data-v="${i}" class="${S.motiv===i?'on':''}">${i}</button>`).join('')}</div></div>`;
+ else if(S.moment===2)pop=`<div class="pop"><div class="timer clk">${fmt(left())}</div>${D()?`<div class="meta2">${S.mins??cur.min}분 중 · ${esc(cur.name)}<br>동기 ${S.motiv||'-'} / 5 · 끝나면 상자를 눌러요</div>`:''}</div>`;
+ else pop=`<div class="pop"><div class="verdict" data-h="verdict"><button data-a="verdict" data-v="Done">Done</button><button data-a="verdict" data-v="Doing">Doing</button><button data-a="verdict" data-v="Discarded">Discarded</button></div></div>`;
+ return `${topbar(`<span class="ic flat">${IC.sun}</span>`,MODE==='app'?(S.box?'':`<button class="ic" data-a="eve" aria-label="하루 마무리">${IC.moon}</button>`):chip(`${S.day}일차 · 단계 ${S.stage}`))}
+ <div class="top">${S.discOpen?'':`<button class="box ${cur?'full':''}" data-a="clock" data-h="box" aria-label="상자">${cur?tok(cur,84):''}</button>${pop}`}</div>
+ <div class="mid">${S.discOpen?disc():''}</div>
+ ${S.stage>=3?`<button class="discbtn ${S.stage>=4?'dark':''}" data-a="disc" data-h="discbtn" aria-label="균형 원판"><span></span></button>`:''}
+ ${pileHTML()}${S.toast?`<div class="toast">${S.toast[0]}<small>${S.toast[1]}</small></div>`:''}`}
+function slider(cur){const MIN=5,MAX=120,pc=x=>(x-MIN)/(MAX-MIN)*100,free=S.stage>=4,lo=free?MIN:Math.round(cur.min*.7/5)*5,hi=free?MAX:Math.round(cur.min*1.3/5)*5,v=S.mins??cur.min;
+ return `<div class="tm" data-h="time"><b class="tmv">${v}</b>${D()?`<small class="tml">${free?'자유':`AI 범위 ${lo}–${hi}분`}</small>`:''}<div class="trk" id="trk" data-lo="${lo}" data-hi="${hi}" role="slider" aria-label="작업 시간" aria-valuemin="${lo}" aria-valuemax="${hi}" aria-valuenow="${v}">${free?'':`<i class="rng" style="left:${pc(lo)}%;width:${pc(hi)-pc(lo)}%"></i>`}<span class="th" style="left:${pc(v)}%"></span></div></div>`}
+function pileHTML(){let x=0,y=0,row=0;const W=360;
+ return `<div class="pile">${pile().map((t,i)=>{const s=sizeOf(t.min);if(x+s>W){row++;x=18+row*10;y+=s*.58}const h=`<button data-a="box" data-v="${t.id}" data-h="pile-${t.axis}" aria-label="${esc(t.name)}" title="${esc(t.name)}" style="left:${x}px;bottom:${y}px;z-index:${10-row}">${tok(t,s)}</button>`;x+=s*.82;return h}).join('')}</div>`}
+const C=150,RAD=112;
+const baseAng=(i,n)=>-Math.PI/2+i/n*Math.PI*2,ptAt=a=>[C+Math.cos(a)*RAD,C+Math.sin(a)*RAD];
+function axPos(i,n){return ptAt(baseAng(i,n))}
+function oPos(a,i,n){return ptAt(S.ang?.[a]??baseAng(i,n))}   // outer axis, possibly moved by the user (stage 4+)
+function iPos(id,i){return ptAt(S.iang?.[id]??baseAng(i,3))}  // project inside an axis (stage 5)
+function aiPoint(){const ax=S.axes;let x=0,y=0;ax.forEach((a,i)=>{const[p,q]=oPos(a,i,ax.length),w=S.ai[a]??1/ax.length;x+=w*(p-C);y+=w*(q-C)});return[C+x*.9,C+y*.9]}
+const knob=(d,from)=>`<line x1="${from[0]}" y1="${from[1]}" x2="${d[0]}" y2="${d[1]}" stroke="#1B1E25" stroke-width="2"/><circle cx="${from[0]}" cy="${from[1]}" r="4" fill="#fff" stroke="#1B1E25"/><circle cx="${d[0]}" cy="${d[1]}" r="11" fill="#fff" stroke="#1B1E25" stroke-width="2"/><circle cx="${d[0]}" cy="${d[1]}" r="6" fill="#1B1E25"/>`;
+function disc(){
+ if(S.inner){const iw=S.innerW,d=S.innerDot||[C,C];
+  return `<div class="disc" data-h="inner"><button class="crumb" data-a="crumb">‹${D()?' 프로젝트':''}</button><svg width="300" height="300" id="dsvg" data-kind="inner"><circle cx="${C}" cy="${C}" r="${RAD}" fill="#EEF1FD" stroke="#5470E0" stroke-width="2"/>
+  ${PROJS.map((p,i)=>{const[x,y]=iPos(p.id,i);return `<image href="${tokenURL('ball',hsl(p.h),.4)}" x="${x-16}" y="${y-16}" width="32" height="32" data-pj="${p.id}" style="cursor:${S.stage>=5?'grab':'default'}"/><text x="${x}" y="${y+(y<C?-22:32)}" text-anchor="middle" font-size="12" font-weight="600" fill="#1B1E25" pointer-events="none">${D()?p.ko+' ':''}${Math.round(iw[p.id]*100)}%</text>`}).join('')}${knob(d,[C,C])}</svg></div>`}
+ const ax=S.axes,n=ax.length,ap=aiPoint(),d=S.dot||ap,w=weights();
+ return `<div class="disc" data-h="disc"><svg width="300" height="300" id="dsvg" data-kind="outer"><circle cx="${C}" cy="${C}" r="${RAD}" fill="#F4F5F8" stroke="${S.stage===3?'#5B4FA8':'#C9CDD8'}" stroke-width="2"/>
+ ${S.stage===3?`<circle cx="${ap[0]}" cy="${ap[1]}" r="46" fill="#ECE9F8" stroke="#B5ACE6" stroke-dasharray="4 4"/>`:''}
+ ${ax.map((a,i)=>{const[p,q]=oPos(a,i,n),A=AXES[a];return `<image href="${axisURL(a)}" x="${p-17}" y="${q-17}" width="34" height="34" data-ax="${a}" style="cursor:${S.stage>=4?'grab':'pointer'}"/><text x="${p}" y="${q+(q<C?-24:32)}" text-anchor="middle" font-size="12" font-weight="600" fill="#1B1E25" pointer-events="none">${D()?A.ko+' ':''}${Math.round((w[a]||0)*100)}%</text>`}).join('')}${knob(d,ap)}</svg>
+ ${S.stage===4&&!ax.includes('classes')?`<button class="addaxis" data-a="addaxis" data-h="addaxis" aria-label="축 추가">+${D()?' 축 추가':''}</button>`:''}
+ ${S.stage>=4&&D()?`<p class="sub" style="text-align:center;margin:6px 0 0">축을 끌면 축 사이 거리가 바뀌어요${S.stage>=5?'. 두 번 누르면 안쪽 원판':''}</p>`:''}</div>`}
+function vEvening(){const done=Object.entries(S.verdicts),d=D(),am=d?'아침':IC.sun,pm=d?'저녁':IC.moon;
+ return `${topbar(`<span class="ic flat">${IC.moon}</span>`,chip(`${S.day}일차 · 오늘, 나란히 보기`))}<div class="eve">
+ <div class="ecard">${d?'<h4>기분</h4>':''}<div class="cmp"><div>${am}<b>${S.amMood}</b></div><div>${pm}<b>${moodText(S.grid)}</b></div></div></div>
+ ${S.amIdx||S.pmIdx?`<div class="ecard">${d?'<h4>여섯 지표</h4>':''}<div class="ixc"><div class="r h"><span></span><span>${am}</span><span>${pm}</span></div>${IDX.map(([k,l])=>`<div class="r"><span>${d?l:k}</span><i><b style="width:${S.amIdx?.[k]??0}%"></b></i><i class="pm"><b style="width:${S.pmIdx?.[k]??0}%"></b></i></div>`).join('')}</div></div>`:''}
+ ${done.length?`<div class="ecard">${d?'<h4>할 일</h4>':''}${done.map(([id,v])=>{const t=TASKS.find(x=>x.id===id);return `<div class="vt">${tok(t,30)}<span>${d?esc(t.name)+' · 1번 시작':''}</span><span>${v}</span></div>`}).join('')}</div>`:(d?'<p class="sub">오늘 시작한 일이 없어요. 괜찮아요.</p>':'')}
+ ${d?'<p class="sub" style="margin:0 4px;line-height:1.5">보여주기만 해요. 짝 맞추기는 AI가 하고, 여기서 매길 건 없어요.</p>':''}
+ <div style="margin-top:auto;padding-top:6px">${S.closed&&!d?`<button class="btn" data-a="nextday" aria-label="다음 날 아침">${IC.sun}</button>`:`<button class="btn" data-a="close" data-h="close" aria-label="하루 닫기">${d?(S.closed?'닫았어요':'하루 닫기'):'✓'}</button>`}</div></div>`}
+function sheetView(){if(S.sheet!=='record')return '';const t=TASKS.find(x=>x.id===S.lastTask),m=S.lastMins??t.min;
+ return `<div class="scrim"><div class="sheet" data-h="record"><h3>AI가 조용히 기록했어요</h3><p>원래는 사용자에게 안 보이는 부분이에요. 데모라서 열어 봤어요.</p>
+ <div class="rec"><div>동기<b>${S.lastMotiv||'-'} / 5</b></div><div>결과<b>${S.verdicts[t.id]}</b></div><div>쓴 시간<b>${Math.round(m*.9)} / ${m}분</b></div><div>아침 기분<b>${S.amMood}</b></div></div>
+ <p style="margin-bottom:4px">예측이 맞나요? (동기 → 결과, 예상 → 실제 시간)</p>
+ <div class="acc">${S.accHist.map((a,i)=>`<i class="${a>=.7?'ok':''}" style="height:${a*100}%"><em>${i+1}</em></i>`).join('')}<div class="thr"><span>넘겨줄 선 70%</span></div></div>
+ <p>${S.stage>=5?'조작은 다 넘어왔어요. 기분·동기 기록만 계속 AI가 맡아요.':'아직이면 그냥 계속해요. 같은 고리를 며칠 더 돌면 예측이 맞는지 보여요.'}</p>
+ <button class="btn" data-a="days" data-h="days">${S.stage>=5?'저녁으로':'며칠 더 지나 보기'}</button></div></div>`}
+function render(){const v=document.getElementById('view');
+ const b=S.screen==='am'||S.screen==='pm'?vChat():S.screen==='pm3'?vEvening():vToday();
+ v.className='view'+(S.screen==='today'?' today':'');v.innerHTML=b+sheetView();bind();guide();
+ const ch=document.getElementById('chat');if(ch)ch.scrollTop=ch.scrollHeight}
+
+/* ---------- control handover table ---------- */
+const ROWS=[['시작과 판정',['fr','fr','fr','fr','fr']],['작업 시간',['ai','rg','rg','fr','fr']],['유형 간 균형',['ai','ai','rg','fr','fr']],['내 축',['ai','ai','ai','fr','fr']],['축 안 프로젝트',['ai','ai','ai','ai','fr']],['기분·동기 기록',['ai','ai','ai','ai','ai']]];
+const table=()=>`<table><tr><th></th>${[1,2,3,4,5].map(i=>`<th class="${i===S.stage?'cur':''}">단계 ${i}</th>`).join('')}</tr>${ROWS.map(([n,c])=>`<tr><td>${n}</td>${c.map((k,i)=>`<td class="c ${k} ${i+1===S.stage?'curcol':''}"></td>`).join('')}</tr>`).join('')}</table>`;
+
+/* ---------- guided steps ---------- */
+const nextProject=()=>TASKS.find(t=>t.axis==='project'&&!S.verdicts[t.id])||TASKS[0];
+const STEPS=[
+ {t:'아침 체크인: 기분 자리',say:'체크인은 짧은 대화예요. 첫 말풍선의 격자에서 지금 기분 자리를 한 번 눌러요.',why:'정동 격자(Affect Grid) 한 번 탭은 1단계로 그대로 남아요. 좌우는 불쾌-쾌, 위아래는 활성-차분.',h:'grid',ok:()=>S.screen!=='am'||!!S.grid,auto:()=>setGrid([.68,.66])},
+ {t:'대화로 여섯 질문',say:'질문이 하나씩 말풍선으로 와요. 아래 칩 하나로 답해요. 힘든 날은 "오늘은 건너뛰기".',why:'같은 여섯 지표(a 기분의 결 · b 각성 · c 긍정 · d 부정 · e 여유 vs 부담 · f 다가가기)를 매일 다른 문장으로 물어요. 앞 답에 따라 순서와 말이 달라지지만, 문장마다 숨은 가중치는 고정이라 점수는 날마다 비교돼요.',h:'chips',ok:()=>S.screen!=='am'||ckDone(),auto:()=>{if(!S.grid)setGrid([.68,.66]);const d=[3,1,2,3,2,2];while(!ckDone())answer(Math.min(d[S.ans.length],optsOf(BANK.am[S.order[S.ans.length]]).length-1))}},
+ {t:'하루 시작',say:'AI가 쥔 값(원래는 안 보임)을 보고 하루 시작.',h:'start',ok:()=>S.screen!=='am',auto:()=>startDay()},
+ {t:'상자에 넣기 = 시작',say:'더미의 파란 공(프로젝트) 하나를 위쪽 오목한 상자로 끌어다 놓아요. 눌러도 들어가요. 넣는 순간 타이머가 돌아요.',why:'시작을 결심하는 단계를 따로 두지 않아요. 넣으면 이미 시작. 모양은 유형, 크기는 예상 시간, 재질은 부담(털뭉치는 가볍고 금속은 무거움).',h:'pile-project',ok:()=>!!S.box||S.records>0,auto:()=>snap(nextProject().id)},
+ {t:'동기 고르기',say:'시계는 이미 돌고 있어요. 상자 옆 질문에 지금 동기를 1~5로 골라요.',why:'시작한 순간 하나만 물어요. 이 값이 결과를 얼마나 예측하는지 AI가 봐요.',h:'motiv',ok:()=>S.moment>=2||S.records>0,auto:()=>{if(!S.box)snap(nextProject().id);S.motiv=4;S.moment=2}},
+ {t:'일하기',say:'남은 시간이 상자 옆에 커져요. 데모에서는 상자를 눌러 시간을 끝까지 넘겨요.',h:'box',ok:()=>S.moment>=3||S.records>0,auto:()=>endClock()},
+ {t:'끝 판정',say:'같은 자리에 판정이 열려요. Done, Doing, Discarded 중 하나.',why:'Discarded도 정상 결과예요. 버린 비율은 부담 계산에 들어가요.',h:'verdict',ok:()=>S.records>0,auto:()=>verdict('Done')},
+ {t:'AI 기록과 예측',say:'AI가 동기, 결과, 쓴 시간, 아침 기분을 기록해요. 며칠 더 지나 보기를 눌러요.',why:'예측이 넘겨줄 선을 넘으면 그때 다음 조작 하나가 화면에 생겨요.',h:'days',ok:()=>S.stage>=2,auto:()=>passDays()},
+ {t:'단계 2: 시간 정하기',say:'새 일을 상자에 넣으면 이제 작업 시간 슬라이더가 생겨요. 보라색이 AI가 허용한 구간이고, 밖으로 끌면 살짝 버티다 끝으로 돌아와요.',why:'조작은 한 번에 하나, 범위 안에서부터 넘어와요.',h:()=>S.box?'time':'pile-project',ok:()=>S.mins!=null||S.stage>=3,auto:()=>{if(!S.box)snap(nextProject().id);S.mins=Math.round(TASKS.find(t=>t.id===S.box).min*1.1/5)*5}},
+ {t:'단계 2: 한 바퀴 더',say:'동기 → 일하기 → 판정까지 돌고, 며칠을 넘겨요.',h:()=>S.sheet?'days':S.moment===3?'verdict':S.moment===2?'box':'motiv',ok:()=>S.stage>=3,auto:()=>{S.motiv=S.motiv||3;verdict('Done');passDays()}},
+ {t:'단계 3: 원판 열기',say:'오른쪽에 보라 버튼이 생겼어요. 눌러서 유형 간 균형 원판을 열어요.',why:'원판은 부를 때까지 숨어 있어요. 점은 AI가 맞춘 균형에서 시작해요.',h:'discbtn',ok:()=>S.discOpen||S.stage>=4,auto:()=>{S.discOpen=true}},
+ {t:'단계 3: 점 끌기',say:'점을 끌어 보세요. 점선 원(AI가 정한 한계) 밖으로는 못 나가고, 아래 더미의 섞임이 따라 바뀌어요.',h:'disc',ok:()=>S.dragged||S.stage>=4,auto:()=>{S.discOpen=true;dragTo(...axPos(0,3))}},
+ {t:'단계 3 → 4',say:'원판 버튼을 다시 눌러 닫으면 며칠이 지나요.',h:'discbtn',ok:()=>S.stage>=4,auto:()=>{S.discOpen=false;passDays()}},
+ {t:'단계 4: 내 축 추가',say:'원판을 열면 한계 원이 사라졌어요. + 축 추가로 "수업" 축을 만들어요.',why:'단계 4부터는 축도, 균형도, 시간도 자유롭게. 축 아이콘을 끌면 축 사이 거리가 바뀌고 더미 섞임도 따라 바뀌어요.',h:()=>S.discOpen?'addaxis':'discbtn',ok:()=>S.axes.includes('classes'),auto:()=>{S.discOpen=true;addAxis()}},
+ {t:'단계 4 → 5',say:'원판을 닫으면 며칠이 지나요.',h:'discbtn',ok:()=>S.stage>=5,auto:()=>{S.discOpen=false;passDays()}},
+ {t:'단계 5: 축 안의 원판',say:'원판을 열고 프로젝트 축(파란 공)을 두 번 빠르게 눌러요. 그 안의 프로젝트끼리 비중을 정하는 원판이 열려요. 여기서도 공을 끌어 거리를 바꿀 수 있어요.',why:'모양은 축, 색은 프로젝트. 프로젝트 공들이 파란 범위 안에서 색이 갈라져요.',h:()=>S.discOpen?'disc':'discbtn',ok:()=>S.inner||S.screen.startsWith('pm'),auto:()=>{S.discOpen=true;openInner()}},
+ {t:'단계 5: 논문 쪽으로',say:'점을 논문 쪽으로 끌어요. 더미의 프로젝트 공이 논문 색으로 모이고, 바깥 균형은 그대로예요.',h:'inner',ok:()=>S.innerDragged||S.screen.startsWith('pm'),auto:()=>{if(!S.inner){S.discOpen=true;openInner()}innerTo(...iPos('thesis',0))}},
+ {t:'저녁으로',say:'하루 끝. 저녁 체크인을 하고 오늘 판정을 아침과 나란히 봐요.',h:'none',btn:'저녁으로',ok:()=>S.screen.startsWith('pm'),auto:()=>toEvening()},
+ {t:'저녁 체크인: 대화',say:'기분 자리를 누르고, 아침과 다른 문장으로 같은 여섯 지표에 답해요.',why:'같은 날 물은 문장은 다시 안 써요. ★ 문장은 7일마다 그대로 묻는 I-PANAS-SF 기준 문항이에요. 다른 문장만 흔들리면 은행을 다시 맞춰요.',h:()=>!S.grid?'grid':ckDone()?'start':'chips',ok:()=>S.screen==='pm3',auto:()=>{if(!S.grid)setGrid([.58,.42]);const d=[3,1,2,2,3,1];while(!ckDone())answer(Math.min(d[S.ans.length],optsOf(BANK.pm[S.order[S.ans.length]]).length-1));startDay()}},
+ {t:'하루 닫기',say:'아침과 저녁의 기분, 여섯 지표, 오늘 판정이 나란히 보여요. 하루 닫기.',h:'close',ok:()=>S.closed,auto:()=>{S.closed=true}},
+];
+let cur=0;
+function guide(){while(cur<STEPS.length&&STEPS[cur].ok())cur++;const st=STEPS[cur];
+ document.getElementById('tbl').innerHTML=table();
+ document.getElementById('steps').innerHTML=STEPS.map((s,i)=>`<li class="${i<cur?'done':i===cur?'cur':''}" data-i="${i}"><b>${String(i+1).padStart(2,'0')}</b><span>${s.t}</span><small>${i<cur?'✓':''}</small></li>`).join('');
+ document.getElementById('now').innerHTML=st?`<div class="k"><span>${cur+1} / ${STEPS.length}</span><span>${S.day}일차 · 단계 ${S.stage}</span></div><h2>${st.t}</h2><p>${st.say}</p>${st.why?`<p class="why">${st.why}</p>`:''}<div class="ctl"><button class="main" id="doIt">${st.btn||'이 단계 건너뛰기 ›'}</button><button id="restart">처음부터</button></div>${jumpHTML()}`
+  :`<div class="k"><span>끝</span><span>${S.day}일차 · 단계 ${S.stage}</span></div><h2>하루, 그리고 다섯 단계를 다 돌았어요</h2><p>매일 하는 일은 그대로였어요: 체크인, 상자, 동기, 일, 판정. 바뀐 건 손에 들어온 조작뿐이에요.</p><div class="ctl"><button class="main" id="restart">처음부터</button></div>${jumpHTML()}`;
+ document.querySelectorAll('.hint').forEach(e=>e.classList.remove('hint'));
+ if(st&&!S.toast&&MODE==='demo'){const h=typeof st.h==='function'?st.h():st.h;const el=document.querySelector(`[data-h="${h}"]`);if(el)el.classList.add('hint')}}
+document.getElementById('now').addEventListener('click',e=>{if(e.target.id==='doIt'){STEPS[cur].auto();S.toast=null;render()}if(e.target.id==='restart')restart();
+ if(e.target.dataset.jump)jumpTo(+e.target.dataset.jump)});
+document.getElementById('steps').addEventListener('click',e=>{const li=e.target.closest('li');if(li)jumpTo(+li.dataset.i)});
+function jumpTo(to){restart(true);quiet=true;for(let g=0;g<60&&cur<to;g++){STEPS[cur].auto();S.toast=null;while(cur<STEPS.length&&STEPS[cur].ok())cur++}quiet=false;render()}
+const firstStep=t=>STEPS.findIndex(s=>s.t.startsWith(t));
+const JUMPS=[['단계 1',0],['단계 2',firstStep('단계 2')],['단계 3',firstStep('단계 3')],['단계 4',firstStep('단계 4')],['단계 5',firstStep('단계 5')],['저녁',firstStep('저녁으로')]];
+function jumpHTML(){const where=S.screen==='pm'||S.screen==='pm3'?5:S.stage-1;return `<div class="jump"><div class="k"><span>바로 가기</span></div><div>${JUMPS.map(([l,i],j)=>`<button data-jump="${i}" class="${j===where?'on':''}">${l}</button>`).join('')}</div></div>`}
+let quiet=false;
+function restart(silent){clearInterval(tick);S=fresh();cur=0;if(!silent)render()}
+
+/* ---------- actions ---------- */
+let tick=0;
+// Snap = start: the clock runs the moment the task lands in the box; motivation is asked beside the running clock.
+function snap(id){S.box=id;S.moment=1;S.motiv=0;S.mins=null;startClock()}
+function left(){const t=TASKS.find(x=>x.id===S.box);return t?Math.max(0,(S.mins??t.min)*60-(S.el||0)):0}
+function startClock(){S.el=0;clearInterval(tick);tick=setInterval(()=>{S.el++;document.querySelectorAll('.clk').forEach(c=>c.textContent=fmt(left()))},1000)}
+function endClock(){clearInterval(tick);S.moment=3}
+function verdict(v){if(!S.box)snap(nextProject().id);if(S.moment<3)endClock();S.verdicts[S.box]=v;S.lastTask=S.box;S.lastMotiv=S.motiv;S.lastMins=S.mins;S.box=null;S.moment=0;S.mins=null;S.records++;
+ if(MODE==='demo'){S.sheet='record';return}
+ if(S.records%2===0&&S.stage<5){S.accHist=ACC.slice(0,Math.min(ACC.length,S.accHist.length+2));S.day+=2;S.stage++}}
+const STAGE_MSG={2:['새 조작: 작업 시간','예측이 맞아 가요. 이제 AI가 정한 범위 안에서 시간을 정해요.'],3:['새 조작: 유형 간 균형','보라 버튼으로 원판을 열어요. 한계 안에서 움직여요.'],4:['새 조작: 내 축','한계가 사라지고 축을 직접 만들 수 있어요.'],5:['새 조작: 축 안의 원판','축을 두 번 눌러 프로젝트 비중을 정해요.']};
+const ACC=[.42,.55,.61,.66,.72,.76,.8,.83,.86];
+function passDays(){S.sheet=null;S.day+=2;S.accHist=ACC.slice(0,Math.min(ACC.length,S.accHist.length+2));
+ if(S.stage<5){S.stage++;if(!quiet){S.toast=STAGE_MSG[S.stage];setTimeout(()=>{S.toast=null;render()},2800)}}else toEvening()}
+function addAxis(){if(S.axes.includes('classes'))return;S.axes=[...S.axes,'classes'];S.ang=null;S.ai={project:.34,weekly:.24,chores:.2,classes:.22};S.dot=null;S.bal=null}
+function dragTo(x,y){const ax=S.axes,n=ax.length;let px=x,py=y;const dx=px-C,dy=py-C,r=Math.hypot(dx,dy);if(r>RAD-6){px=C+dx/r*(RAD-6);py=C+dy/r*(RAD-6)}
+ if(S.stage===3){const ap=aiPoint(),ex=px-ap[0],ey=py-ap[1],er=Math.hypot(ex,ey);if(er>46){px=ap[0]+ex/er*46;py=ap[1]+ey/er*46}}
+ S.dot=[px,py];const w={};ax.forEach((a,i)=>{const[p,q]=oPos(a,i,n);w[a]=Math.pow(Math.max(.02,1-Math.hypot(px-p,py-q)/(RAD*2)),3)});const s=Object.values(w).reduce((a,b)=>a+b,0);for(const k in w)w[k]/=s;S.bal=w;S.dragged=true}
+function openInner(){S.inner=true;S.innerW=S.innerW||{thesis:1/3,port:1/3,side:1/3};S.innerDot=S.innerDot||[C,C]}
+function innerTo(x,y){const dx=x-C,dy=y-C,r=Math.hypot(dx,dy);if(r>RAD-6){x=C+dx/r*(RAD-6);y=C+dy/r*(RAD-6)}S.innerDot=[x,y];const w={};PROJS.forEach((p,i)=>{const[a,b]=iPos(p.id,i);w[p.id]=Math.pow(Math.max(.02,1-Math.hypot(x-a,y-b)/(RAD*2)),3)});const s=Object.values(w).reduce((a,b)=>a+b,0);for(const k in w)w[k]/=s;S.innerW=w;S.innerDragged=true}
+function toEvening(){clearInterval(tick);S.box=null;S.moment=0;S.discOpen=false;S.inner=false;S.eve=true;S.grid=null;S.order=null;S.ans=[];S.skipped=false;S.screen='pm';S.sheet=null;S.toast=null}
+function answer(i){S.ans.push(i)}
+function startDay(){if(S.eve){S.pmIdx=indices('pm',S.order||[],S.ans);S.screen='pm3'}else{S.amMood=moodText(S.grid);S.amIdx=indices('am',S.order||[],S.ans);S.screen='today'}}
+function bind(){const ag=document.getElementById('ag');if(ag)ag.addEventListener('pointerdown',e=>{const r=ag.getBoundingClientRect();setGrid([Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]);render()});
+ const tk=document.getElementById('trk');if(tk)bindSlider(tk);
+ document.querySelectorAll('.pile button').forEach(b=>b.addEventListener('pointerdown',e=>dragStart(e,b)))
+ const sv=document.getElementById('dsvg');if(sv){let down=false;const at=e=>{const r=sv.getBoundingClientRect(),s=r.width/300;return[(e.clientX-r.left)/s,(e.clientY-r.top)/s]};
+  const move=e=>{const[x,y]=at(e);sv.dataset.kind==='inner'?innerTo(x,y):dragTo(x,y);redrawDisc()};
+  sv.addEventListener('pointerdown',e=>{const ds=e.target.dataset||{};if(ds.ax||ds.pj){axisDown(e,sv,at,ds.ax,ds.pj);return}down=true;try{sv.setPointerCapture(e.pointerId)}catch(_){}move(e)});
+  sv.addEventListener('pointermove',e=>{if(down)move(e)});
+  // re-render only after a dot drag: re-rendering on every pointerup replaced the axis icons between the two taps, so double-tap never fired
+  sv.addEventListener('pointerup',()=>{if(down){down=false;render()}})}}
+/* axis icons: drag to change spacing (stage 4+, projects at 5); double-tap the project axis to open its inner disc (stage 5) */
+let lastTap={k:null,t:0};
+function axisDown(e,sv,at,ax,pj){const key=ax||pj,now=performance.now();
+ if(ax==='project'&&S.stage>=5&&lastTap.k===key&&now-lastTap.t<450){lastTap={k:null,t:0};openInner();render();return}
+ lastTap={k:key,t:now};
+ if(ax?S.stage<4:S.stage<5)return;
+ const sx=e.clientX,sy=e.clientY;let moved=false;try{sv.setPointerCapture(e.pointerId)}catch(_){}
+ const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<5)return;moved=true;const[x,y]=at(ev),ang=Math.atan2(y-C,x-C);
+  if(ax){S.ang=S.ang||Object.fromEntries(S.axes.map((a,i)=>[a,baseAng(i,S.axes.length)]));if(!S.dot)S.dot=aiPoint();if(!near(S.ang,ax,ang)){S.ang[ax]=ang;const f=S.dragged;dragTo(...S.dot);S.dragged=f}}
+  else{S.iang=S.iang||Object.fromEntries(PROJS.map((p,i)=>[p.id,baseAng(i,3)]));if(!near(S.iang,pj,ang)){S.iang[pj]=ang;const f=S.innerDragged;innerTo(...(S.innerDot||[C,C]));S.innerDragged=f}}
+  redrawDisc()};
+ const up=()=>{sv.removeEventListener('pointermove',mv);sv.removeEventListener('pointerup',up);sv.removeEventListener('pointercancel',up);if(moved){lastTap={k:null,t:0};render()}};
+ sv.addEventListener('pointermove',mv);sv.addEventListener('pointerup',up);sv.addEventListener('pointercancel',up)}
+function near(map,key,ang){return Object.entries(map).some(([k,a])=>k!==key&&Math.abs(Math.atan2(Math.sin(ang-a),Math.cos(ang-a)))<.42)}
+/* option-3 slider: free thumb inside the purple range, rubber-band past it, springs back on release */
+function bindSlider(tk){const th=tk.querySelector('.th'),MIN=5,MAX=120,lo=+tk.dataset.lo,hi=+tk.dataset.hi,pc=x=>(x-MIN)/(MAX-MIN)*100;let on=false;
+ const set=e=>{const r=tk.getBoundingClientRect(),raw=Math.min(MAX,Math.max(MIN,MIN+(e.clientX-r.left)/r.width*(MAX-MIN)));
+  const vis=raw>hi?hi+(raw-hi)*.22:raw<lo?lo-(lo-raw)*.22:raw,val=Math.round(Math.min(hi,Math.max(lo,raw))/5)*5;
+  th.style.left=pc(vis)+'%';S.mins=val;tk.setAttribute('aria-valuenow',val);tk.parentElement.querySelector('.tmv').textContent=val;document.querySelectorAll('.clk').forEach(c=>c.textContent=fmt(left()))};
+ tk.addEventListener('pointerdown',e=>{on=true;th.classList.add('drag');try{tk.setPointerCapture(e.pointerId)}catch(_){}set(e)});
+ tk.addEventListener('pointermove',e=>{if(on)set(e)});
+ const end=()=>{if(!on)return;on=false;th.classList.remove('drag');th.style.left=pc(S.mins)+'%';guide()};
+ tk.addEventListener('pointerup',end);tk.addEventListener('pointercancel',end)}
+/* drag a piece from the pile into the box; a plain tap still works */
+let suppressClick=false;
+function dragStart(e,b){if(S.discOpen||S.box||S.sheet||e.button>0)return;const img=b.querySelector('img'),box=document.querySelector('.box'),sx=e.clientX,sy=e.clientY;let g=null;
+ try{b.setPointerCapture(e.pointerId)}catch(_){}
+ const inBox=ev=>{if(!box)return false;const r=box.getBoundingClientRect(),pad=24;return ev.clientX>r.left-pad&&ev.clientX<r.right+pad&&ev.clientY>r.top-pad&&ev.clientY<r.bottom+pad};
+ const mv=ev=>{if(!g&&Math.hypot(ev.clientX-sx,ev.clientY-sy)>6){const r=img.getBoundingClientRect();g=img.cloneNode();g.className='ghost';g.style.width=r.width+'px';g.style.height=r.height+'px';document.body.appendChild(g);b.style.opacity=.25}
+  if(g){g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px';box&&box.classList.toggle('over',inBox(ev))}};
+ const up=ev=>{b.removeEventListener('pointermove',mv);b.removeEventListener('pointerup',up);b.removeEventListener('pointercancel',up);
+  if(!g)return;g.remove();suppressClick=true;setTimeout(()=>suppressClick=false,0);b.style.opacity='';
+  if(ev.type==='pointerup'&&inBox(ev))snap(b.dataset.v);render()};
+ b.addEventListener('pointermove',mv);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up)}
+let raf=0;
+function redrawDisc(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const sv=document.getElementById('dsvg');if(!sv)return;const tmp=document.createElement('div');tmp.innerHTML=disc();const nsv=tmp.querySelector('svg');sv.innerHTML=nsv.innerHTML;
+ const p=document.querySelector('.pile');const t2=document.createElement('div');t2.innerHTML=pileHTML();p.replaceWith(t2.firstElementChild)})}
+document.getElementById('view').addEventListener('click',ev=>{if(suppressClick)return;const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+ switch(a){case'ans':answer(+v);break;
+ case'skipck':S.skipped=true;break;
+ case'start':startDay();break;
+ case'box':if(S.discOpen||S.box)return;snap(v);break;
+ case'motiv':S.motiv=+v;S.moment=2;break;
+ case'clock':if(S.moment===1||S.moment===2)endClock();else return;break;
+ case'verdict':verdict(v);break;
+ case'days':if(S.stage>=5)toEvening();else passDays();break;
+ case'disc':{const wasOpen=S.discOpen;S.discOpen=!S.discOpen;S.inner=false;
+   if(MODE==='demo'&&wasOpen&&((S.stage===3&&S.dragged)||(S.stage===4&&S.axes.includes('classes'))))passDays();break}
+ case'eve':toEvening();break;
+ case'nextday':{const k={stage:S.stage,day:S.day+1,axes:S.axes,ai:S.ai,bal:S.bal,dot:S.dot,innerW:S.innerW,innerDot:S.innerDot,ang:S.ang,iang:S.iang,accHist:S.accHist,records:S.records};S=Object.assign(fresh(),k);break}
+ case'addaxis':addAxis();break;
+ case'crumb':S.inner=false;break;
+ case'close':S.closed=true;break}
+ render()});
+
+function fit(){if(MODE==='home')return;const f=document.getElementById('frame'),p=document.getElementById('phone');const top=f.getBoundingClientRect().top+scrollY,w=innerWidth>880?390:document.querySelector('.wrap').clientWidth-32,h=innerWidth>880?innerHeight-top-28:1e9;const s=Math.min(1,w/390,h/844);p.style.transform=`scale(${s})`;f.style.width=390*s+'px';f.style.height=844*s+'px'}
+let MODE='home';
+function route(){const h=location.hash.slice(1);MODE=h==='app'||h==='demo'?h:'home';document.body.className='m-'+MODE;
+ document.getElementById('m-app').classList.toggle('on',MODE==='app');document.getElementById('m-demo').classList.toggle('on',MODE==='demo');
+ restart(true);render();fit()}
+addEventListener('hashchange',route);addEventListener('resize',fit);route();loadKit();window.__ready=true;
+</script>
+</body>
+</html>
