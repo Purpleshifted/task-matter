@@ -381,7 +381,7 @@ const PROJS=SUBS.project;
 /* App mode with the person's own tasks: inner groups are the shapes they gave this axis's tasks on /tasks (top 3, the rest as 기타),
    hues split inside the axis band. Demo keeps the sample projects. */
 const OWN=()=>!!TASKS[0]?.icon;
-function subsOf(a){if(!OWN())return SUBS[a]||null;const c={};TASKS.forEach(t=>{if(t.axis===a)c[t.icon.shape]=(c[t.icon.shape]||0)+1});
+function subsOf(a){if(!OWN())return SUBS[a]||null;const c={};TASKS.forEach(t=>{if(t.axis===a&&!shut(t))c[t.icon.shape]=(c[t.icon.shape]||0)+1});
  let ids=Object.keys(c).sort((x,y)=>c[y]-c[x]);if(ids.length<2)return null;const h=axOf(a).h,etc=ids.length>4;if(etc)ids=ids.slice(0,3);
  const g=ids.map(s=>({id:'sh_'+s,ko:SK.SH[s]?.ko||s,shape:s}));if(etc)g.push({id:'sh_etc',ko:'기타',shape:'peanut'});
  return g.map((x,i)=>({...x,h:h+(i-(g.length-1)/2)*24}))}
@@ -508,14 +508,20 @@ const iwOf=a=>{const w=S.innerW?.[a],g=subsOf(a)||[];return w&&g.length&&g.every
 const ownTok=(t,size)=>t.icon?`<img draggable="false" alt="${esc(t.name)}" style="width:${size}px;height:${size}px;object-fit:contain" src="${SK.url({...t.icon,hex:SK.PAL[SYNC.pal]?.[t.icon.col]||SK.PAL.vivid[0]},SYNC.kit)}">`:null;
 const tok=(t,size)=>ownTok(t,size)||window.TMKit?.tok?.(t,size,esc)||`<img draggable="false" alt="${t.name}" style="width:${size}px;height:${size}px" src="${tokenURL(axOf(t.axis).shape,hsl(hueOf(t)),t.burden)}">`;
 /* an axis on the disc: in App mode with own tasks, the shape most of its tasks have (in the axis hue); else the lab chunk or placeholder */
-function axIcon(a){const A=axOf(a);if(OWN()){const c={};TASKS.forEach(t=>{if(t.axis===a)c[t.icon.shape]=(c[t.icon.shape]||0)+1});const s=Object.keys(c).sort((x,y)=>c[y]-c[x])[0];
+function axIcon(a){const A=axOf(a);if(OWN()){const c={};TASKS.forEach(t=>{if(t.axis===a&&!shut(t))c[t.icon.shape]=(c[t.icon.shape]||0)+1});const s=Object.keys(c).sort((x,y)=>c[y]-c[x])[0];
   if(s)return SK.url({shape:s,pa:.45,pb:.45,hex:hsl(A.h)},SYNC.kit)}return window.TMKit?.axis?.(a)||tokenURL(A.shape,hsl(A.h),.4)}
 const sizeOf=m=>(34+30*(1-Math.exp(-m/40)))*1.35;
 
 /* ---------- balance → pile mix ---------- */
 /* AI's balance (stages 1-3): in App mode with own tasks it comes from what is still open on each axis: minutes (square-root, so one
    long task doesn't swamp the rest) raised by 급함 from /tasks. Axes with nothing open get 0. Demo keeps its fixed sample balance. */
-function aiOwn(){const w={};let t=0;S.axes.forEach(a=>{w[a]=TASKS.filter(x=>x.axis===a&&!S.verdicts[x.id]&&x.id!==S.box).reduce((m,x)=>m+Math.sqrt(x.min/25)*(1+(x.icon.mind?.u??2)/4*1.5),0);t+=w[a]});
+/* a verdict on the person's own task goes back to the task on /tasks: Done → done, Discarded → dropped (both leave the pile for good),
+   Doing keeps it open; every start is counted */
+const shut=t=>!!t.icon&&t.icon.status&&t.icon.status!=='open';
+function closeOwn(id,v){const t=TASKS.find(x=>x.id===id);if(!t?.icon)return;const st=v==='Done'?'done':v==='Discarded'?'dropped':'open';
+ const n={...t.icon,status:st,doneAt:st==='open'?null:Date.now(),starts:(t.icon.starts||0)+1,last:v};t.icon=n;
+ SYNC.tasks=SYNC.tasks.map(x=>x.id===n.id?n:x);if(SYNC.on)papi('POST',{task:n})}
+function aiOwn(){const w={};let t=0;S.axes.forEach(a=>{w[a]=TASKS.filter(x=>x.axis===a&&!S.verdicts[x.id]&&x.id!==S.box&&!shut(x)).reduce((m,x)=>m+Math.sqrt(x.min/25)*(1+(x.icon.mind?.u??2)/4*1.5),0);t+=w[a]});
  S.axes.forEach(a=>w[a]=t>0?w[a]/t:1/S.axes.length);return w}
 const aiW=()=>OWN()?aiOwn():S.ai;
 const weights=()=>S.bal||aiW();
@@ -529,11 +535,11 @@ function alloc(w,cap,N,floor=0){const tot=w.reduce((a,b)=>a+b,0)||1,raw=w.map(x=
  let need=Math.min(floor,cap.reduce((a,b)=>a+b,0))-c.reduce((a,b)=>a+b,0);
  for(const i of w.map((_,i)=>i).sort((x,y)=>w[y]-w[x])){if(need<=0)break;const add=Math.min(need,cap[i]-c[i]);c[i]+=add;need-=add}
  return c}
-function pile(){const w=weights(),ax=S.axes.filter(a=>TASKS.some(t=>t.axis===a)),N=7;if(!ax.length)return [];const tot=ax.reduce((m,a)=>m+(w[a]||0),0),raw=ax.map(a=>(tot>0?(w[a]||0)/tot:1/ax.length)*N),n=raw.map(Math.floor);const left=N-n.reduce((a,b)=>a+b,0);
+function pile(){const w=weights(),ax=S.axes.filter(a=>TASKS.some(t=>t.axis===a&&!shut(t))),N=7;if(!ax.length)return [];const tot=ax.reduce((m,a)=>m+(w[a]||0),0),raw=ax.map(a=>(tot>0?(w[a]||0)/tot:1/ax.length)*N),n=raw.map(Math.floor);const left=N-n.reduce((a,b)=>a+b,0);
  raw.map((r,i)=>[r-Math.floor(r),i]).sort((a,b)=>b[0]-a[0]).slice(0,left).forEach(([,i])=>n[i]++);
  const out=[];
  // the person's own tasks: each at most once; the disc decides how many each axis shows, the inner disc (stage 5) which shapes
- if(OWN()){const pools=ax.map(a=>TASKS.filter(t=>t.axis===a&&!S.verdicts[t.id]&&t.id!==S.box).sort((x,y)=>(y.icon.mind?.u??2)-(x.icon.mind?.u??2)));
+ if(OWN()){const pools=ax.map(a=>TASKS.filter(t=>t.axis===a&&!S.verdicts[t.id]&&t.id!==S.box&&!shut(t)).sort((x,y)=>(y.icon.mind?.u??2)-(x.icon.mind?.u??2)));
   const c=alloc(ax.map(a=>w[a]||0),pools.map(q=>q.length),N,5),order=ax.map((_,i)=>i).sort((x,y)=>(w[ax[y]]||0)-(w[ax[x]]||0));
   for(const i of order){const a=ax[i],g=S.stage>=5&&subsOf(a);let pick=pools[i].slice(0,c[i]);
    if(g&&c[i]){const iw=iwOf(a),gp=g.map(x=>pools[i].filter(t=>groupOf(t)===x.id)),gc=alloc(g.map(x=>iw[x.id]||0),gp.map(q=>q.length),c[i],c[i]);pick=gp.map((q,j)=>[iw[g[j].id]||0,q.slice(0,gc[j])]).sort((x,y)=>y[0]-x[0]).flatMap(x=>x[1])}
@@ -779,7 +785,7 @@ function snap(id){S.box=id;S.moment=1;S.motiv=0;S.mins=null;startClock()}
 function left(){const t=TASKS.find(x=>x.id===S.box);return t?Math.max(0,(S.mins??t.min)*60-(S.el||0)):0}
 function startClock(){S.el=0;clearInterval(tick);tick=setInterval(()=>{S.el++;document.querySelectorAll('.clk').forEach(c=>c.textContent=fmt(left()))},1000)}
 function endClock(){clearInterval(tick);S.moment=3}
-function verdict(v){if(!S.box)snap(nextProject().id);if(S.moment<3)endClock();S.verdicts[S.box]=v;S.lastTask=S.box;S.lastMotiv=S.motiv;S.lastMins=S.mins;S.box=null;S.moment=0;S.mins=null;S.records++;
+function verdict(v){if(!S.box)snap(nextProject().id);if(S.moment<3)endClock();S.verdicts[S.box]=v;closeOwn(S.box,v);S.lastTask=S.box;S.lastMotiv=S.motiv;S.lastMins=S.mins;S.box=null;S.moment=0;S.mins=null;S.records++;
  if(MODE==='demo'){S.sheet='record';return}
  if(S.records%2===0&&S.stage<5){S.accHist=ACC.slice(0,Math.min(ACC.length,S.accHist.length+2));S.day+=2;S.stage++}}
 const STAGE_MSG={2:['새 조작: 작업 시간','예측이 맞아 가요. 이제 AI가 정한 범위 안에서 시간을 정해요.'],3:['새 조작: 유형 간 균형','보라 버튼으로 원판을 열어요. 한계 안에서 움직여요.'],4:['새 조작: 내 축','한계가 사라지고 축을 직접 만들 수 있어요.'],5:['새 조작: 축 안의 원판','축을 두 번 눌러 프로젝트 비중을 정해요.']};
