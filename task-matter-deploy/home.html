@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f1f0f5">
+  <meta name="description" content="할 일에 형태를 입히는 랩, 그리고 그 형태로 하루를 꾸리는 ADHD 플래너.">
+  <title>Task Matter</title>
+  <style>
+    :root{color-scheme:light;--ink:#262633;--muted:#747481;--purple:#7661bb;--line:#e5e3eb;--card:#fff;--bg:#f1f0f5;
+      --font:Inter,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-family:var(--font);color:var(--ink);background:var(--bg)}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+    main{width:100%;max-width:760px;margin:0 auto;padding:clamp(40px,10vh,96px) 16px 48px;flex:1}
+    .wordmark{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--purple);font-weight:600}
+    h1{margin:10px 0 0;font-size:clamp(26px,5vw,34px);line-height:1.25;letter-spacing:-.5px;text-wrap:balance}
+    .lede{margin:10px 0 0;color:var(--muted);font-size:15px;line-height:1.6;max-width:520px}
+    .doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:32px}
+    .door{display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;text-decoration:none;color:var(--ink);
+      transition:border-color .15s,box-shadow .15s,transform .15s}
+    .door:hover{border-color:#bcacd1;box-shadow:0 10px 28px -16px rgba(80,60,140,.45);transform:translateY(-2px)}
+    .door:focus-visible{outline:2px solid var(--purple);outline-offset:3px}
+    .door .tag{font-size:12px;color:var(--purple);font-weight:600}
+    .door h2{margin:0;font-size:20px;letter-spacing:-.3px}
+    .door p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
+    .door .go{margin-top:auto;padding-top:10px;font-weight:600;font-size:14px}
+    .door.main{background:var(--ink);border-color:var(--ink);color:#fff}
+    .door.main .tag{color:#c9bdf0}.door.main p{color:#b9b8c8}
+    .door.main:hover{border-color:var(--ink)}
+    footer{max-width:760px;margin:0 auto;padding:0 16px 28px;width:100%;color:#a3a1b0;font-size:12px}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="wordmark">Task Matter</div>
+    <h1>할 일 하나에 형태를 입히고, 그 형태로 하루를 꾸려요</h1>
+    <p class="lede">랩에서 할 일의 모양을 만들고, 플래너에서 그 모양으로 하루를 보내요. 두 곳은 같은 계정을 써요.</p>
+    <div class="doors">
+      <a class="door" href="/lab">
+        <span class="tag">랩</span>
+        <h2>형태 만들기</h2>
+        <p>할 일 한 줄을 적으면 AI가 형태를 제안하고, 직접 다듬어 저장해요.</p>
+        <span class="go">랩 열기 →</span>
+      </a>
+      <a class="door main" href="/planner#app">
+        <span class="tag">플래너 앱</span>
+        <h2>하루 보내기</h2>
+        <p>아침 체크인, 상자에 하나씩, 저녁 돌아보기. 로그인하면 체크인과 기록이 계정에 저장돼요.</p>
+        <span class="go">앱 열기 →</span>
+      </a>
+    </div>
+  </main>
+  <footer>플래너의 단계별 안내는 앱 화면 위쪽의 ‘데모’에서 볼 수 있어요.</footer>
+</body>
+</html>
