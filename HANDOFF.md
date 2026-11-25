@@ -44,7 +44,8 @@ ADHD 플래너에서 **할 일 하나를 3D "덩어리" 하나로** 보여주는
 | 실험실(형태 만들기) | https://task-matter-psi.vercel.app |
 | 플래너 데모 | https://task-matter-demo.vercel.app (#app / #demo) · 같은 페이지가 실험실 주소 `/planner`에서도 열림(로그인 공유) |
 | 홈 | 실험실 주소 `/` = `home.html` (문 두 개: 랩 `/lab` = `index.html`, 플래너 앱 `/planner#app`). 경로는 `vercel.json`의 `routes` |
-| 플래너 저장 | `api/planner.js`: 로그인한 사람의 앱 상태(`tm_planner`)와 체크인 기록(`tm_checkins`). 입력 원문은 앱의 ‘원문 저장’이 켜진 동안만 저장, 끄면 지움. `api/affect.js`: 체크인 글 → 정동 지표 a~f |
+| 플래너 저장 | `api/planner.js`: 로그인한 사람의 앱 상태(`tm_planner`), 체크인 기록(`tm_checkins`), 과업 저장 할 일(`tm_tasks`). 입력 원문은 앱의 ‘원문 저장’이 켜진 동안만 저장, 끄면 지움. `GET ?export=1` 내려받기, `DELETE ?scope=texts|all` 지우기(플래너 "내 데이터"). prefs는 키별 병합(keepText, kit, pal). `api/affect.js`: 체크인 글 → 정동 지표 a~f |
+| 과업 저장 | `/tasks` = `tasks.html` (UI v1 아티팩트 화면: 할 일 → 추천 3안 → 19도형 조정 → 저장 → 도감·키트). 소스는 project-files `task-matter-ui/adhd-demo/parts/`(tasks.src.html + phone.css + shapekit.js, `build.py`가 tasks.html을 만들고 데모 index.html의 도형 키트 블록도 갱신). 플래너 앱 모드(로그인)는 저장한 할 일로 더미를 만든다 |
 | 플래너 소스 | `demo-site` 브랜치에 데모 전체(index.html, api/affect.js, vercel.json). 다시 올릴 땐 세 파일을 함께 |
 | 저장소 | https://github.com/Purpleshifted/task-matter (main 푸시 = 실험실 프로덕션 배포, Vercel root: `task-matter-deploy`) |
 | 구조 | `index.html` 한 파일 (three.js r187 번들 + SDF 메싱 + 셰이더) / `planner-kit.js`(데모용) / `api/shape.js`(문장 → 형태값 LLM) / `api/tasks.js` / `api/classify.js`(형태 판별) / `api/records.js`·`api/kit.js`(DB) |
