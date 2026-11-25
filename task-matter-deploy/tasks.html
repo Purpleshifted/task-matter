@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Task Matter · 과업 저장</title>
+<title>Task Matter · 형태 만들기</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
@@ -183,7 +183,7 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 </style>
 </head>
 <body>
-<header class="bar"><div class="lead"><a class="homebtn" id="tm-home" href="/" aria-label="홈으로"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>홈</a><a class="brand" href="/">Task Matter</a></div><nav class="mode" aria-label="화면 선택"><a class="on" href="/tasks" aria-current="page">과업 저장</a><a href="/planner#app">플래너</a></nav></header>
+<header class="bar"><div class="lead"><a class="homebtn" id="tm-home" href="/" aria-label="홈으로"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>홈</a><a class="brand" href="/planner">Task Matter</a></div><nav class="mode" aria-label="화면 선택"><a class="on" href="/tasks" aria-current="page">형태 만들기</a><a href="/planner#app">하루 보내기</a></nav></header>
 <script>/* home button: the lab's home (/) on the lab domain, the lab's address anywhere else */(()=>{const a=document.getElementById('tm-home');if(a&&!/task-matter-psi\.vercel\.app$/.test(location.hostname)&&!location.pathname.startsWith('/planner')&&!location.pathname.startsWith('/tasks'))a.href='https://task-matter-psi.vercel.app/'})()</script>
 <main class="stage"><div class="frame" id="frame"><div class="phone" id="phone"><div class="status"><span>9:41</span><span class="dots"><i></i><i></i></span></div><div class="scr" id="scr"></div></div></div></main>
 <script type="importmap">
@@ -394,7 +394,7 @@ const FEELS=['미루고 싶음','금방 끝남','긴장됨','막막함','설렘'
 const back=to=>`<button class="back" data-act="go" data-v="${to}" aria-label="뒤로">‹</button>`;
 const axChips=(cur,act)=>`<div class="chips">${axList().map(a=>`<button class="chip" data-act="${act}" data-v="${a.id}" aria-pressed="${cur===a.id}"><span class="dot" style="background:${hexOfHue(a.h)}"></span>${esc(a.ko)}</button>`).join('')}</div>`;
 const minChips=(cur,act)=>`<div class="chips">${[10,25,45,90].map(m=>`<button class="chip" data-act="${act}" data-v="${m}" aria-pressed="${cur===m}">${m}분</button>`).join('')}</div>`;
-function acctLine(){return S.acct==='in'?`계정에 저장됨 · ${S.tasks.length}개`:S.acct==='out'?'로그인하면 계정에 저장되고 플래너 더미에 올라가요':'계정 확인 중…'}
+function acctLine(){return S.acct==='in'?`계정에 저장됨 · ${S.tasks.length}개`:S.acct==='out'?'로그인하면 계정에 저장되고 하루 보내기 더미에 올라가요':'계정 확인 중…'}
 function sList(){const ax=axList(),T=S.tasks,groups=ax.map(a=>({a,ts:T.filter(t=>t.axis===a.id)})),lost=T.filter(t=>!ax.some(a=>a.id===t.axis));
  if(lost.length)groups.push({a:{id:'',ko:'지운 축',h:0,gone:true},ts:lost});
  const row=t=>`<button class="row" data-act="open" data-v="${t.id}">${iconOf(t,42)}<div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="mt">${t.mins}분 · <span class="jev">${esc(jevText(t))}</span></div></div></button>`;
@@ -442,12 +442,12 @@ function diffLines(e,o){const L=[];const f=(k,lab)=>{const d=(e[k]||0)-(o[k]||0)
 function sSaved(){const e=S.saved;if(!e)return sList();const o=e.from,L=o?diffLines(e,o):[],A=S.align||[],fam=SH[e.shape].fam,a=axOf(e.axis);
  return `<div class="hd"><h2>저장했어요</h2></div>
  <div class="scroll">
- <div class="saved">${iconOf(e,84)}<div style="min-width:0"><div style="font-weight:700">${esc(e.name)}</div><div class="jev" style="margin:2px 0 6px">${esc(jevText(e))}</div><div class="delta">${esc(a.ko)} · ${e.mins}분<br>${o?(L.length?`추천 대비 보정: ${L.slice(0,4).join(' · ')}`:'추천 그대로 저장'):'고친 내용을 저장했어요'}<br>${S.acct==='in'?'플래너 앱의 더미에 올라가요.':'로그인하면 계정에 남고 플래너 더미에 올라가요.'}</div></div></div>
+ <div class="saved">${iconOf(e,84)}<div style="min-width:0"><div style="font-weight:700">${esc(e.name)}</div><div class="jev" style="margin:2px 0 6px">${esc(jevText(e))}</div><div class="delta">${esc(a.ko)} · ${e.mins}분<br>${o?(L.length?`추천 대비 보정: ${L.slice(0,4).join(' · ')}`:'추천 그대로 저장'):'고친 내용을 저장했어요'}<br>${S.acct==='in'?'하루 보내기의 더미에 올라가요.':'로그인하면 계정에 남고 하루 보내기 더미에 올라가요.'}</div></div></div>
  ${S.alignDone?`<div class="toast">${S.alignDone}</div>`:A.length?`<div class="sheet"><h3>비슷한 일 ${A.length}개가 다른 계열이에요.<br>이것도 ${fam} 계열(${SH[e.shape].ko})로 맞출까요?</h3><p>문장이 가까운 내 할 일만 골랐어요. 색과 크기는 그대로 두고 도형만 바꿔요.</p>
  ${A.map((x,i)=>`<div class="al"><label><input type="checkbox" data-act="alck" data-v="${i}" ${x.on?'checked':''}> ${iconOf(x.r,34,'ico-wh')}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.r.name)}</span></label><span class="ar">→</span>${iconOf({...x.r,shape:e.shape,pa:e.pa,pb:e.pb},34,'ico-wh')}<span class="sim">${pct(x.s)}</span></div>`).join('')}
  <div class="btns"><button class="btn" data-act="alignApply">선택한 ${A.filter(x=>x.on).length}개 맞추기</button><button class="btn ghost" data-act="alignSkip">그대로 두기</button></div></div>`:''}
  </div>
- <div class="foot"><button class="btn ghost" data-act="go" data-v="list" style="flex:1">목록</button><a class="btn" href="${PLANNER}" style="flex:1.4">플래너에서 보기</a></div>`}
+ <div class="foot"><button class="btn ghost" data-act="go" data-v="list" style="flex:1">목록</button><a class="btn" href="${PLANNER}" style="flex:1.4">하루 보내기에서 보기</a></div>`}
 function sDex(){const used={};S.tasks.forEach(t=>used[t.shape]=(used[t.shape]||0)+1);
  const found=SHAPES.filter(s=>used[s.id]).length,list=S.dexFam==='전체'?SHAPES:SHAPES.filter(s=>s.fam===S.dexFam);
  const vars=S.tasks.map(t=>({t,j:jev(t)})).filter(x=>x.j.p<.88).slice(0,6);
@@ -462,7 +462,7 @@ function sKit(){const demo=[{shape:'arch',pa:.4,pb:.7,col:0},{shape:'cluster',pa
  const row=k=>demo.map(d=>`<img class="ico" width="66" height="66" style="width:66px;height:66px" src="${SK.url({...d,hex:PAL[S.pal][d.col]},k)}" alt="">`).join('');
  return `<div class="hd">${back('list')}<h2>스타일 키트</h2></div>
  <div class="scroll">
- <div class="sec sub" style="line-height:1.5">키트 하나를 앱 전체에 써요. 플래너 더미의 내 할 일도 이 키트로 그려요.</div>
+ <div class="sec sub" style="line-height:1.5">키트 하나를 앱 전체에 써요. 하루 보내기 더미의 내 할 일도 이 키트로 그려요.</div>
  <div class="sec" style="display:grid;gap:10px">${KITS.map(k=>`<button class="kit" data-act="kit" data-v="${k.id}" aria-pressed="${S.kit===k.id}"><span class="t">${k.ko}<span class="radio"></span></span><small class="sub">${k.d}</small><span class="row3">${row(k.id)}</span></button>`).join('')}</div>
  <div class="sec"><div class="lab">팔레트</div><div class="seg"><button data-act="pal" data-v="vivid" aria-pressed="${S.pal==='vivid'}">선명</button><button data-act="pal" data-v="pastel" aria-pressed="${S.pal==='pastel'}">차분한 파스텔</button></div><div class="sw" style="margin-top:10px">${PAL[S.pal].map(c=>`<span style="width:26px;height:26px;border-radius:50%;background:${c};display:inline-block"></span>`).join('')}</div></div>
  </div>`}
