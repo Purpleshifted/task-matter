@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { sql, ensureSchema, sameOrigin, fail, KINDS, optionalUser } from './_lib/store.js';
 
 const DEMO_ORIGINS = ['https://task-matter-demo.vercel.app'];
-const MAX_PER_KIND = 6, MAX_THUMB = 60000;
+const MAX_PER_KIND = 6, MAX_THUMB = 90000;
 const ID = /^[A-Za-z0-9]{12}$/;
 
 function cleanKit(body) {

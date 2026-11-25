@@ -5973,6 +5973,27 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
   }
   /* Bake each type's records on a white, shadowless stage (so the demo can lay them on its own screens), publish them as one
      kit and open the demo with it. The kit holds only the task text, family name and picture. */
+  /* White stage → transparent picture: flood-fill the near-white background in from the border (pale highlights inside the
+     chunk are enclosed, so they stay), then feather the rim by how white each edge pixel is. */
+  function keyOut(url){return new Promise(ok=>{if(!url)return ok('');const im=new Image();im.onload=()=>{try{
+    const W=im.width,H=im.height,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0);
+    const d=x.getImageData(0,0,W,H),p=d.data,bg=new Uint8Array(W*H),q=[];
+    const white=i=>{const r=p[i*4],g=p[i*4+1],b=p[i*4+2],lo=Math.min(r,g,b);return lo>=234&&Math.max(r,g,b)-lo<14;};
+    for(let i=0;i<W;i++){q.push(i,(H-1)*W+i);}for(let j=0;j<H;j++){q.push(j*W,j*W+W-1);}
+    while(q.length){const i=q.pop();if(bg[i]||!white(i))continue;bg[i]=1;const u=i%W,v=(i/W)|0;if(u>0)q.push(i-1);if(u<W-1)q.push(i+1);if(v>0)q.push(i-W);if(v<H-1)q.push(i+W);}
+    for(let i=0;i<W*H;i++){if(bg[i]){p[i*4+3]=0;continue;}const u=i%W,v=(i/W)|0;
+      if((u>0&&bg[i-1])||(u<W-1&&bg[i+1])||(v>0&&bg[i-W])||(v<H-1&&bg[i+W])){const lo=Math.min(p[i*4],p[i*4+1],p[i*4+2]);p[i*4+3]=Math.round(255*Math.min(1,Math.max(.25,(255-lo)/40)));}}
+    // Holes (a ring's middle) are white regions the border fill can't reach: clear the large, very white ones too.
+    {const seen=new Uint8Array(W*H),vw=i=>{const r=p[i*4],g=p[i*4+1],b=p[i*4+2],lo=Math.min(r,g,b);return lo>=244&&Math.max(r,g,b)-lo<8;};
+     for(let s0=0;s0<W*H;s0++){if(seen[s0]||bg[s0]||!vw(s0))continue;const comp=[],st=[s0];seen[s0]=1;
+      while(st.length){const i=st.pop();comp.push(i);const u=i%W,v=(i/W)|0;for(const n of[u>0?i-1:-1,u<W-1?i+1:-1,v>0?i-W:-1,v<H-1?i+W:-1])if(n>=0&&!seen[n]&&!bg[n]&&vw(n)){seen[n]=1;st.push(n);}}
+      if(comp.length>W*H*.012)for(const i of comp)p[i*4+3]=0;}}
+    x.putImageData(d,0,0);
+    // Crop to the chunk (square, small margin) so the demo's token size means the chunk's size.
+    let x0=W,y0=H,x1=-1,y1=-1;for(let i=0;i<W*H;i++)if(p[i*4+3]>24){const u=i%W,v=(i/W)|0;if(u<x0)x0=u;if(u>x1)x1=u;if(v<y0)y0=v;if(v>y1)y1=v;}
+    if(x1>x0&&y1>y0){const side=Math.min(Math.max(W,H),Math.round(Math.max(x1-x0,y1-y0)*1.12)+2),cx=(x0+x1)/2,cy=(y0+y1)/2,o=document.createElement('canvas');o.width=o.height=128;
+      o.getContext('2d').drawImage(c,cx-side/2,cy-side/2,side,side,0,0,128,128);c.width=c.height=128;c.getContext('2d').drawImage(o,0,0);}
+    let out=c.toDataURL('image/webp',.86);if(!out.startsWith('data:image/webp'))out=c.toDataURL('image/png');ok(out);}catch{ok(url);}};im.onerror=()=>ok(url);im.src=url;});}
   async function sendToDemo(){
     if(!RECORDS.length)return toast('먼저 ‘최종 저장’으로 기록을 남겨 주세요.');
     const btn=$('records-demo'),label=btn.textContent;btn.disabled=true;btn.textContent='덩어리 굽는 중…';
@@ -5981,7 +6002,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
       const groups={};for(const r of RECORDS){const k=kindOf(r);(groups[k]||=[]);if(groups[k].length<6)groups[k].push(r);}
       const kinds={};
       for(const[k,list]of Object.entries(groups)){kinds[k]=[];for(const r of list){
-        const f=r.final,thumb=(await previewOf({mood:f.mood,axes:f.axes,geo:f.geo,appearance:{...f.appearance,background:'white',shadow:false}},72,160))||r.thumb||'';
+        const f=r.final,thumb=(await keyOut(await previewOf({mood:f.mood,axes:f.axes,geo:f.geo,appearance:{...f.appearance,background:'white',shadow:false}},72,320)))||r.thumb||'';
         if(thumb)kinds[k].push({task:r.task,thumb,family:(r.family&&r.family.name)||null,at:r.at});}}
       const res=await fetch('/api/kit',{method:'POST',headers:{'Content-Type':'application/json',...await authHeader()},body:JSON.stringify({kinds})});
       const d=await res.json().catch(()=>({}));if(!res.ok||!d.id)throw new Error(d.error||('응답 '+res.status));
