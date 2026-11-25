@@ -1,0 +1,702 @@
+[
+ {
+  "task": "물 한 잔 마시기",
+  "note": "가볍고 또렷한 하루의 고리",
+  "mood": {
+   "weight": 0.08,
+   "pull": 0.6,
+   "tension": 0.02,
+   "urgency": 0.4,
+   "cohesion": 0.95
+  },
+  "axes": {
+   "angularity": 0.05,
+   "regularity": 0.9,
+   "entanglement": 0,
+   "porosity": 0,
+   "texture": 0.02
+  },
+  "geo": {
+   "prim": "ring",
+   "fold": 0,
+   "flip": false,
+   "twist": 0,
+   "taper": 0.5,
+   "stretch": 0.5,
+   "facet": 0
+  },
+  "look": {
+   "material": "glass",
+   "core": "seed",
+   "pattern": "gradient",
+   "blur": 0,
+   "palette": "mood"
+  },
+  "caption": "가벼운 · 마음이 가는 · 또렷한 일"
+ },
+ {
+  "task": "매일 스트레칭 10분",
+  "note": "매일 도는, 조금 비틀린 고리",
+  "mood": {
+   "weight": 0.2,
+   "pull": 0.55,
+   "tension": 0.1,
+   "urgency": 0.5,
+   "cohesion": 0.8
+  },
+  "axes": {
+   "angularity": 0.1,
+   "regularity": 0.8,
+   "entanglement": 0,
+   "porosity": 0,
+   "texture": 0.1
+  },
+  "geo": {
+   "prim": "ring",
+   "fold": 0,
+   "flip": false,
+   "twist": 0.35,
+   "taper": 0.5,
+   "stretch": 0.5,
+   "facet": 0
+  },
+  "look": {
+   "material": "jelly",
+   "core": "none",
+   "pattern": "gradient",
+   "blur": 0,
+   "palette": "mood"
+  },
+  "caption": "또렷한 일"
+ },
+ {
+  "task": "창문 열고 환기하기",
+  "note": "위로 가볍게 떠오르는",
+  "mood": {
+   "weight": 0.05,
+   "pull": 0.75,
+   "tension": 0.02,
+   "urgency": 0.3,
+   "cohesion": 0.9
+  },
+  "axes": {
+   "angularity": 0.05,
+   "regularity": 0.85,
+   "entanglement": 0,
+   "porosity": 0.15,
+   "texture": 0.05
+  },
+  "geo": {
+   "prim": "blob",
+   "fold": 0,
+   "flip": false,
+   "twist": 0,
+   "taper": 0.7,
+   "stretch": 0.65,
+   "facet": 0
+  },
+  "look": {
+   "material": "frost",
+   "core": "none",
+   "pattern": "fractal",
+   "blur": 0.15,
+   "palette": "mood"
+  },
+  "caption": "가벼운 · 마음이 가는 · 또렷한 일"
+ },
+ {
+  "task": "알람 끄고 바로 일어나기",
+  "note": "급하고 날 선 한 점",
+  "mood": {
+   "weight": 0.45,
+   "pull": 0.15,
+   "tension": 0.45,
+   "urgency": 0.95,
+   "cohesion": 0.95
+  },
+  "axes": {
+   "angularity": 0.55,
+   "regularity": 0.7,
+   "entanglement": 0,
+   "porosity": 0,
+   "texture": 0.1
+  },
+  "geo": {
+   "prim": "cone",
+   "fold": 0,
+   "flip": false,
+   "twist": 0,
+   "taper": 0.85,
+   "stretch": 0.6,
+   "facet": 0
+  },
+  "look": {
+   "material": "chrome",
+   "core": "glow",
+   "pattern": "solid",
+   "blur": 0,
+   "palette": "material"
+  },
+  "caption": "피하고 싶은 · 오늘 해야 하는 · 또렷한 일"
+ },
+ {
+  "task": "오늘 마감 보고서 제출하기",
+  "note": "무겁게 깎인 결정",
+  "mood": {
+   "weight": 0.85,
+   "pull": 0.2,
+   "tension": 0.7,
+   "urgency": 1,
+   "cohesion": 0.85
+  },
+  "axes": {
+   "angularity": 0.7,
+   "regularity": 0.75,
+   "entanglement": 0.1,
+   "porosity": 0,
+   "texture": 0.2
+  },
+  "geo": {
+   "prim": "crystal",
+   "fold": 4,
+   "flip": false,
+   "twist": 0,
+   "taper": 0.45,
+   "stretch": 0.5,
+   "facet": 0.6
+  },
+  "look": {
+   "material": "obsidian",
+   "core": "glow",
+   "pattern": "gradient",
+   "blur": 0,
+   "palette": "material"
+  },
+  "caption": "무거운 · 손이 잘 안 가는 · 신경 쓰이는 · 오늘 해야 하는 · 또렷한 일"
+ },
+ {
+  "task": "교수님께 메일 답장 보내기",
+  "note": "아래로 뾰족한 가시",
+  "mood": {
+   "weight": 0.55,
+   "pull": 0.15,
+   "tension": 0.78,
+   "urgency": 0.6,
+   "cohesion": 0.8
+  },
+  "axes": {
+   "angularity": 0.7,
+   "regularity": 0.4,
+   "entanglement": 0.2,
+   "porosity": 0,
+   "texture": 0.3
+  },
+  "geo": {
+   "prim": "cone",
+   "fold": 0,
+   "flip": true,
+   "twist": 0,
+   "taper": 0.3,
+   "stretch": 0.5,
+   "facet": 0.3
+  },
+  "look": {
+   "material": "thorn",
+   "core": "none",
+   "pattern": "stripes",
+   "blur": 0,
+   "palette": "material"
+  },
+  "caption": "묵직한 · 피하고 싶은 · 조마조마한 · 급한 · 또렷한 일"
+ },
+ {
+  "task": "병원 예약 전화하기",
+  "note": "가라앉은 조약돌",
+  "mood": {
+   "weight": 0.5,
+   "pull": 0.2,
+   "tension": 0.55,
+   "urgency": 0.55,
+   "cohesion": 0.85
+  },
+  "axes": {
+   "angularity": 0.35,
+   "regularity": 0.6,
+   "entanglement": 0.1,
+   "porosity": 0,
+   "texture": 0.15
+  },
+  "geo": {
+   "prim": "pebble",
+   "fold": 0,
+   "flip": false,
+   "twist": 0,
+   "taper": 0.5,
+   "stretch": 0.45,
+   "facet": 0
+  },
+  "look": {
+   "material": "ceramic",
+   "core": "seed",
+   "pattern": "solid",
+   "blur": 0,
+   "palette": "mood"
+  },
+  "caption": "손이 잘 안 가는 · 신경 쓰이는 · 또렷한 일"
+ },
+ {
+  "task": "상사에게 피드백 요청하기",
+  "note": "여러 갈래로 긴장한",
+  "mood": {
+   "weight": 0.6,
+   "pull": 0.25,
+   "tension": 0.7,
+   "urgency": 0.4,
+   "cohesion": 0.7
+  },
+  "axes": {
+   "angularity": 0.6,
+   "regularity": 0.45,
+   "entanglement": 0.35,
+   "porosity": 0,
+   "texture": 0.25
+  },
+  "geo": {
+   "prim": "star",
+   "fold": 5,
+   "flip": false,
+   "twist": 0.3,
+   "taper": 0.5,
+   "stretch": 0.5,
+   "facet": 0.35
+  },
+  "look": {
+   "material": "cobalt",
+   "core": "knot",
+   "pattern": "stripes",
+   "blur": 0,
+   "palette": "material"
+  },
+  "caption": "묵직한 · 손이 잘 안 가는 · 신경 쓰이는 일"
+ },
+ {
+  "task": "세금 서류 정리하기",
+  "note": "반듯하지만 묵직한 상자",
+  "mood": {
+   "weight": 0.8,
+   "pull": 0.1,
+   "tension": 0.4,
+   "urgency": 0.6,
+   "cohesion": 0.55
+  },
+  "axes": {
+   "angularity": 0.45,
+   "regularity": 0.85,
+   "entanglement": 0.2,
+   "porosity": 0,
+   "texture": 0.35
+  },
+  "geo": {
+   "prim": "box",
+   "fold": 4,
+   "flip": false,
+   "twist": 0,
+   "taper": 0.5,
+   "stretch": 0.4,
+   "facet": 0.45
+  },
+  "look": {
+   "material": "ceramic",
+   "core": "none",
+   "pattern": "grid",
+   "blur": 0,
+   "palette": "mood"
+  },
+  "caption": "무거운 · 피하고 싶은 · 급한 일"
+ },
+ {
+  "task": "책상 서랍 비우기",
+  "note": "속이 비어 가는 상자",
+  "mood": {
+   "weight": 0.3,
+   "pull": 0.45,
+   "tension": 0.1,
+   "urgency": 0.25,
+   "cohesion": 0.8
+  },
+  "axes": {
+   "angularity": 0.3,
+   "regularity": 0.95,
+   "entanglement": 0,
+   "porosity": 0.35,
+   "texture": 0.1
+  },
+  "geo": {
+   "prim": "box",
+   "fold": 4,
+   "flip": false,
+   "twist": 0,
+   "taper": 0.5,
+   "stretch": 0.35,
+   "facet": 0.2
+  },
+  "look": {
+   "material": "velvet",
+   "core": "beads",
+   "pattern": "patches",
+   "blur": 0,
+   "palette": "mood"
+  },
+  "caption": "또렷한 일"
+ },
+ {
+  "task": "밀린 영수증 정산하기",
+  "note": "들쭉날쭉 쌓인",
+  "mood": {
+   "weight": 0.6,
+   "pull": 0.1,
+   "tension": 0.35,
+   "urgency": 0.5,
+   "cohesion": 0.6
+  },
+  "axes": {
+   "angularity": 0.3,
+   "regularity": 0.5,
+   "entanglement": 0.15,
+   "porosity": 0.1,
+   "texture": 0.5
+  },
+  "geo": {
+   "prim": "pebble",
+   "fold": 0,
+   "flip": false,
+   "twist": 0,
+   "taper": 0.5,
+   "stretch": 0.4,
+   "facet": 0
+  },
+  "look": {
+   "material": "ceramic",
+   "core": "none",
+   "pattern": "patches",
+   "blur": 0,
+   "palette": "mood"
+  },
+  "caption": "묵직한 · 피하고 싶은 일"
+ },
+ {
+  "task": "오래 미룬 이불 빨래",
+  "note": "이끼 낀 채 놓인",
+  "mood": {
+   "weight": 0.65,
+   "pull": 0.2,
+   "tension": 0.15,
+   "urgency": 0.3,
+   "cohesion": 0.7
+  },
+  "axes": {
+   "angularity": 0.1,
+   "regularity": 0.6,
+   "entanglement": 0,
+   "porosity": 0,
+   "texture": 0.3
+  },
+  "geo": {
+   "prim": "pebble",
+   "fold": 0,
+   "flip": false,
+   "twist": 0,
+   "taper": 0.4,
+   "stretch": 0.35,
+   "facet": 0
+  },
+  "look": {
+   "material": "moss",
+   "core": "none",
+   "pattern": "gradient",
+   "blur": 0,
+   "palette": "material"
+  },
+  "caption": "묵직한 · 손이 잘 안 가는 일"
+ },
+ {
+  "task": "친구랑 여행지 찾아보기",
+  "note": "설레지만 아직 흐릿한",
+  "mood": {
+   "weight": 0.2,
+   "pull": 0.9,
+   "tension": 0.1,
+   "urgency": 0.35,
+   "cohesion": 0.35
+  },
+  "axes": {
+   "angularity": 0.1,
+   "regularity": 0.6,
+   "entanglement": 0.2,
+   "porosity": 0.25,
+   "texture": 0.1
+  },
+  "geo": {
+   "prim": "blob",
+   "fold": 0,
+   "flip": false,
+   "twist": 0,
+   "taper": 0.65,
+   "stretch": 0.55,
+   "facet": 0
+  },
+  "look": {
+   "material": "pearl",
+   "core": "beads",
+   "pattern": "fractal",
+   "blur": 0.45,
+   "palette": "mood"
+  },
+  "caption": "설레는 일"
+ },
+ {
+  "task": "생일 선물 고르기",
+  "note": "반짝이며 고르는 결정",
+  "mood": {
+   "weight": 0.2,
+   "pull": 0.85,
+   "tension": 0.25,
+   "urgency": 0.5,
+   "cohesion": 0.75
+  },
+  "axes": {
+   "angularity": 0.2,
+   "regularity": 0.85,
+   "entanglement": 0,
+   "porosity": 0,
+   "texture": 0.05
+  },
+  "geo": {
+   "prim": "crystal",
+   "fold": 6,
+   "flip": false,
+   "twist": 0,
+   "taper": 0.6,
+   "stretch": 0.5,
+   "facet": 0.35
+  },
+  "look": {
+   "material": "jelly",
+   "core": "glow",
+   "pattern": "gradient",
+   "blur": 0,
+   "palette": "mood"
+  },
+  "caption": "설레는 일"
+ },
+ {
+  "task": "논문 주제 구상하기",
+  "note": "얽히고 번지는 큰 덩어리",
+  "mood": {
+   "weight": 0.75,
+   "pull": 0.45,
+   "tension": 0.45,
+   "urgency": 0.2,
+   "cohesion": 0.15
+  },
+  "axes": {
+   "angularity": 0.25,
+   "regularity": 0.3,
+   "entanglement": 0.6,
+   "porosity": 0.45,
+   "texture": 0.3
+  },
+  "geo": {
+   "prim": "blob",
+   "fold": 0,
+   "flip": false,
+   "twist": 0.3,
+   "taper": 0.5,
+   "stretch": 0.5,
+   "facet": 0
+  },
+  "look": {
+   "material": "frost",
+   "core": "knot",
+   "pattern": "gradient",
+   "blur": 0.6,
+   "palette": "mood"
+  },
+  "caption": "묵직한 · 아직 날것인 일"
+ },
+ {
+  "task": "진로 방향 고민하기",
+  "note": "길고 무겁게 흐릿한",
+  "mood": {
+   "weight": 0.85,
+   "pull": 0.35,
+   "tension": 0.55,
+   "urgency": 0.15,
+   "cohesion": 0.1
+  },
+  "axes": {
+   "angularity": 0.2,
+   "regularity": 0.25,
+   "entanglement": 0.4,
+   "porosity": 0.5,
+   "texture": 0.2
+  },
+  "geo": {
+   "prim": "blob",
+   "fold": 0,
+   "flip": false,
+   "twist": 0,
+   "taper": 0.5,
+   "stretch": 0.7,
+   "facet": 0
+  },
+  "look": {
+   "material": "glass",
+   "core": "knot",
+   "pattern": "gradient",
+   "blur": 0.7,
+   "palette": "mood"
+  },
+  "caption": "무거운 · 손이 잘 안 가는 · 신경 쓰이는 · 언젠가의 · 아직 날것인 일"
+ },
+ {
+  "task": "언젠가 기타 배우고 싶다",
+  "note": "보송하게 먼 언젠가",
+  "mood": {
+   "weight": 0.15,
+   "pull": 0.8,
+   "tension": 0.05,
+   "urgency": 0.03,
+   "cohesion": 0.3
+  },
+  "axes": {
+   "angularity": 0.05,
+   "regularity": 0.7,
+   "entanglement": 0,
+   "porosity": 0.1,
+   "texture": 0.05
+  },
+  "geo": {
+   "prim": "pillar",
+   "fold": 0,
+   "flip": false,
+   "twist": 0,
+   "taper": 0.7,
+   "stretch": 0.7,
+   "facet": 0
+  },
+  "look": {
+   "material": "fur",
+   "core": "none",
+   "pattern": "gradient",
+   "blur": 0.5,
+   "palette": "mood"
+  },
+  "caption": "가벼운 · 설레는 · 언젠가의 일"
+ },
+ {
+  "task": "발표 결론 한 문장 정하기",
+  "note": "하나로 모인 뿔",
+  "mood": {
+   "weight": 0.5,
+   "pull": 0.4,
+   "tension": 0.6,
+   "urgency": 0.65,
+   "cohesion": 0.9
+  },
+  "axes": {
+   "angularity": 0.6,
+   "regularity": 0.85,
+   "entanglement": 0,
+   "porosity": 0,
+   "texture": 0.05
+  },
+  "geo": {
+   "prim": "cone",
+   "fold": 3,
+   "flip": false,
+   "twist": 0,
+   "taper": 0.9,
+   "stretch": 0.5,
+   "facet": 0.5
+  },
+  "look": {
+   "material": "cobalt",
+   "core": "seed",
+   "pattern": "solid",
+   "blur": 0,
+   "palette": "material"
+  },
+  "caption": "신경 쓰이는 · 급한 · 또렷한 일"
+ },
+ {
+  "task": "여러 팀 일정 동시에 맞추기",
+  "note": "사방으로 엉킨 별",
+  "mood": {
+   "weight": 0.6,
+   "pull": 0.2,
+   "tension": 0.6,
+   "urgency": 0.6,
+   "cohesion": 0.4
+  },
+  "axes": {
+   "angularity": 0.5,
+   "regularity": 0.4,
+   "entanglement": 0.85,
+   "porosity": 0,
+   "texture": 0.3
+  },
+  "geo": {
+   "prim": "star",
+   "fold": 0,
+   "flip": false,
+   "twist": 0.5,
+   "taper": 0.5,
+   "stretch": 0.5,
+   "facet": 0
+  },
+  "look": {
+   "material": "chrome",
+   "core": "beads",
+   "pattern": "grid",
+   "blur": 0,
+   "palette": "material"
+  },
+  "caption": "묵직한 · 손이 잘 안 가는 · 신경 쓰이는 · 급한 일"
+ },
+ {
+  "task": "이사 계약서 확인하기",
+  "note": "곧게 선 무거운 기둥",
+  "mood": {
+   "weight": 0.7,
+   "pull": 0.2,
+   "tension": 0.5,
+   "urgency": 0.55,
+   "cohesion": 0.7
+  },
+  "axes": {
+   "angularity": 0.4,
+   "regularity": 0.75,
+   "entanglement": 0.3,
+   "porosity": 0,
+   "texture": 0.4
+  },
+  "geo": {
+   "prim": "pillar",
+   "fold": 4,
+   "flip": false,
+   "twist": 0,
+   "taper": 0.5,
+   "stretch": 0.65,
+   "facet": 0.4
+  },
+  "look": {
+   "material": "pearl",
+   "core": "seed",
+   "pattern": "stripes",
+   "blur": 0,
+   "palette": "mood"
+  },
+  "caption": "묵직한 · 손이 잘 안 가는 · 신경 쓰이는 일"
+ }
+]
