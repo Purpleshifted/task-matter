@@ -43,6 +43,9 @@ ADHD 플래너에서 **할 일 하나를 3D "덩어리" 하나로** 보여주는
 |---|---|
 | 실험실(형태 만들기) | https://task-matter-psi.vercel.app |
 | 플래너 데모 | https://task-matter-demo.vercel.app (#app / #demo) · 같은 페이지가 실험실 주소 `/planner`에서도 열림(로그인 공유) |
+| 홈 | 실험실 주소 `/` = `home.html` (문 두 개: 랩 `/lab` = `index.html`, 플래너 앱 `/planner#app`). 경로는 `vercel.json`의 `routes` |
+| 플래너 저장 | `api/planner.js`: 로그인한 사람의 앱 상태(`tm_planner`)와 체크인 기록(`tm_checkins`). 입력 원문은 앱의 ‘원문 저장’이 켜진 동안만 저장, 끄면 지움. `api/affect.js`: 체크인 글 → 정동 지표 a~f |
+| 플래너 소스 | `demo-site` 브랜치에 데모 전체(index.html, api/affect.js, vercel.json). 다시 올릴 땐 세 파일을 함께 |
 | 저장소 | https://github.com/Purpleshifted/task-matter (main 푸시 = 실험실 프로덕션 배포, Vercel root: `task-matter-deploy`) |
 | 구조 | `index.html` 한 파일 (three.js r187 번들 + SDF 메싱 + 셰이더) / `planner-kit.js`(데모용) / `api/shape.js`(문장 → 형태값 LLM) / `api/tasks.js` / `api/classify.js`(형태 판별) / `api/records.js`·`api/kit.js`(DB) |
 | LLM | Vercel AI Gateway, OIDC 인증(키 저장 없음). 기본 `anthropic/claude-haiku-5.5`, 크레딧 없을 때 무료 모델로 자동 대체 |
