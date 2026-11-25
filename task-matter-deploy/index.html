@@ -213,6 +213,16 @@
 .palette-ocean{background:linear-gradient(135deg,#0f5c8c,#4fc1c9 55%,#c8f0ee)}
 .palette-candy{background:linear-gradient(135deg,#ff7eb6,#7ee0ff 50%,#fff07a)}
 .palette-ink{background:linear-gradient(135deg,#1d1d22,#6b6b78 55%,#d8d8de)}
+.palette-jev{background:conic-gradient(from 200deg,#4f8dff,#3fbf8f,#f4d03f,#ff8a5b,#f08bd1,#4f8dff);box-shadow:inset 0 0 0 2px #fff}
+.palette-own{background:linear-gradient(135deg,#ffffff,#c9c3d6);border:1px dashed #8a7fa0}
+/* colour: the judged colour and hue / lightness / vividness sliders */
+.colour-row{margin-top:14px;margin-bottom:12px}
+.colour-pick{display:flex;align-items:center;gap:10px;margin:6px 0 8px}
+.colour-swatch{flex:none;width:34px;height:34px;border-radius:10px;border:1px solid #0000001a;background:#ddd}
+.colour-text{display:flex;flex-direction:column;min-width:0;flex:1}.colour-text b{font-size:13px;color:#2c2738}.colour-text small{font-size:11px;color:#857d93;line-height:1.35}
+.colour-row .colour-range{-webkit-appearance:none;appearance:none;height:10px;border-radius:999px;border:1px solid #0000001a}
+.colour-row .colour-range::-webkit-slider-runnable-track{background:transparent}
+.colour-row .colour-range::-moz-range-track{background:transparent}
 .pattern-stripes{background:repeating-linear-gradient(0deg,#9fcde9 0 3px,#d8b1db 3px 6px)}
 .pattern-dots{background:radial-gradient(circle,#d8b1db 0 28%,transparent 30%) 0 0/7px 7px,#9fcde9}
 .pattern-grid{background:linear-gradient(#d8b1db 1px,transparent 1px) 0 0/6px 6px,linear-gradient(90deg,#d8b1db 1px,transparent 1px) 0 0/6px 6px,#9fcde9}
@@ -567,6 +577,12 @@ THE SOFTWARE.
         <div class="see-block rough-block"><div class="contrast-row see-row"><label for="rough">표면 거칠기</label><input id="rough" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="rough-ends"><output id="rough-value" for="rough"></output></div><div class="axis-ends" id="rough-ends"><span>매끈하고 반짝이는</span><span>거칠고 빛을 먹는</span></div></div>
         <p class="material-hint" id="material-hint">곡면을 따라 은은하게 달라지는 진주빛을 살펴보세요.</p>
         <div class="appearance-row palette-row"><h3 id="palette-label">색 팔레트</h3><div class="appearance-options" id="appearance-palette" role="group" aria-labelledby="palette-label"></div></div>
+        <div class="appearance-row colour-row" id="colour-row"><h3 id="colour-label">색 고르기 <small>할 일·마음·형태로 판별</small></h3>
+          <div class="colour-pick"><span class="colour-swatch" id="colour-swatch" aria-hidden="true"></span><div class="colour-text"><b id="colour-name">…</b><small id="colour-why"></small></div><button type="button" class="text-button" id="colour-use">이 색 쓰기</button></div>
+          <div class="contrast-row"><label for="colour-h">색조</label><input id="colour-h" class="axis-range colour-range" type="range" min="0" max="359" step="1"><output id="colour-h-value" for="colour-h"></output></div>
+          <div class="contrast-row"><label for="colour-l">밝기</label><input id="colour-l" class="axis-range colour-range" type="range" min="35" max="93" step="1"><output id="colour-l-value" for="colour-l"></output></div>
+          <div class="contrast-row"><label for="colour-c">선명도</label><input id="colour-c" class="axis-range colour-range" type="range" min="0" max="100" step="1"><output id="colour-c-value" for="colour-c"></output></div>
+        </div>
         <div class="appearance-row pattern-row"><h3 id="pattern-label">색 분포 <small>무늬</small></h3><div class="appearance-options" id="appearance-pattern" role="group" aria-labelledby="pattern-label"></div>
           <div class="contrast-row"><label for="pattern-contrast">무늬 대비</label><input id="pattern-contrast" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="contrast-ends"><output id="contrast-value" for="pattern-contrast"></output></div><div class="axis-ends" id="contrast-ends"><span>은은한</span><span>또렷한</span></div>
           <p class="pattern-note" id="pattern-note" hidden></p></div>
@@ -5404,7 +5420,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
       {id:'beads',label:'여러 알갱이',hint:'안에 담긴 작은 마음들이에요.'},
       {id:'knot',label:'엉킨 실타래',hint:'겉은 단순해 보여도 속이 얽혀 있는 일이에요.'}
     ],
-    palette:[{id:'material',label:'재질 기본'},{id:'mood',label:'마음 색'},{id:'dawn',label:'새벽'},{id:'sunset',label:'노을'},{id:'forest',label:'숲'},{id:'ocean',label:'바다'},{id:'candy',label:'사탕'},{id:'ink',label:'먹'}],
+    palette:[{id:'jev',label:'판별 색'},{id:'own',label:'직접 고른 색'},{id:'material',label:'재질 기본'},{id:'mood',label:'마음 색'},{id:'dawn',label:'새벽'},{id:'sunset',label:'노을'},{id:'forest',label:'숲'},{id:'ocean',label:'바다'},{id:'candy',label:'사탕'},{id:'ink',label:'먹'}],
     pattern:[{id:'gradient',label:'그라데이션'},{id:'patches',label:'큰 색 얼룩'},{id:'solid',label:'단색'},{id:'stripes',label:'줄무늬'},{id:'dots',label:'점박이'},{id:'grid',label:'격자'},{id:'fractal',label:'프랙탈 결'}],
     background:[{id:'dark',label:'어두운 배경'},{id:'light',label:'밝은 배경'},{id:'white',label:'흰 배경'}]
   };
@@ -5666,6 +5682,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     {const rv=Math.round(roughValue()*100);$('rough').value=rv;$('rough').style.setProperty('--value',rv+'%');$('rough-value').textContent=rv;}
     const bl=Math.round((state.appearance.blur||0)*100);$('edge-blur').value=bl;$('edge-blur').style.setProperty('--value',bl+'%');$('blur-value').textContent=bl;
     for(const {key}of FUR_CONTROLS)syncFurControl(key);
+    syncColour();
   }
 
   /* ---------- Presets ---------- */
@@ -5700,7 +5717,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
   /* Research-informed colour / pattern / surface starting point (see RESEARCH: colour, pattern, touch). */
   function suggestLook(quiet){
     const m=state.mood,a=state.appearance,arousal=Math.max(m.tension,m.urgency),why=[];
-    a.palette='mood';why.push('끌림은 밝기로, 긴장·급함은 채도·색상으로 맞춘 마음 색');
+    a.palette='jev';a.color='';a.color2='';why.push('할 일·마음·형태를 함께 보고 고른 판별 색');
     if(m.tension>=.6&&m.pull<.4){a.material=m.tension>=.75?'thorn':'obsidian';why.push(m.tension>=.75?'거칠고 손대기 어려운 가시':'단단하고 굳은 흑요석');}
     else if(m.weight>=.7&&m.pull<.3){a.material='moss';why.push('오래 놓인 무게를 담은 이끼');}
     else if(m.pull>=.65&&m.tension<.4){a.material=m.weight<.35?'fur':'velvet';why.push('다가가고 싶은 부드러운 촉감');}
@@ -5778,7 +5795,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
   }
   const snapshot=()=>JSON.parse(JSON.stringify({mood:state.mood,axes:state.axes,geo:state.geo,appearance:state.appearance}));
   function setAutoStatus(text,undo){const el=$('auto-shape-status');el.replaceChildren(document.createTextNode(text));if(undo&&AUTO.undo){const b=document.createElement('button');b.type='button';b.className='text-button autoshape-undo';b.textContent='되돌리기';b.addEventListener('click',()=>{Object.assign(state,AUTO.undo);AUTO.undo=null;state.preset=null;syncUI();invalidate();persist();setAutoStatus('이전 값으로 되돌렸어요.');});el.append(' ',b);}}
-  function formFromLLM(f){return {mood:{...state.mood,...f.mood},axes:{...state.axes,...f.axes},geo:{...BASE_GEO,...f.geo},appearance:{...state.appearance,palette:'mood',color:'',color2:'',material:f.look.material,core:f.look.core,pattern:f.look.pattern,blur:typeof f.look.blur==='number'?f.look.blur:0}};}
+  function formFromLLM(f){return {mood:{...state.mood,...f.mood},axes:{...state.axes,...f.axes},geo:{...BASE_GEO,...f.geo},appearance:{...state.appearance,palette:'jev',color:'',color2:'',material:f.look.material,core:f.look.core,pattern:f.look.pattern,blur:typeof f.look.blur==='number'?f.look.blur:0}};}
   function applyBase(text,base,note){
     AUTO.undo=snapshot();AUTO.base={task:text,form:JSON.parse(JSON.stringify(base))};
     const p=personalise(base,text),f=p.form;
@@ -5918,12 +5935,13 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
       for(const[id]of tl){if(id===cur)continue;const p=PRIMS.find(x=>x.id===id);push(p.label,(fam&&p.family===fam?'같은 계열 · ':'')+'할 일과 지금 마음에 맞는 형태',{geo:{prim:id,pa:.5,pb:.5,fold:0}});if(opts.length>=6)break;}
     }else if(kind==='color'){
       const a=state.appearance;
-      for(const{r}of nb){const f=r.final.appearance;if(f.color&&f.color!==a.color)push('기록의 색','비슷한 기록 '+short(r.task),{appearance:{color:f.color,color2:f.color2||'',pattern:f.pattern,palette:f.palette}});else if(!f.color&&f.palette!==a.palette)push(APPEARANCE_OPTIONS.palette.find(o=>o.id===f.palette)?.label||f.palette,'비슷한 기록 '+short(r.task),{appearance:{color:'',color2:'',palette:f.palette,pattern:f.pattern}});}
+      for(const{r}of nb){const f=r.final.appearance;if(f.color&&f.color!==a.color)push('기록의 색','비슷한 기록 '+short(r.task),{appearance:{color:f.color,color2:f.color2||'',pattern:f.pattern,palette:'own'}});else if(!f.color&&f.palette!==a.palette)push(APPEARANCE_OPTIONS.palette.find(o=>o.id===f.palette)?.label||f.palette,'비슷한 기록 '+short(r.task),{appearance:{color:'',color2:'',palette:f.palette,pattern:f.pattern}});}
+      if(COLOUR&&(a.palette!=='jev'||a.color!==COLOUR.hex))push('판별 색',(COLOUR.source==='jev'?'Jev가':'브라우저가')+' 할 일·마음·형태로 고른 '+COLOUR.name,{appearance:{color:'',color2:'',palette:'jev'}});
       const mc=moodColour(state.mood);
-      push('마음에 맞춘 두 색','긴장·급함은 색상, 끌림은 밝기로',{appearance:{color:mc[0],color2:shiftHue(mc[0],40),pattern:'gradient',contrast:1}});
-      push('단색','형태가 가장 또렷하게 읽혀요',{appearance:{color:mc[1],color2:'',pattern:'solid'}});
+      push('마음에 맞춘 두 색','긴장·급함은 색상, 끌림은 밝기로',{appearance:{color:mc[0],color2:shiftHue(mc[0],40),pattern:'gradient',contrast:1,palette:'own'}});
+      push('단색','형태가 가장 또렷하게 읽혀요',{appearance:{color:mc[1],color2:'',pattern:'solid',palette:'own'}});
       if(a.palette!=='mood'||a.color)push('마음 색','마음 값을 따라 계속 바뀌어요',{appearance:{color:'',color2:'',palette:'mood'}});
-      push('반대쪽 색','지금과 다른 분위기',{appearance:{color:mc[mc.length-3],color2:shiftHue(mc[mc.length-3],-40),pattern:'gradient',contrast:1}});
+      push('반대쪽 색','지금과 다른 분위기',{appearance:{color:mc[mc.length-3],color2:shiftHue(mc[mc.length-3],-40),pattern:'gradient',contrast:1,palette:'own'}});
     }else if(kind==='material'){
       const cur=state.appearance.material;
       for(const{r}of nb){const m=r.final.appearance.material;if(m!==cur)push(matLabel(m),'비슷한 기록 '+short(r.task),{appearance:{material:m}});}
@@ -6023,6 +6041,30 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
   const STRENGTHS=['still','light','clear','strong'],FITS=['off','loose','good','exact'];
   const STRENGTH_WORDS={still:'마음이 거의 안 드러나도 됨',light:'마음이 살짝 묻어나면 됨',clear:'마음이 뚜렷이 드러나야 함',strong:'마음이 크게 휘어야 함'};
   const FIT_WORDS={off:'할 일과 어긋남',loose:'할 일과 조금 맞음',good:'할 일과 잘 맞음',exact:'할 일과 딱 맞음'};
+  /* ---------- Colour layer (Jev-style, local first) ----------
+     One colour for the object, read from the task (text, type), the felt values and the shape together. Jev answers a hue family
+     (Choice of 14) and lightness and vividness (Scores, 4 steps each); the browser turns them into OKLCH. Locally the colour is
+     마음 색 (calm → blue/green, tense or urgent → orange/red, wanted → lighter, heavy → deeper; Valdez & Mehrabian 1994) with
+     vividness from the task layer's mood strength. The second colour is the same colour turned 35° (style kit). */
+  const HUES={red:[27,'빨강'],coral:[40,'산호'],orange:[58,'주황'],amber:[78,'호박'],yellow:[100,'노랑'],lime:[128,'연두'],green:[150,'초록'],teal:[182,'청록'],cyan:[215,'하늘'],blue:[255,'파랑'],indigo:[278,'남색'],violet:[302,'보라'],magenta:[330,'자홍'],pink:[355,'분홍']};
+  const LIGHTS=['deep','mid','light','pale'],LIGHT_L=[.5,.63,.75,.86],VIVIDS=['muted','soft','clear','vivid'],VIVID_C=[.045,.085,.125,.165];
+  const hueDist=(a,b)=>{const d=Math.abs(a-b)%360;return Math.min(d,360-d);};
+  const nearestHue=H=>Object.keys(HUES).reduce((best,k)=>hueDist(HUES[k][0],H)<hueDist(HUES[best][0],H)?k:best,'red');
+  function oklchHex(L,C,H){const h=H*Math.PI/180;let c=Math.max(0,C);
+    for(;c>0;c-=.004){const a=c*Math.cos(h),b=c*Math.sin(h),l=(L+.3963377774*a+.2158037573*b)**3,m=(L-.1055613458*a-.0638541728*b)**3,q=(L-.0894841775*a-1.291485548*b)**3;
+      const rgb=[4.0767416621*l-3.3077115913*m+.2309699292*q,-1.2684380046*l+2.6097574011*m-.3413193965*q,-.0041960863*l-.7034186147*m+1.707614701*q];if(rgb.every(x=>x>=-.002&&x<=1.002))break;}
+    c=Math.max(0,c);return labToHex([L,c*Math.cos(h),c*Math.sin(h)]);}
+  function hexLch(hex){const[L,a,b]=hexToLab(hex);return[L,Math.hypot(a,b),(Math.atan2(b,a)*180/Math.PI+360)%360];}
+  const colourName=(L,C,H)=>[L<.57?'짙은':L<.69?'':L<.81?'밝은':'연한',C<.065?'차분한':C<.105?'부드러운':C<.145?'맑은':'선명한',HUES[nearestHue(H)][1]].filter(Boolean).join(' ');
+  const secondColour=(L,C,H)=>oklchHex(Math.min(.95,L+.04),C*.9,(H+35)%360);
+  function localColour(m,strength){const ar=Math.max(m.tension,m.urgency),l=.5+.25*(m.pull-.5)-.12*(m.weight-.5);
+    return{H:(235-200*ar+360)%360,L:.45+.42*clamp((l-.32)/.36,0,1),C:VIVID_C[Math.max(0,STRENGTHS.indexOf(strength))]};}
+  /* Jev's answer where it gave one, the local colour for anything it left out. */
+  function colourOf(j,strength){
+    const lc=localColour(state.mood,strength),jc=j&&HUES[j.hue]?j:null;
+    const c=jc?{H:HUES[jc.hue][0],L:LIGHTS.includes(jc.lightness)?LIGHT_L[LIGHTS.indexOf(jc.lightness)]:lc.L,C:VIVIDS.includes(jc.vividness)?VIVID_C[VIVIDS.indexOf(jc.vividness)]:lc.C,source:'jev',probs:jc.probs||[]}:{...lc,source:'local',probs:[]};
+    c.hex=oklchHex(c.L,c.C,c.H);c.hex2=secondColour(c.L,c.C,c.H);c.name=colourName(c.L,c.C,c.H);return c;}
+  let COLOUR=null;
   const kindNow=()=>{const t=state.task.trim(),prev=RECORDS.find(r=>r.task===t);return prev?kindOf(prev):guessKind(t);};
   const taskKey=()=>state.task.trim()+'|'+kindNow()+'|'+MOOD.map(d=>Math.round(state.mood[d.key]*20)).join(',');
   const taskLayerCache=new Map();
@@ -6057,7 +6099,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     const agreement=jt&&c.fit&&typeof c.fit.agreement==='number'?c.fit.agreement:agreementOf(c.choice,task.all),fit=(jt&&c.fit&&FITS.includes(c.fit.level))?c.fit.level:fitFromAgreement(agreement);
     const taskLine=task.choice!==c.choice&&FITS.indexOf(fit)<=1?'할 일엔 '+primLabel(task.choice)+' 쪽':FIT_WORDS[fit];
     return{name,near,band,choice:c.choice,p:c.p,probs:c.probs,top5:c.top5,source:c.source||'local',model:c.model||'',variation:c.variation||null,
-      task,fit,agreement,taskLine,full:name+(near?' · '+near:'')+' · '+taskLine};
+      task,fit,agreement,taskLine,colour:colourOf(c.colour,task.strength),full:name+(near?' · '+near:'')+' · '+taskLine};
   }
   /* Jev (TypeSafe AI, via AI Gateway) gives the calibrated answer when the site is deployed; the local prototype match shows first
      and stays if Jev can't be reached. */
@@ -6067,20 +6109,50 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     if(location.protocol==='file:'||jevOff)return null;if(jevCache.has(key))return jevCache.get(key);
     const d=renderer?.shapeDescriptor?.();if(!d)return null;
     const tl=localTaskLayer(),task={text:state.task.trim().slice(0,80),kind:tl.kind,mood:{...state.mood},local:Object.fromEntries(tl.all.slice(0,5))};
-    try{const res=await fetch('/api/classify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({built_from:state.geo.prim,modifiers:modifiersNow(),descriptor:{holes:d.holes,parts:d.parts,pca:d.pca,radial:d.radial,compact:d.compact,normalEntropy:d.normalEntropy},local:Object.fromEntries(local.top5||local.probs),task})});
+    try{const res=await fetch('/api/classify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({built_from:state.geo.prim,modifiers:modifiersNow(),descriptor:{holes:d.holes,parts:d.parts,pca:d.pca,radial:d.radial,compact:d.compact,normalEntropy:d.normalEntropy},local:Object.fromEntries(local.top5||local.probs),task,colour:true,appearance:{material:state.appearance.material}})});
       const data=await res.json().catch(()=>({}));if(!res.ok){if(res.status===502||res.status===503)jevOff=/403|401|503|인증/.test(data.error||'');console.info('Jev:',data.error||res.status);return null;}
       if(!PRIMS.some(x=>x.id===data.choice)||!Array.isArray(data.probs)||typeof data.p!=='number')return null;const t=data.task&&PRIMS.some(x=>x.id===data.task.choice)&&Array.isArray(data.task.probs)?{choice:data.task.choice,p:Number(data.task.p)||0,probs:data.task.probs.filter(x=>Array.isArray(x)&&PRIMS.some(p=>p.id===x[0])),strength:STRENGTHS.includes(data.task.strength)?data.task.strength:null}:null;
-      const r={choice:data.choice,p:data.p,probs:data.probs,top5:data.probs,variation:data.variation,task:t,fit:t&&data.fit?{level:data.fit.level,agreement:data.fit.agreement}:null,source:'jev',model:typeof data.model==='string'?data.model:''};jevCache.set(key,r);return r;}catch{return null;}
+      const r={choice:data.choice,p:data.p,probs:data.probs,top5:data.probs,variation:data.variation,task:t,fit:t&&data.fit?{level:data.fit.level,agreement:data.fit.agreement}:null,colour:data.colour&&HUES[data.colour.hue]?{hue:data.colour.hue,lightness:data.colour.lightness,vividness:data.colour.vividness,probs:Array.isArray(data.colour.probs)?data.colour.probs:[]}:null,source:'jev',model:typeof data.model==='string'?data.model:''};jevCache.set(key,r);return r;}catch{return null;}
   }
   function paintFamily(f){FAMILY=f;const el=$('family-chip');if(!el)return;el.dataset.band=f.band;el.dataset.source=f.source;el.querySelector('.fam-label').textContent=f.source==='jev'?(/clef/i.test(f.model||'')?'Clef':'Jev'):'계열';el.querySelector('.fam-name').textContent=f.name;el.querySelector('.fam-p').textContent=(f.near?f.near+' ':'')+Math.round(f.p*100)+'%';
     let tk=el.querySelector('.fam-task');if(!tk){tk=document.createElement('span');tk.className='fam-task';el.appendChild(tk);}tk.textContent=f.taskLine||'';tk.dataset.fit=f.fit||'';
     const who=s=>s==='jev'?(/clef/i.test(f.model||'')?'Clef(Cloudflare)':'Jev(TypeSafe AI)'):'브라우저';
     el.title='형태 층 — '+who(f.source)+'가 본 기본 도형: '+f.probs.map(([k,p])=>primLabel(k)+' '+Math.round(p*100)+'%').join(' · ')+
       (f.task?'\n할 일 층 — '+who(f.task.source)+'가 본 이 할 일('+KINDS[f.task.kind]+')에 맞는 도형: '+f.task.probs.map(([k,p])=>primLabel(k)+' '+Math.round(p*100)+'%').join(' · ')+' · '+STRENGTH_WORDS[f.task.strength]:'')+
-      (f.fit?'\n함께 — '+FIT_WORDS[f.fit]+' (할 일 순위에서 지금 형태 '+Math.round((f.agreement||0)*100)+'%)':'');}
+      (f.fit?'\n함께 — '+FIT_WORDS[f.fit]+' (할 일 순위에서 지금 형태 '+Math.round((f.agreement||0)*100)+'%)':'')+
+      (f.colour?'\n색 — '+who(f.colour.source)+'가 고른 '+f.colour.name+' '+f.colour.hex:'');
+    if(f.colour){COLOUR=f.colour;syncColour();}}
+  /* ---------- Colour controls: the judged colour, and hue / lightness / vividness sliders ----------
+     palette 'jev' follows the judged colour as it changes; touching a slider makes it 'own' (kept as is). */
+  let colourBusy=false;
+  function currentLch(){const a=state.appearance;if(/^#[0-9a-f]{6}$/i.test(a.color||''))return hexLch(a.color);return COLOUR?hexLch(COLOUR.hex):[.72,.11,255];}
+  function syncColour(){
+    if(colourBusy||!$('colour-row'))return;colourBusy=true;
+    try{const a=state.appearance;
+      if(a.palette==='jev'&&COLOUR&&(a.color!==COLOUR.hex||a.color2!==(a.pattern==='solid'?'':COLOUR.hex2))){a.color=COLOUR.hex;a.color2=a.pattern==='solid'?'':COLOUR.hex2;invalidate();persist();}
+      if(COLOUR){$('colour-swatch').style.background='linear-gradient(135deg,'+COLOUR.hex+','+COLOUR.hex2+')';$('colour-name').textContent=COLOUR.name;
+        $('colour-why').textContent=(COLOUR.source==='jev'?(/clef/i.test(FAMILY?.model||'')?'Clef':'Jev')+'가 할 일·마음·형태를 함께 보고 고른 색':'브라우저: 긴장·급함 → 색조, 끌림·무게 → 밝기, 마음 세기 → 선명도')+(COLOUR.probs.length?' ('+COLOUR.probs.map(([k,p])=>(HUES[k]?.[1]||k)+' '+Math.round(p*100)+'%').join(' · ')+')':'');}
+      $('colour-use').hidden=a.palette==='jev';
+      const[L,C,H]=currentLch(),set=(id,v,txt)=>{const el=$(id);el.value=v;el.style.setProperty('--value',((v-el.min)/(el.max-el.min)*100)+'%');$(id+'-value').textContent=txt;};
+      set('colour-h',Math.round(H)%360,HUES[nearestHue(H)][1]);set('colour-l',Math.round(L*100),Math.round(L*100));set('colour-c',Math.round(C/.18*100),Math.round(C/.18*100));
+      $('colour-l').style.background='linear-gradient(90deg,'+oklchHex(.35,C,H)+','+oklchHex(.93,C,H)+')';$('colour-c').style.background='linear-gradient(90deg,'+oklchHex(L,0,H)+','+oklchHex(L,.18,H)+')';
+    }finally{colourBusy=false;}
+  }
+  function createColourControls(){
+    if(!$('colour-row'))return;
+    $('colour-h').style.background='linear-gradient(90deg,'+Array.from({length:13},(_,i)=>oklchHex(.72,.13,i*30)).join(',')+')';
+    const fromSliders=()=>{const H=Number($('colour-h').value),L=Number($('colour-l').value)/100,C=Number($('colour-c').value)/100*.18,a=state.appearance;
+      a.palette='own';a.color=oklchHex(L,C,H);a.color2=a.pattern==='solid'?'':secondColour(L,C,H);syncAppearance();changed();};
+    for(const id of['colour-h','colour-l','colour-c'])$(id).addEventListener('input',fromSliders);
+    $('colour-use').addEventListener('click',()=>{state.appearance.palette='jev';syncAppearance();changed();});
+    /* other palettes drop a picked colour so they show; 'own' keeps the sliders' colour */
+    for(const b of document.querySelectorAll('#appearance-palette [data-value]'))b.addEventListener('click',()=>{const a=state.appearance,v=b.dataset.value;
+      if(v==='own'){if(!a.color){const[L,C,H]=currentLch();a.color=oklchHex(L,C,H);a.color2=secondColour(L,C,H);}}else if(v!=='jev'){a.color='';a.color2='';}
+      syncAppearance();changed();});
+  }
   function syncFamily(){clearTimeout(familyTimer);const seq=++jevSeq;familyTimer=setTimeout(async()=>{const f=nameShape();if(!f)return;paintFamily(f);await new Promise(r=>setTimeout(r,650));if(seq!==jevSeq)return;
-    const key=renderer.geometryKey+'|'+JSON.stringify(modifiersNow())+'|'+taskKey();const j=await askJev(key,f);if(j&&seq===jevSeq){const jf=nameShape(j);if(jf)paintFamily(jf);}},260);}
-  const familyKey=()=>renderer.geometryKey+'|'+taskKey();
+    const key=renderer.geometryKey+'|'+JSON.stringify(modifiersNow())+'|'+taskKey()+'|'+state.appearance.material;const j=await askJev(key,f);if(j&&seq===jevSeq){const jf=nameShape(j);if(jf)paintFamily(jf);}},260);}
+  const familyKey=()=>renderer.geometryKey+'|'+taskKey()+'|'+state.appearance.material;
   function checkFamily(){if(!renderer||previewing)return;const k=familyKey();if(k!==lastFamilyKey){lastFamilyKey=k;syncFamily();}}
   function oldSyncFamily(){clearTimeout(familyTimer);familyTimer=setTimeout(()=>{const f=nameShape();if(!f)return;FAMILY=f;const el=$('family-chip');if(!el)return;
     el.dataset.band=f.band;el.querySelector('.fam-name').textContent=f.name;el.querySelector('.fam-p').textContent=(f.near?f.near+' ':'')+Math.round(f.p*100)+'%';
@@ -6321,7 +6393,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     try{if(file.size>100000)throw new Error('설정 파일은 100KB 이하여야 합니다.');const data=JSON.parse(await file.text());applyConfiguration(data);syncUI();invalidate();persist();toast('과업의 마음과 형태, 재질을 불러왔어요.');}
     catch(error){toast('불러오기 실패: '+error.message);}finally{event.target.value='';}
   });
-  restore();createMoodControls();createGeoControls();createControls();createPresets();createAppearanceControls();createLibrary();createAutoShape();createFlow();createExplain();initAccount();setupOrbit();initRenderer();syncUI();
+  restore();createMoodControls();createGeoControls();createControls();createPresets();createAppearanceControls();createColourControls();createLibrary();createAutoShape();createFlow();createExplain();initAccount();setupOrbit();initRenderer();syncUI();
   new ResizeObserver(resize).observe($('canvas-shell'));
   window.addEventListener('beforeunload',()=>{if(IS_QA)return;try{localStorage.setItem(STORAGE_KEY,JSON.stringify(serialise()));}catch{}});
   window.TaskMatter={getState:serialise,

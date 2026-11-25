@@ -172,6 +172,10 @@ ADHD 플래너에서 **할 일 하나를 3D "덩어리" 하나로** 보여주는
   - 모드는 보낸 값으로 정해진다: `shape`(task 없음) · `layered`(descriptor + task, 다섯 질문) · `task`(task만: task_shape + mood_strength) · `task+fit`(task + built_from/modifiers, descriptor 없음: task_shape + mood_strength + fit, 플래너 2D 아이콘용). 응답의 `mode`에 적힌다
   - `task.choices`(도형 id 2개 이상)를 주면 할 일 층은 그 안에서만 고른다(그릴 수 없는 도형을 고르지 않게). 확인: `GET /api/classify?check=task`
   - 브라우저 할 일 층을 다른 페이지에서 쓰려면 `/task-layer.js`(ES 모듈: `localTaskLayer`, `fitOf`, `taskLine`, 표들). `build/parts/app.js`에서 표를 그대로 뽑아 만든 생성 파일이라 app.js를 고치면 `node build/parts/task_layer.mjs`로 다시 만든다
+- **색 층 (2026-11-25)**: `colour: true`를 함께 보내면(할 일이 있는 모든 모드) Jev에게 색도 묻는다. `colour_hue`(Choice, 14 색 계열: 빨강·산호·주황·호박·노랑·연두·초록·청록·하늘·파랑·남색·보라·자홍·분홍) · `colour_lightness`(deep/mid/light/pale) · `colour_vividness`(muted/soft/clear/vivid). 할 일, 다섯 값, 형태·재질(`appearance.material`)을 함께 보고, 플래너가 `task.affect`(체크인 a–f, 0–100)를 보내면 그것도 본다
+  - 브라우저가 OKLCH로 바꾼다: 밝기 L .50/.63/.75/.86, 선명도 C .045/.085/.125/.165(색역 밖이면 C를 줄임), 두 번째 색 = 색조 +35°. 답이 없으면 마음 색(긴장·급함 → 색조, 끌림·무게 → 밝기, 할 일 층 마음 세기 → 선명도)
+  - 랩: 색 팔레트에 '판별 색'(판별이 바뀌면 따라감)과 '직접 고른 색'이 생겼고, 그 아래 '색 고르기'에 판별된 색 + 색조·밝기·선명도 슬라이더. 슬라이더를 움직이면 '직접 고른 색'으로 고정, '이 색 쓰기'로 판별 색으로 돌아감. 전체 제안·'색·무늬·재질 제안'은 이제 판별 색을 쓴다(마음 색은 팔레트에서 계속 고를 수 있음)
+  - `/task-layer.js`에도 `colourFor(mood, strength, jev)`, `oklchHex`, `HUES` 등이 들어 있다
 
 ---
 

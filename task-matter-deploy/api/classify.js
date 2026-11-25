@@ -6,6 +6,9 @@
 // Modes (picked from the body): shape (no task) · layered (descriptor + task, all five) · task (task only: task_shape + mood_strength)
 //   · task+fit (task + built_from/modifiers without a descriptor, e.g. the planner's 2D icons: task_shape + mood_strength + fit).
 //   task.choices (≥2 shape ids) restricts task_shape to shapes the caller can draw.
+// Colour layer (opt-in with colour: true, any mode with a task): colour_hue (Choice, 14 hue families), colour_lightness and
+//   colour_vividness (Scores, 4 steps) read from the task, the felt values (and check-in affect when sent) and the object together.
+//   The browser turns them into an OKLCH colour; its own fallback is 마음 색.
 // The browser sends the shape's invariant summary, what was moved, its nearest-prototype probabilities, and — for the task layer —
 // the task text, its type (프로젝트·주간·집안일·수업), the five felt values (무게·끌림·긴장·급함·하나됨) and its own local task-layer
 // guess as evidence. The task layer is optional: without `task` the call is the old shape-only one. The browser keeps its local
@@ -75,6 +78,22 @@ const TASK_MEANING = {
   frame: 'frame · 큐브 틀: skeleton first; outline, structure, scaffolding',
   honeycomb: 'honeycomb · 벌집: many cells to fill; planning slots, splitting roles',
 };
+const COLOUR_Q = 'Colour layer. Considering everything together — state.task (what the task is, its type, the five felt values and, if present, today\'s check-in affect) and state.object (what shape it is, its material) — which hue family should this object be so that its colour carries how this task feels? Pick from the felt meaning, not from habit; do not default to blue.';
+const LIGHT_Q = 'Colour layer. How light should that colour be? Heavier, more avoided tasks sit deeper; lighter, more wanted ones paler. Also keep it readable on the object\'s material.';
+const VIVID_Q = 'Colour layer. How vivid (saturated) should that colour be? More arousal (tension, urgency) and a stronger felt mood call for more vivid; calm, settled tasks for muted.';
+const HUES = {
+  red: 'red · 빨강: alarm, heat, intensity', coral: 'coral · 산호: warm, lively, friendly urgency', orange: 'orange · 주황: energetic, active, approachable',
+  amber: 'amber · 호박: warm, steady, a little weighty', yellow: 'yellow · 노랑: bright, light, optimistic, attention', lime: 'lime · 연두: fresh, new start, light energy',
+  green: 'green · 초록: growth, calm, care, routine', teal: 'teal · 청록: balanced, clear, composed', cyan: 'cyan · 하늘: airy, open, light calm',
+  blue: 'blue · 파랑: calm, distant, settled', indigo: 'indigo · 남색: deep, serious, heavy focus', violet: 'violet · 보라: reflective, ambiguous, introspective',
+  magenta: 'magenta · 자홍: expressive, charged, intense want', pink: 'pink · 분홍: soft, tender, caring, rewarding',
+};
+const LIGHTNESS = [
+  { label: 'deep', description: '짙은 색' }, { label: 'mid', description: '중간 밝기' }, { label: 'light', description: '밝은 색' }, { label: 'pale', description: '연한 파스텔' },
+];
+const VIVIDNESS = [
+  { label: 'muted', description: '회색빛 차분한 색' }, { label: 'soft', description: '부드러운 색' }, { label: 'clear', description: '맑은 색' }, { label: 'vivid', description: '선명한 원색' },
+];
 const KINDS = { project: '프로젝트 (a multi-step project)', weekly: '주간 (weekly admin: mail, meetings, money, plans)', chores: '집안일 (household chores)', classes: '수업 (classes, coursework, study)' };
 const STRENGTH = [
   { label: 'still', description: '마음이 거의 드러나지 않아도 됨 — 깨끗한 기본 도형' },
@@ -139,7 +158,15 @@ function buildTask(t) {
       cohesion: '하나됨 — how clearly it is one defined action (0 raw … 1 one finished action)',
     },
     local_task_shape_guess: local,
+    ...affectOf(t.affect),
   };
+}
+/* Planner check-in affect (six indices 0-100, see api/affect.js), only when sent. */
+function affectOf(a) {
+  if (!a || typeof a !== 'object') return {};
+  const keys = { a: 'valence (unpleasant 0 … pleasant 100)', b: 'arousal (drained 0 … wired 100)', c: 'positive affect', d: 'negative affect', e: 'room (overwhelmed 0 … spacious 100)', f: 'approach (avoiding 0 … wanting to start 100)' };
+  const v = Object.fromEntries(Object.keys(keys).map(k => [k, num(a[k], 0, 100)]).filter(([, x]) => x !== null).map(([k, x]) => [keys[k], Math.round(x)]));
+  return Object.keys(v).length ? { checkin_affect_today: v } : {};
 }
 /* Optional list of shape ids the caller can draw (e.g. the planner's 2D icons); the task layer then only picks among these. */
 const allowedOf = t => { const c = t && Array.isArray(t.choices) ? [...new Set(t.choices.filter(k => SHAPES[k]))] : []; return c.length >= 2 ? c : null; };
@@ -153,7 +180,7 @@ export default async function handler(req, res) {
   const origin = req.headers.origin;
   if (origin) { try { if (new URL(origin).host !== req.headers.host) return res.status(403).json({ error: '다른 사이트에서는 쓸 수 없어요.' }); } catch { return res.status(403).json({ error: '잘못된 요청이에요.' }); } }
   const sampleTask = { text: '꼬여 버린 계획 바로잡기', kind: 'project', mood: { weight: 0.7, pull: 0.3, tension: 0.7, urgency: 0.5, cohesion: 0.4 }, local: { twistbar: 0.5, knot: 0.3 } };
-  let body = check === '1' ? { built_from: 'pillar', modifiers: { twist: 0.4, fold: 0 }, descriptor: { holes: 0, parts: 1, pca: [0.35, 0.33], radial: 0.2, compact: 1.4, normalEntropy: 0.6 }, local: { pillar: 0.7, twistbar: 0.2 }, task: sampleTask }
+  let body = check === '1' ? { built_from: 'pillar', modifiers: { twist: 0.4, fold: 0 }, descriptor: { holes: 0, parts: 1, pca: [0.35, 0.33], radial: 0.2, compact: 1.4, normalEntropy: 0.6 }, local: { pillar: 0.7, twistbar: 0.2 }, task: sampleTask, colour: true, appearance: { material: 'pearl' } }
     : check === 'task' ? { task: { ...sampleTask, choices: ['capsule', 'arch', 'ring', 'coil', 'knot', 'link', 'peanut', 'cluster', 'ribbed', 'box', 'gem', 'cone', 'stack', 'twistbar', 'sparkle', 'burst', 'flower', 'frame', 'honeycomb'] } }
     : req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
@@ -164,7 +191,7 @@ export default async function handler(req, res) {
   const token = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY;
   const tried = [];
   /* A provider that rejects the layered request outright (400/413/422) is asked again with the shape layer only. */
-  const fallbackPlan = plan.mode === 'layered' ? makePlan({ ...body, task: undefined }) : null;
+  const fallbackPlan = plan.mode === 'layered' ? makePlan({ ...body, task: undefined, colour: false }) : null;
   const withFallback = ask => async (...a) => { let r = await ask(plan, ...a); if (!r.ok && fallbackPlan && [400, 413, 422].includes(r.status)) { const s = await ask(fallbackPlan, ...a); if (s.ok) { s.out.taskLayer = 'rejected'; r = s; } } return r; };
   const cfAsk = withFallback(askCloudflare), gwAsk = withFallback(askGateway);
   if (cf) for (const model of CF_MODELS) {
@@ -184,6 +211,15 @@ export default async function handler(req, res) {
 
 /* Which questions to ask, on what state. */
 function makePlan(b) {
+  const plan = basePlan(b);
+  if (plan && plan.state.task && b.colour === true) {
+    plan.names = [...plan.names, 'colour_hue', 'colour_lightness', 'colour_vividness'];
+    const mat = b.appearance && typeof b.appearance.material === 'string' ? b.appearance.material.replace(/[^a-z]/g, '').slice(0, 20) : '';
+    if (mat && plan.state.object) plan.state.object.material = mat;
+  }
+  return plan;
+}
+function basePlan(b) {
   const task = buildTask(b.task), allowed = task ? allowedOf(b.task) : null;
   const hasDescriptor = b.descriptor && typeof b.descriptor === 'object', hasObject = hasDescriptor || SHAPES[b.built_from];
   if (task && allowed) task.only_these_shapes = allowed;
@@ -206,6 +242,9 @@ function questionList(plan) {
     task_shape: { type: 'choice', instructions: TASK_SHAPE_Q, options: meaning },
     mood_strength: { type: 'score', instructions: STRENGTH_Q, levels: STRENGTH },
     fit: { type: 'score', instructions: plan.mode === 'task+fit' ? FIT_Q_NO_GEOMETRY : FIT_Q, levels: FIT },
+    colour_hue: { type: 'choice', instructions: COLOUR_Q, options: HUES },
+    colour_lightness: { type: 'score', instructions: LIGHT_Q, levels: LIGHTNESS },
+    colour_vividness: { type: 'score', instructions: VIVID_Q, levels: VIVIDNESS },
   };
   return plan.names.map(name => ({ name, ...Q[name] }));
 }
@@ -227,7 +266,7 @@ function parseAnswer(data, fallbackModel, via, plan) {
   if (!d || !d.answers) return null;
   const answers = Array.isArray(d.answers) ? d.answers : Object.entries(d.answers).map(([name, a]) => ({ name, ...a }));
   const get = n => answers.find(a => a.name === n);
-  const out = { source: 'jev', via, model: d.model || fallbackModel, mode: plan.mode, choice: null, p: null, confidence: null, probs: [], variation: null, variationConfidence: null, task: null, fit: null };
+  const out = { source: 'jev', via, model: d.model || fallbackModel, mode: plan.mode, choice: null, p: null, confidence: null, probs: [], variation: null, variationConfidence: null, task: null, fit: null, colour: null };
   if (plan.names.includes('family')) {
     const fam = get('family') || {}, vari = get('variation');
     if (!SHAPES[fam.choice]) return null;
@@ -256,6 +295,16 @@ function parseAnswer(data, fallbackModel, via, plan) {
       out.fit = { level: fl ? fl.label : null, confidence: ft ? num(ft.confidence) : null, agreement: top > 0 ? Math.round((here / top) * 100) / 100 : null };
     }
   } else if (plan.mode === 'task' || plan.mode === 'task+fit') return null;
+  /* Colour layer: a hue family plus two 4-step scores. Missing pieces stay null; the browser fills them from its own colour. */
+  const ch = get('colour_hue');
+  if (plan.names.includes('colour_hue') && ch && HUES[ch.choice]) {
+    const lv = scoreLevel(get('colour_lightness'), LIGHTNESS), vv = scoreLevel(get('colour_vividness'), VIVIDNESS);
+    out.colour = {
+      hue: ch.choice, p: num(ch.probabilities?.[ch.choice]) ?? num(ch.confidence) ?? 0,
+      probs: Object.entries(ch.probabilities || {}).filter(([k]) => HUES[k]).map(([k, v]) => [k, num(v) ?? 0]).sort((a, b) => b[1] - a[1]).slice(0, 3),
+      lightness: lv ? lv.label : null, vividness: vv ? vv.label : null,
+    };
+  }
   return out;
 }
 function scoreLevel(a, levels) {

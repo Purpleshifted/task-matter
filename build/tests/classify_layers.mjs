@@ -14,9 +14,10 @@ function run(reqBody, { method = 'POST', query = {} } = {}) {
 }
 const shapeBody = { built_from: 'knot', modifiers: { twist: 0.1 }, descriptor: { holes: 1, parts: 1, pca: [0.9, 0.3] }, local: { knot: 0.7, ring: 0.2 } };
 const taskBody = { ...shapeBody, task: { text: '  얽힌 일정 하나   풀기 ', kind: 'weekly', mood: { weight: 0.6, pull: 0.3, tension: 0.8, urgency: 0.4, cohesion: 0.3 }, local: { knot: 0.6, coil: 0.2 } } };
-const cfAnswers = (withTask) => ({ result: { result: { model: '@cf/cloudflare/clef-flash', answers: {
+const cfAnswers = (withTask, withColour) => ({ result: { result: { model: '@cf/cloudflare/clef-flash', answers: {
   family: { choice: 'knot', confidence: 0.8, probabilities: { knot: 0.72, ring: 0.2, link: 0.08 } },
   variation: { score: 2, confidence: 0.6 },
+  ...(withColour ? { colour_hue: { choice: 'coral', probabilities: { coral: 0.6, orange: 0.3 } }, colour_lightness: { score: 2 }, colour_vividness: { score: 'vivid' } } : {}),
   ...(withTask ? { task_shape: { choice: 'knot', confidence: 0.7, probabilities: { knot: 0.55, twistbar: 0.3, coil: 0.15 } }, mood_strength: { score: 3, confidence: 0.6 }, fit: { score: 'good', confidence: 0.5 } } : {}),
 } } } });
 
@@ -114,3 +115,16 @@ console.log('check=task ok');
 // 12. nothing to judge → 400
 r = await run({ foo: 1 }); assert.equal(r.code, 400);
 console.log('ALL OK');
+
+// 13. colour layer (opt-in): three more questions, material and check-in affect in state, answer parsed
+calls = []; reply = () => json(200, cfAnswers(true, true));
+r = await run({ ...taskBody, colour: true, appearance: { material: 'pearl' }, task: { ...taskBody.task, affect: { a: 30, b: 80, f: 20 } } });
+assert.deepEqual(Object.keys(calls[0].body.input.questions), ['family', 'variation', 'task_shape', 'mood_strength', 'fit', 'colour_hue', 'colour_lightness', 'colour_vividness']);
+assert.equal(calls[0].body.input.state.object.material, 'pearl');
+assert.equal(Object.keys(calls[0].body.input.state.task.checkin_affect_today).length, 3);
+assert.deepEqual(r.data.colour, { hue: 'coral', p: 0.6, probs: [['coral', 0.6], ['orange', 0.3]], lightness: 'light', vividness: 'vivid' });
+// without colour:true nothing changes; task-only + colour works too
+calls = []; reply = () => json(200, cfAnswers(true, true)); r = await run(taskBody); assert.equal(Object.keys(calls[0].body.input.questions).length, 5); assert.equal(r.data.colour, null);
+calls = []; r = await run({ task: taskBody.task, colour: true }); assert.deepEqual(Object.keys(calls[0].body.input.questions), ['task_shape', 'mood_strength', 'colour_hue', 'colour_lightness', 'colour_vividness']); assert.equal(r.data.colour.hue, 'coral');
+console.log('colour layer ok');
+console.log('ALL OK (colour)');
