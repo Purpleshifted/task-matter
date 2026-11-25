@@ -366,6 +366,8 @@
 .ctl-strip .is-current img{border-color:#7a5bc4}.ctl-strip figcaption{font-size:10.5px;color:#6b5d7c;text-align:center;line-height:1.25}
 .fold-options.is-moot{opacity:.45}
 
+.see-block{margin:10px 0 2px}
+
 </style>
 <!-- Bundled dependency: Three.js 0.187.0
 The MIT License
@@ -458,6 +460,7 @@ THE SOFTWARE.
           <button class="text-button" id="reset-fur" type="button">털 설정 초기화</button>
         </fieldset>
         <div class="appearance-row core-row"><h3 id="core-label">속 <small>안에 담긴 것</small></h3><div class="appearance-options core-options" id="appearance-core" role="group" aria-labelledby="core-label"></div></div>
+        <div class="see-block"><div class="contrast-row see-row"><label for="see-through">비침 정도</label><input id="see-through" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="see-ends"><output id="see-value" for="see-through"></output></div><div class="axis-ends" id="see-ends"><span>속이 안 보이는</span><span>속이 훤히 비치는</span></div></div>
         <p class="material-hint" id="material-hint">곡면을 따라 은은하게 달라지는 진주빛을 살펴보세요.</p>
         <div class="appearance-row palette-row"><h3 id="palette-label">색 팔레트</h3><div class="appearance-options" id="appearance-palette" role="group" aria-labelledby="palette-label"></div></div>
         <div class="appearance-row pattern-row"><h3 id="pattern-label">색 분포 <small>무늬</small></h3><div class="appearance-options" id="appearance-pattern" role="group" aria-labelledby="pattern-label"></div>
@@ -5048,7 +5051,10 @@ this.onLost=a=>{a.preventDefault(),this.lost=!0,this.environmentTarget?.dispose(
 regenerateEnvironment(){this.environmentTarget?.dispose();let t=new Da,e=new Yi(this.renderer);this.environmentTarget=e.fromScene(t,.04),this.scene.environment=this.environmentTarget.texture,t.dispose(),e.dispose()}
 makeMaterial(Mat,params,shell,k,under){let m=new Mat({color:16777215,side:Fe,...params}),sh=this.shared;m.clippingPlanes=[this.clipPlane];m.onBeforeCompile=r=>tmPatch(r,sh,shell,k,under);m.customProgramCacheKey=()=>shell?"matter-v5-shell":"matter-v5";return m}
 palette(){let def=sl[this.appearance.material]||sl.pearl,hx=this.appearance.color;if(/^#[0-9a-f]{6}$/i.test(hx||"")){let h2=this.appearance.color2;if(/^#[0-9a-f]{6}$/i.test(h2||""))return[new Ct(hx),new Ct(h2),new Ct(hx).lerp(new Ct(h2),.5).offsetHSL(0,.05,0)];return[new Ct(hx),new Ct(hx).offsetHSL(.012,.02,.07),new Ct(hx).offsetHSL(-.012,0,-.08)]}return this.appearance.palette==="mood"?tmMoodPalette(this.axes):TM_PALETTES[this.appearance.palette]||def.palette}
-applyPalette(){let p=this.palette(),fu=this.fur.uniforms,fp=this.appearance.palette==="mood"?p:TM_PALETTES[this.appearance.palette]||zs;let cu=/^#[0-9a-f]{6}$/i.test(this.appearance.color||"");if(cu)fp=p;this.shared.moodTint.value=this.appearance.palette==="mood"||cu?0:1;this.shared.colA.value.set(p[0]),this.shared.colB.value.set(p[1]),this.shared.colC.value.set(p[2]),fu.furColorA.value.set(fp[0]),fu.furColorB.value.set(fp[1]),fu.furColorC.value.set(fp[2])}
+applyPalette(){let p=this.palette(),fu=this.fur.uniforms,fp=this.appearance.palette==="mood"?p:TM_PALETTES[this.appearance.palette]||zs;let cu=/^#[0-9a-f]{6}$/i.test(this.appearance.color||"");if(cu)fp=p;this.shared.moodTint.value=this.appearance.palette==="mood"||cu?0:1;this.shared.colA.value.set(p[0]),this.shared.colB.value.set(p[1]),this.shared.colC.value.set(p[2]),fu.furColorA.value.set(fp[0]),fu.furColorB.value.set(fp[1]),fu.furColorC.value.set(fp[2]);let m=this.mesh&&this.mesh.material;m&&m.transmission>0&&!(sl[this.appearance.material]||{}).transmission&&m.attenuationColor.copy(this.shared.colA.value)}
+applySee(){/* "비침 정도": how much light passes through the shell, so the core shows. Material default when unset. */
+let m=this.mesh.material,d=sl[this.appearance.material]||sl.pearl,tr=typeof this.appearance.see==="number"?this.appearance.see:d.transmission||0;if(!m||!m.isMeshPhysicalMaterial)return;
+m.transmission=tr;m.metalness=(d.metalness||0)*(1-tr);m.roughness=(d.roughness??.5)*(d.transmission?1:1-.65*tr);if(tr>0){m.thickness=d.thickness??.9;m.ior=d.ior??1.42;if(!d.transmission){m.attenuationColor.copy(this.shared.colA.value);m.attenuationDistance=1.4+2.5*(1-tr)}}}
 buildSurface(){let def=sl[this.appearance.material]||sl.pearl,{palette:p,shell:f,under:u,strands:st,...params}=def,old=[this.mesh.material,...this.shells.map(s=>s.material)];
 for(let s of this.shells)this.group.remove(s);this.shells=[];
 this.mesh.material=this.makeMaterial(oi,params,f,0,u??1);
@@ -5060,9 +5066,9 @@ else if(kind==="seed"){let m=new ee(tmCoreGeometry("sphere"),new oi({color:"#5b3
 else if(kind==="beads")for(let[x,y,z,c]of TM_BEADS){let m=new ee(tmCoreGeometry("sphere"),new oi({color:c,roughness:.16,clearcoat:1,clearcoatRoughness:.08}));m.scale.setScalar(.115),m.position.set(x,y,z),this.coreGroup.add(m)}
 else if(kind==="knot"){let m=new ee(tmCoreGeometry("knot"),new oi({color:"#ef6f86",roughness:.38,clearcoat:.6,clearcoatRoughness:.2}));m.scale.setScalar(.4),m.rotation.set(.5,.3,0),this.coreGroup.add(m)}}
 setAppearance(t){let a={...this.appearance,...t},e=sl[a.material]?a.material:"pearl",n=TM_PATTERNS[a.pattern]!==void 0?a.pattern:"gradient",s=this.backgrounds[a.background]?a.background:"dark",c=TM_CORES.includes(a.core)?a.core:"none",pal=TM_PALETTES[a.palette]||a.palette==="mood"?a.palette:"material",old=this.appearance;
-this.appearance={...a,material:e,pattern:n,background:s,core:c,palette:pal,cut:!!a.cut,furLength:mh(a.furLength,$n.furLength),furDensity:mh(a.furDensity,$n.furDensity),contrast:mh(a.contrast,.8),blur:mh(a.blur,0),color:typeof a.color==="string"?a.color:"",color2:typeof a.color2==="string"?a.color2:"",shadow:a.shadow!==!1};this.shadow&&(this.shadow.visible=this.appearance.shadow);this.renderer.toneMappingExposure=this.appearance.background==="white"?.8:1;this.shared.contrast.value=this.appearance.contrast;
+this.appearance={...a,material:e,pattern:n,background:s,core:c,palette:pal,cut:!!a.cut,furLength:mh(a.furLength,$n.furLength),furDensity:mh(a.furDensity,$n.furDensity),contrast:mh(a.contrast,.8),blur:mh(a.blur,0),color:typeof a.color==="string"?a.color:"",color2:typeof a.color2==="string"?a.color2:"",see:typeof a.see==="number"?pi.clamp(a.see,0,1):null,shadow:a.shadow!==!1};this.shadow&&(this.shadow.visible=this.appearance.shadow);this.renderer.toneMappingExposure=this.appearance.background==="white"?.8:1;this.shared.contrast.value=this.appearance.contrast;
 if(e!==old.material||!this.surfaceBuilt)this.buildSurface(),this.surfaceBuilt=!0;if(c!==old.core||!this.coreBuilt)this.buildCore(),this.coreBuilt=!0;
-this.fur.setAppearance(this.appearance),this.fur.uniforms.furPattern.value=TM_PATTERNS[n],this.furBase=this.fur.uniforms.furLength.value,this.applyPalette();
+this.applySee(),this.fur.setAppearance(this.appearance),this.fur.uniforms.furPattern.value=TM_PATTERNS[n],this.furBase=this.fur.uniforms.furLength.value,this.applyPalette();
 this.shared.pattern.value=TM_PATTERNS[n],this.clipPlane.constant=this.appearance.cut?0:50,this.scene.background=this.backgrounds[s]}
 setAxes(t){for(let e of Object.keys(Fa))Number.isFinite(t?.[e])&&(this.axes[e]=TM_INT.includes(e)?Math.round(t[e]):pi.clamp(t[e],0,1))}
 setRotation(t,e){this.group.rotation.set(e,t,0)}
@@ -5159,7 +5165,8 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
   const DEFAULT_APPEARANCE={material:'pearl',pattern:'gradient',background:'dark',palette:'material',core:'none',cut:false,furLength:.55,furDensity:.65,contrast:.8,blur:0};
   const FUR_CONTROLS=[{key:'furLength',name:'털 길이'},{key:'furDensity',name:'털 밀도'}];
   const FEEL_NOTES={glossy:'광택 있는 표면은 대체로 끌리게 느껴져요(Meert 외 2014).',soft:'부드러운 촉감은 쾌하고 다가가고 싶게 느껴져요(Löken 외 2009).',rough:'거친 촉감은 상황을 더 어렵게 느끼게 했어요(Ackerman 외 2010).',hard:'단단한 촉감은 판단을 더 경직되게 만들었어요(Ackerman 외 2010).'};
-  const SEE_THROUGH=['glass','frost','jelly'];
+  const SEE_THROUGH=['glass','frost','jelly'],SEE_DEFAULT={glass:.97,frost:.96,jelly:.9};
+  const seeValue=()=>typeof state.appearance.see==='number'?state.appearance.see:(SEE_DEFAULT[state.appearance.material]||0);
   const LEGACY_MATERIAL={plush:'fur',shaggy:'fur'};
   const APPEARANCE_OPTIONS={
     material:[
@@ -5270,6 +5277,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     result.cut=!!src.cut;
     result.color=typeof src.color==='string'&&/^#[0-9a-f]{6}$/i.test(src.color)?src.color.toLowerCase():'';
     result.shadow=src.shadow!==false;
+    result.see=typeof src.see==='number'&&Number.isFinite(src.see)?clamp(src.see,0,1):null;
     result.color2=typeof src.color2==='string'&&/^#[0-9a-f]{6}$/i.test(src.color2)?src.color2.toLowerCase():'';
     return result;
   }
@@ -5396,7 +5404,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
         const button=document.createElement('button');button.type='button';button.className='appearance-option';button.dataset.appearance=key;button.dataset.value=option.id;button.setAttribute('aria-pressed','false');
         const swatch=document.createElement('span');swatch.className='appearance-swatch '+key+'-'+option.id;swatch.setAttribute('aria-hidden','true');button.appendChild(swatch);
         const label=document.createElement('span');label.textContent=option.label;button.appendChild(label);
-        button.addEventListener('click',()=>{state.appearance[key]=option.id;syncAppearance();changed();});container.appendChild(button);
+        button.addEventListener('click',()=>{state.appearance[key]=option.id;if(key==='material')state.appearance.see=null;syncAppearance();changed();});container.appendChild(button);
       }
     }
     for(const {key}of FUR_CONTROLS){
@@ -5421,7 +5429,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
   }
   function syncFurControl(key,preserveNumeric=false){const value=Math.round(state.appearance[key]*100),range=$('fur-'+key);range.value=value;range.style.setProperty('--value',value+'%');range.setAttribute('aria-valuetext',value+' / 100');if(!preserveNumeric)$('fur-number-'+key).value=value;}
   function appearanceLabel(key){return APPEARANCE_OPTIONS[key].find(option=>option.id===state.appearance[key]).label;}
-  function coreVisible(){return state.appearance.core==='none'||SEE_THROUGH.includes(state.appearance.material)||state.appearance.cut||state.axes.porosity>.25||state.geo.prim==='ring';}
+  function coreVisible(){return state.appearance.core==='none'||seeValue()>.3||state.appearance.cut||state.axes.porosity>.25||state.geo.prim==='ring';}
   function syncAppearance(){
     for(const button of document.querySelectorAll('[data-appearance]'))button.setAttribute('aria-pressed',String(state.appearance[button.dataset.appearance]===button.dataset.value));
     $('stage').dataset.background=state.appearance.background;
@@ -5429,7 +5437,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     const mat=APPEARANCE_OPTIONS.material.find(o=>o.id===state.appearance.material);let hint=mat.hint+(mat.feel?' '+FEEL_NOTES[mat.feel]:'');
     const core=APPEARANCE_OPTIONS.core.find(o=>o.id===state.appearance.core);
     if(core.hint)hint+=' 속: '+core.hint;
-    if(!coreVisible())hint+=' 지금 겉면은 속을 가려요. 비치는 겉(유리·서리·젤리)을 고르거나 ‘속 들여다보기’를 켜 보세요.';
+    if(!coreVisible())hint+=' 지금 겉면은 속을 가려요. ‘비침 정도’를 올리거나, 비치는 겉(유리·서리·젤리)을 고르거나, ‘속 들여다보기’를 켜 보세요.';
     $('material-hint').textContent=hint;
     $('material-hint').classList.toggle('is-warning',!coreVisible());
     $('toggle-cut').setAttribute('aria-pressed',String(state.appearance.cut));
@@ -5441,6 +5449,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     if(state.appearance.palette==='mood')warn.push('마음 색: 끌림은 밝기로, 긴장·급함은 채도와 파랑→주황 색상으로 바뀌어요(Valdez & Mehrabian 1994).');
     $('pattern-note').textContent=warn.join(' ');$('pattern-note').hidden=!warn.length;
     $('pattern-contrast').value=Math.round(c*100);$('pattern-contrast').style.setProperty('--value',Math.round(c*100)+'%');$('contrast-value').textContent=Math.round(c*100);
+    const sv=Math.round(seeValue()*100);$('see-through').value=sv;$('see-through').style.setProperty('--value',sv+'%');$('see-value').textContent=sv;
     const bl=Math.round((state.appearance.blur||0)*100);$('edge-blur').value=bl;$('edge-blur').style.setProperty('--value',bl+'%');$('blur-value').textContent=bl;
     for(const {key}of FUR_CONTROLS)syncFurControl(key);
   }
@@ -5532,6 +5541,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     $('llm-area').addEventListener('keydown',e=>{if(e.key==='Enter')generateTasks();});
     $('suggest-look').addEventListener('click',suggestLook);
     $('pattern-contrast').addEventListener('input',e=>{state.appearance.contrast=Number(e.target.value)/100;syncAppearance();invalidate();persist();});
+    $('see-through').addEventListener('input',e=>{state.appearance.see=Number(e.target.value)/100;syncAppearance();invalidate();persist();});
     $('edge-blur').addEventListener('input',e=>{state.appearance.blur=Number(e.target.value)/100;syncAppearance();invalidate();persist();});
   }
 
@@ -5721,7 +5731,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
      Hovering or focusing a shape control renders the current object with only that control moved, so each control
      explains itself with the actual shape instead of words. Rendered small and cached; nothing else changes. */
   const thumbCache=new Map();
-  async function thumbFor(patch){const key=JSON.stringify([state.mood,state.axes,state.geo,state.appearance.material,state.appearance.color,state.appearance.palette,patch]);if(thumbCache.has(key))return thumbCache.get(key);const url=await previewOf(patch,48);thumbCache.set(key,url);if(thumbCache.size>90)thumbCache.delete(thumbCache.keys().next().value);return url;}
+  async function thumbFor(patch){const key=JSON.stringify([state.mood,state.axes,state.geo,state.appearance.material,state.appearance.core,state.appearance.see,state.appearance.color,state.appearance.palette,patch]);if(thumbCache.has(key))return thumbCache.get(key);const url=await previewOf(patch,48);thumbCache.set(key,url);if(thumbCache.size>90)thumbCache.delete(thumbCache.keys().next().value);return url;}
   const NO_FOLD=['ring','capsule','cone','pillar','stack','peanut','ribbed','coil','knot','link','sparkle','flower','honeycomb','frame'];
   let explainTimer=null,hideTimer=null,explainSeq=0;
   function explainBox(){let el=$('ctl-preview');if(!el){el=document.createElement('div');el.id='ctl-preview';el.className='ctl-preview';el.setAttribute('role','status');el.hidden=true;document.body.appendChild(el);el.addEventListener('pointerenter',()=>clearTimeout(hideTimer));el.addEventListener('pointerleave',()=>scheduleHide());}return el;}
@@ -5744,6 +5754,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     for(const def of GEO_SLIDERS){const row=$('geo-'+def.key).closest('.mood-axis');bindExplain(row,()=>{const v=state.geo[def.key],lo=def.labels?def.labels[0]:def.low,hi=def.labels?def.labels[4]:def.high;return{title:def.name+' — 이것만 움직이면',desc:def.description,items:[{label:lo,patch:{geo:{[def.key]:0}}},{label:'지금 '+pct(v),patch:{geo:{}},current:true},{label:hi,patch:{geo:{[def.key]:1}}}]};});}
     for(const k of['pa','pb']){const row=$('geo-'+k).closest('.own-row');bindExplain(row,()=>{const p=PRIMS.find(x=>x.id===state.geo.prim),n=(p.params||[])[k==='pa'?0:1];if(!n||n==='-')return null;return{title:p.label+' · '+n,desc:p.label+'만 가진 조절값이에요. 다른 도형에는 없는 값이라 도형을 바꾸면 의미도 바뀌어요.',items:[{label:'0',patch:{geo:{[k]:0}}},{label:'지금 '+pct(state.geo[k]??.5),patch:{geo:{}},current:true},{label:'100',patch:{geo:{[k]:1}}}]};});}
     for(const def of DEFINITIONS){const row=$('axis-'+def.key).closest('.axis');bindExplain(row,()=>({title:def.name+' — 이것만 움직이면',desc:def.description,items:[{label:def.low,patch:{axes:{[def.key]:0}}},{label:'지금 '+pct(state.axes[def.key]),patch:{axes:{}},current:true},{label:def.high,patch:{axes:{[def.key]:1}}}]}));}
+    bindExplain($('see-through').closest('.see-block'),()=>({title:'비침 정도 — 이것만 움직이면',desc:'겉면이 빛을 얼마나 통과시키는지예요. 올릴수록 안에 담긴 속(불씨·씨앗·알갱이·실타래)이 비쳐 보여요.'+(state.appearance.core==='none'?' 지금은 속이 비어 있어서, ‘속’을 하나 고르면 차이가 잘 보여요.':''),items:[{label:'안 비침',patch:{appearance:{see:0}}},{label:'지금 '+pct(seeValue()),patch:{appearance:{}},current:true},{label:'훤히 비침',patch:{appearance:{see:1}}}]}));
     bindExplain($('geo-fold').closest('.geo-row'),()=>{if(NO_FOLD.includes(state.geo.prim))return{title:'회전 대칭',desc:'지금 도형('+primLabel(state.geo.prim)+')은 이미 모든 방향이 같거나 고유한 구조가 있어서 회전 대칭이 바꾸는 게 거의 없어요. 덩어리·조약돌·상자·결정·별·뭉치처럼 불규칙한 도형에서 효과가 커요.',items:[{label:'지금',patch:{geo:{}},current:true}]};
       return{title:'회전 대칭 — 위에서 본 반복',desc:'위에서 내려다봤을 때 한 조각을 n번 돌려 붙여요. 불규칙한 혹·결이 꽃잎처럼 정돈되고, 수가 많을수록 둥글게 보여요. 뒤집기는 위아래를 바꿔요.',items:[0,3,5,8].map(n=>({label:n?n+'겹':'없음',patch:{geo:{fold:n}},current:state.geo.fold===n}))};});
   }
