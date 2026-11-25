@@ -167,9 +167,9 @@ for(let t=0;t<nt;t++)if(area.get(find(wid[U[t*3]]))>=min)out.push(U[t*3],U[t*3+1
    Planar cuts run after this, so facets stay crisp. */
 /* 아이콘화 pulls the values that scatter a shape toward one shared icon target, so every record lands in the same boundary:
    base shape + its two params + common deforms survive; surface grain, holes, tangles, mood melt (weight/cohesion) go to 0
-   and regularity rises to at least .85. Smoothing (blur grid + Taubin) only finishes the result. */
-function tmIconAxes(e){const t=e.icon||0;if(t<=.01)return e;const k=1-t;e.texture*=k;e.porosity*=k;e.entanglement*=k;
-e.regularity+=Math.max(0,.85-e.regularity)*t;e.angularity*=1-.35*t;e.weight=(e.weight||0)*k;e.cohesion=(e.cohesion||0)*k;return e}
+   and regularity rises to at least .85 (fully there from .8 up; the app look sits at .85). Smoothing (blur grid + Taubin) only finishes the result. */
+function tmIconAxes(e){const t=e.icon||0;if(t<=.01)return e;const r=Math.min(1,t/.8),k=1-r;e.texture*=k;e.porosity*=k;e.entanglement*=k;
+e.regularity+=Math.max(0,.85-e.regularity)*r;e.angularity*=1-.35*r;e.weight=(e.weight||0)*k;e.cohesion=(e.cohesion||0)*k;return e}
 function tmBlurGrid(c,s,t){const a=s*s,n=c.length,tmp=new Float32Array(n),passes=t>.6?2:1,w=.25+.35*t;
 for(let p=0;p<passes;p++){for(let z=0;z<s;z++)for(let y=0;y<s;y++)for(let x=0;x<s;x++){const i=z*a+y*s+x,
  sum=c[x>0?i-1:i]+c[x<s-1?i+1:i]+c[y>0?i-s:i]+c[y<s-1?i+s:i]+c[z>0?i-a:i]+c[z<s-1?i+a:i];tmp[i]=c[i]*(1-w)+sum/6*w}c.set(tmp)}}

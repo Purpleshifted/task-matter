@@ -224,6 +224,7 @@
 .records-grid:empty::after{content:'아직 저장한 기록이 없어요. 오른쪽에서 ‘최종 저장’을 누르면 여기에 쌓여요.';grid-column:1/-1;font-size:12px;color:#9a8fab}
 .record{position:relative}.record button.rec-open{display:flex;flex-direction:column;gap:5px;width:100%;border:1px solid #e5e1ee;border-radius:10px;background:#fff;padding:5px;text-align:left;font-size:11.5px;color:#4d3f60;line-height:1.35}
 .record img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px;background:#f3f0f8}
+.record img.is-chip{object-fit:contain;background:#f6f4fa}
 .record .rec-del{position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;border:0;background:#ffffffd9;color:#6b5d7c;font-size:13px;line-height:22px;padding:0}
 .save-dialog{border:0;border-radius:16px;padding:22px;width:min(420px,92vw);box-shadow:0 20px 60px #2a1f3a40}
 .save-dialog::backdrop{background:#1d16294d}
@@ -349,3 +350,8 @@
   .topbar{padding-left:max(34px,calc((100vw - 1120px)/2 + 26px));padding-right:max(34px,calc((100vw - 1120px)/2 + 24px))}
   body{background:#f1f0f5}
 }
+/* home: a button straight to / (same as the planner's), left of the brand; the logo also goes home */
+.topbar .lead{display:flex;align-items:center;gap:14px;min-width:0}.brand{text-decoration:none}
+.homebtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:10px;background:#fff;color:#1B1E25;font-weight:600;font-size:12.5px;text-decoration:none;box-shadow:0 1px 2px rgba(27,30,37,.06),0 4px 14px -6px rgba(27,30,37,.12);flex:none}
+.homebtn:hover{box-shadow:0 0 0 2px #1B1E25}.homebtn:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+@media(max-width:520px){.homebtn{padding:0 10px}.topbar .brand>span:not(.brand-mark){display:none}}
