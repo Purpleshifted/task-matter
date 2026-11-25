@@ -410,6 +410,12 @@
 .stage[data-background="dark"] .family-chip[data-source="jev"] .fam-label{background:#2f7a5733;color:#9fe0bf}
 .account{display:inline-flex;align-items:center}.account[hidden]{display:none}.account-mount{display:inline-flex;min-width:32px;min-height:32px}
 
+.save-kind{margin:2px 0 10px}.save-kind p{margin:0 0 6px;font-size:13px;font-weight:600;color:#3b3348}.save-kind small{font-weight:400;color:#8a7e9a;margin-left:6px}
+.save-kinds{display:flex;flex-wrap:wrap;gap:6px}.save-kinds button{border:1px solid #ddd6e8;background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;color:#4a4158;cursor:pointer}
+.save-kinds button[aria-checked="true"]{background:#2c2540;border-color:#2c2540;color:#fff}
+.record .rec-kind{font-style:normal;font-size:10.5px;color:#6b5d7c;background:#f1edf7;border-radius:999px;padding:1px 7px;align-self:flex-start}
+.records-actions .demo-link{color:#5B4FA8;font-weight:600}
+
 </style>
 <!-- Bundled dependency: Three.js 0.187.0
 The MIT License
@@ -452,7 +458,7 @@ THE SOFTWARE.
         <div class="stage-bottom"><span class="orbit-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-28 12 12)"/><circle cx="12" cy="12" r="6"/></svg>드래그해 돌려보기<span class="keyboard-hint"> · 방향키로도 회전</span></span><div class="stage-tools"><button type="button" class="chip-toggle" id="toggle-motion" aria-pressed="true"><i aria-hidden="true"></i>숨 쉬기</button><button type="button" class="chip-toggle" id="toggle-cut" aria-pressed="false"><i aria-hidden="true"></i>속 들여다보기</button><button type="button" id="reset-view" class="text-button">시점 되돌리기 <span aria-hidden="true">↺</span></button></div></div>
       </div>
 
-      <section class="records" id="records" aria-labelledby="records-heading"><div class="records-head"><div><h2 id="records-heading">내 기록</h2><p id="records-note">최종 저장한 덩어리가 쌓이고, 다음 제안이 이 취향을 따라가요.</p></div><div class="records-actions"><button type="button" class="text-button" id="records-export">기록 내보내기</button><button type="button" class="text-button" id="records-import">가져오기</button><input type="file" id="records-file" accept="application/json,.json" hidden></div></div><ul class="records-grid" id="records-grid"></ul></section>
+      <section class="records" id="records" aria-labelledby="records-heading"><div class="records-head"><div><h2 id="records-heading">내 기록</h2><p id="records-note">최종 저장한 덩어리가 쌓이고, 다음 제안이 이 취향을 따라가요.</p></div><div class="records-actions"><button type="button" class="text-button demo-link" id="records-demo">데모에 적용 ↗</button><button type="button" class="text-button" id="records-export">기록 내보내기</button><button type="button" class="text-button" id="records-import">가져오기</button><input type="file" id="records-file" accept="application/json,.json" hidden></div></div><ul class="records-grid" id="records-grid"></ul></section>
 
       <div class="examples"><div class="examples-heading"><h2>이런 형태와 마음에서 시작해 보세요</h2><span>의미를 정답으로 고정하지 않는 탐색 예시</span></div><div class="preset-grid" id="presets"></div></div>
       <section class="library" id="library" aria-labelledby="library-heading">
@@ -522,7 +528,7 @@ THE SOFTWARE.
     </aside>
   </main>
 <dialog class="save-dialog" id="save-dialog" aria-labelledby="save-title"><form method="dialog">
-  <h2 id="save-title">최종 저장</h2><p class="save-task" id="save-task"></p><img class="save-thumb" id="save-thumb" alt="">
+  <h2 id="save-title">최종 저장</h2><p class="save-task" id="save-task"></p><img class="save-thumb" id="save-thumb" alt=""><div class="save-kind"><p>할 일 종류 <small>데모에서 이 종류 자리에 이 덩어리가 들어가요</small></p><div class="save-kinds" id="save-kinds" role="radiogroup" aria-label="할 일 종류"></div></div>
   <label class="save-opt"><input type="checkbox" id="save-record" checked><span><b>내 기록에 넣기 (데이터)</b><small>값을 기록으로 남겨, 비슷한 일을 입력할 때 이 취향을 따라가요.</small></span></label>
   <label class="save-opt"><input type="checkbox" id="save-image"><span><b>이미지(PNG) 내려받기</b><small>지금 모습과 마음·형태 값을 한 장에 담아요.</small></span></label>
   <label class="save-opt"><input type="checkbox" id="save-json"><span><b>데이터 파일(JSON) 내려받기</b><small>다른 기기나 앱에서 그대로 불러올 수 있는 값이에요.</small></span></label>
@@ -5677,6 +5683,13 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
      choices  → weighted vote of near records when they are clearly close; style choices (material/pattern/palette) also follow a strong overall habit
      colours  → OKLab average of near records' colours. The same neighbours go to the LLM as few-shot examples. */
   const REC_KEY='task-matter:records:v1',REC_MAX=200;
+  /* Task type (the demo planner's axes). Each record carries one, so the demo can put this person's own chunk in that type's place. */
+  const KINDS={project:'프로젝트',weekly:'주간',chores:'집안일',classes:'수업'},DEMO_URL='https://task-matter-demo.vercel.app/';
+  const KIND_RX=[['classes',/수업|강의|과제|레포트|리포트|시험|퀴즈|읽기\s*자료|lecture|homework/i],['chores',/빨래|청소|설거지|장보기|분리수거|쓰레기|세탁|요리|화분|이불|욕실|냉장고|필터|집\s*정리/],['weekly',/주간|회고|이메일|메일|답장|정산|미팅|회의|보고|일정|계획|가계부|예약|연락/]];
+  const guessKind=t=>{for(const[k,rx]of KIND_RX)if(rx.test(t))return k;return'project';};
+  const kindOf=r=>KINDS[r&&r.kind]?r.kind:guessKind((r&&r.task)||'');
+  let SAVE_KIND='project';
+  function paintKinds(){document.querySelectorAll('#save-kinds button').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.kind===SAVE_KIND)));}
   let RECORDS=[];
   const validRecord=r=>{try{return r&&typeof r.task==='string'&&r.final&&cleanAxes(r.final.axes)&&cleanMood(r.final.mood)&&cleanGeo(r.final.geo)&&cleanAppearance(r.final.appearance)&&true;}catch{return false;}};
   function loadRecords(){if(IS_QA)return;try{const a=JSON.parse(localStorage.getItem(REC_KEY)||'[]');RECORDS=Array.isArray(a)?a.filter(validRecord):[];}catch{RECORDS=[];}}
@@ -5741,9 +5754,9 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
   /* ---------- Thumbnails from the live renderer ---------- */
   function grabThumb(size=128){const src=$('matter');if(!src||!src.width)return'';const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d'),s=Math.min(src.width,src.height)*.96;x.drawImage(src,(src.width-s)/2,Math.max(0,(src.height-s)/2-src.height*.02),s,s,0,0,size,size);try{return c.toDataURL('image/jpeg',.82);}catch{return'';}}
   function applyPatch(p){for(const g of['mood','axes','geo','appearance'])if(p[g])state[g]={...state[g],...p[g]};}
-  async function previewOf(patch,pq=60){
+  async function previewOf(patch,pq=60,size=128){
     if(!renderer||renderFailed)return'';const keep=snapshot(),q=renderer.quality;
-    previewing=true;applyPatch(patch);renderer.quality=pq;renderNow();const url=grabThumb();
+    previewing=true;applyPatch(patch);renderer.quality=pq;renderNow();const url=grabThumb(size);
     state.mood=keep.mood;state.axes=keep.axes;state.geo=keep.geo;state.appearance=keep.appearance;renderer.quality=q;renderNow();previewing=false;
     await new Promise(r=>setTimeout(r,0));return url;
   }
@@ -5939,11 +5952,11 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
 
   /* ---------- Final save: record (data) / image / JSON ---------- */
   function baseFor(text){if(AUTO.base&&AUTO.base.task===text)return AUTO.base.form;const keep=snapshot(),h=heuristicForm(text);state.appearance={...state.appearance,color:'',color2:''};state.mood=h.mood;state.geo={...BASE_GEO,prim:h.prim};suggestFromMood(true);suggestLook(true);state.appearance.blur=h.blur;const b=snapshot();Object.assign(state,keep);return b;}
-  function openSave(){const t=state.task.trim()||'이름 없는 과업',f=FAMILY||nameShape();$('save-task').textContent=t+(f?'  ·  '+f.full+' '+Math.round(f.p*100)+'%':'');$('save-thumb').src=grabThumb(192);$('save-dialog').showModal?$('save-dialog').showModal():$('save-dialog').setAttribute('open','');}
+  function openSave(){const t=state.task.trim()||'이름 없는 과업',f=FAMILY||nameShape();{const prev=RECORDS.find(r=>r.task===t);SAVE_KIND=prev?kindOf(prev):guessKind(t);paintKinds();}$('save-task').textContent=t+(f?'  ·  '+f.full+' '+Math.round(f.p*100)+'%':'');$('save-thumb').src=grabThumb(192);$('save-dialog').showModal?$('save-dialog').showModal():$('save-dialog').setAttribute('open','');}
   function closeSave(){const d=$('save-dialog');d.close?d.close():d.removeAttribute('open');}
   function confirmSave(){
     const text=state.task.trim()||'이름 없는 과업',done=[];
-    if($('save-record').checked){const rec={id:(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,''),task:text,at:Date.now(),base:JSON.parse(JSON.stringify(baseFor(text))),final:snapshot(),thumb:grabThumb(128),family:(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:null;})()};
+    if($('save-record').checked){const rec={id:(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,''),task:text,kind:SAVE_KIND,at:Date.now(),base:JSON.parse(JSON.stringify(baseFor(text))),final:snapshot(),thumb:grabThumb(128),family:(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:null;})()};
       const i=RECORDS.findIndex(r=>r.task===text);if(i>=0){rec.id=RECORDS[i].id;RECORDS.splice(i,1);}RECORDS.unshift(rec);pushRecord(rec);if(RECORDS.length>REC_MAX)RECORDS.length=REC_MAX;if(saveRecords())done.push('내 기록');renderRecords();}
     if($('save-image').checked){exportPNG();done.push('이미지');}
     if($('save-json').checked){downloadBlob(new Blob([JSON.stringify({...serialise(),base:baseFor(text),savedAt:new Date().toISOString()},null,2)],{type:'application/json'}),filename()+'.json');done.push('데이터 파일');}
@@ -5951,15 +5964,36 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
   }
   function renderRecords(){
     const ul=$('records-grid');ul.replaceChildren();
-    for(const r of RECORDS){const li=document.createElement('li');li.className='record';const b=document.createElement('button');b.type='button';b.className='rec-open';const img=document.createElement('img');img.alt='';if(r.thumb)img.src=r.thumb;const s=document.createElement('span');s.textContent=r.task;b.append(img,s);if(r.family&&r.family.name){const fm=document.createElement('small');fm.className='rec-family';fm.textContent=r.family.name;b.appendChild(fm);}
+    for(const r of RECORDS){const li=document.createElement('li');li.className='record';const b=document.createElement('button');b.type='button';b.className='rec-open';const img=document.createElement('img');img.alt='';if(r.thumb)img.src=r.thumb;const s=document.createElement('span');s.textContent=r.task;const kd=document.createElement('i');kd.className='rec-kind';kd.textContent=KINDS[kindOf(r)];b.append(img,kd,s);if(r.family&&r.family.name){const fm=document.createElement('small');fm.className='rec-family';fm.textContent=r.family.name;b.appendChild(fm);}
       b.addEventListener('click',()=>{try{AUTO.undo=snapshot();state.mood=cleanMood(r.final.mood);state.axes=cleanAxes(r.final.axes);state.geo=cleanGeo(r.final.geo);state.appearance=cleanAppearance(r.final.appearance);state.task=r.task;AUTO.last=r.task;AUTO.base={task:r.task,form:r.base};state.preset=null;syncUI();invalidate();persist();setStep(3);setAutoStatus('기록 ‘'+r.task+'’을 불러왔어요.',true);}catch(e){toast('이 기록을 불러오지 못했어요.');}});
       const del=document.createElement('button');del.type='button';del.className='rec-del';del.textContent='×';del.setAttribute('aria-label',r.task+' 기록 지우기');del.addEventListener('click',()=>{RECORDS=RECORDS.filter(x=>x!==r);dropRecord(r.id);saveRecords();renderRecords();toast('기록을 지웠어요. 다음 제안에서 빠져요.');});
       li.append(b,del);ul.appendChild(li);}
     const n=RECORDS.length;$('record-count').textContent=n?'내 기록 '+n+'개가 제안에 반영돼요':'저장한 기록이 쌓이면 제안이 내 취향을 따라가요';
     $('records-note').textContent=n?'기록 '+n+'개 · 비슷한 일을 입력하면 이 기록들의 형태·색·재질 취향을 따라가요.':'최종 저장한 덩어리가 쌓이고, 다음 제안이 이 취향을 따라가요.';
   }
+  /* Bake each type's records on a white, shadowless stage (so the demo can lay them on its own screens), publish them as one
+     kit and open the demo with it. The kit holds only the task text, family name and picture. */
+  async function sendToDemo(){
+    if(!RECORDS.length)return toast('먼저 ‘최종 저장’으로 기록을 남겨 주세요.');
+    const btn=$('records-demo'),label=btn.textContent;btn.disabled=true;btn.textContent='덩어리 굽는 중…';
+    const win=window.open('','_blank');
+    try{
+      const groups={};for(const r of RECORDS){const k=kindOf(r);(groups[k]||=[]);if(groups[k].length<6)groups[k].push(r);}
+      const kinds={};
+      for(const[k,list]of Object.entries(groups)){kinds[k]=[];for(const r of list){
+        const f=r.final,thumb=(await previewOf({mood:f.mood,axes:f.axes,geo:f.geo,appearance:{...f.appearance,background:'white',shadow:false}},72,160))||r.thumb||'';
+        if(thumb)kinds[k].push({task:r.task,thumb,family:(r.family&&r.family.name)||null,at:r.at});}}
+      const res=await fetch('/api/kit',{method:'POST',headers:{'Content-Type':'application/json',...await authHeader()},body:JSON.stringify({kinds})});
+      const d=await res.json().catch(()=>({}));if(!res.ok||!d.id)throw new Error(d.error||('응답 '+res.status));
+      const url=DEMO_URL+'?kit='+d.id+'#demo';if(win&&!win.closed)win.location.href=url;else window.open(url,'_blank');
+      toast('데모에 보냈어요: '+Object.entries(kinds).filter(([,l])=>l.length).map(([k,l])=>KINDS[k]+' '+l.length).join(' · ')+'.',4200);
+    }catch(e){if(win&&!win.closed)win.close();toast('데모로 보내지 못했어요: '+e.message,4200);}
+    finally{btn.disabled=false;btn.textContent=label;}
+  }
   function createFlow(){
     loadRecords();renderRecords();setStep(1);
+    {const g=$('save-kinds');for(const[k,v]of Object.entries(KINDS)){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.dataset.kind=k;b.textContent=v;b.addEventListener('click',()=>{SAVE_KIND=k;paintKinds();});g.appendChild(b);}}
+    $('records-demo').addEventListener('click',sendToDemo);
     document.querySelectorAll('.partial-kinds button').forEach(b=>{b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>showPartial(b.dataset.kind));});
     $('final-save').addEventListener('click',openSave);$('save-cancel').addEventListener('click',closeSave);$('save-confirm').addEventListener('click',confirmSave);
     $('records-export').addEventListener('click',()=>{if(!RECORDS.length)return toast('내보낼 기록이 없어요.');downloadBlob(new Blob([JSON.stringify({kind:'task-matter-records',version:1,records:RECORDS},null,2)],{type:'application/json'}),'task-matter-기록.json');});

@@ -20,6 +20,9 @@ export function ensureSchema() {
       base jsonb, final jsonb NOT NULL, family jsonb, thumb text,
       updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (user_id, id))`;
     await q`CREATE INDEX IF NOT EXISTS tm_records_user_at ON tm_records (user_id, at DESC)`;
+    await q`ALTER TABLE tm_records ADD COLUMN IF NOT EXISTS kind text`;
+    /* Published snapshots for the demo planner: per task type, a few pictures with their task text. Read by id only. */
+    await q`CREATE TABLE IF NOT EXISTS tm_kits (id text PRIMARY KEY, user_id text, kit jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`;
   })().catch(e => { ready = null; throw e; }));
 }
 export async function userIdFrom(req) {
@@ -35,3 +38,7 @@ export async function userIdFrom(req) {
 }
 export const sameOrigin = req => { const o = req.headers.origin; if (!o) return true; try { return new URL(o).host === req.headers.host; } catch { return false; } };
 export const fail = (res, e) => res.status(e.status || 500).json({ error: e.status ? e.message : '저장소 오류가 났어요.' + (process.env.VERCEL_ENV !== 'production' ? ' ' + String(e.message).slice(0, 200) : '') });
+
+export const KINDS = ['project', 'weekly', 'chores', 'classes'];
+/* Signed-in user id when a valid token is sent, otherwise null (for endpoints that also work signed out). */
+export async function optionalUser(req) { try { return await userIdFrom(req); } catch (e) { if (e.status === 401 && !(req.headers.authorization || '').startsWith('Bearer ')) return null; throw e; } }
