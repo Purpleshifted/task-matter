@@ -155,7 +155,10 @@ body.m-app .guide{display:none}body.m-app .wrap{grid-template-columns:auto}
 .th.drag{transition:none}
 .mid{flex:1;min-height:0;position:relative;display:grid;place-items:center}
 .pile{position:relative;height:150px;flex:none;margin:0 10px 22px}
-.pile button{position:absolute;padding:0;border:none;background:none;border-radius:50%;touch-action:none;cursor:grab}
+.pile button{position:absolute;padding:0;border:none;background:none;border-radius:50%;touch-action:none;cursor:grab;isolation:isolate}
+.pile .plate{position:absolute;left:14%;right:14%;bottom:0;height:18%;border-radius:50%;opacity:.5;filter:blur(1.5px);z-index:-1;pointer-events:none}
+.plegend{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;margin:0 16px 6px;font-size:11.5px;color:var(--dim,#6B7080)}
+.plegend span{display:inline-flex;align-items:center;gap:5px}.plegend i{width:8px;height:8px;border-radius:50%}
 .discbtn{position:absolute;right:20px;bottom:190px;width:52px;height:52px;border-radius:50%;border:none;background:var(--accent);display:grid;place-items:center;z-index:3;box-shadow:0 8px 18px -8px rgba(60,50,140,.7)}
 .discbtn.dark{background:var(--fg);box-shadow:0 8px 18px -8px rgba(20,22,30,.7)}
 .discbtn span{width:20px;height:20px;border-radius:50%;border:2px solid #fff;display:grid;place-items:center}
@@ -374,7 +377,16 @@ const SUBS={project:[{id:'thesis',ko:'논문',h:222},{id:'port',ko:'포트폴리
 const SHAPES=['ball','cone','box','sparkle'],XH=[96,268,4,196,52,300,130,236],MAXAX=6,MINAX=2;
 const axOf=a=>AXES[a]||S.custom?.[a]||{ko:a,shape:'ball',h:0};
 const axName=a=>S.names?.[a]||axOf(a).ko;
-const PROJS=SUBS.project,subOf=id=>Object.values(SUBS).flat().find(x=>x.id===id);
+const PROJS=SUBS.project;
+/* App mode with the person's own tasks: inner groups are the shapes they gave this axis's tasks on /tasks (top 3, the rest as 기타),
+   hues split inside the axis band. Demo keeps the sample projects. */
+const OWN=()=>!!TASKS[0]?.icon;
+function subsOf(a){if(!OWN())return SUBS[a]||null;const c={};TASKS.forEach(t=>{if(t.axis===a)c[t.icon.shape]=(c[t.icon.shape]||0)+1});
+ let ids=Object.keys(c).sort((x,y)=>c[y]-c[x]);if(ids.length<2)return null;const h=axOf(a).h,etc=ids.length>4;if(etc)ids=ids.slice(0,3);
+ const g=ids.map(s=>({id:'sh_'+s,ko:SK.SH[s]?.ko||s,shape:s}));if(etc)g.push({id:'sh_etc',ko:'기타',shape:'peanut'});
+ return g.map((x,i)=>({...x,h:h+(i-(g.length-1)/2)*24}))}
+const groupOf=t=>{const g=subsOf(t.axis);return g?(g.find(x=>x.id==='sh_'+t.icon?.shape)||g.find(x=>x.id==='sh_etc'))?.id:null};
+const subOf=id=>S.axes.flatMap(a=>(OWN()&&subsOf(a))||[]).find(x=>x.id===id)||Object.values(SUBS).flat().find(x=>x.id===id);
 const TASKS=[
  {id:'a1',name:'논문 3장 초안',axis:'project',proj:'thesis',min:90,burden:.88},
  {id:'a2',name:'포트폴리오 사진 고르기',axis:'project',proj:'port',min:45,burden:.42},
@@ -489,24 +501,44 @@ function tokenURL(shape,hex,b){const k=shape+hex+matOf(b);if(cache.has(k))return
  cache.set(k,u);return u}
 const hsl=h=>{const c=new THREE.Color();c.setHSL((((h%360)+360)%360)/360,.72,.5);return '#'+c.getHexString()};
 const hueOf=t=>S.stage>=5&&t.proj?subOf(t.proj).h:axOf(t.axis).h;
-const eqW=a=>Object.fromEntries(SUBS[a].map(x=>[x.id,1/SUBS[a].length]));
-const iwOf=a=>S.innerW?.[a]||eqW(a);
+const eqW=a=>{const g=subsOf(a)||[];return Object.fromEntries(g.map(x=>[x.id,1/g.length]))};
+const iwOf=a=>{const w=S.innerW?.[a],g=subsOf(a)||[];return w&&g.length&&g.every(x=>x.id in w)?w:eqW(a)};
 /* Task Matter lab hook: the person's own chunk for this task when planner-kit.js has one (see that file), else the placeholder. */
 /* a task saved on /tasks keeps the icon the person tuned there (style kit and palette from the account) */
 const ownTok=(t,size)=>t.icon?`<img draggable="false" alt="${esc(t.name)}" style="width:${size}px;height:${size}px;object-fit:contain" src="${SK.url({...t.icon,hex:SK.PAL[SYNC.pal]?.[t.icon.col]||SK.PAL.vivid[0]},SYNC.kit)}">`:null;
 const tok=(t,size)=>ownTok(t,size)||window.TMKit?.tok?.(t,size,esc)||`<img draggable="false" alt="${t.name}" style="width:${size}px;height:${size}px" src="${tokenURL(axOf(t.axis).shape,hsl(hueOf(t)),t.burden)}">`;
+/* an axis on the disc: in App mode with own tasks, the shape most of its tasks have (in the axis hue); else the lab chunk or placeholder */
+function axIcon(a){const A=axOf(a);if(OWN()){const c={};TASKS.forEach(t=>{if(t.axis===a)c[t.icon.shape]=(c[t.icon.shape]||0)+1});const s=Object.keys(c).sort((x,y)=>c[y]-c[x])[0];
+  if(s)return SK.url({shape:s,pa:.45,pb:.45,hex:hsl(A.h)},SYNC.kit)}return window.TMKit?.axis?.(a)||tokenURL(A.shape,hsl(A.h),.4)}
 const sizeOf=m=>(34+30*(1-Math.exp(-m/40)))*1.35;
 
 /* ---------- balance → pile mix ---------- */
-const weights=()=>S.bal||S.ai;
+/* AI's balance (stages 1-3): in App mode with own tasks it comes from what is still open on each axis: minutes (square-root, so one
+   long task doesn't swamp the rest) raised by 급함 from /tasks. Axes with nothing open get 0. Demo keeps its fixed sample balance. */
+function aiOwn(){const w={};let t=0;S.axes.forEach(a=>{w[a]=TASKS.filter(x=>x.axis===a&&!S.verdicts[x.id]&&x.id!==S.box).reduce((m,x)=>m+Math.sqrt(x.min/25)*(1+(x.icon.mind?.u??2)/4*1.5),0);t+=w[a]});
+ S.axes.forEach(a=>w[a]=t>0?w[a]/t:1/S.axes.length);return w}
+const aiW=()=>OWN()?aiOwn():S.ai;
+const weights=()=>S.bal||aiW();
+/* largest-remainder split of N places by weight, capped by what each slot holds; spare places go only to slots weighted at or above
+   average, heaviest first, so a light axis (or group) stays small even when it has many tasks */
+function alloc(w,cap,N,floor=0){const tot=w.reduce((a,b)=>a+b,0)||1,raw=w.map(x=>x/tot*N),n=raw.map(Math.floor);let left=N-n.reduce((a,b)=>a+b,0);
+ raw.map((r,i)=>[r-Math.floor(r),i]).sort((a,b)=>b[0]-a[0]).slice(0,left).forEach(([,i])=>n[i]++);
+ const c=n.map((x,i)=>Math.min(x,cap[i]));let rest=N-c.reduce((a,b)=>a+b,0);const avg=tot/w.length;
+ for(const i of w.map((_,i)=>i).filter(i=>w[i]>=avg).sort((x,y)=>w[y]-w[x])){const add=Math.min(rest,cap[i]-c[i]);c[i]+=add;rest-=add}
+ // never fewer than `floor` places while tasks remain: top up by weight order (lightest last)
+ let need=Math.min(floor,cap.reduce((a,b)=>a+b,0))-c.reduce((a,b)=>a+b,0);
+ for(const i of w.map((_,i)=>i).sort((x,y)=>w[y]-w[x])){if(need<=0)break;const add=Math.min(need,cap[i]-c[i]);c[i]+=add;need-=add}
+ return c}
 function pile(){const w=weights(),ax=S.axes.filter(a=>TASKS.some(t=>t.axis===a)),N=7;if(!ax.length)return [];const tot=ax.reduce((m,a)=>m+(w[a]||0),0),raw=ax.map(a=>(tot>0?(w[a]||0)/tot:1/ax.length)*N),n=raw.map(Math.floor);const left=N-n.reduce((a,b)=>a+b,0);
  raw.map((r,i)=>[r-Math.floor(r),i]).sort((a,b)=>b[0]-a[0]).slice(0,left).forEach(([,i])=>n[i]++);
  const out=[];
- // the person's own tasks: each at most once, spare places go to the next-heaviest axis that still has tasks
- if(TASKS[0]?.icon){const pools=ax.map(a=>TASKS.filter(t=>t.axis===a&&!S.verdicts[t.id]&&t.id!==S.box)),c=n.map((x,i)=>Math.min(x,pools[i].length));
-  let rest=N-c.reduce((a,b)=>a+b,0);const order=ax.map((_,i)=>i).sort((x,y)=>(w[ax[y]]||0)-(w[ax[x]]||0));
-  while(rest>0&&order.some(i=>c[i]<pools[i].length))for(const i of order)if(rest>0&&c[i]<pools[i].length){c[i]++;rest--}
-  pools.forEach((q,i)=>out.push(...q.slice(0,c[i])))}
+ // the person's own tasks: each at most once; the disc decides how many each axis shows, the inner disc (stage 5) which shapes
+ if(OWN()){const pools=ax.map(a=>TASKS.filter(t=>t.axis===a&&!S.verdicts[t.id]&&t.id!==S.box).sort((x,y)=>(y.icon.mind?.u??2)-(x.icon.mind?.u??2)));
+  const c=alloc(ax.map(a=>w[a]||0),pools.map(q=>q.length),N,5),order=ax.map((_,i)=>i).sort((x,y)=>(w[ax[y]]||0)-(w[ax[x]]||0));
+  for(const i of order){const a=ax[i],g=S.stage>=5&&subsOf(a);let pick=pools[i].slice(0,c[i]);
+   if(g&&c[i]){const iw=iwOf(a),gp=g.map(x=>pools[i].filter(t=>groupOf(t)===x.id)),gc=alloc(g.map(x=>iw[x.id]||0),gp.map(q=>q.length),c[i],c[i]);pick=gp.map((q,j)=>[iw[g[j].id]||0,q.slice(0,gc[j])]).sort((x,y)=>y[0]-x[0]).flatMap(x=>x[1])}
+   out.push(...pick)}
+  return out}
  else ax.forEach((a,i)=>{let pool=TASKS.filter(t=>t.axis===a&&!S.verdicts[t.id]&&t.id!==S.box);if(!pool.length)pool=TASKS.filter(t=>t.axis===a);
   if(S.stage>=5&&SUBS[a]&&pool.some(t=>t.proj))pool=Object.entries(iwOf(a)).sort((x,y)=>y[1]-x[1]).flatMap(([p,v])=>{const ts=TASKS.filter(t=>t.proj===p),t=ts.find(t=>!S.verdicts[t.id]&&t.id!==S.box)||ts[0];return Array(Math.max(1,Math.round(v*6))).fill(t)});
   for(let k=0;k<n[i];k++)out.push(pool[k%pool.length])});
@@ -651,22 +683,23 @@ function vToday(){if(S.box&&!TASKS.some(t=>t.id===S.box)){clearInterval(tick);S.
 function slider(cur){const MIN=5,MAX=120,pc=x=>(x-MIN)/(MAX-MIN)*100,free=S.stage>=4,lo=free?MIN:Math.round(cur.min*.7/5)*5,hi=free?MAX:Math.round(cur.min*1.3/5)*5,v=S.mins??cur.min;
  return `<div class="tm" data-h="time"><b class="tmv">${v}</b>${D()?`<small class="tml">${free?'자유':`AI 범위 ${lo}–${hi}분`}</small>`:''}<div class="trk" id="trk" data-lo="${lo}" data-hi="${hi}" role="slider" aria-label="작업 시간" aria-valuemin="${lo}" aria-valuemax="${hi}" aria-valuenow="${v}">${free?'':`<i class="rng" style="left:${pc(lo)}%;width:${pc(hi)-pc(lo)}%"></i>`}<span class="th" style="left:${pc(v)}%"></span></div></div>`}
 function pileHTML(){let x=0,y=0,row=0;const W=360;
- return `<div class="pile">${pile().map((t,i)=>{const s=sizeOf(t.min);if(x+s>W){row++;x=18+row*10;y+=s*.58}const h=`<button data-a="box" data-v="${t.id}" data-h="pile-${t.axis}" aria-label="${esc(t.name)}" title="${esc(t.name)}" style="left:${x}px;bottom:${y}px;z-index:${10-row}">${tok(t,s)}</button>`;x+=s*.82;return h}).join('')}</div>`}
+ const P=pile(),lg=OWN()&&P.length?`<div class="plegend">${S.axes.filter(a=>P.some(t=>t.axis===a)).map(a=>`<span><i style="background:${hsl(axOf(a).h)}"></i>${esc(axName(a))} ${P.filter(t=>t.axis===a).length}</span>`).join('')}</div>`:'';
+ return `${lg}<div class="pile">${P.map((t,i)=>{const s=sizeOf(t.min);if(x+s>W){row++;x=18+row*10;y+=s*.58}const own=!!t.icon,an=own?' · '+axName(t.axis):'',h=`<button data-a="box" data-v="${t.id}" data-h="pile-${t.axis}" aria-label="${esc(t.name+an)}" title="${esc(t.name+an)}" style="left:${x}px;bottom:${y}px;z-index:${10-row}">${own?`<i class="plate" style="background:${hsl(axOf(t.axis).h)}"></i>`:''}${tok(t,s)}</button>`;x+=s*.82;return h}).join('')}</div>`}
 const C=150,RAD=112;
 const baseAng=(i,n)=>-Math.PI/2+i/n*Math.PI*2,ptAt=a=>[C+Math.cos(a)*RAD,C+Math.sin(a)*RAD];
 function axPos(i,n){return ptAt(baseAng(i,n))}
 function oPos(a,i,n){return ptAt(S.ang?.[a]??baseAng(i,n))}   // outer axis, possibly moved by the user (stage 4+)
 function iPos(id,i,n=3){return ptAt(S.iang?.[id]??baseAng(i,n))}  // project inside an axis (stage 5)
-function aiPoint(){const ax=S.axes;let x=0,y=0;ax.forEach((a,i)=>{const[p,q]=oPos(a,i,ax.length),w=S.ai[a]??1/ax.length;x+=w*(p-C);y+=w*(q-C)});return[C+x*.9,C+y*.9]}
+function aiPoint(){const ax=S.axes;let x=0,y=0;ax.forEach((a,i)=>{const[p,q]=oPos(a,i,ax.length),w=aiW()[a]??1/ax.length;x+=w*(p-C);y+=w*(q-C)});return[C+x*.9,C+y*.9]}
 const knob=(d,from)=>`<line x1="${from[0]}" y1="${from[1]}" x2="${d[0]}" y2="${d[1]}" stroke="#1B1E25" stroke-width="2"/><circle cx="${from[0]}" cy="${from[1]}" r="4" fill="#fff" stroke="#1B1E25"/><circle cx="${d[0]}" cy="${d[1]}" r="11" fill="#fff" stroke="#1B1E25" stroke-width="2"/><circle cx="${d[0]}" cy="${d[1]}" r="6" fill="#1B1E25"/>`;
 function disc(){
- if(S.inner){const A=axOf(S.inner),subs=SUBS[S.inner],iw=iwOf(S.inner),d=S.innerDot?.[S.inner]||[C,C];
+ if(S.inner){const A=axOf(S.inner),subs=subsOf(S.inner)||[],iw=iwOf(S.inner),d=S.innerDot?.[S.inner]||[C,C];
   return `<div class="disc" data-h="inner"><button class="crumb" data-a="crumb">‹${D()||S.stage>=4?' '+esc(axName(S.inner)):''}</button><svg width="300" height="300" id="dsvg" data-kind="inner" data-axis="${S.inner}"><circle cx="${C}" cy="${C}" r="${RAD}" fill="hsl(${A.h} 70% 96%)" stroke="hsl(${A.h} 60% 55%)" stroke-width="2"/>
-  ${subs.map((p,i)=>{const[x,y]=iPos(p.id,i,subs.length);return `<image href="${tokenURL(A.shape,hsl(p.h),.4)}" x="${x-16}" y="${y-16}" width="32" height="32" data-pj="${p.id}" style="cursor:${S.stage>=5?'grab':'default'}"/><text x="${x}" y="${y+(y<C?-22:32)}" text-anchor="middle" font-size="12" font-weight="600" fill="#1B1E25" pointer-events="none">${D()?p.ko+' ':''}${Math.round(iw[p.id]*100)}%</text>`}).join('')}${knob(d,[C,C])}</svg></div>`}
+  ${subs.map((p,i)=>{const[x,y]=iPos(p.id,i,subs.length);return `<image href="${p.shape&&OWN()?SK.url({shape:p.shape,pa:.45,pb:.45,hex:hsl(p.h)},SYNC.kit):tokenURL(A.shape,hsl(p.h),.4)}" x="${x-16}" y="${y-16}" width="32" height="32" data-pj="${p.id}" style="cursor:${S.stage>=5?'grab':'default'}"/><text x="${x}" y="${y+(y<C?-22:32)}" text-anchor="middle" font-size="12" font-weight="600" fill="#1B1E25" pointer-events="none">${D()||S.stage>=4?esc(p.ko)+' ':''}${Math.round(iw[p.id]*100)}%</text>`}).join('')}${knob(d,[C,C])}</svg></div>`}
  const ax=S.axes,n=ax.length,ap=aiPoint(),d=S.dot||ap,w=weights();
  return `<div class="disc" data-h="disc"><svg width="300" height="300" id="dsvg" data-kind="outer"><circle cx="${C}" cy="${C}" r="${RAD}" fill="#F4F5F8" stroke="${S.stage===3?'#5B4FA8':'#C9CDD8'}" stroke-width="2"/>
  ${S.stage===3?`<circle cx="${ap[0]}" cy="${ap[1]}" r="46" fill="#ECE9F8" stroke="#B5ACE6" stroke-dasharray="4 4"/>`:''}
- ${ax.map((a,i)=>{const[p,q]=oPos(a,i,n),A=axOf(a);return `<image href="${window.TMKit?.axis?.(a)||tokenURL(A.shape,hsl(A.h),.4)}" x="${p-17}" y="${q-17}" width="34" height="34" data-ax="${a}" style="cursor:${S.stage>=4?'grab':'pointer'}"/><text x="${p}" y="${q+(q<C?-24:32)}" text-anchor="middle" font-size="12" font-weight="600" fill="#1B1E25" pointer-events="none">${D()||S.stage>=4?esc(axName(a))+' ':''}${Math.round((w[a]||0)*100)}%</text>`}).join('')}${knob(d,ap)}</svg>
+ ${ax.map((a,i)=>{const[p,q]=oPos(a,i,n),A=axOf(a);return `${OWN()?`<circle cx="${p}" cy="${q}" r="20" fill="hsl(${A.h} 70% 94%)" stroke="${hsl(A.h)}" stroke-width="2" pointer-events="none"/>`:''}<image href="${axIcon(a)}" x="${p-17}" y="${q-17}" width="34" height="34" data-ax="${a}" style="cursor:${S.stage>=4?'grab':'pointer'}"/><text x="${p}" y="${q+(q<C?-24:32)}" text-anchor="middle" font-size="12" font-weight="600" fill="#1B1E25" pointer-events="none">${D()||S.stage>=4?esc(axName(a))+' ':''}${Math.round((w[a]||0)*100)}%</text>`}).join('')}${knob(d,ap)}</svg>
  ${S.stage>=4?`<div class="axbtns">${D()&&S.stage===4&&!ax.includes('classes')?`<button class="addaxis" data-a="addaxis" data-h="addaxis" aria-label="축 추가">+ 축 추가</button>`:''}<button class="addaxis alt" data-a="axedit" data-h="axedit" aria-label="축 편집">${D()?'축 편집':'✎'}</button></div>`:''}
  ${S.stage>=4&&D()?`<p class="sub" style="text-align:center;margin:6px 0 0">축을 끌면 축 사이 거리가 바뀌어요${S.stage>=5?'. 두 번 누르면 안쪽 원판':''}</p>`:''}</div>`}
 function vEvening(){const done=Object.entries(S.verdicts),d=D(),am=d?'아침':IC.sun,pm=d?'저녁':IC.moon;
@@ -678,7 +711,7 @@ function vEvening(){const done=Object.entries(S.verdicts),d=D(),am=d?'아침':IC
  <div style="margin-top:auto;padding-top:6px">${S.closed&&!d?`<button class="btn" data-a="nextday" aria-label="다음 날 아침">${IC.sun}</button>`:`<button class="btn" data-a="close" data-h="close" aria-label="하루 닫기">${d?(S.closed?'닫았어요':'하루 닫기'):'✓'}</button>`}</div></div>`}
 function axSheet(){const ax=S.axes,w=weights(),d=D();
  return `<div class="scrim"><div class="sheet axs" data-h="axes"><h3>${d?'축 편집':'축'}</h3>${d?'<p>이름을 바꾸고, 지우고, 새로 만들어요. 새 축에는 아직 할 일이 없어서 더미에 안 나와요.</p>':''}
- ${ax.map(a=>{const A=axOf(a);return `<div class="axr"><img alt="" src="${window.TMKit?.axis?.(a)||tokenURL(A.shape,hsl(A.h),.4)}"><input data-axname="${a}" value="${esc(axName(a))}" maxlength="12" aria-label="축 이름"><span>${Math.round((w[a]||0)*100)}%</span><button data-a="axdel" data-v="${a}" aria-label="${esc(axName(a))} 축 지우기" ${ax.length<=MINAX?'disabled':''}>×</button></div>`}).join('')}
+ ${ax.map(a=>{const A=axOf(a);return `<div class="axr"><img alt="" src="${axIcon(a)}"><input data-axname="${a}" value="${esc(axName(a))}" maxlength="12" aria-label="축 이름"><span>${Math.round((w[a]||0)*100)}%</span><button data-a="axdel" data-v="${a}" aria-label="${esc(axName(a))} 축 지우기" ${ax.length<=MINAX?'disabled':''}>×</button></div>`}).join('')}
  ${ax.length<MAXAX?`<form id="axadd" class="axr add"><span class="pl">+</span><input name="n" maxlength="12" placeholder="${d?'새 축 이름':'+'}" aria-label="새 축 이름" autocomplete="off"><button type="submit" aria-label="축 추가">↵</button></form>`:''}
  <button class="btn" data-a="sheetx">${d?'닫기':'✓'}</button></div></div>`}
 function sheetView(){if(S.sheet==='axes')return axSheet();if(S.sheet!=='record')return '';const t=TASKS.find(x=>x.id===S.lastTask);if(!t)return '';const m=S.lastMins??t.min;
@@ -775,7 +808,7 @@ function dragTo(x,y){const ax=S.axes,n=ax.length;let px=x,py=y;const dx=px-C,dy=
  if(S.stage===3){const ap=aiPoint(),ex=px-ap[0],ey=py-ap[1],er=Math.hypot(ex,ey);if(er>46){px=ap[0]+ex/er*46;py=ap[1]+ey/er*46}}
  S.dot=[px,py];const w={};ax.forEach((a,i)=>{const[p,q]=oPos(a,i,n);w[a]=Math.pow(Math.max(.02,1-Math.hypot(px-p,py-q)/(RAD*2)),3)});const s=Object.values(w).reduce((a,b)=>a+b,0);for(const k in w)w[k]/=s;S.bal=w;S.dragged=true}
 function openInner(a='project'){S.inner=a;S.innerW={...S.innerW,[a]:iwOf(a)};S.innerDot={...S.innerDot,[a]:S.innerDot?.[a]||[C,C]}}
-function innerTo(x,y){const a=S.inner||'project',subs=SUBS[a],dx=x-C,dy=y-C,r=Math.hypot(dx,dy);if(r>RAD-6){x=C+dx/r*(RAD-6);y=C+dy/r*(RAD-6)}S.innerDot={...S.innerDot,[a]:[x,y]};const w={};subs.forEach((p,i)=>{const[u,v]=iPos(p.id,i,subs.length);w[p.id]=Math.pow(Math.max(.02,1-Math.hypot(x-u,y-v)/(RAD*2)),3)});const t=Object.values(w).reduce((m,n)=>m+n,0);for(const k in w)w[k]/=t;S.innerW={...S.innerW,[a]:w};S.innerDragged=true}
+function innerTo(x,y){const a=S.inner||'project',subs=subsOf(a)||[],dx=x-C,dy=y-C,r=Math.hypot(dx,dy);if(r>RAD-6){x=C+dx/r*(RAD-6);y=C+dy/r*(RAD-6)}S.innerDot={...S.innerDot,[a]:[x,y]};const w={};subs.forEach((p,i)=>{const[u,v]=iPos(p.id,i,subs.length);w[p.id]=Math.pow(Math.max(.02,1-Math.hypot(x-u,y-v)/(RAD*2)),3)});const t=Object.values(w).reduce((m,n)=>m+n,0);for(const k in w)w[k]/=t;S.innerW={...S.innerW,[a]:w};S.innerDragged=true}
 function toEvening(){clearInterval(tick);S.box=null;S.moment=0;S.discOpen=false;S.inner=false;S.eve=true;S.grid=null;S.order=null;S.set=null;S.ans=[];S.typed={};S.notes=[];S.txt=[];S.gridNote=null;S.draft=null;S.pending=false;S.skipped=false;S.screen='pm';S.sheet=null;S.toast=null}
 function answer(i){S.ans.push(i)}
 function startDay(){const p=phase();if(S.eve){S.pmIdx=indices(S.set,S.order||[],S.ans);S.screen='pm3'}else{S.amMood=moodText(S.grid);S.amIdx=indices(S.set,S.order||[],S.ans);S.screen='today'}logCheckin(p)}
@@ -794,13 +827,13 @@ function bind(){const tf=document.getElementById('ti');if(tf)tf.addEventListener
 /* axis icons: drag to change spacing (stage 4+, projects at 5); double-tap the project axis to open its inner disc (stage 5) */
 let lastTap={k:null,t:0};
 function axisDown(e,sv,at,ax,pj){const key=ax||pj,now=performance.now();
- if(ax&&S.stage>=5&&SUBS[ax]&&lastTap.k===key&&now-lastTap.t<450){lastTap={k:null,t:0};openInner(ax);render();return}
+ if(ax&&S.stage>=5&&subsOf(ax)&&lastTap.k===key&&now-lastTap.t<450){lastTap={k:null,t:0};openInner(ax);render();return}
  lastTap={k:key,t:now};
  if(ax?S.stage<4:S.stage<5)return;
  const sx=e.clientX,sy=e.clientY;let moved=false;try{sv.setPointerCapture(e.pointerId)}catch(_){}
  const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<5)return;moved=true;const[x,y]=at(ev),ang=Math.atan2(y-C,x-C);
   if(ax){S.ang=S.ang||Object.fromEntries(S.axes.map((a,i)=>[a,baseAng(i,S.axes.length)]));if(!S.dot)S.dot=aiPoint();if(!near(S.ang,ax,ang)){S.ang[ax]=ang;const f=S.dragged;dragTo(...S.dot);S.dragged=f}}
-  else{const subs=SUBS[S.inner];S.iang=S.iang||{};subs.forEach((p,i)=>{if(S.iang[p.id]==null)S.iang[p.id]=baseAng(i,subs.length)});const mine=Object.fromEntries(subs.map(p=>[p.id,S.iang[p.id]]));if(!near(mine,pj,ang)){S.iang[pj]=ang;const f=S.innerDragged;innerTo(...(S.innerDot?.[S.inner]||[C,C]));S.innerDragged=f}}
+  else{const subs=subsOf(S.inner)||[];S.iang=S.iang||{};subs.forEach((p,i)=>{if(S.iang[p.id]==null)S.iang[p.id]=baseAng(i,subs.length)});const mine=Object.fromEntries(subs.map(p=>[p.id,S.iang[p.id]]));if(!near(mine,pj,ang)){S.iang[pj]=ang;const f=S.innerDragged;innerTo(...(S.innerDot?.[S.inner]||[C,C]));S.innerDragged=f}}
   redrawDisc()};
  const up=()=>{sv.removeEventListener('pointermove',mv);sv.removeEventListener('pointerup',up);sv.removeEventListener('pointercancel',up);if(moved){lastTap={k:null,t:0};render()}};
  sv.addEventListener('pointermove',mv);sv.addEventListener('pointerup',up);sv.addEventListener('pointercancel',up)}
@@ -832,7 +865,7 @@ let dragging=false,pendingRender=false;
 addEventListener('dragstart',e=>{if(e.target.closest?.('.pile,.box,#dsvg'))e.preventDefault()});   // no native image drag hijacking the pointer stream
 let raf=0;
 function redrawDisc(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const sv=document.getElementById('dsvg');if(!sv)return;const tmp=document.createElement('div');tmp.innerHTML=disc();const nsv=tmp.querySelector('svg');sv.innerHTML=nsv.innerHTML;
- const p=document.querySelector('.pile');const t2=document.createElement('div');t2.innerHTML=pileHTML();p.replaceWith(t2.firstElementChild)})}
+ const p=document.querySelector('.pile');if(!p)return;const t2=document.createElement('div');t2.innerHTML=pileHTML();document.querySelector('.plegend')?.remove();const nl=t2.querySelector('.plegend');if(nl)p.before(nl);p.replaceWith(t2.querySelector('.pile'))})}
 document.getElementById('view').addEventListener('click',ev=>{if(suppressClick)return;const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
  switch(a){case'ans':if(S.pending)return;answer(+v);break;
  case'skipck':S.skipped=true;break;
