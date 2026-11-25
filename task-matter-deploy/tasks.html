@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Task Matter · 과업 저장</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* 과업 저장: add a task, take one of three suggested shapes, tune it, save it to the account. The planner's pile uses what is saved here.
+   Phone screens follow the v1 UI artifact (white cards, near-black popovers, one violet accent); the shell matches the planner. */
+:root{--page:#E4E6EC;--card:#fff;--fg:#1B1E25;--ink:#1B1E25;--dim:#6A7080;--line:#DADDE5;--soft:#F2F3F7;--white:#FFFFFF;
+ --accent:#5B4FA8;--accent-soft:#ECE9F8;--guess:#E07B1F;--sh:0 1px 2px rgba(27,30,37,.06),0 4px 14px -6px rgba(27,30,37,.12);
+ --font:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--fg);font-family:var(--font);font-size:14px;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(16px,env(safe-area-inset-left));max-width:1000px;margin:0 auto;height:60px}
+.homebtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:10px;background:#fff;color:#1B1E25;font-weight:600;font-size:12.5px;text-decoration:none;box-shadow:0 1px 2px rgba(27,30,37,.06),0 4px 14px -6px rgba(27,30,37,.12);flex:none}.homebtn:hover{box-shadow:0 0 0 2px #1B1E25}.bar .lead{display:flex;align-items:center;gap:12px;min-width:0}
+.bar .mode{flex:none}.bar .mode a{white-space:nowrap}@media (max-width:520px){.bar{gap:8px}.bar .brand{display:none}.homebtn{padding:0 10px}}
+.bar .brand{font-weight:700;font-size:15px;text-decoration:none;color:var(--fg)}
+.mode{display:flex;background:var(--card);border-radius:12px;padding:3px;box-shadow:var(--sh)}
+.mode a{padding:6px 16px;border-radius:9px;font-weight:600;font-size:13px;color:var(--dim);text-decoration:none}
+.mode a.on{background:var(--fg);color:#fff}
+.stage{display:grid;justify-content:center;padding:4px max(16px,env(safe-area-inset-right)) 32px max(16px,env(safe-area-inset-left))}
+.frame{position:relative;width:390px;height:844px}
+.frame .phone{position:absolute;left:0;top:0}
+.phone{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:top left;background:var(--white);color:var(--ink);border-radius:44px;overflow:hidden;box-shadow:0 0 0 1px var(--line),0 18px 40px -18px rgba(20,24,40,.35);display:flex;flex-direction:column}
+.phone.flash{animation:flash 1s ease}
+@keyframes flash{0%{box-shadow:0 0 0 4px var(--accent)}100%{box-shadow:0 0 0 1px var(--line),0 18px 40px -18px rgba(20,24,40,.35)}}
+.status{height:44px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font-size:14px;font-weight:600}
+.status .dots{display:flex;gap:4px}.status .dots i{width:16px;height:9px;border-radius:2px;background:var(--ink);opacity:.85}
+.scr{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.scroll{overflow-y:auto;flex:1;min-height:0;scrollbar-width:thin}
+.hd{display:flex;align-items:center;gap:10px;padding:6px 20px 12px}
+.hd h2{margin:0;font-size:20px;font-weight:700;flex:1}
+.back{border:none;background:var(--soft);width:34px;height:34px;border-radius:10px;font-size:18px;line-height:1}
+.sub{font-size:13px;color:var(--dim)}
+.sec{padding:0 20px;margin-bottom:18px}
+.lab{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-weight:600;margin:0 0 8px;display:flex;justify-content:space-between}
+.btn{border:none;border-radius:12px;background:var(--ink);color:#fff;font-weight:600;padding:14px 16px;width:100%;font-size:15px}
+.btn.ghost{background:var(--white);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn.vio{background:var(--accent)}
+.foot{padding:12px 20px 26px;display:flex;gap:10px;flex:none;background:var(--white);border-top:1px solid var(--soft)}
+.chip{border:1.5px solid var(--line);background:var(--white);border-radius:999px;padding:6px 12px;font-size:13px;display:inline-flex;gap:6px;align-items:center}
+.chip[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+img.ico{display:block;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.jev{font-family:var(--mono);font-size:12px;color:var(--accent);font-weight:500}
+.guess-tag{display:none;font-size:10px;font-weight:600;color:var(--guess);border:1px dashed var(--guess);border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:middle;letter-spacing:0}
+body.show-guess .guess{outline:2px dashed var(--guess);outline-offset:3px;border-radius:8px}
+body.show-guess .guess-tag{display:inline-block}
+
+/* S1 today */
+.today-top{display:flex;gap:14px;padding:4px 20px 14px;align-items:flex-start;min-height:132px}
+.box{width:104px;height:104px;border-radius:22px;border:2px dashed #A2A7B4;display:grid;place-items:center;flex:none;background:var(--white);cursor:pointer;padding:0}
+.box.full{border:2px solid var(--ink)}
+.pop{background:var(--ink);color:#fff;border-radius:14px;padding:12px;position:relative;flex:1;min-width:0}
+.pop:before{content:"";position:absolute;left:-7px;top:38px;border:7px solid transparent;border-left:0;border-right-color:var(--ink)}
+.pop .q{font-size:13px;font-weight:600;margin-bottom:8px}
+.scale5{display:flex;gap:6px}
+.scale5 button{flex:1;border:1.5px solid #6C7080;background:transparent;color:#fff;border-radius:8px;height:36px;font-weight:600}
+.scale5 button[aria-pressed="true"]{background:#fff;color:var(--ink)}
+.verdict{display:grid;gap:6px}
+.verdict button{border:1.5px solid #6C7080;background:transparent;color:#fff;border-radius:8px;padding:9px 10px;text-align:left;font-weight:600}
+.verdict button:first-child{background:#fff;color:var(--ink)}
+.timer{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.empty-hint{font-size:13px;color:var(--dim);padding-top:10px;line-height:1.5}
+.rows{display:grid}
+.row{display:flex;align-items:center;gap:12px;padding:8px 20px;border:none;background:none;text-align:left;width:100%}
+.row:hover{background:var(--soft)}
+.row .nm{font-weight:600;font-size:15px}
+.row .mt{font-size:12px;color:var(--dim);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.row .st{margin-left:auto;font-size:12px;font-weight:600;color:var(--dim);white-space:nowrap}
+.row .st.done{color:var(--ink)}
+.pile{position:relative;height:150px;flex:none;margin:0 10px}
+.pile img{position:absolute;cursor:pointer;transition:transform .2s}
+.pile img:hover{transform:translateY(-4px)}
+.fab{position:absolute;right:18px;bottom:162px;display:flex;flex-direction:column;gap:10px}
+.fab button{width:52px;height:52px;border-radius:50%;border:none;background:var(--accent);color:#fff;font-size:26px;display:grid;place-items:center;box-shadow:0 6px 16px -6px rgba(60,50,140,.6)}
+.fab button.disc{background:var(--white);box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
+.fab .ring{width:18px;height:18px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center}
+.fab .ring:after{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* S2 add */
+.field{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:14px;font-size:18px;font-weight:600;resize:none;min-height:96px;background:var(--white)}
+.field:focus{border-color:var(--ink);outline:none}
+.nbr{background:var(--soft);border-radius:12px;padding:12px;font-size:13px;line-height:1.55}
+.nbr .it{display:flex;align-items:center;gap:8px;margin-top:6px}
+
+/* S3 recs */
+.rec{display:flex;gap:12px;border:1.5px solid var(--line);border-radius:18px;padding:12px;background:var(--white);text-align:left;width:100%;align-items:center}
+.rec[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.rec .tg{font-size:11px;font-weight:700;letter-spacing:.06em;padding:2px 7px;border-radius:6px;background:var(--soft);display:inline-block;margin-bottom:4px}
+.rec .tg.ai{background:var(--ink);color:#fff}
+.rec .tg.me{background:var(--accent-soft);color:var(--accent)}
+.rec .nm{font-weight:700;font-size:16px}
+.rec .why{font-size:12.5px;color:var(--dim);line-height:1.45;margin-top:3px}
+.mind{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:8px}
+.mind div{font-size:10px;color:var(--dim)}
+.mind i{display:block;height:4px;border-radius:2px;background:var(--soft);margin-top:3px;position:relative;overflow:hidden}
+.mind i b{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:2px}
+
+/* S4 tune */
+.preview{display:grid;place-items:center;background:var(--soft);margin:0 20px 14px;border-radius:22px;height:200px;position:relative}
+.preview .nm{position:absolute;left:14px;bottom:12px;font-weight:700}
+.preview .jev{position:absolute;right:14px;bottom:13px}
+.shapes{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.fam{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--soft);flex:none;flex-direction:column}
+.fam small{font-size:10px;color:var(--dim);padding-left:4px}
+.fam div{display:flex;gap:4px}
+.sh{width:50px;height:58px;border-radius:10px;border:1.5px solid transparent;background:var(--white);padding:2px;display:flex;flex-direction:column;align-items:center;font-size:9.5px;color:var(--dim)}
+.sh[aria-pressed="true"]{border-color:var(--ink);color:var(--ink)}
+.sl{display:grid;grid-template-columns:72px 1fr 34px;align-items:center;gap:8px;font-size:13px;margin-bottom:6px}
+.sl output{font-family:var(--mono);font-size:11px;color:var(--dim);text-align:right}
+input[type=range]{width:100%;accent-color:var(--ink)}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw button{width:28px;height:28px;border-radius:50%;border:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.sw button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--white),0 0 0 4px var(--ink)}
+.step5{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:center;margin-bottom:8px;font-size:13px}
+.step5 .opts{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
+.step5 .opts button{border:1.5px solid var(--line);background:var(--white);border-radius:7px;font-size:10px;padding:5px 1px;line-height:1.2;word-break:keep-all}
+.step5 .opts button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+
+/* S5 align */
+.saved{display:flex;gap:14px;align-items:center;background:var(--soft);border-radius:18px;padding:14px;margin:0 20px 16px}
+.delta{font-size:12.5px;color:var(--dim);line-height:1.6}
+.delta b{color:var(--ink);font-weight:600}
+.sheet{margin:0 12px;border-radius:22px;background:var(--ink);color:#fff;padding:18px 16px}
+.sheet h3{margin:0 0 4px;font-size:17px;line-height:1.35}
+.sheet p{margin:0 0 12px;font-size:12.5px;color:#B8BCC8;line-height:1.5}
+.al{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #2F333D}
+.al label{display:flex;align-items:center;gap:8px;flex:1;min-width:0;font-size:14px}
+.al .ar{color:#8C91A0}
+.al .sim{font-family:var(--mono);font-size:11px;color:#8C91A0}
+.ico-wh{background:#fff;border-radius:10px}
+.sheet .btns{display:grid;gap:8px;margin-top:12px}
+.sheet .btn{background:#fff;color:var(--ink)}
+.sheet .btn.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px #555B69}
+.toast{margin:12px 20px 0;font-size:13px;background:var(--accent-soft);color:var(--accent);border-radius:10px;padding:10px 12px;font-weight:600}
+
+/* S6 dex */
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:0 20px 12px;scrollbar-width:none}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 20px}
+.card{border-radius:16px;background:var(--soft);padding:8px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;border:none}
+.card .nm{font-size:13px;font-weight:600}
+.card .ct{font-size:11px;color:var(--dim)}
+.card.unseen img{filter:brightness(0) opacity(.13)}
+.card.unseen .nm{color:var(--dim)}
+.var{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--soft)}
+.var .t{font-size:14px;font-weight:600}
+.newfam{border:2px dashed var(--line);border-radius:16px;padding:12px;display:flex;gap:12px;align-items:center;margin-top:10px}
+
+/* S7 kit */
+.kit{display:flex;flex-direction:column;gap:8px;border:1.5px solid var(--line);border-radius:18px;padding:12px;background:var(--white);text-align:left;width:100%}
+.kit[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 3px var(--soft)}
+.kit .row3{display:flex;gap:4px;justify-content:space-between}
+.kit .t{font-weight:700;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.kit .t small{font-weight:500;font-size:12px;color:var(--dim)}
+.radio{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);display:inline-block}
+.kit[aria-pressed="true"] .radio{border:6px solid var(--ink)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:12px;padding:3px}
+.seg button{border:none;background:transparent;border-radius:9px;padding:8px;font-weight:600;font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--white);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.fixed{font-size:13px;line-height:1.5}
+.fixed div{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--soft)}
+.fixed span:last-child{font-family:var(--mono);font-size:12px;color:var(--dim)}
+
+
+/* list + small additions for one-phone navigation */
+.hbtn{border:none;background:var(--soft);border-radius:10px;height:34px;padding:0 12px;font-size:13px;font-weight:600}
+.grp{padding:0 20px;margin:4px 0 2px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--dim)}
+.grp b{margin-left:auto;font-family:var(--mono);font-weight:500}
+.empty{margin:40px 28px;text-align:center;color:var(--dim);line-height:1.6;font-size:13.5px}
+.empty .big{font-size:40px;color:var(--line);margin-bottom:6px}
+.fab{bottom:28px}
+.toast.fix{position:absolute;left:20px;right:20px;bottom:96px;margin:0;z-index:5;box-shadow:var(--sh)}
+.btn.warn{background:var(--white);color:#C2412D;box-shadow:inset 0 0 0 1.5px #E5B5AC}
+.btn:disabled{opacity:.5}
+.foot a.btn{display:grid;place-items:center;text-decoration:none}
+</style>
+</head>
+<body>
+<header class="bar"><div class="lead"><a class="homebtn" id="tm-home" href="/" aria-label="홈으로"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>홈</a><a class="brand" href="/">Task Matter</a></div><nav class="mode" aria-label="화면 선택"><a class="on" href="/tasks" aria-current="page">과업 저장</a><a href="/planner#app">플래너</a></nav></header>
+<script>/* home button: the lab's home (/) on the lab domain, the lab's address anywhere else */(()=>{const a=document.getElementById('tm-home');if(a&&!/task-matter-psi\.vercel\.app$/.test(location.hostname)&&!location.pathname.startsWith('/planner')&&!location.pathname.startsWith('/tasks'))a.href='https://task-matter-psi.vercel.app/'})()</script>
+<main class="stage"><div class="frame" id="frame"><div class="phone" id="phone"><div class="status"><span>9:41</span><span class="dots"><i></i><i></i></span></div><div class="scr" id="scr"></div></div></div></main>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+/* ===== shape kit (shared by the planner and /tasks): 19 base shapes x 4 style kits, rendered once per value set ===== */
+const SK=(()=>{
+const SHAPES = [
+ {id:'capsule',ko:'알약',fam:'관',a:'길이',b:'굵기',ad:'긴',bd:'통통한'},
+ {id:'arch',ko:'아치',fam:'관',a:'다리 길이',b:'끝 공',ad:'다리 긴',bd:'공 달린'},
+ {id:'ring',ko:'고리',fam:'관',a:'굵기',b:'납작함',ad:'굵은',bd:'납작한'},
+ {id:'coil',ko:'스프링',fam:'관',a:'감김 수',b:'굵기',ad:'촘촘한',bd:'굵은'},
+ {id:'knot',ko:'매듭',fam:'관',a:'굵기',b:'꼬임',ad:'굵은',bd:'더 꼬인'},
+ {id:'link',ko:'사슬',fam:'관',a:'겹침',b:'굵기',ad:'꽉 물린',bd:'굵은'},
+ {id:'peanut',ko:'땅콩',fam:'덩이',a:'간격',b:'아래 크기',ad:'길쭉한',bd:'아래 큰'},
+ {id:'cluster',ko:'뭉치',fam:'덩이',a:'퍼짐',b:'녹아 붙음',ad:'흩어진',bd:'녹아 붙은'},
+ {id:'ribbed',ko:'주름구',fam:'덩이',a:'홈 수',b:'홈 깊이',ad:'잔주름',bd:'깊게 팬'},
+ {id:'box',ko:'둥근 큐브',fam:'면',a:'비율',b:'모서리 둥글기',ad:'길쭉한',bd:'말랑한'},
+ {id:'gem',ko:'다면체',fam:'면',a:'면 수',b:'모서리 둥글기',ad:'면 많은',bd:'무딘'},
+ {id:'cone',ko:'뿔',fam:'면',a:'높이',b:'밑면 각',ad:'높은',bd:'각진'},
+ {id:'stack',ko:'원판 쌓기',fam:'면',a:'장수',b:'두께',ad:'높이 쌓인',bd:'두꺼운'},
+ {id:'twistbar',ko:'비튼 기둥',fam:'면',a:'각 수',b:'비틂',ad:'각 많은',bd:'많이 비튼'},
+ {id:'sparkle',ko:'반짝 별',fam:'방사',a:'입체',b:'뾰족함',ad:'입체',bd:'뾰족한'},
+ {id:'burst',ko:'성게',fam:'방사',a:'가시 수',b:'가시 길이',ad:'가시 많은',bd:'가시 긴'},
+ {id:'flower',ko:'꽃',fam:'방사',a:'꽃잎 수',b:'두께',ad:'겹꽃',bd:'도톰한'},
+ {id:'frame',ko:'큐브 틀',fam:'틀',a:'살 두께',b:'비율',ad:'굵은',bd:'길쭉한'},
+ {id:'honeycomb',ko:'벌집',fam:'틀',a:'칸 수',b:'벽 두께',ad:'칸 많은',bd:'벽 두꺼운'},
+];
+const SH = Object.fromEntries(SHAPES.map(s=>[s.id,s]));
+const FAMS = ['관','덩이','면','방사','틀'];
+const PAL = {
+  vivid:['#3D5BD9','#2BB3E0','#2FC49E','#F08A24','#E0457B','#8A5CF0','#B9CE2E','#E5533D','#F2C230','#3A3F4C'],
+  pastel:['#8FA2E8','#93D3EA','#93DDC6','#F4BE8A','#EE9FBB','#BCA6F2','#D6E28C','#EE9F92','#F5DB8E','#9CA1AE'],
+};
+const MIND = [
+  {k:'w',ko:'무게',s:['깃털','가벼움','보통','묵직','바위']},
+  {k:'a',ko:'끌림',s:['피하고 싶음','시큰둥','그럭저럭','궁금','설렘']},
+  {k:'t',ko:'긴장',s:['평온','살짝','신경 쓰임','조마조마','숨 막힘']},
+  {k:'u',ko:'급함',s:['언젠가','이번 달','이번 주','내일','오늘']},
+  {k:'o',ko:'하나됨',s:['날것','흩어짐','윤곽만','거의 됨','완결된 하나']},
+];
+const KITS = [
+  {id:'flock',ko:'플로킹',d:'보송한 벨벳 표면, 빛을 부드럽게 먹음'},
+  {id:'gloss',ko:'광택',d:'코팅된 플라스틱, 또렷한 하이라이트'},
+  {id:'ceramic',ko:'얼룩 도자',d:'유약 바른 도자기에 잔 얼룩'},
+  {id:'matte',ko:'무광 기하',d:'면이 보이는 무광, 가장 차분함'},
+];
+const R = 256;
+let renderer=null, scene, cam, envTex, speckle;
+try{
+  renderer = new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+  renderer.setPixelRatio(1); renderer.setSize(R,R);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
+  scene = new THREE.Scene();
+  const pm = new THREE.PMREMGenerator(renderer);
+  envTex = pm.fromScene(new RoomEnvironment(),0.04).texture;
+  scene.environment = envTex;
+  const key = new THREE.DirectionalLight(0xffffff,1.6); key.position.set(2,4,3); scene.add(key);
+  scene.add(new THREE.HemisphereLight(0xffffff,0xb8bccc,.7));
+  cam = new THREE.PerspectiveCamera(28,1,.1,50); cam.position.set(2.6,2.0,4.2); cam.lookAt(0,0,0);
+  const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,256,256);let rnd=mulberry(7);
+  for(let i=0;i<900;i++){g.fillStyle=`rgba(40,30,30,${.15+rnd()*.5})`;g.beginPath();g.arc(rnd()*256,rnd()*256,.6+rnd()*1.8,0,7);g.fill();}
+  for(let i=0;i<14;i++){g.fillStyle=`rgba(255,255,255,${.25*rnd()})`;g.beginPath();g.arc(rnd()*256,rnd()*256,6+rnd()*16,0,7);g.fill();}
+  speckle=new THREE.CanvasTexture(c);speckle.wrapS=speckle.wrapT=THREE.RepeatWrapping;speckle.repeat.set(2,2);speckle.colorSpace=THREE.SRGBColorSpace;
+}catch(e){renderer=null;console.warn('WebGL unavailable',e)}
+
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+function material(kit,hex){
+  const col=new THREE.Color(hex);
+  if(kit==='gloss') return new THREE.MeshPhysicalMaterial({color:col,roughness:.28,metalness:0,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1});
+  if(kit==='matte') return new THREE.MeshStandardMaterial({color:col,roughness:.92,metalness:0,flatShading:true,envMapIntensity:.6});
+  if(kit==='flock'){const sc=col.clone().lerp(new THREE.Color('#ffffff'),.55);return new THREE.MeshPhysicalMaterial({color:col,roughness:1,metalness:0,sheen:1,sheenRoughness:.35,sheenColor:sc,envMapIntensity:.45});}
+  return new THREE.MeshPhysicalMaterial({color:col,roughness:.38,clearcoat:.7,clearcoatRoughness:.25,map:speckle,envMapIntensity:.9});
+}
+
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+function tube(points,r,closed=false,seg=160){const c=new THREE.CatmullRomCurve3(points,closed);return new THREE.TubeGeometry(c,seg,r,28,closed)}
+function star(n,ro,ri,round=true){const s=new THREE.Shape();for(let i=0;i<=n*2;i++){const a=i/(n*2)*Math.PI*2+Math.PI/2;const r=i%2?ri:ro;const x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y)}return s}
+
+function geoms(id,pa,pb){
+  const out=[]; const add=(g,m)=>{if(m)g.applyMatrix4(m);out.push(g)};
+  const M=()=>new THREE.Matrix4();
+  switch(id){
+  case 'capsule':{const g=new THREE.CapsuleGeometry(.28+pb*.24,.35+pa*1.1,16,48);add(g,M().makeRotationZ(-.9));break}
+  case 'arch':{const L=.15+pa*.9,r=.62;const pts=[V(-r,-L,0)];for(let i=0;i<=16;i++){const a=Math.PI-i/16*Math.PI;pts.push(V(Math.cos(a)*r,Math.sin(a)*r,0))}pts.push(V(r,-L,0));const tr=.2;add(tube(pts,tr,false,120));if(pb>.25){const br=tr+.04+pb*.2;add(new THREE.SphereGeometry(br,32,24),M().makeTranslation(-r,-L,0));add(new THREE.SphereGeometry(br,32,24),M().makeTranslation(r,-L,0))}break}
+  case 'ring':{const g=new THREE.TorusGeometry(.62,.14+pa*.18,32,96);add(g,M().makeRotationX(-.35).multiply(M().makeScale(1,1,1-pb*.5)));break}
+  case 'coil':{const turns=2+Math.round(pa*5),pts=[];const N=turns*24;for(let i=0;i<=N;i++){const t=i/N;const a=t*turns*Math.PI*2;pts.push(V(Math.cos(a)*.48,(t-.5)*1.5,Math.sin(a)*.48))}add(tube(pts,.07+pb*.11,false,N*3));break}
+  case 'knot':{add(new THREE.TorusKnotGeometry(.55,.13+pa*.16,220,28,2,3+Math.round(pb*2)));break}
+  case 'link':{const t=.09+pb*.09,off=.62-pa*.3;add(new THREE.TorusGeometry(.42,t,24,72),M().makeTranslation(-off/2,0,0));add(new THREE.TorusGeometry(.42,t,24,72),M().makeTranslation(off/2,0,0).multiply(M().makeRotationX(Math.PI/2)));break}
+  case 'peanut':{const gap=.35+pa*.55,r1=.5,r2=.5*(.75+pb*.55);add(new THREE.SphereGeometry(r1,48,32),M().makeTranslation(0,gap/2,0));add(new THREE.SphereGeometry(r2,48,32),M().makeTranslation(0,-gap/2,0));add(new THREE.CylinderGeometry(r1*.62,r2*.62,gap,40),null);break}
+  case 'cluster':{const rnd=mulberry(11);const n=6;for(let i=0;i<n;i++){const d=V(rnd()-.5,rnd()-.5,rnd()-.5).normalize().multiplyScalar(i?(.28+pa*.45)*(1.15-pb*.5):0);add(new THREE.SphereGeometry(.3+rnd()*.14+pb*.06,36,24),M().makeTranslation(d.x,d.y,d.z))}break}
+  case 'ribbed':{const g=new THREE.SphereGeometry(.75,128,72);const p=g.attributes.position,n=4+Math.round(pa*10),dep=.04+pb*.14;for(let i=0;i<p.count;i++){const v=V(p.getX(i),p.getY(i),p.getZ(i));const ph=Math.atan2(v.z,v.x);const lat=Math.sqrt(1-Math.min(1,(v.y/.75)**2));v.multiplyScalar(1-dep*(.5+.5*Math.cos(ph*n))*lat);p.setXYZ(i,v.x,v.y,v.z)}g.computeVertexNormals();add(g);break}
+  case 'box':{const s=1.05;add(new RoundedBoxGeometry(s,s*(.7+pa*.8),s,6,.06+pb*.36));break}
+  case 'gem':{const f=[4,6,8,12,20][Math.min(4,Math.floor(pa*5))];let g=f===4?new THREE.TetrahedronGeometry(.8):f===6?new THREE.BoxGeometry(1,1,1):f===8?new THREE.OctahedronGeometry(.8):f===12?new THREE.DodecahedronGeometry(.75):new THREE.IcosahedronGeometry(.75);if(g.index)g=g.toNonIndexed();g.computeVertexNormals();add(g);break}
+  case 'cone':{add(new THREE.ConeGeometry(.62,.9+pa*1.1,pb>.5?Math.max(3,Math.round(9-pb*6)):72,1));break}
+  case 'stack':{const n=2+Math.round(pa*4),h=.1+pb*.18,rnd=mulberry(5);for(let i=0;i<n;i++){const r=.62-i*.03;add(new THREE.CylinderGeometry(r,r,h,64),M().makeTranslation((rnd()-.5)*.12,(i-(n-1)/2)*(h+.05),(rnd()-.5)*.12))}break}
+  case 'twistbar':{const sides=3+Math.round(pa*5);let g=new THREE.CylinderGeometry(.42,.42,1.7,sides,80).toNonIndexed();const p=g.attributes.position,tw=(.3+pb*1.6)*Math.PI;for(let i=0;i<p.count;i++){const y=p.getY(i),a=y/1.7*tw,x=p.getX(i),z=p.getZ(i);p.setX(i,x*Math.cos(a)-z*Math.sin(a));p.setZ(i,x*Math.sin(a)+z*Math.cos(a))}g.computeVertexNormals();add(g);break}
+  case 'sparkle':{const sh=star(4,.95,.18+(1-pb)*.2);const o={depth:.12,bevelEnabled:true,bevelThickness:.12,bevelSize:.08,bevelSegments:5,curveSegments:12};const g=new THREE.ExtrudeGeometry(sh,o);g.center();add(g);if(pa>.5){const g2=g.clone();add(g2,M().makeRotationY(Math.PI/2));const g3=new THREE.ExtrudeGeometry(star(4,.7,.16),o);g3.center();add(g3,M().makeRotationX(Math.PI/2))}break}
+  case 'burst':{add(new THREE.SphereGeometry(.42,40,28));const n=10+Math.round(pa*26),len=.3+pb*.55;const ga=Math.PI*(3-Math.sqrt(5));for(let i=0;i<n;i++){const y=1-i/(n-1)*2,r=Math.sqrt(1-y*y),a=i*ga;const d=V(Math.cos(a)*r,y,Math.sin(a)*r);const g=new THREE.ConeGeometry(.07,len,12);g.translate(0,.4+len/2,0);const q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d);add(g,M().makeRotationFromQuaternion(q))}break}
+  case 'flower':{const k=4+Math.round(pa*4);const s=new THREE.Shape();for(let i=0;i<=240;i++){const a=i/240*Math.PI*2;const r=.45+.45*Math.abs(Math.cos(k*a/2));const x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y)}const g=new THREE.ExtrudeGeometry(s,{depth:.06+pb*.22,bevelEnabled:true,bevelThickness:.12,bevelSize:.1,bevelSegments:6,curveSegments:4});g.center();add(g,M().makeRotationX(-.5));break}
+  case 'frame':{const t=.045+pa*.09,h=.55*(.8+pb*.6),w=.55;const cs=[];for(const x of[-w,w])for(const y of[-h,h])for(const z of[-w,w])cs.push(V(x,y,z));for(const c of cs)add(new THREE.SphereGeometry(t*1.25,20,14),M().makeTranslation(c.x,c.y,c.z));for(let i=0;i<8;i++)for(let j=i+1;j<8;j++){const a=cs[i],b=cs[j];const d=a.clone().sub(b);const nz=[d.x,d.y,d.z].filter(v=>Math.abs(v)>1e-6).length;if(nz!==1)continue;const len=d.length();const g=new THREE.CylinderGeometry(t,t,len,16);const q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d.normalize());const m=M().makeRotationFromQuaternion(q);m.setPosition(a.clone().add(b).multiplyScalar(.5));add(g,m)}break}
+  case 'honeycomb':{const n=[3,4,7][Math.min(2,Math.floor(pa*3))],R0=.36,wall=.05+pb*.1;const hex=(r)=>{const s=new THREE.Shape();for(let i=0;i<=6;i++){const a=i/6*Math.PI*2;i?s.lineTo(Math.cos(a)*r,Math.sin(a)*r):s.moveTo(Math.cos(a)*r,Math.sin(a)*r)}return s};const cells=[[0,0]];const dx=R0*1.5,dy=R0*Math.sqrt(3)/2;const ring=[[dx,dy],[dx,-dy],[0,-2*dy],[-dx,-dy],[-dx,dy],[0,2*dy]];const order=n===3?[0,1]:n===4?[0,1,2]:[0,1,2,3,4,5];for(const i of order)cells.push(ring[i]);for(const[x,y]of cells){const s=hex(R0);const h=new THREE.Path();for(let i=0;i<=6;i++){const a=i/6*Math.PI*2,r=R0-wall;i?h.lineTo(Math.cos(a)*r,Math.sin(a)*r):h.moveTo(Math.cos(a)*r,Math.sin(a)*r)}s.holes.push(h);const g=new THREE.ExtrudeGeometry(s,{depth:.45,bevelEnabled:true,bevelThickness:.02,bevelSize:.015,bevelSegments:2});add(g,M().makeTranslation(x,y,-.22))}const m=M().makeRotationX(-.9);out.forEach(g=>g.applyMatrix4(m));break}
+  }
+  return out;
+}
+
+function deform(gs,bend,taper,ratio){
+  const box=new THREE.Box3();gs.forEach(g=>{g.computeBoundingBox();box.union(g.boundingBox)});
+  const h=Math.max(.001,box.max.y-box.min.y);const ry=.7+ratio*.6;
+  for(const g of gs){const p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const t=(y-box.min.y)/h;const s=1-taper*.6*t;x*=s;z*=s;const a=bend*1.4*(t-.5);const nx=x*Math.cos(a)-y*Math.sin(a)*0,ny=y;// twist about y + bend sideways
+      const tw=bend*Math.PI*.8*(t-.5);const X=x*Math.cos(tw)-z*Math.sin(tw),Z=x*Math.sin(tw)+z*Math.cos(tw);p.setXYZ(i,X+bend*.35*(t-.5)**2*2,ny*ry,Z)}g.computeVertexNormals();p.needsUpdate=true}
+}
+
+const cache=new Map();
+function keyOf(o,kit){return [kit,o.shape,(+o.pa).toFixed(2),(+o.pb).toFixed(2),(+(o.bend||0)).toFixed(2),(+(o.taper||0)).toFixed(2),(+(o.ratio??.5)).toFixed(2),o.hex].join('|')}
+function shapeURL(o,kit){
+  const k=keyOf(o,kit); if(cache.has(k)) return cache.get(k);
+  let url;
+  if(!renderer){url=fallbackSVG(o)}else{
+    const gs=geoms(o.shape,o.pa,o.pb);deform(gs,o.bend||0,o.taper||0,o.ratio??.5);
+    const box=new THREE.Box3();gs.forEach(g=>{g.computeBoundingBox();box.union(g.boundingBox)});
+    const c=box.getCenter(new THREE.Vector3());const sz=box.getSize(new THREE.Vector3());const sc=2.0/Math.max(sz.x,sz.y,sz.z);
+    const grp=new THREE.Group();const mat=material(kit,o.hex);
+    for(const g of gs){const m=new THREE.Mesh(g,mat);m.position.copy(c).multiplyScalar(-sc);m.scale.setScalar(sc);grp.add(m)}
+    grp.rotation.y=-.35;scene.add(grp);renderer.render(scene,cam);url=renderer.domElement.toDataURL('image/png');scene.remove(grp);gs.forEach(g=>g.dispose());mat.dispose();
+  }
+  cache.set(k,url);return url;
+}
+function fallbackSVG(o){return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="${o.hex}"/></svg>`)}
+
+return {SHAPES,SH,FAMS,PAL,MIND,KITS,url:(o,kit)=>shapeURL(o,kit||'gloss'),ok:()=>!!renderer};
+})();
+/* ===== end shape kit ===== */
+
+const {SHAPES,SH,FAMS,PAL,MIND,KITS}=SK;
+
+/* ---------- axes come from the planner (stage 4-5 lets the person add and rename them) ---------- */
+const AXES={project:{ko:'프로젝트',h:224},weekly:{ko:'주간',h:28},chores:{ko:'집안일',h:162},classes:{ko:'수업',h:322}};
+const S={kit:'gloss',pal:'vivid',scr:'list',tasks:[],plan:null,acct:'wait',draft:null,recs:null,pick:0,edit:null,editing:null,saved:null,align:null,alignDone:null,dexFam:'전체',toast:null};
+function axList(){const st=S.plan||{},ids=Array.isArray(st.axes)&&st.axes.length?st.axes:['project','weekly','chores'];
+ return ids.map(id=>{const b=AXES[id]||st.custom?.[id]||{ko:id,h:0};return {id,ko:st.names?.[id]||b.ko,h:b.h}})}
+const axOf=id=>axList().find(a=>a.id===id)||{id,ko:'지운 축',h:AXES[id]?.h??0,gone:true};
+const hexOfHue=h=>{const c=new THREE.Color();c.setHSL((((h%360)+360)%360)/360,.72,.5);return '#'+c.getHexString()};
+const rgb=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));
+function nearestCol(hex){const p=PAL[S.pal],A=rgb(hex);let best=0,bd=1e9;p.forEach((c,i)=>{const d=rgb(c).reduce((s,v,j)=>s+(v-A[j])**2,0);if(d<bd){bd=d;best=i}});return best}
+const axCol=id=>nearestCol(hexOfHue(axOf(id).h));
+
+/* ---------- icons ---------- */
+const color=t=>PAL[S.pal][t.col??0];
+const shapeURL=o=>SK.url(o,S.kit);
+function iconOf(t,size,extra=''){
+ const o={shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,taper:t.taper,ratio:t.ratio,hex:t.hex||color(t)};
+ const blur=t.mind?Math.max(0,(2-t.mind.o))*.6:0;
+ return `<img class="ico ${extra}" alt="${SH[t.shape].ko}" width="${size}" height="${size}" style="width:${size}px;height:${size}px;${blur?`filter:blur(${blur.toFixed(1)}px)`:''}" src="${shapeURL(o)}">`}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pct=p=>Math.round(p*100)+'%';
+const mindBars=m=>`<div class="mind">${MIND.map(x=>`<div>${x.ko}<i><b style="width:${(m[x.k]+1)*20}%"></b></i></div>`).join('')}</div>`;
+
+/* ---------- Jev-style naming: how far the tuned values sit from the base shape ---------- */
+function jev(t){const s=SH[t.shape];
+ const dev=[['a',Math.abs(t.pa-.45)],['b',Math.abs(t.pb-.45)],['bend',Math.abs(t.bend||0)],['taper',Math.abs(t.taper||0)]].sort((x,y)=>y[1]-x[1]);
+ const top=dev[0],p=Math.max(.38,Math.min(.97,.97-top[1]*.55-(dev[1][1]>.3?.08:0)));
+ let word='';if(top[1]>.22)word=top[0]==='a'?s.ad:top[0]==='b'?s.bd:top[0]==='bend'?'비틀린':'끝이 가는';
+ if(p<.5)return {label:'새 계열?',p};
+ if(p>=.88||!word)return {label:s.ko,p};
+ return {label:`${word} ${s.ko}`,p}}
+function jevText(t){const j=jev(t);return j.p>=.88?j.label:`${j.label} · ${pct(j.p)}`}
+
+/* ---------- suggestions: a rule-based first guess, the person's own similar tasks, and a blend ---------- */
+const grams=s=>{s=s.replace(/\s+/g,'');const g=new Set();for(let i=0;i<s.length-1;i++)g.add(s.slice(i,i+2));if(s.length===1)g.add(s);return g};
+const CONCEPT={'연락':/전화|연락|문의|답장|메일|예약/,'문서':/쓰기|초안|논문|보고|정리본|회고/,'집안일':/빨래|청소|설거지|세탁|정리/,'돈':/보험|은행|송금|세금|결제/,'운동':/운동|러닝|요가|산책/,'공부':/공부|읽기|과제|시험|수업|강의/};
+function sim(a,b){const A=grams(a),B=grams(b);let i=0;A.forEach(x=>B.has(x)&&i++);let j=i/(A.size+B.size-i||1);for(const r of Object.values(CONCEPT))if(r.test(a)&&r.test(b))j+=.35;return Math.min(1,j)}
+function neighbours(text,k=3,skip=null){return S.tasks.filter(t=>t.id!==skip).map(r=>({r,s:sim(text,r.name)})).sort((x,y)=>y.s-x.s).slice(0,k)}
+const RULES=[[/전화|연락|문의|답장|메일/,'capsule',.45,.5,{w:2,a:0,t:3,u:3,o:2},'짧게 끝나지만 미루기 쉬운 연락: 손에 쥐기 쉬운 알약'],
+ [/초안|쓰기|논문|보고서/,'knot',.5,.45,{w:4,a:1,t:3,u:2,o:1},'풀어야 할 게 얽혀 있는 글쓰기: 매듭'],
+ [/빨래|청소|정리|설거지/,'stack',.5,.4,{w:1,a:1,t:0,u:2,o:3},'반복해서 쌓아 가는 일: 원판 쌓기'],
+ [/공부|읽기|과제|시험|강의/,'ribbed',.5,.45,{w:3,a:2,t:2,u:2,o:2},'조금씩 홈을 파 가는 공부: 주름구'],
+ [/장보기|구매|주문|쇼핑/,'cluster',.45,.5,{w:1,a:2,t:1,u:2,o:2},'여러 개를 모아 오는 일: 뭉치'],
+ [/회의|발표|미팅|면접/,'flower',.5,.45,{w:3,a:1,t:3,u:3,o:2},'사람 앞에 펼치는 일: 꽃'],
+ [/운동|러닝|요가|산책/,'burst',.5,.5,{w:2,a:2,t:2,u:2,o:2},'에너지가 튀는 일: 성게']];
+function recommend(){const d=S.draft,txt=d.text.trim()||'새 할 일',col=axCol(d.axis);
+ const r=RULES.find(x=>x[0].test(txt))||[null,'peanut',.45,.45,{w:2,a:2,t:2,u:2,o:2},'아직 모양이 덜 잡힌 일: 땅콩'];
+ const mind={...r[4]};
+ if(d.feel.includes('미루고 싶음'))mind.a=0;if(d.feel.includes('금방 끝남'))mind.w=Math.max(0,mind.w-1);if(d.feel.includes('긴장됨'))mind.t=Math.min(4,mind.t+1);if(d.feel.includes('막막함'))mind.o=Math.max(0,mind.o-1);if(d.feel.includes('설렘'))mind.a=4;
+ const base={name:txt,axis:d.axis,mins:d.mins,col,ratio:.5,taper:0};
+ const ai={...base,shape:r[1],pa:r[2],pb:r[3],bend:mind.t>=3?.25:0,mind,tag:'추천',tagc:'ai',why:r[5]};
+ const recs=[ai],nb=neighbours(txt).filter(n=>n.s>.08);
+ if(nb.length){const votes={};nb.forEach(n=>votes[n.r.shape]=(votes[n.r.shape]||0)+n.s);
+  const best=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0][0],top=nb.find(n=>n.r.shape===best).r;
+  const ws=nb.reduce((a,n)=>a+n.s,0)||1,avg=k=>nb.reduce((a,n)=>a+n.r.mind[k]*n.s,0)/ws;
+  const me={...base,shape:best,pa:top.pa,pb:top.pb,bend:Math.max(0,Math.min(1,nb.reduce((a,n)=>a+((n.r.bend||0)+(n.r.fix?.bend||0)*.5)*n.s,0)/ws)),col:top.col,
+   mind:Object.fromEntries(MIND.map(m=>[m.k,Math.round(avg(m.k))])),tag:'내 기록 기반',tagc:'me',why:`비슷한 기록 ${nb.slice(0,2).map(n=>`"${n.r.name}"`).join(', ')}에서 (유사도 ${pct(nb[0].s)})`};
+  const mix={...base,shape:ai.shape,pa:(ai.pa+me.pa)/2,pb:Math.min(1,(ai.pb+me.pb)/2+.15),bend:(ai.bend+me.bend)/2,col:me.col===ai.col?ai.col:snapMix(ai.col,me.col),
+   mind:Object.fromEntries(MIND.map(m=>[m.k,Math.round((ai.mind[m.k]+me.mind[m.k])/2)])),tag:'섞기',tagc:'',why:'추천 도형에 내 기록의 굵기·휨·색을 반씩'};
+  recs.push(me,mix)}
+ S.recs=recs;S.pick=0;S.edit=null;S.saved=null;S.align=null;S.alignDone=null}
+function snapMix(a,b){const p=PAL[S.pal],A=rgb(p[a]),B=rgb(p[b]),m=A.map((v,i)=>(v+B[i])/2);let best=0,bd=1e9;p.forEach((c,i)=>{const d=rgb(c).reduce((s,v,j)=>s+(v-m[j])**2,0);if(d<bd){bd=d;best=i}});return best}
+
+/* ---------- screens ---------- */
+const FEELS=['미루고 싶음','금방 끝남','긴장됨','막막함','설렘'];
+const back=to=>`<button class="back" data-act="go" data-v="${to}" aria-label="뒤로">‹</button>`;
+const axChips=(cur,act)=>`<div class="chips">${axList().map(a=>`<button class="chip" data-act="${act}" data-v="${a.id}" aria-pressed="${cur===a.id}"><span class="dot" style="background:${hexOfHue(a.h)}"></span>${esc(a.ko)}</button>`).join('')}</div>`;
+const minChips=(cur,act)=>`<div class="chips">${[10,25,45,90].map(m=>`<button class="chip" data-act="${act}" data-v="${m}" aria-pressed="${cur===m}">${m}분</button>`).join('')}</div>`;
+function acctLine(){return S.acct==='in'?`계정에 저장됨 · ${S.tasks.length}개`:S.acct==='out'?'로그인하면 계정에 저장되고 플래너 더미에 올라가요':'계정 확인 중…'}
+function sList(){const ax=axList(),T=S.tasks,groups=ax.map(a=>({a,ts:T.filter(t=>t.axis===a.id)})),lost=T.filter(t=>!ax.some(a=>a.id===t.axis));
+ if(lost.length)groups.push({a:{id:'',ko:'지운 축',h:0,gone:true},ts:lost});
+ const row=t=>`<button class="row" data-act="open" data-v="${t.id}">${iconOf(t,42)}<div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="mt">${t.mins}분 · <span class="jev">${esc(jevText(t))}</span></div></div></button>`;
+ return `<div class="hd"><div style="flex:1;min-width:0"><div class="sub">${acctLine()}</div><h2 style="margin-top:2px">할 일</h2></div><button class="hbtn" data-act="go" data-v="dex">도감</button><button class="hbtn" data-act="go" data-v="kit">키트</button></div>
+ <div class="scroll" style="padding-bottom:100px">${T.length?groups.filter(g=>g.ts.length).map(g=>`<div class="grp"><span class="dot" style="background:${g.a.gone?'#B9BFCC':hexOfHue(g.a.h)}"></span>${esc(g.a.ko)}<b>${g.ts.length}</b></div><div class="rows">${g.ts.map(row).join('')}</div>`).join('')
+  :`<div class="empty"><div class="big">+</div>아직 저장한 할 일이 없어요.<br>할 일을 적으면 모양을 세 가지 추천해 드려요.</div>`}</div>
+ ${S.toast?`<div class="toast fix" role="status">${esc(S.toast)}</div>`:''}
+ <div class="fab"><button data-act="new" aria-label="할 일 추가">+</button></div>`}
+function sAdd(){const d=S.draft,nb=S.tasks.length?neighbours(d.text).filter(n=>n.s>.08):[];
+ return `<div class="hd">${back('list')}<h2>할 일 추가</h2></div>
+ <div class="scroll">
+ <div class="sec"><textarea class="field" id="draftText" rows="3" maxlength="80" placeholder="예: 치과 예약 전화하기" aria-label="할 일">${esc(d.text)}</textarea></div>
+ <div class="sec"><div class="lab">축</div>${axChips(d.axis,'daxis')}</div>
+ <div class="sec"><div class="lab">예상 시간</div>${minChips(d.mins,'dmins')}</div>
+ <div class="sec"><div class="lab">지금 느낌 (골라도 되고 안 골라도 돼요)</div><div class="chips">${FEELS.map(f=>`<button class="chip" data-act="feel" data-v="${f}" aria-pressed="${d.feel.includes(f)}">${f}</button>`).join('')}</div></div>
+ <div class="sec" id="nbrSec">${nbrBox(nb)}</div>
+ </div>
+ <div class="foot"><button class="btn vio" data-act="recommend" ${d.text.trim()?'':'disabled'} id="recBtn">추천 받기</button></div>`}
+const nbrBox=nb=>nb.length?`<div class="nbr"><b>비슷한 내 기록</b> <span class="sub">추천에 섞여요</span>${nb.map(n=>`<div class="it">${iconOf(n.r,28)}<span style="flex:1">${esc(n.r.name)}</span><span class="jev">${pct(n.s)}</span></div>`).join('')}</div>`:'';
+function sRecs(){if(!S.recs)recommend();const R=S.recs;
+ return `<div class="hd">${back('add')}<div style="flex:1;min-width:0"><div class="sub">추천 ${R.length}안</div><h2 style="font-size:18px;margin-top:2px">${esc(S.draft.text||'새 할 일')}</h2></div></div>
+ <div class="scroll"><div class="sec" style="display:grid;gap:10px">${R.map((r,i)=>`<button class="rec" data-act="pick" data-v="${i}" aria-pressed="${S.pick===i}">${iconOf(r,92)}<div style="min-width:0;flex:1"><span class="tg ${r.tagc}">${r.tag}</span><div class="nm">${esc(jev(r).label)} <span class="jev">${pct(jev(r).p)}</span></div><div class="why">${esc(r.why)}</div>${mindBars(r.mind)}</div></button>`).join('')}</div>
+ ${R.length<3?'<div class="sec sub" style="line-height:1.5">비슷한 할 일이 저장돼 있으면 "내 기록 기반"과 "섞기"도 같이 나와요.</div>':''}</div>
+ <div class="foot"><button class="btn ghost" data-act="recommend" style="flex:1">다시 추천</button><button class="btn" data-act="tune" style="flex:1.4">이걸로 다듬기</button></div>`}
+function curEdit(){if(!S.edit){if(!S.recs)recommend();const r=S.recs[S.pick];S.edit={...r,mind:{...r.mind}}}return S.edit}
+function sTune(){const e=curEdit(),s=SH[e.shape],j=jev(e),old=!!S.editing;
+ const slider=(k,lab,v)=>`<label class="sl"><span>${lab}</span><input type="range" min="0" max="1" step="0.05" value="${v}" data-act="slide" data-k="${k}" aria-label="${lab}"><output>${(+v).toFixed(2)}</output></label>`;
+ return `<div class="hd">${back(old?'list':'recs')}<h2>${old?'할 일 고치기':'세부 조정'}</h2>${old?'':`<span class="tg sub">${S.recs[S.pick].tag}에서 시작</span>`}</div>
+ <div class="preview" id="tunePrev">${prevHTML(e,j)}</div>
+ <div class="scroll">
+ ${old?`<div class="sec"><div class="lab">이름</div><input class="field" style="min-height:0;font-size:16px;padding:10px 12px" data-act="ename" maxlength="80" value="${esc(e.name)}" aria-label="할 일 이름"></div>`:''}
+ <div class="sec"><div class="lab">축</div>${axChips(e.axis,'eaxis')}</div>
+ <div class="sec"><div class="lab">예상 시간</div>${minChips(e.mins,'emins')}</div>
+ <div class="sec"><div class="lab">기본 도형 <span style="text-transform:none;letter-spacing:0">${s.fam} 계열 · ${s.ko}</span></div><div class="shapes">${FAMS.map(f=>`<div class="fam"><small>${f}</small><div>${SHAPES.filter(x=>x.fam===f).map(x=>`<button class="sh" data-act="shape" data-v="${x.id}" aria-pressed="${e.shape===x.id}"><img class="ico" width="40" height="40" style="width:40px;height:40px" src="${shapeURL({shape:x.id,pa:.45,pb:.45,hex:color(e)})}" alt="">${x.ko}</button>`).join('')}</div></div>`).join('')}</div></div>
+ <div class="sec"><div class="lab">${s.ko} 고유값</div>${slider('pa',s.a,e.pa)}${slider('pb',s.b,e.pb)}</div>
+ <div class="sec"><div class="lab">공통 변형</div>${slider('bend','휨·비틂',e.bend||0)}${slider('taper','가늘어짐',e.taper||0)}${slider('ratio','비율',e.ratio??.5)}</div>
+ <div class="sec"><div class="lab">색</div><div class="sw">${PAL[S.pal].map((c,i)=>`<button data-act="col" data-v="${i}" aria-pressed="${e.col===i}" style="background:${c}" aria-label="색 ${i+1}"></button>`).join('')}</div></div>
+ <div class="sec"><div class="lab">마음 5축</div>${MIND.map(m=>`<div class="step5"><span>${m.ko}</span><div class="opts">${m.s.map((w,i)=>`<button data-act="mind" data-k="${m.k}" data-v="${i}" aria-pressed="${e.mind[m.k]===i}">${w}</button>`).join('')}</div></div>`).join('')}<div class="sub" style="margin-top:6px;line-height:1.5">하나됨이 낮을수록 아이콘 가장자리가 살짝 번져요.</div></div>
+ </div>
+ <div class="foot">${old?'<button class="btn warn" data-act="del" style="flex:1">지우기</button>':''}<button class="btn" data-act="save" style="flex:1.6">저장</button></div>`}
+const prevHTML=(e,j)=>`${iconOf(e,180)}<span class="nm">${esc(e.name)}</span><span class="jev">${j.p>=.88?esc(j.label):esc(j.label)+' · '+pct(j.p)}</span>`;
+function diffLines(e,o){const L=[];const f=(k,lab)=>{const d=(e[k]||0)-(o[k]||0);if(Math.abs(d)>.04)L.push(`${lab} <b>${d>0?'+':''}${d.toFixed(2)}</b>`)};
+ if(e.shape!==o.shape)L.push(`도형 <b>${SH[o.shape].ko} → ${SH[e.shape].ko}</b>`);f('pa',SH[e.shape].a);f('pb',SH[e.shape].b);f('bend','휨');f('taper','가늘어짐');
+ if(e.col!==o.col)L.push('색 <b>바뀜</b>');MIND.forEach(m=>{const d=e.mind[m.k]-o.mind[m.k];if(d)L.push(`${m.ko} <b>${d>0?'+':''}${d}</b>`)});return L}
+function sSaved(){const e=S.saved;if(!e)return sList();const o=e.from,L=o?diffLines(e,o):[],A=S.align||[],fam=SH[e.shape].fam,a=axOf(e.axis);
+ return `<div class="hd"><h2>저장했어요</h2></div>
+ <div class="scroll">
+ <div class="saved">${iconOf(e,84)}<div style="min-width:0"><div style="font-weight:700">${esc(e.name)}</div><div class="jev" style="margin:2px 0 6px">${esc(jevText(e))}</div><div class="delta">${esc(a.ko)} · ${e.mins}분<br>${o?(L.length?`추천 대비 보정: ${L.slice(0,4).join(' · ')}`:'추천 그대로 저장'):'고친 내용을 저장했어요'}<br>${S.acct==='in'?'플래너 앱의 더미에 올라가요.':'로그인하면 계정에 남고 플래너 더미에 올라가요.'}</div></div></div>
+ ${S.alignDone?`<div class="toast">${S.alignDone}</div>`:A.length?`<div class="sheet"><h3>비슷한 일 ${A.length}개가 다른 계열이에요.<br>이것도 ${fam} 계열(${SH[e.shape].ko})로 맞출까요?</h3><p>문장이 가까운 내 할 일만 골랐어요. 색과 크기는 그대로 두고 도형만 바꿔요.</p>
+ ${A.map((x,i)=>`<div class="al"><label><input type="checkbox" data-act="alck" data-v="${i}" ${x.on?'checked':''}> ${iconOf(x.r,34,'ico-wh')}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.r.name)}</span></label><span class="ar">→</span>${iconOf({...x.r,shape:e.shape,pa:e.pa,pb:e.pb},34,'ico-wh')}<span class="sim">${pct(x.s)}</span></div>`).join('')}
+ <div class="btns"><button class="btn" data-act="alignApply">선택한 ${A.filter(x=>x.on).length}개 맞추기</button><button class="btn ghost" data-act="alignSkip">그대로 두기</button></div></div>`:''}
+ </div>
+ <div class="foot"><button class="btn ghost" data-act="go" data-v="list" style="flex:1">목록</button><a class="btn" href="${PLANNER}" style="flex:1.4">플래너에서 보기</a></div>`}
+function sDex(){const used={};S.tasks.forEach(t=>used[t.shape]=(used[t.shape]||0)+1);
+ const found=SHAPES.filter(s=>used[s.id]).length,list=S.dexFam==='전체'?SHAPES:SHAPES.filter(s=>s.fam===S.dexFam);
+ const vars=S.tasks.map(t=>({t,j:jev(t)})).filter(x=>x.j.p<.88).slice(0,6);
+ return `<div class="hd">${back('list')}<div style="flex:1"><div class="sub">19개 중 ${found}개 만남</div><h2 style="margin-top:2px">도감</h2></div></div>
+ <div class="tabs">${['전체',...FAMS].map(f=>`<button class="chip" data-act="dexfam" data-v="${f}" aria-pressed="${S.dexFam===f}">${f}</button>`).join('')}</div>
+ <div class="scroll">
+ <div class="grid3">${list.map(s=>{const n=used[s.id]||0,any=S.tasks.find(t=>t.shape===s.id);return `<div class="card ${n?'':'unseen'}">${iconOf({shape:s.id,pa:.45,pb:.45,hex:n?color(any):'#888'},76)}<span class="nm">${s.ko}</span><span class="ct">${n?`할 일 ${n}개`:`${s.fam} · 아직`}</span></div>`}).join('')}</div>
+ ${vars.length?`<div class="sec" style="margin-top:18px"><div class="lab">이름 붙은 변형</div>${vars.map(v=>`<div class="var">${iconOf(v.t,40)}<div style="min-width:0"><div class="t">${esc(v.j.label)}</div><div class="sub">${esc(v.t.name)}</div></div><span class="jev" style="margin-left:auto">${pct(v.j.p)}</span></div>`).join('')}</div>`:''}
+ <div class="sec" style="margin-top:12px"><div class="newfam"><div style="width:44px;height:44px;border-radius:12px;border:2px dashed var(--line);display:grid;place-items:center;color:var(--dim);font-size:20px">?</div><div><div style="font-weight:600;font-size:14px">새 계열 후보</div><div class="sub">어느 기본 도형과도 50% 아래인 형태가 생기면 여기 모여요</div></div></div></div>
+ </div>`}
+function sKit(){const demo=[{shape:'arch',pa:.4,pb:.7,col:0},{shape:'cluster',pa:.4,pb:.6,col:3},{shape:'gem',pa:.65,pb:.3,col:4},{shape:'flower',pa:.4,pb:.4,col:2}];
+ const row=k=>demo.map(d=>`<img class="ico" width="66" height="66" style="width:66px;height:66px" src="${SK.url({...d,hex:PAL[S.pal][d.col]},k)}" alt="">`).join('');
+ return `<div class="hd">${back('list')}<h2>스타일 키트</h2></div>
+ <div class="scroll">
+ <div class="sec sub" style="line-height:1.5">키트 하나를 앱 전체에 써요. 플래너 더미의 내 할 일도 이 키트로 그려요.</div>
+ <div class="sec" style="display:grid;gap:10px">${KITS.map(k=>`<button class="kit" data-act="kit" data-v="${k.id}" aria-pressed="${S.kit===k.id}"><span class="t">${k.ko}<span class="radio"></span></span><small class="sub">${k.d}</small><span class="row3">${row(k.id)}</span></button>`).join('')}</div>
+ <div class="sec"><div class="lab">팔레트</div><div class="seg"><button data-act="pal" data-v="vivid" aria-pressed="${S.pal==='vivid'}">선명</button><button data-act="pal" data-v="pastel" aria-pressed="${S.pal==='pastel'}">차분한 파스텔</button></div><div class="sw" style="margin-top:10px">${PAL[S.pal].map(c=>`<span style="width:26px;height:26px;border-radius:50%;background:${c};display:inline-block"></span>`).join('')}</div></div>
+ </div>`}
+const VIEWS={list:sList,add:sAdd,recs:sRecs,tune:sTune,saved:sSaved,dex:sDex,kit:sKit};
+const scr=document.getElementById('scr');
+function draw(){const sc=scr.querySelector('.scroll'),top=sc&&scr.dataset.v===S.scr?sc.scrollTop:0;scr.innerHTML=(VIEWS[S.scr]||sList)();scr.dataset.v=S.scr;const s2=scr.querySelector('.scroll');if(s2)s2.scrollTop=top}
+function go(v){S.scr=v;draw();const s=scr.querySelector('.scroll');if(s)s.scrollTop=0}
+
+/* ---------- saving: signed in, every change goes to the account; signed out, it stays in this tab ---------- */
+const PLANNER=location.pathname.startsWith('/tasks')?'/planner#app':'https://task-matter-psi.vercel.app/planner#app';
+const PAPI=(location.hostname.endsWith('task-matter-psi.vercel.app')||location.pathname.startsWith('/tasks')?'':'https://task-matter-psi.vercel.app')+'/api/planner';
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+async function api(method,body){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}if(!tk)return null;
+ try{const r=await fetch(PAPI,{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}
+const pack=t=>({id:t.id,at:t.at,name:t.name,axis:t.axis,mins:t.mins,shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend||0,taper:t.taper||0,ratio:t.ratio??.5,col:t.col,mind:{...t.mind},fix:{bend:t.fix?.bend||0}});
+let toastT=0;function toast(m){S.toast=m;clearTimeout(toastT);toastT=setTimeout(()=>{S.toast=null;if(S.scr==='list')draw()},2600)}
+async function persist(list){if(S.acct!=='in')return true;const r=await api('POST',list.length===1?{task:pack(list[0])}:{tasks:list.map(pack)});if(!r){toast('저장하지 못했어요. 잠시 뒤 다시 해 주세요.');if(S.scr==='list')draw()}return !!r}
+let uid;
+async function onAccount(){const id=window.Clerk?.user?.id||null;if(id===uid)return;uid=id;
+ if(!id){S.acct='out';S.plan=null;draw();return}
+ const j=await api('GET');if(uid!==id)return;if(!j){S.acct='out';draw();return}
+ const local=S.tasks.filter(t=>t.local);S.acct='in';S.plan=j.state||null;S.kit=j.prefs?.kit||S.kit;S.pal=j.prefs?.pal||S.pal;
+ S.tasks=[...(j.tasks||[]).map(t=>({...t})),...local.map(t=>({...t,local:false}))].sort((a,b)=>b.at-a.at);
+ if(local.length)await persist(local);
+ if(S.draft&&!axList().some(a=>a.id===S.draft.axis))S.draft.axis=axList()[0].id;draw()}
+function waitClerk(n=0){const C=window.Clerk;if(C&&C.loaded){C.addListener(()=>onAccount());onAccount();return}if(n<60)setTimeout(()=>waitClerk(n+1),500);else{S.acct='out';draw()}}
+
+/* ---------- interactions ---------- */
+let raf=0;
+function softPreview(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const p=document.getElementById('tunePrev');if(p&&S.edit)p.innerHTML=prevHTML(S.edit,jev(S.edit))})}
+scr.addEventListener('input',ev=>{const t=ev.target;
+ if(t.id==='draftText'){S.draft.text=t.value;S.recs=null;document.getElementById('recBtn').disabled=!t.value.trim();
+  const box=document.getElementById('nbrSec');if(box)box.innerHTML=S.tasks.length?nbrBox(neighbours(t.value).filter(n=>n.s>.08)):'';return}
+ if(t.dataset.act==='slide'){S.edit[t.dataset.k]=+t.value;t.nextElementSibling.value=(+t.value).toFixed(2);softPreview()}
+ if(t.dataset.act==='ename'){S.edit.name=t.value;softPreview()}});
+scr.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.act==='slide')draw();if(t.dataset.act==='alck'){S.align[+t.dataset.v].on=t.checked;draw()}});
+scr.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');if(!b||b.dataset.act==='slide'||b.dataset.act==='alck'||b.dataset.act==='ename')return;
+ const a=b.dataset.act,v=b.dataset.v;
+ switch(a){
+ case'go':go(v);break;
+ case'new':S.draft={text:'',axis:S.draft?.axis&&axList().some(x=>x.id===S.draft.axis)?S.draft.axis:axList()[0].id,mins:25,feel:[]};S.recs=null;S.edit=null;S.editing=null;go('add');setTimeout(()=>document.getElementById('draftText')?.focus(),0);break;
+ case'open':{const t=S.tasks.find(x=>x.id===v);if(!t)return;S.editing=t.id;S.edit={...t,mind:{...t.mind}};go('tune');break}
+ case'daxis':S.draft.axis=v;S.recs=null;draw();break;
+ case'dmins':S.draft.mins=+v;S.recs=null;draw();break;
+ case'feel':{const f=S.draft.feel,i=f.indexOf(v);i<0?f.push(v):f.splice(i,1);S.recs=null;draw();break}
+ case'recommend':if(!S.draft.text.trim())return;recommend();go('recs');break;
+ case'pick':S.pick=+v;S.edit=null;draw();break;
+ case'tune':S.edit=null;S.editing=null;go('tune');break;
+ case'eaxis':curEdit().axis=v;draw();break;
+ case'emins':curEdit().mins=+v;draw();break;
+ case'shape':curEdit().shape=v;draw();break;
+ case'col':curEdit().col=+v;draw();break;
+ case'mind':curEdit().mind[b.dataset.k]=+v;draw();break;
+ case'save':{const e=curEdit();if(!String(e.name||'').trim())return;const old=S.editing?S.tasks.find(x=>x.id===S.editing):null;
+  const from=old?null:S.recs[S.pick];
+  const t={...pack({...e,name:e.name.trim(),id:old?old.id:rid(),at:old?old.at:Date.now(),fix:old?old.fix:{bend:(e.bend||0)-(from.bend||0)}}),local:S.acct!=='in'};
+  S.tasks=old?S.tasks.map(x=>x.id===t.id?t:x):[t,...S.tasks];
+  S.saved={...t,from};S.editing=null;S.edit=null;
+  const fam=SH[t.shape].fam;S.align=neighbours(t.name,6,t.id).filter(n=>n.s>.25&&SH[n.r.shape].fam!==fam).slice(0,3).map(n=>({...n,on:true}));S.alignDone=null;
+  go('saved');persist([t]);break}
+ case'del':{const id=S.editing;if(!id)return;S.tasks=S.tasks.filter(x=>x.id!==id);S.editing=null;S.edit=null;go('list');toast('지웠어요.');draw();if(S.acct==='in'&&!(await api('POST',{deleteTask:id}))){toast('계정에서 지우지 못했어요.');draw()}break}
+ case'alignApply':{const e=S.saved,on=S.align.filter(x=>x.on),ch=[];
+  S.tasks=S.tasks.map(t=>{if(!on.some(x=>x.r.id===t.id))return t;const n={...t,shape:e.shape,pa:e.pa,pb:e.pb};ch.push(n);return n});
+  S.alignDone=`${ch.length}개를 ${SH[e.shape].ko}(으)로 맞췄어요.`;draw();if(ch.length)persist(ch);break}
+ case'alignSkip':S.alignDone='그대로 뒀어요.';draw();break;
+ case'dexfam':S.dexFam=v;draw();break;
+ case'kit':S.kit=v;draw();if(S.acct==='in')api('POST',{prefs:{kit:S.kit,pal:S.pal}});break;
+ case'pal':{const from=S.pal;S.pal=v;draw();if(S.acct==='in')api('POST',{prefs:{kit:S.kit,pal:S.pal}});break}
+ }});
+
+/* ---------- phone fits the window ---------- */
+function fit(){const f=document.getElementById('frame'),p=document.getElementById('phone'),top=f.getBoundingClientRect().top+scrollY,w=Math.min(390,innerWidth-32),h=innerWidth>600?innerHeight-top-24:1e9;
+ const s=Math.min(1,w/390,h/844);p.style.transform=`scale(${s})`;f.style.width=390*s+'px';f.style.height=844*s+'px'}
+addEventListener('resize',fit);fit();
+S.acct='wait';draw();setTimeout(waitClerk,0);window.__ready=true;
+</script>
+<!-- shared account (Clerk) with the lab and the planner -->
+<script src="https://task-matter-psi.vercel.app/planner-kit.js" defer></script>
+</body>
+</html>
