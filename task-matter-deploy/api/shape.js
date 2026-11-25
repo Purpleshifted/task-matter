@@ -7,7 +7,7 @@ const FREE_MODEL = 'nvidia/nemotron-3.5-lightning-free';
 const GATEWAY = 'https://ai-gateway.vercel.sh/v1/chat/completions';
 const PRIMS = ['blob', 'pebble', 'box', 'pillar', 'cone', 'ring', 'crystal', 'star', 'capsule', 'arch', 'coil', 'knot', 'link', 'peanut', 'cluster', 'ribbed', 'gem', 'stack', 'twistbar', 'sparkle', 'burst', 'flower', 'frame', 'honeycomb'];
 const FOLDS = [0, 2, 3, 4, 5, 6, 8];
-const MATERIALS = ['pearl', 'cobalt', 'chrome', 'obsidian', 'ceramic', 'glass', 'frost', 'jelly', 'velvet', 'fur', 'moss', 'thorn'];
+const MATERIALS = ['plastic', 'flock', 'pearl', 'cobalt', 'chrome', 'obsidian', 'ceramic', 'glass', 'frost', 'jelly', 'velvet', 'fur', 'moss', 'thorn'];
 const CORES = ['none', 'glow', 'seed', 'beads', 'knot'];
 const PATTERNS = ['gradient', 'patches', 'solid', 'stripes', 'dots', 'grid', 'fractal'];
 const NUM = { type: 'number' };
@@ -36,7 +36,7 @@ const SYSTEM = `너는 ADHD 플래너 'Task Matter'의 형태 설계자야. 사�
  방사: sparkle 반짝 별(좋은 일·보상; pa 평면→입체, pb 뾰족함) / burst 성게(사방에서 오는 압박; pa 가시 수, pb 가시 길이) / flower 꽃(관계·돌봄; pa 꽃잎 수, pb 두께) / star 여러 갈래
  틀: frame 큐브 틀(뼈대·계획; pb 살 두께) / honeycomb 벌집(칸 나눠 하는 일; pa 칸 수, pb 벽 두께)
 fold 회전 대칭 0,2,3,4,5,6,8 (정돈되고 긍정적일수록 4~6) · flip 위아래 뒤집기(뿔을 아래로 향하게 하면 위협감) · twist 비틀림(애쓰는 느낌) · taper 0.5 고름, 0에 가까우면 아래로 뾰족(위협·부담), 1에 가까우면 위로 솟음(기대) · stretch 0.5 기본, 작으면 납작, 크면 길쭉 · facet 면 깎기(딱딱·날 선 느낌)
-[겉·속] material: pearl·cobalt·jelly 광택=끌림 / fur·velvet 부드러움=편안 / moss 오래 방치 / thorn 거칠고 손대기 어려움 / obsidian·chrome 단단·경직 / ceramic 담담 / glass·frost 투명=속이 보이는 일
+[겉·속] material: plastic 깔끔한 반무광(기본, 형태가 잘 읽힘) / flock 보드라운 무광 / pearl·cobalt·jelly 광택=끌림 / fur·velvet 부드러움=편안 / moss 오래 방치 / thorn 거칠고 손대기 어려움 / obsidian·chrome 단단·경직 / ceramic 담담 / glass·frost 투명=속이 보이는 일
 core: none, glow 작은 동기, seed 핵심 하나, beads 작은 마음 여럿, knot 속이 얽힘 · pattern: gradient 기본, fractal 편안, stripes 긴장, grid 체계, dots 산만, patches 들쭉날쭉, solid 단순 · blur 경계 번짐(0 또렷~1 흐릿): 무엇을 할지 아직 막연하거나 알아보기·고민·구상 단계면 0.4~0.7, 구체적인 한 동작이면 0
 
 연구 경향을 따른다: 편안하고 끌리는 일은 둥글고(곡선) 대칭적이며 밝고 부드러운 재질, 긴장·회피되는 일은 각지고 복잡하며 아래로 뾰족하고 거친·단단한 재질, 무거운 일은 낮고 넓게. 극단값만 쓰지 말고 문장에 근거한 만큼만 움직여.
@@ -82,6 +82,12 @@ export default async function handler(req, res) {
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
   const task = body && typeof body.task === 'string' ? body.task.replace(/[\u0000-\u001f<>`]/g, ' ').trim().slice(0, 80) : '';
   if (task.length < 2) return res.status(400).json({ error: '할일을 두 글자 이상 적어 주세요.' });
+  /* The person's own tuned records for similar tasks: taste hints, validated and rebuilt as plain text (never passed through raw). */
+  const exs = Array.isArray(body.examples) ? body.examples.slice(0, 3).filter(e => e && typeof e.task === 'string').map(e => {
+    const n = v => typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(1, Math.max(0, v)) * 100) / 100 : 0.5, m = e.mood || {};
+    return `- '${e.task.replace(/[\u0000-\u001f<>`'"]/g, ' ').trim().slice(0, 60)}' → prim ${oneOf(e.prim, PRIMS, 'blob')} (pa ${n(e.pa)}, pb ${n(e.pb)}), material ${oneOf(e.material, MATERIALS, 'pearl')}, pattern ${oneOf(e.pattern, PATTERNS, 'gradient')}, 무게 ${n(m.weight)} 끌림 ${n(m.pull)} 긴장 ${n(m.tension)} 급함 ${n(m.urgency)} 하나됨 ${n(m.cohesion)}`;
+  }) : [];
+  const taste = exs.length ? `\n이 사람이 비슷한 일을 직접 다듬어 저장한 결과(취향 참고, 그대로 베끼지 말고 이번 일에 맞게 응용):\n${exs.join('\n')}` : '';
   const token = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY;
   if (!token) return res.status(503).json({ error: 'AI Gateway 인증 정보가 없어요.' });
 
@@ -89,7 +95,7 @@ export default async function handler(req, res) {
   try {
     const payload = {
         model: MODEL, max_tokens: 700, temperature: 0.4,
-        messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: `할일: ${task}\n이 형태의 JSON으로만 답해: {"mood":{"weight":0.0,"pull":0.0,"tension":0.0,"urgency":0.0,"cohesion":0.0},"axes":{"angularity":0.0,"regularity":0.0,"entanglement":0.0,"porosity":0.0,"texture":0.0},"geo":{"prim":"blob","fold":0,"flip":false,"twist":0.0,"taper":0.5,"stretch":0.5,"facet":0.0,"pa":0.5,"pb":0.5},"look":{"material":"pearl","core":"none","pattern":"gradient","blur":0.0},"reason":""}` }],
+        messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: `할일: ${task}${taste}\n이 형태의 JSON으로만 답해: {"mood":{"weight":0.0,"pull":0.0,"tension":0.0,"urgency":0.0,"cohesion":0.0},"axes":{"angularity":0.0,"regularity":0.0,"entanglement":0.0,"porosity":0.0,"texture":0.0},"geo":{"prim":"blob","fold":0,"flip":false,"twist":0.0,"taper":0.5,"stretch":0.5,"facet":0.0,"pa":0.5,"pb":0.5},"look":{"material":"pearl","core":"none","pattern":"gradient","blur":0.0},"reason":""}` }],
         response_format: { type: 'json_schema', json_schema: { name: 'task_form', strict: true, schema: SCHEMA } },
       };
     let { r, data, model } = await callGateway(token, payload);

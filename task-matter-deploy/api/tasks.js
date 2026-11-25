@@ -22,7 +22,7 @@ const SHAPE = {
   texture: ['매끈한', '결이 조금 있는', '결이 보이는', '주름진', '요철이 두드러진'],
 };
 const PRIMS = { blob: '말랑한 덩어리', pebble: '납작한 조약돌', box: '반듯한 상자', pillar: '곧은 기둥', cone: '뾰족한 뿔', ring: '가운데가 빈 고리', crystal: '단단한 결정', star: '여러 방향으로 뻗은 별' };
-const MATERIALS = { pearl: '진주광', cobalt: '코발트 유광', chrome: '거울 금속', obsidian: '흑요석', ceramic: '무광 안료', glass: '컬러 유리', frost: '서리 유리', jelly: '말랑 젤리', velvet: '벨벳', fur: '보송보송한 털', moss: '이끼', thorn: '가시' };
+const MATERIALS = { plastic: '반무광 플라스틱', flock: '플로킹', pearl: '진주광', cobalt: '코발트 유광', chrome: '거울 금속', obsidian: '흑요석', ceramic: '무광 안료', glass: '컬러 유리', frost: '서리 유리', jelly: '말랑 젤리', velvet: '벨벳', fur: '보송보송한 털', moss: '이끼', thorn: '가시' };
 const CORES = { none: '비어 있음', glow: '작은 불씨', seed: '단단한 씨앗', beads: '여러 알갱이', knot: '엉킨 실타래' };
 
 const level = v => Math.min(4, Math.floor(clamp01(v) * 5));
