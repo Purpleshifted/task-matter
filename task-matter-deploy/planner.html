@@ -234,6 +234,7 @@ body.m-app .guide{display:none}body.m-app .wrap{grid-template-columns:auto}
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /* ===== shape kit (shared by the planner and /tasks): 19 base shapes x 4 style kits (+ 겉 surfaces, view angle), rendered once per value set ===== */
 const SK=(()=>{
@@ -296,16 +297,64 @@ const SURF_P = {
   frost:{roughness:.39,metalness:0,transmission:.96,thickness:.9,ior:1.36,clearcoat:.22,clearcoatRoughness:.3,attenuationDistance:1.2},
   jelly:{roughness:.2,metalness:0,transmission:.9,thickness:1.5,ior:1.34,attenuationDistance:.6,clearcoat:.7,clearcoatRoughness:.12,sheen:.3,sheenRoughness:.5},
   velvet:{roughness:.9,metalness:0,sheen:1,sheenRoughness:.4,sheenTint:.6},
-  fur:{roughness:1,metalness:0,envMapIntensity:.5,sheen:.35,sheenRoughness:1,under:.55},
+  fur:{roughness:1,metalness:0,envMapIntensity:.5,sheen:.35,sheenRoughness:1,under:.5},
   moss:{roughness:1,metalness:0,sheen:.3,sheenRoughness:.8,sheenColor:'#e9ffd0',under:.6},
   thorn:{roughness:.55,metalness:0,clearcoat:.4,clearcoatRoughness:.3},
 };
 const SHELL = {
-  fur:  {n:20,len:.15,dens:42,w:.5,taper:.55,sparse:0,shade:.55,vary:.35},
   moss: {n:12,len:.08,dens:26,w:.66,taper:.8,sparse:.1,shade:.5,vary:.65},
   thorn:{n:28,len:.34,dens:6,w:.3,taper:1.25,sparse:.4,shade:.4,vary:.3},
 };
 const SEE=['glass','frost','jelly'];
+/* 털: the lab's own fur ("curved alpha fibers", same shader): thin tapered ribbons rooted on the surface, bent and curled per strand,
+   darker at the root. Shells looked like stiff grass. */
+const FUR_N=52000;
+const FUR_V=`
+attribute vec3 furRoot;attribute vec3 furNormal;attribute vec4 furRandom;uniform float furLength;uniform float furViewportHeight;
+varying vec2 vFurUv;varying vec3 vFurRoot;varying vec2 vFurVariation;
+`;
+const FUR_BEGIN=`
+  float t=uv.y;vec3 rootNormal=normalize(furNormal);vec3 reference=abs(rootNormal.y)<.95?vec3(0.,1.,0.):vec3(1.,0.,0.);
+  vec3 tangent=normalize(cross(reference,rootNormal));vec3 bitangent=cross(rootNormal,tangent);float angle=furRandom.x*6.2831853;
+  vec3 bend=tangent*cos(angle)+bitangent*sin(angle);vec3 curl=cross(rootNormal,bend);
+  float strandLength=mix(.018,.155,furLength)*mix(.55,1.15,furRandom.y);
+  float wave=sin(t*5.8+furRandom.z*6.2831853)-sin(furRandom.z*6.2831853);
+  vec3 center=furRoot+rootNormal*(t*strandLength-.0015)+bend*(t*t*strandLength*.64)+curl*(wave*t*strandLength*.14);
+  vec3 fiberTangent=normalize(rootNormal+bend*(t*1.28)+curl*((wave+cos(t*5.8+furRandom.z*6.2831853)*t*5.8)*.14));
+  vec3 viewDirection=normalize(-(modelViewMatrix*vec4(center,1.)).xyz);
+  vec3 localView=normalize(vec3(dot(viewDirection,modelViewMatrix[0].xyz),dot(viewDirection,modelViewMatrix[1].xyz),dot(viewDirection,modelViewMatrix[2].xyz)));
+  vec3 ribbonSide=normalize(cross(fiberTangent,localView)+tangent*.0001);float taper=pow(max(.035,1.-t),.55);
+  float pixelWidth=2.*max(.001,-(modelViewMatrix*vec4(center,1.)).z)/(max(1.,furViewportHeight)*projectionMatrix[1][1]);
+  float width=max(mix(.0045,.0070,furRandom.w)*taper,pixelWidth*.85*taper);
+  vec3 transformed=center+ribbonSide*((uv.x-.5)*width);vFurUv=uv;vFurRoot=furRoot;vFurVariation=vec2(furRandom.w,furRandom.z);
+`;
+const FUR_F=`
+uniform vec3 furColorA;uniform vec3 furColorB;uniform vec3 furColorC;uniform vec2 furSpan;varying vec2 vFurUv;varying vec3 vFurRoot;varying vec2 vFurVariation;
+`;
+const FUR_COLOR=`
+  vec3 mp=vFurRoot;float s=smoothstep(0.,1.,clamp((mp.y-furSpan.x)/max(.001,furSpan.y-furSpan.x),0.,1.));
+  float waveB=sin(mp.z*2.3-mp.y*2.9+mp.x)*.5+.5;vec3 pigment=mix(furColorB,furColorA,s);pigment=mix(pigment,furColorC,waveB*.22);
+  float rootShade=mix(.33,.87,smoothstep(0.,.9,vFurUv.y));diffuseColor.rgb*=pigment*rootShade*mix(.82,1.0,vFurVariation.x);
+  float edge=abs(vFurUv.x*2.-1.);float feather=1.-smoothstep(.65,1.,edge);float tip=1.-smoothstep(.91,1.,vFurUv.y);diffuseColor.a*=feather*tip;
+`;
+function furMesh(meshes,hex,hex2,len,size){const tris=[],a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),n=new THREE.Vector3();let area=0;const box=new THREE.Box3();
+  for(const m of meshes){m.updateMatrixWorld(true);const g=m.geometry,P=g.attributes.position,N=g.attributes.normal,I=g.index?.array,cnt=Math.floor((I?I.length:P.count)/3),mw=m.matrixWorld,nm=new THREE.Matrix3().getNormalMatrix(mw);
+    for(let w=0;w<cnt;w++){const ids=[0,1,2].map(k=>I?I[w*3+k]:w*3+k);const v=ids.map(i=>new THREE.Vector3().fromBufferAttribute(P,i).applyMatrix4(mw)),nn=ids.map(i=>new THREE.Vector3().fromBufferAttribute(N,i).applyMatrix3(nm).normalize());
+      a.subVectors(v[1],v[0]);b.subVectors(v[2],v[0]);area+=a.cross(b).length()*.5;tris.push({v,nn,cum:area});v.forEach(x=>box.expandByPoint(x))}}
+  const rnd=mulberry(699052913),R=new Float32Array(FUR_N*3),Nn=new Float32Array(FUR_N*3),U=new Float32Array(FUR_N*4);
+  for(let w=0;w<FUR_N;w++){const x=rnd()*area;let lo=0,hi=tris.length-1;while(lo<hi){const mid=lo+hi>>>1;tris[mid].cum<x?lo=mid+1:hi=mid}const T=tris[lo],I=Math.sqrt(rnd()),L=1-I,Z=I*(1-rnd()),H=1-L-Z;
+    c.copy(T.v[0]).multiplyScalar(L).addScaledVector(T.v[1],Z).addScaledVector(T.v[2],H);n.copy(T.nn[0]).multiplyScalar(L).addScaledVector(T.nn[1],Z).addScaledVector(T.nn[2],H).normalize();
+    c.toArray(R,w*3);n.toArray(Nn,w*3);for(let k=0;k<4;k++)U[w*4+k]=rnd()}
+  const g=new THREE.InstancedBufferGeometry(),S=[],UV=[],NO=[],IX=[],NA=5;for(let w=0;w<=NA;w++)for(let k=0;k<2;k++){S.push(k-.5,w/NA,0);UV.push(k,w/NA);NO.push(0,0,1)}for(let w=0;w<NA;w++){const k=w*2;IX.push(k,k+1,k+2,k+1,k+3,k+2)}
+  g.setAttribute('position',new THREE.Float32BufferAttribute(S,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(NO,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));
+  g.setAttribute('furRoot',new THREE.InstancedBufferAttribute(R,3));g.setAttribute('furNormal',new THREE.InstancedBufferAttribute(Nn,3));g.setAttribute('furRandom',new THREE.InstancedBufferAttribute(U,4));g.setIndex(IX);g.instanceCount=FUR_N;
+  g.boundingSphere=box.getBoundingSphere(new THREE.Sphere());g.boundingSphere.radius+=.3;
+  const A=new THREE.Color(hex),B=new THREE.Color(hex2||hex),C=A.clone().lerp(new THREE.Color('#ffffff'),.35);
+  const un={furLength:{value:len},furViewportHeight:{value:size},furColorA:{value:A},furColorB:{value:B},furColorC:{value:C},furSpan:{value:new THREE.Vector2(box.min.y,box.max.y)}};
+  const mat=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.98,metalness:0,envMapIntensity:.35,specularIntensity:.2,sheen:.22,sheenColor:A.clone().lerp(new THREE.Color('#ffffff'),.5),sheenRoughness:1,side:THREE.DoubleSide,alphaTest:.12,transparent:true,depthWrite:true});
+  mat.onBeforeCompile=e=>{Object.assign(e.uniforms,un);e.vertexShader=FUR_V+e.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=normalize(furNormal);').replace('#include <begin_vertex>',FUR_BEGIN);
+    e.fragmentShader=FUR_F+e.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+FUR_COLOR).replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);nonPerturbedNormal=normal;')};
+  mat.customProgramCacheKey=()=>'tm-fur-fiber';const mesh=new THREE.Mesh(g,mat);mesh.frustumCulled=false;return mesh}
 const GLASS_FRAG=`#ifdef USE_TRANSMISSION
  material.transmission=transmission;material.transmissionAlpha=1.0;material.thickness=thickness;material.attenuationDistance=attenuationDistance;material.attenuationColor=attenuationColor;
  vec3 pos=vWorldPosition;vec3 v=normalize(cameraPosition-pos);vec3 n=inverseTransformDirection(normal,viewMatrix);
@@ -376,6 +425,9 @@ function baseMaterial(kit,hex){
 }
 
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+/* rounded box on an even grid: the stock RoundedBoxGeometry leaves each flat face as two triangles, which fold when the shape is bent or twisted */
+function roundBox(w,h,d,r,n=22){const g=new THREE.BoxGeometry(w,h,d,n,n,n),p=g.attributes.position,v=new THREE.Vector3(),c=new THREE.Vector3();r=Math.min(r,w/2,h/2,d/2)*.999;const hx=w/2-r,hy=h/2-r,hz=d/2-r,cl=(x,a)=>Math.max(-a,Math.min(a,x));
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);c.set(cl(v.x,hx),cl(v.y,hy),cl(v.z,hz));v.sub(c);if(v.lengthSq()>1e-12)v.setLength(r);v.add(c);p.setXYZ(i,v.x,v.y,v.z)}g.computeVertexNormals();return g}
 function tube(points,r,closed=false,seg=160){const c=new THREE.CatmullRomCurve3(points,closed);return new THREE.TubeGeometry(c,seg,r,28,closed)}
 function star(n,ro,ri,round=true){const s=new THREE.Shape();for(let i=0;i<=n*2;i++){const a=i/(n*2)*Math.PI*2+Math.PI/2;const r=i%2?ri:ro;const x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y)}return s}
 
@@ -392,16 +444,16 @@ function geoms(id,pa,pb){
   case 'peanut':{const gap=.35+pa*.55,r1=.5,r2=.5*(.75+pb*.55);add(new THREE.SphereGeometry(r1,48,32),M().makeTranslation(0,gap/2,0));add(new THREE.SphereGeometry(r2,48,32),M().makeTranslation(0,-gap/2,0));add(new THREE.CylinderGeometry(r1*.62,r2*.62,gap,40),null);break}
   case 'cluster':{const rnd=mulberry(11);const n=6;for(let i=0;i<n;i++){const d=V(rnd()-.5,rnd()-.5,rnd()-.5).normalize().multiplyScalar(i?(.28+pa*.45)*(1.15-pb*.5):0);add(new THREE.SphereGeometry(.3+rnd()*.14+pb*.06,36,24),M().makeTranslation(d.x,d.y,d.z))}break}
   case 'ribbed':{const g=new THREE.SphereGeometry(.75,128,72);const p=g.attributes.position,n=4+Math.round(pa*10),dep=.04+pb*.14;for(let i=0;i<p.count;i++){const v=V(p.getX(i),p.getY(i),p.getZ(i));const ph=Math.atan2(v.z,v.x);const lat=Math.sqrt(1-Math.min(1,(v.y/.75)**2));v.multiplyScalar(1-dep*(.5+.5*Math.cos(ph*n))*lat);p.setXYZ(i,v.x,v.y,v.z)}g.computeVertexNormals();add(g);break}
-  case 'box':{const s=1.05;add(new RoundedBoxGeometry(s,s*(.7+pa*.8),s,6,.06+pb*.36));break}
-  case 'gem':{const f=[4,6,8,12,20][Math.min(4,Math.floor(pa*5))];let g=f===4?new THREE.TetrahedronGeometry(.8):f===6?new THREE.BoxGeometry(1,1,1):f===8?new THREE.OctahedronGeometry(.8):f===12?new THREE.DodecahedronGeometry(.75):new THREE.IcosahedronGeometry(.75);if(g.index)g=g.toNonIndexed();g.computeVertexNormals();add(g);break}
-  case 'cone':{add(new THREE.ConeGeometry(.62,.9+pa*1.1,pb>.5?Math.max(3,Math.round(9-pb*6)):72,1));break}
-  case 'stack':{const n=2+Math.round(pa*4),h=.1+pb*.18,rnd=mulberry(5);for(let i=0;i<n;i++){const r=.62-i*.03;add(new THREE.CylinderGeometry(r,r,h,64),M().makeTranslation((rnd()-.5)*.12,(i-(n-1)/2)*(h+.05),(rnd()-.5)*.12))}break}
-  case 'twistbar':{const sides=3+Math.round(pa*5);let g=new THREE.CylinderGeometry(.42,.42,1.7,sides,80).toNonIndexed();const p=g.attributes.position,tw=(.3+pb*1.6)*Math.PI;for(let i=0;i<p.count;i++){const y=p.getY(i),a=y/1.7*tw,x=p.getX(i),z=p.getZ(i);p.setX(i,x*Math.cos(a)-z*Math.sin(a));p.setZ(i,x*Math.sin(a)+z*Math.cos(a))}g.computeVertexNormals();add(g);break}
-  case 'sparkle':{const sh=star(4,.95,.18+(1-pb)*.2);const o={depth:.12,bevelEnabled:true,bevelThickness:.12,bevelSize:.08,bevelSegments:5,curveSegments:12};const g=new THREE.ExtrudeGeometry(sh,o);g.center();add(g);if(pa>.5){const g2=g.clone();add(g2,M().makeRotationY(Math.PI/2));const g3=new THREE.ExtrudeGeometry(star(4,.7,.16),o);g3.center();add(g3,M().makeRotationX(Math.PI/2))}break}
+  case 'box':{const s=1.05;add(roundBox(s,s*(.7+pa*.8),s,.06+pb*.36));break}
+  case 'gem':{const f=[4,6,8,12,20][Math.min(4,Math.floor(pa*5))];let g=f===4?new THREE.TetrahedronGeometry(.8):f===6?new THREE.BoxGeometry(1,1,1,6,6,6):f===8?new THREE.OctahedronGeometry(.8):f===12?new THREE.DodecahedronGeometry(.75):new THREE.IcosahedronGeometry(.75);if(g.index)g=g.toNonIndexed();g.computeVertexNormals();add(g);break}
+  case 'cone':{add(new THREE.ConeGeometry(.62,.9+pa*1.1,pb>.5?Math.max(3,Math.round(9-pb*6)):72,24));break}
+  case 'stack':{const n=2+Math.round(pa*4),h=.1+pb*.18,rnd=mulberry(5);for(let i=0;i<n;i++){const r=.62-i*.03;add(new THREE.CylinderGeometry(r,r,h,64,4),M().makeTranslation((rnd()-.5)*.12,(i-(n-1)/2)*(h+.05),(rnd()-.5)*.12))}break}
+  case 'twistbar':{const sides=3+Math.round(pa*5);/* each flat side split into strips: one wide quad per side shows ridges once twisted */const sh=new THREE.Shape();for(let i=0;i<sides;i++){const a0=i/sides*Math.PI*2,a1=(i+1)/sides*Math.PI*2;for(let k=0;k<10;k++){const t=k/10,x=(Math.cos(a0)*(1-t)+Math.cos(a1)*t)*.42,y=(Math.sin(a0)*(1-t)+Math.sin(a1)*t)*.42;i||k?sh.lineTo(x,y):sh.moveTo(x,y)}}let g=new THREE.ExtrudeGeometry(sh,{depth:1.7,steps:80,bevelEnabled:false});g.translate(0,0,-.85);g.rotateX(-Math.PI/2);const p=g.attributes.position,tw=(.3+pb*1.6)*Math.PI;for(let i=0;i<p.count;i++){const y=p.getY(i),a=y/1.7*tw,x=p.getX(i),z=p.getZ(i);p.setX(i,x*Math.cos(a)-z*Math.sin(a));p.setZ(i,x*Math.sin(a)+z*Math.cos(a))}g.computeVertexNormals();add(g);break}
+  case 'sparkle':{const sh=star(4,.95,.18+(1-pb)*.2);const o={depth:.12,steps:3,bevelEnabled:true,bevelThickness:.12,bevelSize:.08,bevelSegments:5,curveSegments:12};const g=new THREE.ExtrudeGeometry(sh,o);g.center();add(g);if(pa>.5){const g2=g.clone();add(g2,M().makeRotationY(Math.PI/2));const g3=new THREE.ExtrudeGeometry(star(4,.7,.16),o);g3.center();add(g3,M().makeRotationX(Math.PI/2))}break}
   case 'burst':{add(new THREE.SphereGeometry(.42,40,28));const n=10+Math.round(pa*26),len=.3+pb*.55;const ga=Math.PI*(3-Math.sqrt(5));for(let i=0;i<n;i++){const y=1-i/(n-1)*2,r=Math.sqrt(1-y*y),a=i*ga;const d=V(Math.cos(a)*r,y,Math.sin(a)*r);const g=new THREE.ConeGeometry(.07,len,12);g.translate(0,.4+len/2,0);const q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d);add(g,M().makeRotationFromQuaternion(q))}break}
-  case 'flower':{const k=4+Math.round(pa*4);const s=new THREE.Shape();for(let i=0;i<=240;i++){const a=i/240*Math.PI*2;const r=.45+.45*Math.abs(Math.cos(k*a/2));const x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y)}const g=new THREE.ExtrudeGeometry(s,{depth:.06+pb*.22,bevelEnabled:true,bevelThickness:.12,bevelSize:.1,bevelSegments:6,curveSegments:4});g.center();add(g,M().makeRotationX(-.5));break}
+  case 'flower':{const k=4+Math.round(pa*4);const s=new THREE.Shape();for(let i=0;i<=240;i++){const a=i/240*Math.PI*2;const r=.45+.45*Math.abs(Math.cos(k*a/2));const x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y)}const g=new THREE.ExtrudeGeometry(s,{depth:.06+pb*.22,steps:3,bevelEnabled:true,bevelThickness:.12,bevelSize:.1,bevelSegments:6,curveSegments:4});g.center();add(g,M().makeRotationX(-.5));break}
   case 'frame':{const t=.045+pa*.09,h=.55*(.8+pb*.6),w=.55;const cs=[];for(const x of[-w,w])for(const y of[-h,h])for(const z of[-w,w])cs.push(V(x,y,z));for(const c of cs)add(new THREE.SphereGeometry(t*1.25,20,14),M().makeTranslation(c.x,c.y,c.z));for(let i=0;i<8;i++)for(let j=i+1;j<8;j++){const a=cs[i],b=cs[j];const d=a.clone().sub(b);const nz=[d.x,d.y,d.z].filter(v=>Math.abs(v)>1e-6).length;if(nz!==1)continue;const len=d.length();const g=new THREE.CylinderGeometry(t,t,len,16);const q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d.normalize());const m=M().makeRotationFromQuaternion(q);m.setPosition(a.clone().add(b).multiplyScalar(.5));add(g,m)}break}
-  case 'honeycomb':{const n=[3,4,7][Math.min(2,Math.floor(pa*3))],R0=.36,wall=.05+pb*.1;const hex=(r)=>{const s=new THREE.Shape();for(let i=0;i<=6;i++){const a=i/6*Math.PI*2;i?s.lineTo(Math.cos(a)*r,Math.sin(a)*r):s.moveTo(Math.cos(a)*r,Math.sin(a)*r)}return s};const cells=[[0,0]];const dx=R0*1.5,dy=R0*Math.sqrt(3)/2;const ring=[[dx,dy],[dx,-dy],[0,-2*dy],[-dx,-dy],[-dx,dy],[0,2*dy]];const order=n===3?[0,1]:n===4?[0,1,2]:[0,1,2,3,4,5];for(const i of order)cells.push(ring[i]);for(const[x,y]of cells){const s=hex(R0);const h=new THREE.Path();for(let i=0;i<=6;i++){const a=i/6*Math.PI*2,r=R0-wall;i?h.lineTo(Math.cos(a)*r,Math.sin(a)*r):h.moveTo(Math.cos(a)*r,Math.sin(a)*r)}s.holes.push(h);const g=new THREE.ExtrudeGeometry(s,{depth:.45,bevelEnabled:true,bevelThickness:.02,bevelSize:.015,bevelSegments:2});add(g,M().makeTranslation(x,y,-.22))}const m=M().makeRotationX(-.9);out.forEach(g=>g.applyMatrix4(m));break}
+  case 'honeycomb':{const n=[3,4,7][Math.min(2,Math.floor(pa*3))],R0=.36,wall=.05+pb*.1;const hex=(r)=>{const s=new THREE.Shape();for(let i=0;i<=6;i++){const a=i/6*Math.PI*2;i?s.lineTo(Math.cos(a)*r,Math.sin(a)*r):s.moveTo(Math.cos(a)*r,Math.sin(a)*r)}return s};const cells=[[0,0]];const dx=R0*1.5,dy=R0*Math.sqrt(3)/2;const ring=[[dx,dy],[dx,-dy],[0,-2*dy],[-dx,-dy],[-dx,dy],[0,2*dy]];const order=n===3?[0,1]:n===4?[0,1,2]:[0,1,2,3,4,5];for(const i of order)cells.push(ring[i]);for(const[x,y]of cells){const s=hex(R0);const h=new THREE.Path();for(let i=0;i<=6;i++){const a=i/6*Math.PI*2,r=R0-wall;i?h.lineTo(Math.cos(a)*r,Math.sin(a)*r):h.moveTo(Math.cos(a)*r,Math.sin(a)*r)}s.holes.push(h);const g=new THREE.ExtrudeGeometry(s,{depth:.45,steps:4,bevelEnabled:true,bevelThickness:.02,bevelSize:.015,bevelSegments:2});add(g,M().makeTranslation(x,y,-.22))}const m=M().makeRotationX(-.9);out.forEach(g=>g.applyMatrix4(m));break}
   }
   return out;
 }
@@ -414,6 +466,8 @@ function deform(gs,o){const twist=o.twist??(o.bend||0),bend=o.twist==null?(o.ben
   for(const g of gs){const p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const t=(y-box.min.y)/h,u=o.tflip?1-t:t;const s=1-taper*.7*u;x*=s;z*=s;
       const tw=twist*Math.PI*.9*(t-.5);const X=x*Math.cos(tw)-z*Math.sin(tw),Z=x*Math.sin(tw)+z*Math.cos(tw);p.setXYZ(i,X+bend*.6*(1-(2*t-1)**2),y*ry,Z)}g.computeVertexNormals();p.needsUpdate=true}
 }
+/* normals after deforming: smooth across the surface, sharp only at real edges (> 40°), so twisted or bent faces don't show stripes or creases */
+function smoothNormals(gs){if(typeof toCreasedNormals!=='function')return gs;return gs.map(g=>{const out=toCreasedNormals(g,40*Math.PI/180);if(out!==g)g.dispose();return out})}
 /* 면 깎기: blend smooth normals toward face normals (0 = smooth, 1 = every triangle flat) */
 function facetize(gs,f){if(!(f>0))return gs;return gs.map(g0=>{let g=g0.index?g0.toNonIndexed():g0;if(g!==g0)g0.dispose();const p=g.attributes.position,n=g.attributes.normal;if(!n)return g;
   const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),fn=new THREE.Vector3(),v=new THREE.Vector3();
@@ -438,7 +492,7 @@ function shapeURL(o,kit,size){size=size>300?512:R;
   const k=keyOf(o,kit)+'|'+size; if(cache.has(k)){const u=cache.get(k);cache.delete(k);cache.set(k,u);return u}
   let url;
   if(!renderer){url=fallbackSVG(o)}else{
-    let gs=geoms(o.shape,o.pa,o.pb);deform(gs,o);gs=facetize(gs,+o.facet||0);const grad=!!(o.hex2&&o.hex2!==o.hex);if(grad)paint(gs,o.hex,o.hex2);
+    let gs=geoms(o.shape,o.pa,o.pb);deform(gs,o);gs=smoothNormals(gs);gs=facetize(gs,+o.facet||0);const grad=!!(o.hex2&&o.hex2!==o.hex);if(grad)paint(gs,o.hex,o.hex2);
     const box=new THREE.Box3();gs.forEach(g=>{g.computeBoundingBox();box.union(g.boundingBox)});
     const c=box.getCenter(new THREE.Vector3());const sz=box.getSize(new THREE.Vector3());const sc=1.85/Math.max(sz.x,sz.y,sz.z);
     const grp=new THREE.Group();const mat=material(kit,o.hex,{trans:o.trans,rough:o.rough==null||o.rough===''?NaN:+o.rough,grad,surf:o.surf});
@@ -446,10 +500,11 @@ function shapeURL(o,kit,size){size=size>300?512:R;
     const cfg=SHELL[o.surf],shells=[];if(cfg){const gr=o.grow==null||o.grow===''?.5:+o.grow,len=cfg.len*(.35+1.3*gr)/sc,dens=cfg.dens*sc;
       const sm=material(kit,o.hex,{rough:o.rough==null||o.rough===''?NaN:+o.rough,grad,surf:o.surf});
       for(let i=1;i<=cfg.n;i++){const m=shellMaterial(sm,cfg,i/cfg.n,len,dens);shells.push(m);for(const g of gs){const s=new THREE.Mesh(g,m);s.position.copy(c).multiplyScalar(-sc);s.scale.setScalar(sc);grp.add(s)}}sm.dispose()}
+    let fur=null;if(o.surf==='fur'){fur=furMesh(grp.children.slice(),o.hex,grad?o.hex2:o.hex,o.grow==null||o.grow===''?.55:+o.grow,size);grp.add(fur)}
     const core=((+o.trans||0)>.15||SEE.includes(o.surf))&&o.core&&o.core!=='none'?coreMeshes(o.core,o.hex,o.hex2):[];core.forEach(m=>{m.scale.multiplyScalar(Math.min(1.4,sc*.9));grp.add(m)});
     const num=(v,d)=>v==null||v===''||!Number.isFinite(+v)?d:+v;grp.rotation.order='ZXY';grp.rotation.set(num(o.pitch,VIEW0.pitch),num(o.yaw,VIEW0.yaw),num(o.roll,VIEW0.roll));scene.add(grp);
     grp.updateMatrixWorld(true);const wb=new THREE.Box3().setFromObject(grp);ground.position.y=wb.min.y-.005;grp.position.y=-(wb.min.y+wb.max.y)/2*.0;
-    if(renderer.getSize(new THREE.Vector2()).x!==size)renderer.setSize(size,size);renderer.render(scene,cam);url=WEBP?renderer.domElement.toDataURL('image/webp',.92):renderer.domElement.toDataURL('image/png');scene.remove(grp);gs.forEach(g=>g.dispose());mat.dispose();shells.forEach(m=>m.dispose());core.forEach(m=>{m.geometry.dispose();m.material.dispose()});
+    if(renderer.getSize(new THREE.Vector2()).x!==size)renderer.setSize(size,size);renderer.render(scene,cam);url=WEBP?renderer.domElement.toDataURL('image/webp',.92):renderer.domElement.toDataURL('image/png');scene.remove(grp);gs.forEach(g=>g.dispose());mat.dispose();shells.forEach(m=>m.dispose());if(fur){fur.geometry.dispose();fur.material.dispose()}core.forEach(m=>{m.geometry.dispose();m.material.dispose()});
   }
   cache.set(k,url);while(cache.size>260)cache.delete(cache.keys().next().value);return url;
 }
