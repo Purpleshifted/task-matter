@@ -291,3 +291,38 @@
 .rec-edit-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 .record.editing button.rec-open{border-color:#7b6fd0;box-shadow:0 0 0 2px #7b6fd055}
 @media(min-width:681px){.rec-edit{scroll-margin-top:calc(100dvh - 250px)}}@media(max-width:680px){.rec-edit{scroll-margin-top:calc(42vh + 12px)}}
+/* ---------- Compact stage: only the view controls stay inside the dark frame ----------
+   Title, badges, task name, mood words and the family chip sit on the page around the frame, and the frame is shorter,
+   so the 아이콘화 slider and records stay in view below it. */
+.stage-intro{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:2px 4px 12px}
+.stage-intro .eyebrow{font-size:11px;letter-spacing:2.4px;color:#9a87bb;margin-bottom:4px}
+.stage-intro h1{font-weight:550;font-size:22px;letter-spacing:-.6px;margin:0 0 4px;color:#2c2738}
+.stage-intro p{font-size:13px;color:#857d93;margin:0;line-height:1.6}
+.stage-intro .stage-meta{gap:6px}
+.stage-intro .stage-badge{color:#7d7190;border-color:#d9d2e4;padding:5px 10px}
+.stage-intro #appearance-summary{font-size:12px;color:#8a7f99}
+.stage-dock{background:#f1f0f5}
+.visual-column .stage-dock .stage{position:relative;top:auto;min-height:0;height:clamp(250px,calc(100dvh - 480px),520px);justify-content:flex-end}
+.stage-caption{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 6px 12px;min-height:44px}
+.stage-caption-text{display:flex;align-items:baseline;gap:10px;min-width:0}
+.stage-caption .object-caption{padding:0;gap:0;justify-content:flex-start;font-size:15px;font-weight:600;color:#2c2738;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-caption .caption-line{display:none}
+.stage-caption .mood-caption{margin:0;padding:0;text-align:left;font-size:13px;color:#857d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-caption .family-chip,.stage-caption .family-chip[style]{position:static!important;flex-shrink:0;background:#fff;border-color:#e2dbec;color:#3c2f52;box-shadow:none}
+.stage-caption .fam-label{background:#efe9fa;color:#6e5a92}
+@media(min-width:681px){
+  .visual-column .stage-dock{position:sticky;top:-1px;z-index:6}
+  .visual-column .stage-dock .stage{position:relative}
+}
+@media(max-width:1200px){.stage-intro .stage-meta{display:none}}
+@media(max-width:680px){
+  .stage-intro{display:none}
+  .visual-column .stage-dock{order:0;position:sticky;top:0;z-index:6;width:100%;margin:0}
+  .visual-column .stage-dock .stage{height:36vh;min-height:220px;margin:0;border-radius:0 0 16px 16px}
+  .visual-column>.stage-dock{margin-left:0;margin-right:0}
+  .stage-caption{padding:8px 16px 10px;background:#f1f0f5}
+  .stage-caption-text{flex-direction:column;align-items:flex-start;gap:1px}
+  .stage-caption .object-caption{font-size:14px;max-width:100%}
+  .stage-caption .mood-caption{font-size:12px;max-width:100%}
+  .stage-caption .family-chip{top:auto!important;left:auto}
+}
