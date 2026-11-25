@@ -5,7 +5,7 @@ const MODEL = 'anthropic/claude-haiku-5.5';
 // Used while the team has no AI Gateway credits (paid models answer 403 on the free tier). Reasoning is switched off so the answer fits the budget.
 const FREE_MODEL = 'nvidia/nemotron-3.5-lightning-free';
 const GATEWAY = 'https://ai-gateway.vercel.sh/v1/chat/completions';
-const PRIMS = ['blob', 'pebble', 'box', 'pillar', 'cone', 'ring', 'crystal', 'star'];
+const PRIMS = ['blob', 'pebble', 'box', 'pillar', 'cone', 'ring', 'crystal', 'star', 'capsule', 'arch', 'coil', 'knot', 'link', 'peanut', 'cluster', 'ribbed', 'gem', 'stack', 'twistbar', 'sparkle', 'burst', 'flower', 'frame', 'honeycomb'];
 const FOLDS = [0, 2, 3, 4, 5, 6, 8];
 const MATERIALS = ['pearl', 'cobalt', 'chrome', 'obsidian', 'ceramic', 'glass', 'frost', 'jelly', 'velvet', 'fur', 'moss', 'thorn'];
 const CORES = ['none', 'glow', 'seed', 'beads', 'knot'];
@@ -18,7 +18,7 @@ const SCHEMA = {
   properties: {
     mood: obj(['weight', 'pull', 'tension', 'urgency', 'cohesion']),
     axes: obj(['angularity', 'regularity', 'entanglement', 'porosity', 'texture']),
-    geo: obj(['twist', 'taper', 'stretch', 'facet'], { prim: { type: 'string', enum: PRIMS }, fold: { type: 'integer', enum: FOLDS }, flip: { type: 'boolean' } }),
+    geo: obj(['twist', 'taper', 'stretch', 'facet', 'pa', 'pb'], { prim: { type: 'string', enum: PRIMS }, fold: { type: 'integer', enum: FOLDS }, flip: { type: 'boolean' } }),
     look: { type: 'object', additionalProperties: false, required: ['material', 'core', 'pattern', 'blur'], properties: { material: { type: 'string', enum: MATERIALS }, core: { type: 'string', enum: CORES }, pattern: { type: 'string', enum: PATTERNS }, blur: { type: 'number' } } },
     reason: { type: 'string' },
   },
@@ -29,7 +29,12 @@ const SYSTEM = `너는 ADHD 플래너 'Task Matter'의 형태 설계자야. 사�
 모든 숫자는 0~1.
 [마음] weight 주관적 무게(0 깃털~1 바위) · pull 끌림(0 피하고 싶음~1 설렘) · tension 긴장(0 평온~1 숨 막힘) · urgency 급함(0 언젠가~1 오늘. 문장에 시점이 없으면 0.3 근처) · cohesion 하나됨(0 막연함~1 또렷한 하나의 행동)
 [형태 축] angularity 각짐 · regularity 규칙성 · entanglement 얽힘(여러 사람·조건이 엮일수록) · porosity 빈 공간(모르는 것·빠진 정보가 많을수록) · texture 표면 결(손볼 디테일이 많을수록)
-[기하] prim 바탕: blob 막연·말랑 / pebble 오래 묵은·가라앉은 / box 정리·반듯 / pillar 꾸준함·중심 / cone 하나에 집중 / ring 반복·루틴 / crystal 결정·확정 / star 여러 갈래로 뻗은
+[기하] prim 기본 도형 (pa·pb는 도형 고유값 0~1):
+ 관: capsule 알약(곧은 한 동작; pa 길이, pb 굵기) / arch 아치(들렀다 오는 일; pa 다리 길이, pb 끝 공) / ring 고리(반복·루틴) / coil 스프링(되풀이해 쌓는 일; pa 감김 수, pb 굵기) / knot 매듭(얽힌 일; pa 굵기) / link 사슬(두 일이 이어진; pa 겹침, pb 굵기)
+ 덩이: peanut 땅콩(두 단계; pa 간격, pb 아래 크기) / cluster 뭉치(자잘한 여러 개; pa 퍼짐, pb 녹아 붙음) / ribbed 주름구(차근차근 반복; pa 홈 수, pb 홈 깊이) / blob 막연·말랑 / pebble 오래 묵은·가라앉은
+ 면: box 정리·반듯 / gem 결정·확정(pa 면 수 4→20, pb 모서리 둥글기) / cone 하나에 집중 / stack 차곡차곡(pa 장수, pb 두께) / twistbar 버티는·꼬인 부담(pa 각 수, pb 비틂) / pillar 꾸준함 / crystal 결정
+ 방사: sparkle 반짝 별(좋은 일·보상; pa 평면→입체, pb 뾰족함) / burst 성게(사방에서 오는 압박; pa 가시 수, pb 가시 길이) / flower 꽃(관계·돌봄; pa 꽃잎 수, pb 두께) / star 여러 갈래
+ 틀: frame 큐브 틀(뼈대·계획; pb 살 두께) / honeycomb 벌집(칸 나눠 하는 일; pa 칸 수, pb 벽 두께)
 fold 회전 대칭 0,2,3,4,5,6,8 (정돈되고 긍정적일수록 4~6) · flip 위아래 뒤집기(뿔을 아래로 향하게 하면 위협감) · twist 비틀림(애쓰는 느낌) · taper 0.5 고름, 0에 가까우면 아래로 뾰족(위협·부담), 1에 가까우면 위로 솟음(기대) · stretch 0.5 기본, 작으면 납작, 크면 길쭉 · facet 면 깎기(딱딱·날 선 느낌)
 [겉·속] material: pearl·cobalt·jelly 광택=끌림 / fur·velvet 부드러움=편안 / moss 오래 방치 / thorn 거칠고 손대기 어려움 / obsidian·chrome 단단·경직 / ceramic 담담 / glass·frost 투명=속이 보이는 일
 core: none, glow 작은 동기, seed 핵심 하나, beads 작은 마음 여럿, knot 속이 얽힘 · pattern: gradient 기본, fractal 편안, stripes 긴장, grid 체계, dots 산만, patches 들쭉날쭉, solid 단순 · blur 경계 번짐(0 또렷~1 흐릿): 무엇을 할지 아직 막연하거나 알아보기·고민·구상 단계면 0.4~0.7, 구체적인 한 동작이면 0
@@ -45,7 +50,7 @@ function clean(raw) {
   return {
     mood: Object.fromEntries(['weight', 'pull', 'tension', 'urgency', 'cohesion'].map(k => [k, clamp01(m[k])])),
     axes: Object.fromEntries(['angularity', 'regularity', 'entanglement', 'porosity', 'texture'].map(k => [k, clamp01(a[k])])),
-    geo: { prim: oneOf(g.prim, PRIMS, 'blob'), fold: oneOf(Math.round(g.fold), FOLDS, 0), flip: !!g.flip, twist: clamp01(g.twist), taper: clamp01(g.taper), stretch: clamp01(g.stretch), facet: clamp01(g.facet) },
+    geo: { prim: oneOf(g.prim, PRIMS, 'blob'), fold: oneOf(Math.round(g.fold), FOLDS, 0), flip: !!g.flip, twist: clamp01(g.twist), taper: clamp01(g.taper), stretch: clamp01(g.stretch), facet: clamp01(g.facet), pa: clamp01(g.pa ?? 0.5), pb: clamp01(g.pb ?? 0.5) },
     look: { material: oneOf(l.material, MATERIALS, 'pearl'), core: oneOf(l.core, CORES, 'none'), pattern: oneOf(l.pattern, PATTERNS, 'gradient'), blur: typeof l.blur === 'number' && Number.isFinite(l.blur) ? Math.min(1, Math.max(0, l.blur)) : 0 },
     reason: typeof raw.reason === 'string' ? raw.reason.trim().slice(0, 80) : '',
   };
@@ -84,7 +89,7 @@ export default async function handler(req, res) {
   try {
     const payload = {
         model: MODEL, max_tokens: 700, temperature: 0.4,
-        messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: `할일: ${task}\n이 형태의 JSON으로만 답해: {"mood":{"weight":0.0,"pull":0.0,"tension":0.0,"urgency":0.0,"cohesion":0.0},"axes":{"angularity":0.0,"regularity":0.0,"entanglement":0.0,"porosity":0.0,"texture":0.0},"geo":{"prim":"blob","fold":0,"flip":false,"twist":0.0,"taper":0.5,"stretch":0.5,"facet":0.0},"look":{"material":"pearl","core":"none","pattern":"gradient","blur":0.0},"reason":""}` }],
+        messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: `할일: ${task}\n이 형태의 JSON으로만 답해: {"mood":{"weight":0.0,"pull":0.0,"tension":0.0,"urgency":0.0,"cohesion":0.0},"axes":{"angularity":0.0,"regularity":0.0,"entanglement":0.0,"porosity":0.0,"texture":0.0},"geo":{"prim":"blob","fold":0,"flip":false,"twist":0.0,"taper":0.5,"stretch":0.5,"facet":0.0,"pa":0.5,"pb":0.5},"look":{"material":"pearl","core":"none","pattern":"gradient","blur":0.0},"reason":""}` }],
         response_format: { type: 'json_schema', json_schema: { name: 'task_form', strict: true, schema: SCHEMA } },
       };
     let { r, data, model } = await callGateway(token, payload);
