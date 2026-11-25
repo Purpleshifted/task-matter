@@ -300,7 +300,13 @@ try{
 
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
-function material(kit,hex){
+/* kit = the default setting; trans (비침) and rough (표면 거칠기) adjust it; grad = vertex colours carry a two-colour gradient */
+function material(kit,hex,o={}){const m=baseMaterial(kit,hex);const trans=+o.trans||0;
+  if(o.grad){m.vertexColors=true;m.color.set('#ffffff');if(m.sheenColor)m.sheenColor.set('#ffffff').lerp(new THREE.Color(hex),.4)}
+  if(Number.isFinite(o.rough)){m.roughness=Math.max(.04,o.rough);if('clearcoat' in m&&m.clearcoat)m.clearcoatRoughness=Math.min(1,o.rough*.6)}
+  if(trans>0){m.transparent=true;m.opacity=1-trans*.72;m.depthWrite=trans<.5;if('clearcoat' in m){m.clearcoat=Math.max(m.clearcoat,trans);m.clearcoatRoughness=Math.min(m.clearcoatRoughness??.1,.15)}if(!Number.isFinite(o.rough))m.roughness=Math.min(m.roughness,.35+(1-trans)*.4)}
+  return m}
+function baseMaterial(kit,hex){
   const col=new THREE.Color(hex);
   if(kit==='gloss') return new THREE.MeshPhysicalMaterial({color:col,roughness:.28,metalness:0,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1});
   if(kit==='matte') return new THREE.MeshStandardMaterial({color:col,roughness:.92,metalness:0,flatShading:true,envMapIntensity:.6});
@@ -339,31 +345,51 @@ function geoms(id,pa,pb){
   return out;
 }
 
-function deform(gs,bend,taper,ratio){
+/* deformation types kept apart (as in the lab): bend = bow sideways, twist = about the vertical axis, taper = narrows toward the top
+   (tflip: toward the bottom), ratio = vertical stretch. Old saves had one 'bend' doing both bend and twist: twist undefined → twist = bend. */
+function deform(gs,o){const twist=o.twist??(o.bend||0),bend=o.twist==null?(o.bend||0)*.35:(o.bend||0),taper=o.taper||0,ratio=o.ratio??.5;
   const box=new THREE.Box3();gs.forEach(g=>{g.computeBoundingBox();box.union(g.boundingBox)});
   const h=Math.max(.001,box.max.y-box.min.y);const ry=.7+ratio*.6;
-  for(const g of gs){const p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const t=(y-box.min.y)/h;const s=1-taper*.6*t;x*=s;z*=s;const a=bend*1.4*(t-.5);const nx=x*Math.cos(a)-y*Math.sin(a)*0,ny=y;// twist about y + bend sideways
-      const tw=bend*Math.PI*.8*(t-.5);const X=x*Math.cos(tw)-z*Math.sin(tw),Z=x*Math.sin(tw)+z*Math.cos(tw);p.setXYZ(i,X+bend*.35*(t-.5)**2*2,ny*ry,Z)}g.computeVertexNormals();p.needsUpdate=true}
+  for(const g of gs){const p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const t=(y-box.min.y)/h,u=o.tflip?1-t:t;const s=1-taper*.7*u;x*=s;z*=s;
+      const tw=twist*Math.PI*.9*(t-.5);const X=x*Math.cos(tw)-z*Math.sin(tw),Z=x*Math.sin(tw)+z*Math.cos(tw);p.setXYZ(i,X+bend*.6*(1-(2*t-1)**2),y*ry,Z)}g.computeVertexNormals();p.needsUpdate=true}
 }
+/* 면 깎기: blend smooth normals toward face normals (0 = smooth, 1 = every triangle flat) */
+function facetize(gs,f){if(!(f>0))return gs;return gs.map(g0=>{let g=g0.index?g0.toNonIndexed():g0;if(g!==g0)g0.dispose();const p=g.attributes.position,n=g.attributes.normal;if(!n)return g;
+  const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),fn=new THREE.Vector3(),v=new THREE.Vector3();
+  for(let i=0;i<p.count;i+=3){a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2);fn.subVectors(c,b).cross(v.subVectors(a,b)).normalize();
+    for(let k=0;k<3;k++){v.fromBufferAttribute(n,i+k).lerp(fn,f).normalize();n.setXYZ(i+k,v.x,v.y,v.z)}}n.needsUpdate=true;return g})}
+/* gradient: hex at the top → hex2 at the bottom, by height over the whole object */
+function paint(gs,hex,hex2){const box=new THREE.Box3();gs.forEach(g=>{g.computeBoundingBox();box.union(g.boundingBox)});const h=Math.max(.001,box.max.y-box.min.y);
+  const A=new THREE.Color(hex).convertSRGBToLinear(),B=new THREE.Color(hex2).convertSRGBToLinear(),c=new THREE.Color();
+  for(const g of gs){const p=g.attributes.position,arr=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const t=(p.getY(i)-box.min.y)/h,s=t*t*(3-2*t);c.copy(B).lerp(A,s);arr[i*3]=c.r;arr[i*3+1]=c.g;arr[i*3+2]=c.b}g.setAttribute('color',new THREE.BufferAttribute(arr,3))}}
+/* 속 (core), seen through 비침: 불씨 = a glowing ember, 알갱이 = loose grains, 실타래 = a tangle of thread */
+const CORES=[{id:'none',ko:'없음'},{id:'ember',ko:'불씨'},{id:'grains',ko:'알갱이'},{id:'thread',ko:'실타래'}];
+function coreMeshes(kind,hex,hex2){const out=[],c2=new THREE.Color(hex2||hex);
+  if(kind==='ember'){out.push(new THREE.Mesh(new THREE.SphereGeometry(.26,32,24),new THREE.MeshStandardMaterial({color:'#ffd27a',emissive:'#ff8a2a',emissiveIntensity:2.2,roughness:.6})))}
+  else if(kind==='grains'){const rnd=mulberry(3),m=new THREE.MeshStandardMaterial({color:c2,roughness:.5,emissive:c2,emissiveIntensity:.25});for(let i=0;i<9;i++){const g=new THREE.SphereGeometry(.07+rnd()*.05,16,12);g.translate((rnd()-.5)*.6,(rnd()-.5)*.6,(rnd()-.5)*.6);out.push(new THREE.Mesh(g,m))}}
+  else if(kind==='thread'){out.push(new THREE.Mesh(new THREE.TorusKnotGeometry(.2,.025,160,8,3,7),new THREE.MeshStandardMaterial({color:c2,roughness:.45,emissive:c2,emissiveIntensity:.3})))}
+  return out}
 
 const cache=new Map();
-function keyOf(o,kit){return [kit,o.shape,(+o.pa).toFixed(2),(+o.pb).toFixed(2),(+(o.bend||0)).toFixed(2),(+(o.taper||0)).toFixed(2),(+(o.ratio??.5)).toFixed(2),o.hex].join('|')}
+const f2=v=>v==null||v===''?'-':(+v).toFixed(2);
+function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||''].join('|')}
 function shapeURL(o,kit){
   const k=keyOf(o,kit); if(cache.has(k)) return cache.get(k);
   let url;
   if(!renderer){url=fallbackSVG(o)}else{
-    const gs=geoms(o.shape,o.pa,o.pb);deform(gs,o.bend||0,o.taper||0,o.ratio??.5);
+    let gs=geoms(o.shape,o.pa,o.pb);deform(gs,o);gs=facetize(gs,+o.facet||0);const grad=!!(o.hex2&&o.hex2!==o.hex);if(grad)paint(gs,o.hex,o.hex2);
     const box=new THREE.Box3();gs.forEach(g=>{g.computeBoundingBox();box.union(g.boundingBox)});
     const c=box.getCenter(new THREE.Vector3());const sz=box.getSize(new THREE.Vector3());const sc=2.0/Math.max(sz.x,sz.y,sz.z);
-    const grp=new THREE.Group();const mat=material(kit,o.hex);
-    for(const g of gs){const m=new THREE.Mesh(g,mat);m.position.copy(c).multiplyScalar(-sc);m.scale.setScalar(sc);grp.add(m)}
-    grp.rotation.y=-.35;scene.add(grp);renderer.render(scene,cam);url=renderer.domElement.toDataURL('image/png');scene.remove(grp);gs.forEach(g=>g.dispose());mat.dispose();
+    const grp=new THREE.Group();const mat=material(kit,o.hex,{trans:o.trans,rough:o.rough==null||o.rough===''?NaN:+o.rough,grad});
+    for(const g of gs){const m=new THREE.Mesh(g,mat);m.position.copy(c).multiplyScalar(-sc);m.scale.setScalar(sc);m.renderOrder=1;grp.add(m)}
+    const core=(+o.trans||0)>.15&&o.core&&o.core!=='none'?coreMeshes(o.core,o.hex,o.hex2):[];core.forEach(m=>{m.scale.multiplyScalar(Math.min(1.4,sc*.9));grp.add(m)});
+    grp.rotation.y=-.35;scene.add(grp);renderer.render(scene,cam);url=renderer.domElement.toDataURL('image/png');scene.remove(grp);gs.forEach(g=>g.dispose());mat.dispose();core.forEach(m=>{m.geometry.dispose();m.material.dispose()});
   }
   cache.set(k,url);return url;
 }
 function fallbackSVG(o){return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="${o.hex}"/></svg>`)}
 
-return {SHAPES,SH,FAMS,PAL,MIND,KITS,url:(o,kit)=>shapeURL(o,kit||'gloss'),ok:()=>!!renderer};
+return {SHAPES,SH,FAMS,PAL,MIND,KITS,CORES,url:(o,kit)=>shapeURL(o,kit||'gloss'),ok:()=>!!renderer};
 })();
 /* ===== end shape kit ===== */
 /* ---------- model: axis = shape, project = hue inside the axis band, minutes = size, burden = material ---------- */
@@ -505,7 +531,7 @@ const eqW=a=>{const g=subsOf(a)||[];return Object.fromEntries(g.map(x=>[x.id,1/g
 const iwOf=a=>{const w=S.innerW?.[a],g=subsOf(a)||[];return w&&g.length&&g.every(x=>x.id in w)?w:eqW(a)};
 /* Task Matter lab hook: the person's own chunk for this task when planner-kit.js has one (see that file), else the placeholder. */
 /* a task saved on /tasks keeps the icon the person tuned there (style kit and palette from the account) */
-const ownTok=(t,size)=>t.icon?`<img draggable="false" alt="${esc(t.name)}" style="width:${size}px;height:${size}px;object-fit:contain" src="${SK.url({...t.icon,hex:SK.PAL[SYNC.pal]?.[t.icon.col]||SK.PAL.vivid[0]},SYNC.kit)}">`:null;
+const ownTok=(t,size)=>t.icon?`<img draggable="false" alt="${esc(t.name)}" style="width:${size}px;height:${size}px;object-fit:contain" src="${SK.url({...t.icon,hex:t.icon.hex||SK.PAL[SYNC.pal]?.[t.icon.col]||SK.PAL.vivid[0]},SYNC.kit)}">`:null;
 const tok=(t,size)=>ownTok(t,size)||window.TMKit?.tok?.(t,size,esc)||`<img draggable="false" alt="${t.name}" style="width:${size}px;height:${size}px" src="${tokenURL(axOf(t.axis).shape,hsl(hueOf(t)),t.burden)}">`;
 /* an axis on the disc: in App mode with own tasks, the shape most of its tasks have (in the axis hue); else the lab chunk or placeholder */
 function axIcon(a){const A=axOf(a);if(OWN()){const c={};TASKS.forEach(t=>{if(t.axis===a&&!shut(t))c[t.icon.shape]=(c[t.icon.shape]||0)+1});const s=Object.keys(c).sort((x,y)=>c[y]-c[x])[0];
