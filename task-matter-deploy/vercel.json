@@ -1,6 +1,17 @@
 {
-  "regions": ["sin1"],
+  "regions": [
+    "sin1"
+  ],
   "rewrites": [
-    { "source": "/planner", "destination": "https://task-matter-demo.vercel.app/" }
-  ]
+    {
+      "source": "/planner",
+      "destination": "https://task-matter-demo.vercel.app/"
+    }
+  ],
+  "cleanUrls": true,
+  "functions": {
+    "api/affect.js": {
+      "maxDuration": 30
+    }
+  }
 }
