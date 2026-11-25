@@ -1,0 +1,1 @@
+window.Clerk={loaded:false,user:window.__FAKE_USER||null,session:{getToken:async()=>'tok123'},async load(){this.loaded=true},addListener(f){this._f=f},openSignIn(){window.__opened=true},signOut(){this.user=null;this._f&&this._f({user:null})}};

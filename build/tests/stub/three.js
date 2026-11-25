@@ -1,0 +1,4 @@
+export class Color{constructor(h){this.hex=h||'#888888'}setHSL(h,s,l){const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};this.hex='#'+f(0)+f(8)+f(4);return this}getHexString(){return this.hex.slice(1)}clone(){return new Color(this.hex)}lerp(){return this}multiplyScalar(){return this}}
+export class WebGLRenderer{constructor(){throw new Error('no webgl in test')}}
+const K=class{};export const ACESFilmicToneMapping=1,SRGBColorSpace=1,RepeatWrapping=1;
+export {K as CanvasTexture,K as ConeGeometry,K as DirectionalLight,K as ExtrudeGeometry,K as HemisphereLight,K as Mesh,K as MeshPhysicalMaterial,K as MeshStandardMaterial,K as PMREMGenerator,K as PerspectiveCamera,K as Scene,K as Shape,K as SphereGeometry};

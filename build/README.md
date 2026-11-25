@@ -1,0 +1,33 @@
+# Task Matter — build sources
+
+`task-matter-deploy/index.html` is generated. Edit the parts here, rebuild, then copy.
+
+```
+python3 build/parts/build.py build/base.html /tmp/out.html
+cp /tmp/out.html task-matter-deploy/index.html
+git commit … && git push origin main      # main = production deploy (Vercel root: task-matter-deploy)
+```
+
+The build is checked to reproduce the deployed page byte-for-byte (2026-11-25, commit after 8e58552).
+
+| File | What it holds |
+|---|---|
+| `base.html` | The original single-file app (three.js r187 bundle, mesher `ph`, SDF `ag`, UI). `build.py` patches it with string swaps that must match exactly once. |
+| `parts/build.py` | The merge: swaps into `base.html`, inlines the parts below. Mesh pipeline hooks: `tmIconAxes` → grid sampling → `tmBlurGrid` (아이콘화) → marching tetrahedra → `tmRefine` (skipped when 아이콘화 > 0) → `tmTaubin` → `tmCutMesh` (면 깎기) → `tmCullSpecks`. |
+| `parts/sdf.js` | Base shapes (`tmBase`/`tmAsset`, 24 prims), planar cuts, refine, speck culling, 아이콘화 helpers. |
+| `parts/renderer.js` | Materials and shader patch (`tmPatch`, `TM_TRANSMISSION`), see-through and roughness, blur pass, shape descriptor. |
+| `parts/defaults.js` | Axis defaults `Fa`, geometry keys `TM_GEO`, material table. |
+| `parts/app.js` | All UI and logic: flow, taste learning, partial suggestions, family naming + `/api/classify`, records, account (Clerk), chips, planner kit, record touch-up panel. |
+| `parts/body.html`, `parts/extra.css` | Markup and styles added on top of the base app. |
+| `parts/library.js`, `parts/protos*.json` | Task library; shape prototypes for local family naming. |
+
+## Tests (`tests/`)
+
+Playwright scripts written during development; they expect Chrome at `/usr/bin/google-chrome` and absolute `/home/claude/...` / `/tmp/...` paths, so adjust paths before running. Open the page with `?qa` (no storage, no account).
+
+- `kit_lab.py` — final save with task type, kit export, transparent chips.
+- `demo_test2.py` — demo planner with `planner-kit.js`, signed-out (published kit) and signed-in (fake Clerk in `stub/`).
+- `icon.py`, `recedit.py` — 아이콘화 renders and the record touch-up panel.
+- `see2.py`, `rough.py`, `burst.py`, `speck.py` — see-through, roughness, urchin spikes, speck culling before/after.
+- `stub/` — fake three.js / Clerk modules so the demo runs without network.
+- `*.mjs` — earlier API tests (`serve.mjs` is a local mock server).

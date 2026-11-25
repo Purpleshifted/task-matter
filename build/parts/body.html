@@ -1,0 +1,92 @@
+<header class="topbar">
+    <a class="brand" href="#" aria-label="Task Matter 홈"><span class="brand-mark" aria-hidden="true"><i></i></span><span>task<span class="brand-light">matter</span><small>과업의 형태를 탐색하는 공간</small></span></a>
+    <div class="header-actions"><span class="local-status" id="save-status">이 브라우저에 자동 저장</span><span class="account" id="account" hidden></span><button class="button secondary" id="reset-all" type="button"><span aria-hidden="true">↺</span> 초기화</button><button class="button primary" id="export-png" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>이미지 저장</button></div>
+  </header>
+  <main class="workspace">
+    <section class="visual-column" aria-labelledby="stage-heading">
+      <div class="stage" id="stage">
+        <div class="stage-header"><div><div class="eyebrow">YOUR TASK, IN FORM</div><h1 id="stage-heading">일에, 형태를 입히다.</h1><p>더 나누지 않는 하나의 행동을 떠올리고, 마음이 느끼는 대로 모양을 찾아보세요.</p></div><div class="stage-meta"><span class="stage-badge">마음 5 · 기하 · 형태 5 · 겉과 속</span><span id="appearance-summary">진주광 · 속 비어 있음</span></div></div>
+        <div class="canvas-shell" id="canvas-shell"><canvas id="matter" tabindex="0" role="img" aria-label="과업의 3차원 형태. 마우스로 드래그하거나 방향키로 회전할 수 있습니다."></canvas><div class="render-error" id="render-error" role="alert" hidden><strong>3D 화면을 시작할 수 없어요.</strong><p>브라우저에서 하드웨어 가속을 켜거나 다른 브라우저로 열어 주세요.</p><button type="button" id="retry-render" class="button secondary">다시 시도</button></div></div>
+        <div class="object-caption"><span class="caption-line"></span><span id="object-name">스케치에 선 하나 긋기</span><span class="caption-line"></span></div>
+        <div class="mood-caption" id="mood-caption" aria-live="polite">담담한 일</div>
+        <div class="family-chip" id="family-chip" aria-live="polite"><span class="fam-label">계열</span><span class="fam-name">…</span><span class="fam-p"></span></div>
+        <div class="stage-bottom"><span class="orbit-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-28 12 12)"/><circle cx="12" cy="12" r="6"/></svg>드래그해 돌려보기<span class="keyboard-hint"> · 방향키로도 회전</span></span><div class="stage-tools"><button type="button" class="chip-toggle" id="toggle-motion" aria-pressed="true"><i aria-hidden="true"></i>숨 쉬기</button><button type="button" class="chip-toggle" id="toggle-cut" aria-pressed="false"><i aria-hidden="true"></i>속 들여다보기</button><button type="button" id="reset-view" class="text-button">시점 되돌리기 <span aria-hidden="true">↺</span></button></div></div>
+      </div>
+
+      <section class="records" id="records" aria-labelledby="records-heading"><div class="records-head"><div><h2 id="records-heading">내 기록</h2><p id="records-note">최종 저장한 덩어리가 쌓이고, 다음 제안이 이 취향을 따라가요.</p></div><div class="records-actions"><button type="button" class="text-button demo-link" id="records-demo">플래너에서 보기 ↗</button><button type="button" class="text-button" id="records-export">기록 내보내기</button><button type="button" class="text-button" id="records-import">가져오기</button><input type="file" id="records-file" accept="application/json,.json" hidden></div></div><div class="rec-edit" id="rec-edit" hidden><div class="rec-edit-head"><b>이 기록 다듬기</b><span id="rec-edit-name"></span></div><div class="contrast-row see-row"><label for="rec-icon">아이콘화</label><input id="rec-icon" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="rec-icon-ends"><output id="rec-icon-value" for="rec-icon"></output></div><div class="axis-ends" id="rec-icon-ends"><span>날것 그대로</span><span>뭉글뭉글 깔끔</span></div><div class="rec-edit-actions"><button type="button" class="button secondary" id="rec-edit-close">닫기</button><button type="button" class="button primary" id="rec-edit-apply">이 기록에 반영</button></div></div><ul class="records-grid" id="records-grid"></ul></section>
+
+      <div class="examples"><div class="examples-heading"><h2>이런 형태와 마음에서 시작해 보세요</h2><span>의미를 정답으로 고정하지 않는 탐색 예시</span></div><div class="preset-grid" id="presets"></div></div>
+      <section class="library" id="library" aria-labelledby="library-heading">
+        <div class="library-head"><div><h2 id="library-heading">할일 라이브러리</h2><p>지금의 마음과 형태에 어울리는, 더 나누지 않는 하나의 행동들</p></div><div class="lib-tabs" role="tablist"><button type="button" class="lib-tab" role="tab" data-mode="now" aria-selected="true">지금 값에 맞는</button><button type="button" class="lib-tab" role="tab" data-mode="browse" aria-selected="false">기준별로 보기</button></div></div>
+        <div id="lib-body"></div>
+        <div class="llm-box"><div class="llm-head"><strong>✦ LLM으로 새로 만들기</strong><span>현재 마음·기하·형태·재질 값을 그대로 보내 새 행동을 만들어요.</span></div>
+          <div class="llm-form"><input id="llm-area" type="text" maxlength="40" placeholder="영역 (선택) 예: 공부, 집안일, 연구실" aria-label="할일 영역 (선택)"><button type="button" class="button primary" id="llm-generate">만들기</button></div>
+          <p class="llm-status" id="llm-status" aria-live="polite"></p><ul class="llm-results" id="llm-results"></ul></div>
+      </section>
+      <footer class="visual-footer"><span>모양은 과업의 평가가 아니라, 당신의 해석이에요.</span><span class="wordmark">MADE OF POSSIBILITIES</span></footer>
+    </section>
+    <aside class="control-panel" aria-label="과업의 마음, 기하 요소, 형태, 재질 컨트롤">
+      <ol class="flow-steps" id="flow-steps" aria-label="만드는 순서"><li data-step="1">할 일</li><li data-step="2">전체 제안</li><li data-step="3">살짝 다듬기</li><li data-step="4">부분 제안</li><li data-step="5">저장</li></ol>
+      <div class="task-field"><label for="task-name">어떤 일을 떠올리고 있나요?</label><input id="task-name" type="text" maxlength="80" value="스케치에 선 하나 긋기" placeholder="예: 문장의 마지막 단어 정하기" autocomplete="off"><div class="autoshape"><button type="button" class="autoshape-btn" id="auto-shape"><span aria-hidden="true">✦</span> 전체 제안 받기</button><label class="autoshape-toggle"><input type="checkbox" id="auto-shape-toggle" checked> 입력하면 자동으로</label></div><p class="autoshape-status" id="auto-shape-status" aria-live="polite">할일을 적으면 마음·형태·재질·색을 한 번에 제안해요. 저장한 기록이 쌓일수록 제안이 내 취향을 따라가요.</p></div>
+      <section class="partial" aria-labelledby="partial-heading"><h2 id="partial-heading">다듬다 막히면 <small>이 부분만 다시 제안받기</small></h2>
+        <div class="partial-kinds" role="group" aria-label="다시 제안받을 부분"><button type="button" data-kind="shape">형태</button><button type="button" data-kind="color">색</button><button type="button" data-kind="material">재질</button><button type="button" data-kind="mood">마음</button></div>
+        <p class="partial-status" id="partial-status" aria-live="polite">나머지는 그대로 두고, 고른 부분만 세 가지로 보여줘요.</p><div class="partial-options" id="partial-options"></div></section>
+      <div class="final-save"><button type="button" class="button primary" id="final-save">최종 저장</button><span class="record-count" id="record-count"></span></div>
+
+      <section class="mood-section" aria-labelledby="mood-heading">
+        <div class="controls-heading"><h2 id="mood-heading">마음의 무게</h2><span>느끼는 대로 · 정답 없음</span></div>
+        <p class="section-lede">눈금 아래 기준말을 누르거나 슬라이더를 끌어, 지금 느낌에 가장 가까운 곳에 두세요.</p>
+        <div id="mood"></div>
+        <button type="button" class="suggest-button" id="suggest-shape"><span aria-hidden="true">✦</span> 이 마음에 맞춰 형태 제안받기</button>
+        <p class="suggest-note">형태·감정 연구에서 보고된 경향을 출발점으로 기하 요소와 형태 축을 바꿔요. 이후엔 자유롭게 고쳐 보세요.</p>
+      </section>
+
+      <section class="geo-section" aria-labelledby="geo-heading">
+        <div class="controls-heading"><h2 id="geo-heading">기하 요소</h2><span>바탕 형태 · 대칭 · 변형</span></div>
+        <div class="geo-row"><h3 id="prim-label">바탕 형태</h3><div class="prim-options" id="geo-prim" role="group" aria-labelledby="prim-label"></div></div>
+        <div class="geo-row"><h3 id="fold-label">회전 대칭 <small>위에서 봤을 때 같은 모양이 반복되는 횟수</small></h3><div class="fold-options" id="geo-fold" role="group" aria-labelledby="fold-label"></div><button type="button" class="chip-toggle light" id="geo-flip" aria-pressed="false"><i aria-hidden="true"></i>위아래 뒤집기</button></div>
+        <div id="geo-sliders"></div>
+      </section>
+
+      <details class="shape-section" id="shape-section" open>
+        <summary class="controls-heading"><h2>형태의 성격</h2><span class="shape-summary-note">각 축의 강도 · 0–100</span><span class="fold-mark" aria-hidden="true"></span></summary>
+        <div class="axes" id="axes"></div>
+      </details>
+
+      <section class="appearance-panel" aria-labelledby="appearance-heading">
+        <div class="appearance-heading"><div><h2 id="appearance-heading">겉과 속</h2><p>같은 형태에 다른 겉면을 입히고, 안에 무엇이 들어 있는지 골라 보세요.</p></div><span class="appearance-tag">MATERIAL STUDY</span></div>
+        <div class="appearance-row material-row"><h3 id="material-label">겉 <small>표면의 촉감</small></h3><div class="appearance-options material-options" id="appearance-material" role="group" aria-labelledby="material-label"></div></div>
+        <fieldset class="fur-settings" id="fur-settings" hidden>
+          <legend>보송보송한 결</legend>
+          <p class="fur-intro">바탕의 모양 위에 자란 털을 조절해요. 긴장을 올리면 털이 조금 더 곤두서요.</p>
+          <div class="fur-control"><div class="fur-control-top"><label for="fur-furLength">털 길이</label><div><input id="fur-number-furLength" class="fur-number" type="number" min="0" max="100" step="1" inputmode="numeric" aria-label="털 길이 수치"><span aria-hidden="true">/100</span></div></div><input id="fur-furLength" class="fur-range" type="range" min="0" max="100" step="1" aria-describedby="fur-length-ends"><div class="fur-ends" id="fur-length-ends"><span>짧은 솜털</span><span>긴 털</span></div></div>
+          <div class="fur-control"><div class="fur-control-top"><label for="fur-furDensity">털 밀도</label><div><input id="fur-number-furDensity" class="fur-number" type="number" min="0" max="100" step="1" inputmode="numeric" aria-label="털 밀도 수치"><span aria-hidden="true">/100</span></div></div><input id="fur-furDensity" class="fur-range" type="range" min="0" max="100" step="1" aria-describedby="fur-density-ends"><div class="fur-ends" id="fur-density-ends"><span>성긴 결</span><span>촘촘한 결</span></div></div>
+          <button class="text-button" id="reset-fur" type="button">털 설정 초기화</button>
+        </fieldset>
+        <div class="appearance-row core-row"><h3 id="core-label">속 <small>안에 담긴 것</small></h3><div class="appearance-options core-options" id="appearance-core" role="group" aria-labelledby="core-label"></div></div>
+        <div class="see-block"><div class="contrast-row see-row"><label for="see-through">비침 정도</label><input id="see-through" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="see-ends"><output id="see-value" for="see-through"></output></div><div class="axis-ends" id="see-ends"><span>속이 안 보이는</span><span>속이 훤히 비치는</span></div></div>
+        <div class="see-block rough-block"><div class="contrast-row see-row"><label for="rough">표면 거칠기</label><input id="rough" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="rough-ends"><output id="rough-value" for="rough"></output></div><div class="axis-ends" id="rough-ends"><span>매끈하고 반짝이는</span><span>거칠고 빛을 먹는</span></div></div>
+        <p class="material-hint" id="material-hint">곡면을 따라 은은하게 달라지는 진주빛을 살펴보세요.</p>
+        <div class="appearance-row palette-row"><h3 id="palette-label">색 팔레트</h3><div class="appearance-options" id="appearance-palette" role="group" aria-labelledby="palette-label"></div></div>
+        <div class="appearance-row pattern-row"><h3 id="pattern-label">색 분포 <small>무늬</small></h3><div class="appearance-options" id="appearance-pattern" role="group" aria-labelledby="pattern-label"></div>
+          <div class="contrast-row"><label for="pattern-contrast">무늬 대비</label><input id="pattern-contrast" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="contrast-ends"><output id="contrast-value" for="pattern-contrast"></output></div><div class="axis-ends" id="contrast-ends"><span>은은한</span><span>또렷한</span></div>
+          <p class="pattern-note" id="pattern-note" hidden></p></div>
+        <div class="appearance-row blur-row"><h3 id="blur-label">윤곽 <small>번짐</small></h3>
+          <div class="contrast-row"><label for="edge-blur">경계 번짐</label><input id="edge-blur" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="blur-ends"><output id="blur-value" for="edge-blur"></output></div><div class="axis-ends" id="blur-ends"><span>또렷한 윤곽</span><span>외곽 색이 넓게 번지는</span></div>
+          <p class="pattern-note">중심 형태는 남기고 윤곽과 바깥 색만 번져요. 아직 흐릿한 일, 손에 잡히지 않은 일에 어울려요.</p></div>
+        <button type="button" class="suggest-button" id="suggest-look"><span aria-hidden="true">✦</span> 이 마음에 맞춰 색·무늬·재질 제안받기</button>
+        <div class="appearance-secondary"><div class="appearance-row"><h3 id="background-label">배경</h3><div class="appearance-options" id="appearance-background" role="group" aria-labelledby="background-label"></div></div></div>
+      </section>
+      <div class="panel-note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg><p>과업 하나를 <b>하나의 단위</b>로 표현해요. <b>무게</b>는 내려앉는 정도, <b>끌림</b>은 색의 온도, <b>뾰족한 방향</b>은 형태가 솟는지 내리누르는지를 바꿔요.</p></div>
+      <details class="rules-panel"><summary>각 기준은 무엇을 바꾸나요?</summary><div class="rules-intro">마음의 다섯 기준은 무게감·색·움직임을, 기하 요소는 바탕 형태와 대칭·변형을, 형태의 다섯 축은 큰 형태와 표면의 결을 바꿔요. 겉과 속을 바꿔도 이 기준은 같아요.</div><dl id="axis-rules"></dl><p class="rules-footnote">각 값은 물리적 측정치가 아닌 표현의 상대 강도예요. 같은 값이라도 사람마다 다르게 느껴도 괜찮아요.</p></details>
+      <details class="rules-panel research-panel" id="research-panel"><summary>형태와 감정, 연구에서는</summary><div class="rules-intro">추상적인 형태가 어떤 감정으로 읽히는지에 대한 연구들이에요. 이 도구의 제안 기능은 아래 경향을 출발점으로 삼지만, 문화와 개인에 따라 다르게 느낄 수 있어요.</div><ol class="research-list" id="research-list"></ol></details>
+      <div class="config-actions"><button class="text-button" type="button" id="save-config">설정 내보내기</button><span aria-hidden="true">/</span><button class="text-button" type="button" id="load-config">설정 불러오기</button><input id="config-file" type="file" accept="application/json,.json" hidden></div>
+    </aside>
+  </main>
+<dialog class="save-dialog" id="save-dialog" aria-labelledby="save-title"><form method="dialog">
+  <h2 id="save-title">최종 저장</h2><p class="save-task" id="save-task"></p><img class="save-thumb" id="save-thumb" alt=""><div class="save-kind"><p>할 일 종류 <small>데모에서 이 종류 자리에 이 덩어리가 들어가요</small></p><div class="save-kinds" id="save-kinds" role="radiogroup" aria-label="할 일 종류"></div></div>
+  <label class="save-opt"><input type="checkbox" id="save-record" checked><span><b>내 기록에 넣기 (데이터)</b><small>값을 기록으로 남겨, 비슷한 일을 입력할 때 이 취향을 따라가요.</small></span></label>
+  <label class="save-opt"><input type="checkbox" id="save-image"><span><b>이미지(PNG) 내려받기</b><small>지금 모습과 마음·형태 값을 한 장에 담아요.</small></span></label>
+  <label class="save-opt"><input type="checkbox" id="save-json"><span><b>데이터 파일(JSON) 내려받기</b><small>다른 기기나 앱에서 그대로 불러올 수 있는 값이에요.</small></span></label>
+  <div class="save-actions"><button type="button" class="button secondary" id="save-cancel">취소</button><button type="button" class="button primary" id="save-confirm">저장</button></div>
+</form></dialog>

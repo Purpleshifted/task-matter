@@ -1,0 +1,25 @@
+// Exercise the handler with a fake gateway: prompt building, validation, parsing, and error paths.
+const mod = await import(process.argv[2]);
+const handler = mod.default;
+let lastBody = null, nextReply = null;
+globalThis.fetch = async (url, init) => { lastBody = JSON.parse(init.body); return nextReply(); };
+const mkRes = () => { const r = { code: 0, headers: {}, body: null, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; }, setHeader(k, v) { this.headers[k] = v; } }; return r; };
+const req = (body, extra = {}) => ({ method: 'POST', headers: { host: 'x.vercel.app', 'x-vercel-oidc-token': 'tok', ...extra }, body });
+const ok = content => () => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content } }] }) });
+const base = { mood: { weight: .9, pull: .1, tension: .8, urgency: .95, cohesion: .2 }, axes: { angularity: .7, regularity: .3, entanglement: .1, porosity: 0, texture: .5 }, geo: { prim: 'cone', fold: 0, flip: true, taper: .2, twist: .4 }, appearance: { material: 'thorn', core: 'glow' }, area: '연구실', count: 5 };
+let r;
+nextReply = ok(JSON.stringify({ tasks: [{ task: '교수님 메일 첫 줄 쓰기', why: '무겁고 급한 연락' }, { task: '', why: 'x' }, { task: '실험 노트 한 줄 기록하기', why: '오늘 끝낼 작은 일' }] }));
+r = mkRes(); await handler(req(base), r);
+console.log('ok case', r.code, JSON.stringify(r.body));
+console.log('prompt:\n' + lastBody.messages[1].content);
+console.log('model', lastBody.model, 'schema', !!lastBody.response_format);
+nextReply = ok('여기 있어요: {"tasks":[{"task":"물 한 잔 마시기","why":"가벼움"}]} 끝');
+r = mkRes(); await handler(req(base), r); console.log('prose-wrapped', r.code, JSON.stringify(r.body));
+nextReply = () => ({ ok: false, status: 402, json: async () => ({ error: 'no credit' }) });
+r = mkRes(); await handler(req(base), r); console.log('402', r.code, JSON.stringify(r.body));
+r = mkRes(); await handler({ method: 'GET', headers: {} }, r); console.log('GET', r.code);
+r = mkRes(); await handler(req(base, { origin: 'https://evil.example' }), r); console.log('cross-origin', r.code);
+r = mkRes(); await handler({ method: 'POST', headers: { host: 'x' }, body: base }, r); console.log('no token', r.code, process.env.VERCEL_OIDC_TOKEN ? '(env set)' : '');
+r = mkRes(); await handler(req('{bad json'), r); console.log('bad json', r.code);
+r = mkRes(); await handler(req({ ...base, area: 'x'.repeat(5000) }), r); console.log('too big', r.code);
+console.log('describe default:\n' + mod.describe({}));
