@@ -5889,7 +5889,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     else if(c.p>=.7&&!adj){band='base';name=base;}
     else{band='variant';name=(adj?adj+' ':'')+base;}
     if(c.variation==='base'&&c.choice===state.geo.prim&&!adj){band='base';}
-    return{name,near,band,choice:c.choice,p:c.p,probs:c.probs,top5:c.top5,source:c.source||'local',full:name+(near?' · '+near:'')};
+    return{name,near,band,choice:c.choice,p:c.p,probs:c.probs,top5:c.top5,source:c.source||'local',model:c.model||'',full:name+(near?' · '+near:'')};
   }
   /* Jev (TypeSafe AI, via AI Gateway) gives the calibrated answer when the site is deployed; the local prototype match shows first
      and stays if Jev can't be reached. */
@@ -5900,10 +5900,10 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     const d=renderer?.shapeDescriptor?.();if(!d)return null;
     try{const res=await fetch('/api/classify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({built_from:state.geo.prim,modifiers:modifiersNow(),descriptor:{holes:d.holes,parts:d.parts,pca:d.pca,radial:d.radial,compact:d.compact,normalEntropy:d.normalEntropy},local:Object.fromEntries(local.top5||local.probs)})});
       const data=await res.json().catch(()=>({}));if(!res.ok){if(res.status===502||res.status===503)jevOff=/403|401|503|인증/.test(data.error||'');console.info('Jev:',data.error||res.status);return null;}
-      if(!PRIMS.some(x=>x.id===data.choice)||!Array.isArray(data.probs)||typeof data.p!=='number')return null;const r={choice:data.choice,p:data.p,probs:data.probs,top5:data.probs,variation:data.variation,source:'jev'};jevCache.set(key,r);return r;}catch{return null;}
+      if(!PRIMS.some(x=>x.id===data.choice)||!Array.isArray(data.probs)||typeof data.p!=='number')return null;const r={choice:data.choice,p:data.p,probs:data.probs,top5:data.probs,variation:data.variation,source:'jev',model:typeof data.model==='string'?data.model:''};jevCache.set(key,r);return r;}catch{return null;}
   }
-  function paintFamily(f){FAMILY=f;const el=$('family-chip');if(!el)return;el.dataset.band=f.band;el.dataset.source=f.source;el.querySelector('.fam-label').textContent=f.source==='jev'?'Jev':'계열';el.querySelector('.fam-name').textContent=f.name;el.querySelector('.fam-p').textContent=(f.near?f.near+' ':'')+Math.round(f.p*100)+'%';
-    el.title=(f.source==='jev'?'Jev(TypeSafe AI)가 판단한 ':'브라우저 안 견본 비교로 본 ')+'기본 도형 확률: '+f.probs.map(([k,p])=>primLabel(k)+' '+Math.round(p*100)+'%').join(' · ');}
+  function paintFamily(f){FAMILY=f;const el=$('family-chip');if(!el)return;el.dataset.band=f.band;el.dataset.source=f.source;el.querySelector('.fam-label').textContent=f.source==='jev'?(/clef/i.test(f.model||'')?'Clef':'Jev'):'계열';el.querySelector('.fam-name').textContent=f.name;el.querySelector('.fam-p').textContent=(f.near?f.near+' ':'')+Math.round(f.p*100)+'%';
+    el.title=(f.source==='jev'?(/clef/i.test(f.model||'')?'Clef(Cloudflare)가 판단한 ':'Jev(TypeSafe AI)가 판단한 '):'브라우저 안 견본 비교로 본 ')+'기본 도형 확률: '+f.probs.map(([k,p])=>primLabel(k)+' '+Math.round(p*100)+'%').join(' · ');}
   function syncFamily(){clearTimeout(familyTimer);familyTimer=setTimeout(async()=>{const f=nameShape();if(!f)return;paintFamily(f);const key=renderer.geometryKey+'|'+JSON.stringify(modifiersNow()),seq=++jevSeq;const j=await askJev(key,f);if(j&&seq===jevSeq){const jf=nameShape(j);if(jf)paintFamily(jf);}},260);}
   function oldSyncFamily(){clearTimeout(familyTimer);familyTimer=setTimeout(()=>{const f=nameShape();if(!f)return;FAMILY=f;const el=$('family-chip');if(!el)return;
     el.dataset.band=f.band;el.querySelector('.fam-name').textContent=f.name;el.querySelector('.fam-p').textContent=(f.near?f.near+' ':'')+Math.round(f.p*100)+'%';
