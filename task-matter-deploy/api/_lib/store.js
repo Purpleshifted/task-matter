@@ -1,11 +1,15 @@
 // Shared helpers for the account-backed record store: Clerk session check + Neon Postgres (serverless HTTP driver).
 import { neon } from '@neondatabase/serverless';
 import { verifyToken } from '@clerk/backend';
+// The Neon integration may add a project prefix (TASK_MATTER_DATABASE_URL); accept either name.
+export const dbUrl = () => process.env.DATABASE_URL || process.env.TASK_MATTER_DATABASE_URL || '';
+// Region from the host name only (e.g. aws-ap-southeast-1), never the address itself.
+export const dbRegion = () => { try { const m = new URL(dbUrl()).hostname.match(/\.([a-z]{2}-[a-z]+-\d)\.aws/); return m ? m[1] : null; } catch { return null; } };
 
 let sqlClient = null, ready = null;
 export const sql = () => {
-  if (!process.env.DATABASE_URL) throw Object.assign(new Error('DB가 아직 연결되지 않았어요.'), { status: 503 });
-  return (sqlClient ||= neon(process.env.DATABASE_URL));
+  if (!dbUrl()) throw Object.assign(new Error('DB가 아직 연결되지 않았어요.'), { status: 503 });
+  return (sqlClient ||= neon(dbUrl()));
 };
 /* Created on first use so there is no separate migration step. */
 export function ensureSchema() {
