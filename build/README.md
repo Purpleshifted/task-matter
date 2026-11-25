@@ -19,6 +19,7 @@ The build is checked to reproduce the deployed page byte-for-byte (2026-11-25, c
 | `parts/defaults.js` | Axis defaults `Fa`, geometry keys `TM_GEO`, material table. |
 | `parts/app.js` | All UI and logic: flow, taste learning, partial suggestions, family naming + `/api/classify`, records, account (Clerk), chips, planner kit, record touch-up panel. |
 | `parts/body.html`, `parts/extra.css` | Markup and styles added on top of the base app. |
+| `parts/task_layer.mjs` | Writes `task-matter-deploy/task-layer.js` (the lab's local task layer as an ES module for other pages) from `app.js`. Re-run after changing `PRIM_AFF`, `KIND_AFF`, `PRIM_TASKS`, `CONCEPTS` or the task-layer words. |
 | `parts/library.js`, `parts/protos*.json` | Task library; shape prototypes for local family naming. |
 
 ## Tests (`tests/`)
@@ -30,4 +31,5 @@ Playwright scripts written during development; they expect Chrome at `/usr/bin/g
 - `icon.py`, `recedit.py` — 아이콘화 renders and the record touch-up panel.
 - `see2.py`, `rough.py`, `burst.py`, `speck.py` — see-through, roughness, urchin spikes, speck culling before/after.
 - `stub/` — fake three.js / Clerk modules so the demo runs without network.
+- `classify_layers.mjs` — two-layer `/api/classify` (shape + task layer, fallbacks, `?check=1`) against fake providers: `node build/tests/classify_layers.mjs`.
 - `*.mjs` — earlier API tests (`serve.mjs` is a local mock server).

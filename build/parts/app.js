@@ -58,7 +58,10 @@
   ];
   const BASE={angularity:.18,regularity:.35,entanglement:0,porosity:0,texture:.08};
   const BASE_MOOD={weight:.3,pull:.5,tension:.1,urgency:.3,cohesion:.3};
-  const BASE_GEO={prim:'blob',fold:0,flip:false,twist:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:0};
+  /* App look by default: every new suggestion starts at 아이콘화 .85 (base shape + material + colour, no holes, grain or melt).
+     The raw look stays one slide away (아이콘화 → 0). */
+  const APP_ICON=.85;
+  const BASE_GEO={prim:'blob',fold:0,flip:false,twist:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:APP_ICON};
   const DEFAULT_APPEARANCE={material:'pearl',pattern:'gradient',background:'dark',palette:'material',core:'none',cut:false,furLength:.55,furDensity:.65,contrast:.8,blur:0};
   const FUR_CONTROLS=[{key:'furLength',name:'털 길이'},{key:'furDensity',name:'털 밀도'}];
   const FEEL_NOTES={glossy:'광택 있는 표면은 대체로 끌리게 느껴져요(Meert 외 2014).',soft:'부드러운 촉감은 쾌하고 다가가고 싶게 느껴져요(Löken 외 2009).',rough:'거친 촉감은 상황을 더 어렵게 느끼게 했어요(Ackerman 외 2010).',hard:'단단한 촉감은 판단을 더 경직되게 만들었어요(Ackerman 외 2010).'};
@@ -91,7 +94,7 @@
       {id:'beads',label:'여러 알갱이',hint:'안에 담긴 작은 마음들이에요.'},
       {id:'knot',label:'엉킨 실타래',hint:'겉은 단순해 보여도 속이 얽혀 있는 일이에요.'}
     ],
-    palette:[{id:'material',label:'재질 기본'},{id:'mood',label:'마음 색'},{id:'dawn',label:'새벽'},{id:'sunset',label:'노을'},{id:'forest',label:'숲'},{id:'ocean',label:'바다'},{id:'candy',label:'사탕'},{id:'ink',label:'먹'}],
+    palette:[{id:'jev',label:'판별 색'},{id:'own',label:'직접 고른 색'},{id:'material',label:'재질 기본'},{id:'mood',label:'마음 색'},{id:'dawn',label:'새벽'},{id:'sunset',label:'노을'},{id:'forest',label:'숲'},{id:'ocean',label:'바다'},{id:'candy',label:'사탕'},{id:'ink',label:'먹'}],
     pattern:[{id:'gradient',label:'그라데이션'},{id:'patches',label:'큰 색 얼룩'},{id:'solid',label:'단색'},{id:'stripes',label:'줄무늬'},{id:'dots',label:'점박이'},{id:'grid',label:'격자'},{id:'fractal',label:'프랙탈 결'}],
     background:[{id:'dark',label:'어두운 배경'},{id:'light',label:'밝은 배경'},{id:'white',label:'흰 배경'}]
   };
@@ -353,6 +356,7 @@
     {const rv=Math.round(roughValue()*100);$('rough').value=rv;$('rough').style.setProperty('--value',rv+'%');$('rough-value').textContent=rv;}
     const bl=Math.round((state.appearance.blur||0)*100);$('edge-blur').value=bl;$('edge-blur').style.setProperty('--value',bl+'%');$('blur-value').textContent=bl;
     for(const {key}of FUR_CONTROLS)syncFurControl(key);
+    syncColour();
   }
 
   /* ---------- Presets ---------- */
@@ -387,7 +391,7 @@
   /* Research-informed colour / pattern / surface starting point (see RESEARCH: colour, pattern, touch). */
   function suggestLook(quiet){
     const m=state.mood,a=state.appearance,arousal=Math.max(m.tension,m.urgency),why=[];
-    a.palette='mood';why.push('끌림은 밝기로, 긴장·급함은 채도·색상으로 맞춘 마음 색');
+    a.palette='jev';a.color='';a.color2='';why.push('할 일·마음·형태를 함께 보고 고른 판별 색');
     if(m.tension>=.6&&m.pull<.4){a.material=m.tension>=.75?'thorn':'obsidian';why.push(m.tension>=.75?'거칠고 손대기 어려운 가시':'단단하고 굳은 흑요석');}
     else if(m.weight>=.7&&m.pull<.3){a.material='moss';why.push('오래 놓인 무게를 담은 이끼');}
     else if(m.pull>=.65&&m.tension<.4){a.material=m.weight<.35?'fur':'velvet';why.push('다가가고 싶은 부드러운 촉감');}
@@ -465,11 +469,11 @@
   }
   const snapshot=()=>JSON.parse(JSON.stringify({mood:state.mood,axes:state.axes,geo:state.geo,appearance:state.appearance}));
   function setAutoStatus(text,undo){const el=$('auto-shape-status');el.replaceChildren(document.createTextNode(text));if(undo&&AUTO.undo){const b=document.createElement('button');b.type='button';b.className='text-button autoshape-undo';b.textContent='되돌리기';b.addEventListener('click',()=>{Object.assign(state,AUTO.undo);AUTO.undo=null;state.preset=null;syncUI();invalidate();persist();setAutoStatus('이전 값으로 되돌렸어요.');});el.append(' ',b);}}
-  function formFromLLM(f){return {mood:{...state.mood,...f.mood},axes:{...state.axes,...f.axes},geo:{...BASE_GEO,...f.geo},appearance:{...state.appearance,palette:'mood',color:'',color2:'',material:f.look.material,core:f.look.core,pattern:f.look.pattern,blur:typeof f.look.blur==='number'?f.look.blur:0}};}
+  function formFromLLM(f){return {mood:{...state.mood,...f.mood},axes:{...state.axes,...f.axes},geo:{...BASE_GEO,...f.geo},appearance:{...state.appearance,palette:'jev',color:'',color2:'',material:f.look.material,core:f.look.core,pattern:f.look.pattern,blur:typeof f.look.blur==='number'?f.look.blur:0}};}
   function applyBase(text,base,note){
     AUTO.undo=snapshot();AUTO.base={task:text,form:JSON.parse(JSON.stringify(base))};
     const p=personalise(base,text),f=p.form;
-    state.mood=cleanMood(f.mood);state.axes=cleanAxes(f.axes);state.geo=cleanGeo(f.geo);if(state.geo.prim==='ring')state.geo.fold=0;
+    state.mood=cleanMood(f.mood);state.axes=cleanAxes(f.axes);state.geo=cleanGeo(f.geo);state.geo.icon=Math.max(state.geo.icon||0,APP_ICON);if(state.geo.prim==='ring')state.geo.fold=0;
     try{state.appearance=cleanAppearance(f.appearance);}catch{state.appearance=cleanAppearance({...state.appearance,...f.appearance,palette:state.appearance.palette});}
     state.preset=null;syncUI();invalidate();persist();setStep(2);
     const parts=[(note||'할일에 맞춰 전체를 제안했어요').replace(/[.。]?$/,'.')];if(p.notes.length)parts.push(p.notes.join(' · ')+'.');
@@ -601,15 +605,17 @@
       for(const{r}of nb)if(r.final.geo.prim!==cur)push(primLabel(r.final.geo.prim),'비슷한 기록 '+short(r.task),{geo:{prim:r.final.geo.prim,pa:r.final.geo.pa??.5,pb:r.final.geo.pb??.5,fold:r.final.geo.fold}});
       if(base&&base.geo.prim!==cur)push(primLabel(base.geo.prim),'처음 받은 전체 제안',{geo:{prim:base.geo.prim,pa:base.geo.pa??.5,pb:base.geo.pb??.5,fold:base.geo.fold}});
       const fam=PRIMS.find(p=>p.id===cur)?.family;
-      for(const id of rankPrims(state.mood)){if(id===cur)continue;const p=PRIMS.find(x=>x.id===id);push(p.label,(fam&&p.family===fam?'같은 계열 · ':'')+'지금 마음과 잘 맞는 형태',{geo:{prim:id,pa:.5,pb:.5,fold:0}});if(opts.length>=6)break;}
+      const tl=(FAMILY&&FAMILY.task&&FAMILY.task.all)||localTaskLayer().all;
+      for(const[id]of tl){if(id===cur)continue;const p=PRIMS.find(x=>x.id===id);push(p.label,(fam&&p.family===fam?'같은 계열 · ':'')+'할 일과 지금 마음에 맞는 형태',{geo:{prim:id,pa:.5,pb:.5,fold:0}});if(opts.length>=6)break;}
     }else if(kind==='color'){
       const a=state.appearance;
-      for(const{r}of nb){const f=r.final.appearance;if(f.color&&f.color!==a.color)push('기록의 색','비슷한 기록 '+short(r.task),{appearance:{color:f.color,color2:f.color2||'',pattern:f.pattern,palette:f.palette}});else if(!f.color&&f.palette!==a.palette)push(APPEARANCE_OPTIONS.palette.find(o=>o.id===f.palette)?.label||f.palette,'비슷한 기록 '+short(r.task),{appearance:{color:'',color2:'',palette:f.palette,pattern:f.pattern}});}
+      for(const{r}of nb){const f=r.final.appearance;if(f.color&&f.color!==a.color)push('기록의 색','비슷한 기록 '+short(r.task),{appearance:{color:f.color,color2:f.color2||'',pattern:f.pattern,palette:'own'}});else if(!f.color&&f.palette!==a.palette)push(APPEARANCE_OPTIONS.palette.find(o=>o.id===f.palette)?.label||f.palette,'비슷한 기록 '+short(r.task),{appearance:{color:'',color2:'',palette:f.palette,pattern:f.pattern}});}
+      if(COLOUR&&(a.palette!=='jev'||a.color!==COLOUR.hex))push('판별 색',(COLOUR.source==='jev'?'Jev가':'브라우저가')+' 할 일·마음·형태로 고른 '+COLOUR.name,{appearance:{color:'',color2:'',palette:'jev'}});
       const mc=moodColour(state.mood);
-      push('마음에 맞춘 두 색','긴장·급함은 색상, 끌림은 밝기로',{appearance:{color:mc[0],color2:shiftHue(mc[0],40),pattern:'gradient',contrast:1}});
-      push('단색','형태가 가장 또렷하게 읽혀요',{appearance:{color:mc[1],color2:'',pattern:'solid'}});
+      push('마음에 맞춘 두 색','긴장·급함은 색상, 끌림은 밝기로',{appearance:{color:mc[0],color2:shiftHue(mc[0],40),pattern:'gradient',contrast:1,palette:'own'}});
+      push('단색','형태가 가장 또렷하게 읽혀요',{appearance:{color:mc[1],color2:'',pattern:'solid',palette:'own'}});
       if(a.palette!=='mood'||a.color)push('마음 색','마음 값을 따라 계속 바뀌어요',{appearance:{color:'',color2:'',palette:'mood'}});
-      push('반대쪽 색','지금과 다른 분위기',{appearance:{color:mc[mc.length-3],color2:shiftHue(mc[mc.length-3],-40),pattern:'gradient',contrast:1}});
+      push('반대쪽 색','지금과 다른 분위기',{appearance:{color:mc[mc.length-3],color2:shiftHue(mc[mc.length-3],-40),pattern:'gradient',contrast:1,palette:'own'}});
     }else if(kind==='material'){
       const cur=state.appearance.material;
       for(const{r}of nb){const m=r.final.appearance.material;if(m!==cur)push(matLabel(m),'비슷한 기록 '+short(r.task),{appearance:{material:m}});}
@@ -700,6 +706,57 @@
     return w.sort((x,y)=>y[0]-x[0]).slice(0,2).map(x=>x[1]);
   }
   let FAMILY=null,familyTimer=null;
+  /* ---------- Task layer (Jev-style, local first) ----------
+     The shape layer above says what the object IS. The task layer says what the task CALLS FOR: which base shape would carry this
+     task (mood → PRIM_AFF, task type → KIND_AFF, text → nearest example tasks per shape and this person's own records), and how
+     strongly the five felt values should bend it (still → strong). The two meet in fit: how high the shape layer's answer sits in
+     the task layer's ranking. /api/classify asks Jev the same three things; its answers replace these when it replies. */
+  const KIND_AFF={project:{frame:.5,honeycomb:.4,stack:.35,crystal:.25,peanut:.2},weekly:{coil:.45,ring:.45,honeycomb:.35,ribbed:.3,cluster:.25,link:.2},chores:{cluster:.45,box:.35,pebble:.35,capsule:.3,ribbed:.2},classes:{stack:.45,ribbed:.4,frame:.3,gem:.25,coil:.2}};
+  const STRENGTHS=['still','light','clear','strong'],FITS=['off','loose','good','exact'];
+  const STRENGTH_WORDS={still:'마음이 거의 안 드러나도 됨',light:'마음이 살짝 묻어나면 됨',clear:'마음이 뚜렷이 드러나야 함',strong:'마음이 크게 휘어야 함'};
+  const FIT_WORDS={off:'할 일과 어긋남',loose:'할 일과 조금 맞음',good:'할 일과 잘 맞음',exact:'할 일과 딱 맞음'};
+  /* ---------- Colour layer (Jev-style, local first) ----------
+     One colour for the object, read from the task (text, type), the felt values and the shape together. Jev answers a hue family
+     (Choice of 14) and lightness and vividness (Scores, 4 steps each); the browser turns them into OKLCH. Locally the colour is
+     마음 색 (calm → blue/green, tense or urgent → orange/red, wanted → lighter, heavy → deeper; Valdez & Mehrabian 1994) with
+     vividness from the task layer's mood strength. The second colour is the same colour turned 35° (style kit). */
+  const HUES={red:[27,'빨강'],coral:[40,'산호'],orange:[58,'주황'],amber:[78,'호박'],yellow:[100,'노랑'],lime:[128,'연두'],green:[150,'초록'],teal:[182,'청록'],cyan:[215,'하늘'],blue:[255,'파랑'],indigo:[278,'남색'],violet:[302,'보라'],magenta:[330,'자홍'],pink:[355,'분홍']};
+  const LIGHTS=['deep','mid','light','pale'],LIGHT_L=[.5,.63,.75,.86],VIVIDS=['muted','soft','clear','vivid'],VIVID_C=[.045,.085,.125,.165];
+  const hueDist=(a,b)=>{const d=Math.abs(a-b)%360;return Math.min(d,360-d);};
+  const nearestHue=H=>Object.keys(HUES).reduce((best,k)=>hueDist(HUES[k][0],H)<hueDist(HUES[best][0],H)?k:best,'red');
+  function oklchHex(L,C,H){const h=H*Math.PI/180;let c=Math.max(0,C);
+    for(;c>0;c-=.004){const a=c*Math.cos(h),b=c*Math.sin(h),l=(L+.3963377774*a+.2158037573*b)**3,m=(L-.1055613458*a-.0638541728*b)**3,q=(L-.0894841775*a-1.291485548*b)**3;
+      const rgb=[4.0767416621*l-3.3077115913*m+.2309699292*q,-1.2684380046*l+2.6097574011*m-.3413193965*q,-.0041960863*l-.7034186147*m+1.707614701*q];if(rgb.every(x=>x>=-.002&&x<=1.002))break;}
+    c=Math.max(0,c);return labToHex([L,c*Math.cos(h),c*Math.sin(h)]);}
+  function hexLch(hex){const[L,a,b]=hexToLab(hex);return[L,Math.hypot(a,b),(Math.atan2(b,a)*180/Math.PI+360)%360];}
+  const colourName=(L,C,H)=>[L<.57?'짙은':L<.69?'':L<.81?'밝은':'연한',C<.065?'차분한':C<.105?'부드러운':C<.145?'맑은':'선명한',HUES[nearestHue(H)][1]].filter(Boolean).join(' ');
+  const secondColour=(L,C,H)=>oklchHex(Math.min(.95,L+.04),C*.9,(H+35)%360);
+  function localColour(m,strength){const ar=Math.max(m.tension,m.urgency),l=.5+.25*(m.pull-.5)-.12*(m.weight-.5);
+    return{H:(235-200*ar+360)%360,L:.45+.42*clamp((l-.32)/.36,0,1),C:VIVID_C[Math.max(0,STRENGTHS.indexOf(strength))]};}
+  /* Jev's answer where it gave one, the local colour for anything it left out. */
+  function colourOf(j,strength){
+    const lc=localColour(state.mood,strength),jc=j&&HUES[j.hue]?j:null;
+    const c=jc?{H:HUES[jc.hue][0],L:LIGHTS.includes(jc.lightness)?LIGHT_L[LIGHTS.indexOf(jc.lightness)]:lc.L,C:VIVIDS.includes(jc.vividness)?VIVID_C[VIVIDS.indexOf(jc.vividness)]:lc.C,source:'jev',probs:jc.probs||[]}:{...lc,source:'local',probs:[]};
+    c.hex=oklchHex(c.L,c.C,c.H);c.hex2=secondColour(c.L,c.C,c.H);c.name=colourName(c.L,c.C,c.H);return c;}
+  let COLOUR=null;
+  const kindNow=()=>{const t=state.task.trim(),prev=RECORDS.find(r=>r.task===t);return prev?kindOf(prev):guessKind(t);};
+  const taskKey=()=>state.task.trim()+'|'+kindNow()+'|'+MOOD.map(d=>Math.round(state.mood[d.key]*20)).join(',');
+  const taskLayerCache=new Map();
+  function localTaskLayer(){
+    const key=taskKey();if(taskLayerCache.has(key))return taskLayerCache.get(key);
+    const text=state.task.trim(),kind=kindNow(),m=state.mood,q=text?embedText(text):null,own={};
+    if(text)for(const{r,s}of neighbours(text,5))own[r.final.geo.prim]=(own[r.final.geo.prim]||0)+s;
+    const z=PRIMS.map(p=>{let s=1.4*primScore(m,p.id)+((KIND_AFF[kind]||{})[p.id]||0);
+      if(q){let best=0;for(const t of PRIM_TASKS[p.id]||[])best=Math.max(best,sim(q,embedText(t)));s+=2.2*best;}
+      return[p.id,s+1.5*(own[p.id]||0)];});
+    const mx=Math.max(...z.map(x=>x[1]));let tot=0;const e=z.map(([k,s])=>{const v=Math.exp((s-mx)/.35);tot+=v;return[k,v];});
+    const all=e.map(([k,v])=>[k,v/tot]).sort((a,b)=>b[1]-a[1]);
+    const dev=MOOD.reduce((a,d)=>a+Math.abs(m[d.key]-.5)*2,0)/MOOD.length,arousal=Math.max(m.tension,m.urgency,m.weight,1-m.pull);
+    const out={choice:all[0][0],p:all[0][1],probs:all.slice(0,3),all,strength:STRENGTHS[Math.min(3,Math.floor((.55*dev+.45*arousal)*4))],kind,source:'local'};
+    taskLayerCache.set(key,out);if(taskLayerCache.size>60)taskLayerCache.delete(taskLayerCache.keys().next().value);return out;
+  }
+  const agreementOf=(choice,all)=>{const top=all[0]?.[1]||0,here=(all.find(([k])=>k===choice)||[0,0])[1];return top>0?here/top:0;};
+  const fitFromAgreement=a=>a>=.85?'exact':a>=.5?'good':a>=.2?'loose':'off';
   function nameShape(override){
     const d=renderer?.shapeDescriptor?.();if(!d)return null;
     const c=override||classifyShape(d,state.geo.prim),base=primLabel(state.geo.prim),look=primLabel(c.choice),adj=variantWords().join(' ');
@@ -710,7 +767,13 @@
     else if(c.p>=.7&&!adj){band='base';name=base;}
     else{band='variant';name=(adj?adj+' ':'')+base;}
     if(c.variation==='base'&&c.choice===state.geo.prim&&!adj){band='base';}
-    return{name,near,band,choice:c.choice,p:c.p,probs:c.probs,top5:c.top5,source:c.source||'local',model:c.model||'',full:name+(near?' · '+near:'')};
+    /* task layer + fit: Jev's when it answered both layers, else local */
+    const lt=localTaskLayer(),jt=c.task&&PRIMS.some(x=>x.id===c.task.choice)?c.task:null;
+    const task=jt?{choice:jt.choice,p:jt.p,probs:jt.probs,all:jt.probs.length?jt.probs:lt.all,strength:jt.strength||lt.strength,kind:lt.kind,source:'jev'}:lt;
+    const agreement=jt&&c.fit&&typeof c.fit.agreement==='number'?c.fit.agreement:agreementOf(c.choice,task.all),fit=(jt&&c.fit&&FITS.includes(c.fit.level))?c.fit.level:fitFromAgreement(agreement);
+    const taskLine=task.choice!==c.choice&&FITS.indexOf(fit)<=1?'할 일엔 '+primLabel(task.choice)+' 쪽':FIT_WORDS[fit];
+    return{name,near,band,choice:c.choice,p:c.p,probs:c.probs,top5:c.top5,source:c.source||'local',model:c.model||'',variation:c.variation||null,
+      task,fit,agreement,taskLine,colour:colourOf(c.colour,task.strength),full:name+(near?' · '+near:'')+' · '+taskLine};
   }
   /* Jev (TypeSafe AI, via AI Gateway) gives the calibrated answer when the site is deployed; the local prototype match shows first
      and stays if Jev can't be reached. */
@@ -719,13 +782,52 @@
   async function askJev(key,local){
     if(location.protocol==='file:'||jevOff)return null;if(jevCache.has(key))return jevCache.get(key);
     const d=renderer?.shapeDescriptor?.();if(!d)return null;
-    try{const res=await fetch('/api/classify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({built_from:state.geo.prim,modifiers:modifiersNow(),descriptor:{holes:d.holes,parts:d.parts,pca:d.pca,radial:d.radial,compact:d.compact,normalEntropy:d.normalEntropy},local:Object.fromEntries(local.top5||local.probs)})});
+    const tl=localTaskLayer(),task={text:state.task.trim().slice(0,80),kind:tl.kind,mood:{...state.mood},local:Object.fromEntries(tl.all.slice(0,5))};
+    try{const res=await fetch('/api/classify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({built_from:state.geo.prim,modifiers:modifiersNow(),descriptor:{holes:d.holes,parts:d.parts,pca:d.pca,radial:d.radial,compact:d.compact,normalEntropy:d.normalEntropy},local:Object.fromEntries(local.top5||local.probs),task,colour:true,appearance:{material:state.appearance.material}})});
       const data=await res.json().catch(()=>({}));if(!res.ok){if(res.status===502||res.status===503)jevOff=/403|401|503|인증/.test(data.error||'');console.info('Jev:',data.error||res.status);return null;}
-      if(!PRIMS.some(x=>x.id===data.choice)||!Array.isArray(data.probs)||typeof data.p!=='number')return null;const r={choice:data.choice,p:data.p,probs:data.probs,top5:data.probs,variation:data.variation,source:'jev',model:typeof data.model==='string'?data.model:''};jevCache.set(key,r);return r;}catch{return null;}
+      if(!PRIMS.some(x=>x.id===data.choice)||!Array.isArray(data.probs)||typeof data.p!=='number')return null;const t=data.task&&PRIMS.some(x=>x.id===data.task.choice)&&Array.isArray(data.task.probs)?{choice:data.task.choice,p:Number(data.task.p)||0,probs:data.task.probs.filter(x=>Array.isArray(x)&&PRIMS.some(p=>p.id===x[0])),strength:STRENGTHS.includes(data.task.strength)?data.task.strength:null}:null;
+      const r={choice:data.choice,p:data.p,probs:data.probs,top5:data.probs,variation:data.variation,task:t,fit:t&&data.fit?{level:data.fit.level,agreement:data.fit.agreement}:null,colour:data.colour&&HUES[data.colour.hue]?{hue:data.colour.hue,lightness:data.colour.lightness,vividness:data.colour.vividness,probs:Array.isArray(data.colour.probs)?data.colour.probs:[]}:null,source:'jev',model:typeof data.model==='string'?data.model:''};jevCache.set(key,r);return r;}catch{return null;}
   }
   function paintFamily(f){FAMILY=f;const el=$('family-chip');if(!el)return;el.dataset.band=f.band;el.dataset.source=f.source;el.querySelector('.fam-label').textContent=f.source==='jev'?(/clef/i.test(f.model||'')?'Clef':'Jev'):'계열';el.querySelector('.fam-name').textContent=f.name;el.querySelector('.fam-p').textContent=(f.near?f.near+' ':'')+Math.round(f.p*100)+'%';
-    el.title=(f.source==='jev'?(/clef/i.test(f.model||'')?'Clef(Cloudflare)가 판단한 ':'Jev(TypeSafe AI)가 판단한 '):'브라우저 안 견본 비교로 본 ')+'기본 도형 확률: '+f.probs.map(([k,p])=>primLabel(k)+' '+Math.round(p*100)+'%').join(' · ');}
-  function syncFamily(){clearTimeout(familyTimer);familyTimer=setTimeout(async()=>{const f=nameShape();if(!f)return;paintFamily(f);const key=renderer.geometryKey+'|'+JSON.stringify(modifiersNow()),seq=++jevSeq;const j=await askJev(key,f);if(j&&seq===jevSeq){const jf=nameShape(j);if(jf)paintFamily(jf);}},260);}
+    let tk=el.querySelector('.fam-task');if(!tk){tk=document.createElement('span');tk.className='fam-task';el.appendChild(tk);}tk.textContent=f.taskLine||'';tk.dataset.fit=f.fit||'';
+    const who=s=>s==='jev'?(/clef/i.test(f.model||'')?'Clef(Cloudflare)':'Jev(TypeSafe AI)'):'브라우저';
+    el.title='형태 층 — '+who(f.source)+'가 본 기본 도형: '+f.probs.map(([k,p])=>primLabel(k)+' '+Math.round(p*100)+'%').join(' · ')+
+      (f.task?'\n할 일 층 — '+who(f.task.source)+'가 본 이 할 일('+KINDS[f.task.kind]+')에 맞는 도형: '+f.task.probs.map(([k,p])=>primLabel(k)+' '+Math.round(p*100)+'%').join(' · ')+' · '+STRENGTH_WORDS[f.task.strength]:'')+
+      (f.fit?'\n함께 — '+FIT_WORDS[f.fit]+' (할 일 순위에서 지금 형태 '+Math.round((f.agreement||0)*100)+'%)':'')+
+      (f.colour?'\n색 — '+who(f.colour.source)+'가 고른 '+f.colour.name+' '+f.colour.hex:'');
+    if(f.colour){COLOUR=f.colour;syncColour();}}
+  /* ---------- Colour controls: the judged colour, and hue / lightness / vividness sliders ----------
+     palette 'jev' follows the judged colour as it changes; touching a slider makes it 'own' (kept as is). */
+  let colourBusy=false;
+  function currentLch(){const a=state.appearance;if(/^#[0-9a-f]{6}$/i.test(a.color||''))return hexLch(a.color);return COLOUR?hexLch(COLOUR.hex):[.72,.11,255];}
+  function syncColour(){
+    if(colourBusy||!$('colour-row'))return;colourBusy=true;
+    try{const a=state.appearance;
+      if(a.palette==='jev'&&COLOUR&&(a.color!==COLOUR.hex||a.color2!==(a.pattern==='solid'?'':COLOUR.hex2))){a.color=COLOUR.hex;a.color2=a.pattern==='solid'?'':COLOUR.hex2;invalidate();persist();}
+      if(COLOUR){$('colour-swatch').style.background='linear-gradient(135deg,'+COLOUR.hex+','+COLOUR.hex2+')';$('colour-name').textContent=COLOUR.name;
+        $('colour-why').textContent=(COLOUR.source==='jev'?(/clef/i.test(FAMILY?.model||'')?'Clef':'Jev')+'가 할 일·마음·형태를 함께 보고 고른 색':'브라우저: 긴장·급함 → 색조, 끌림·무게 → 밝기, 마음 세기 → 선명도')+(COLOUR.probs.length?' ('+COLOUR.probs.map(([k,p])=>(HUES[k]?.[1]||k)+' '+Math.round(p*100)+'%').join(' · ')+')':'');}
+      $('colour-use').hidden=a.palette==='jev';
+      const[L,C,H]=currentLch(),set=(id,v,txt)=>{const el=$(id);el.value=v;el.style.setProperty('--value',((v-el.min)/(el.max-el.min)*100)+'%');$(id+'-value').textContent=txt;};
+      set('colour-h',Math.round(H)%360,HUES[nearestHue(H)][1]);set('colour-l',Math.round(L*100),Math.round(L*100));set('colour-c',Math.round(C/.18*100),Math.round(C/.18*100));
+      $('colour-l').style.background='linear-gradient(90deg,'+oklchHex(.35,C,H)+','+oklchHex(.93,C,H)+')';$('colour-c').style.background='linear-gradient(90deg,'+oklchHex(L,0,H)+','+oklchHex(L,.18,H)+')';
+    }finally{colourBusy=false;}
+  }
+  function createColourControls(){
+    if(!$('colour-row'))return;
+    $('colour-h').style.background='linear-gradient(90deg,'+Array.from({length:13},(_,i)=>oklchHex(.72,.13,i*30)).join(',')+')';
+    const fromSliders=()=>{const H=Number($('colour-h').value),L=Number($('colour-l').value)/100,C=Number($('colour-c').value)/100*.18,a=state.appearance;
+      a.palette='own';a.color=oklchHex(L,C,H);a.color2=a.pattern==='solid'?'':secondColour(L,C,H);syncAppearance();changed();};
+    for(const id of['colour-h','colour-l','colour-c'])$(id).addEventListener('input',fromSliders);
+    $('colour-use').addEventListener('click',()=>{state.appearance.palette='jev';syncAppearance();changed();});
+    /* other palettes drop a picked colour so they show; 'own' keeps the sliders' colour */
+    for(const b of document.querySelectorAll('#appearance-palette [data-value]'))b.addEventListener('click',()=>{const a=state.appearance,v=b.dataset.value;
+      if(v==='own'){if(!a.color){const[L,C,H]=currentLch();a.color=oklchHex(L,C,H);a.color2=secondColour(L,C,H);}}else if(v!=='jev'){a.color='';a.color2='';}
+      syncAppearance();changed();});
+  }
+  function syncFamily(){clearTimeout(familyTimer);const seq=++jevSeq;familyTimer=setTimeout(async()=>{const f=nameShape();if(!f)return;paintFamily(f);await new Promise(r=>setTimeout(r,650));if(seq!==jevSeq)return;
+    const key=renderer.geometryKey+'|'+JSON.stringify(modifiersNow())+'|'+taskKey()+'|'+state.appearance.material;const j=await askJev(key,f);if(j&&seq===jevSeq){const jf=nameShape(j);if(jf)paintFamily(jf);}},260);}
+  const familyKey=()=>renderer.geometryKey+'|'+taskKey()+'|'+state.appearance.material;
+  function checkFamily(){if(!renderer||previewing)return;const k=familyKey();if(k!==lastFamilyKey){lastFamilyKey=k;syncFamily();}}
   function oldSyncFamily(){clearTimeout(familyTimer);familyTimer=setTimeout(()=>{const f=nameShape();if(!f)return;FAMILY=f;const el=$('family-chip');if(!el)return;
     el.dataset.band=f.band;el.querySelector('.fam-name').textContent=f.name;el.querySelector('.fam-p').textContent=(f.near?f.near+' ':'')+Math.round(f.p*100)+'%';
     el.title='어느 기본 도형으로 보이는지: '+f.probs.map(([k,p])=>primLabel(k)+' '+Math.round(p*100)+'%').join(' · ');},260);}
@@ -749,7 +851,7 @@
       const server=(data.records||[]).filter(validRecord),byId=new Map(server.map(r=>[r.id,r])),byTask=new Map(server.map(r=>[r.task,r])),push=[];
       for(const r of RECORDS){const s=byId.get(r.id)||byTask.get(r.task);if(!s){push.push(r);server.push(r);}else if((r.at||0)>(s.at||0)){push.push({...r,id:s.id});Object.assign(s,r,{id:s.id});}}
       if(push.length){for(let i=0;i<push.length;i+=50){await fetch('/api/records',{method:'POST',headers:{'Content-Type':'application/json',...await authHeader()},body:JSON.stringify({records:push.slice(i,i+50)})});}}
-      RECORDS=server.sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,REC_MAX);saveRecords();renderRecords();setTimeout(backfillChips,1500);
+      RECORDS=server.sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,REC_MAX);saveRecords();renderRecords();setTimeout(()=>Promise.resolve(backfillChips()).then(()=>backfillChips()),1500);
       if(push.length)toast('이 브라우저의 기록 '+push.length+'개를 계정으로 옮겼어요.');
     }catch(e){toast('계정 기록을 불러오지 못했어요: '+e.message);}
     finally{ACCOUNT.syncing=false;paintAccount();}
@@ -778,14 +880,14 @@
   function confirmSave(){
     const text=state.task.trim()||'이름 없는 과업',done=[];
     if($('save-record').checked){const rec={id:(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,''),task:text,kind:SAVE_KIND,at:Date.now(),base:JSON.parse(JSON.stringify(baseFor(text))),final:snapshot(),thumb:grabThumb(128),family:(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:null;})()};
-      const i=RECORDS.findIndex(r=>r.task===text);if(i>=0){rec.id=RECORDS[i].id;RECORDS.splice(i,1);}RECORDS.unshift(rec);pushRecord(rec);makeChip(rec.final).then(c=>{if(c){rec.chip=c;saveRecords();pushRecord(rec);}}).catch(()=>{});if(RECORDS.length>REC_MAX)RECORDS.length=REC_MAX;if(saveRecords())done.push('내 기록');renderRecords();}
+      const i=RECORDS.findIndex(r=>r.task===text);if(i>=0){rec.id=RECORDS[i].id;RECORDS.splice(i,1);}RECORDS.unshift(rec);pushRecord(rec);makeChip(rec.final).then(c=>{if(c){rec.chip=c;saveRecords();pushRecord(rec);renderRecords();}}).catch(()=>{});if(RECORDS.length>REC_MAX)RECORDS.length=REC_MAX;if(saveRecords())done.push('내 기록');renderRecords();}
     if($('save-image').checked){exportPNG();done.push('이미지');}
     if($('save-json').checked){downloadBlob(new Blob([JSON.stringify({...serialise(),base:baseFor(text),savedAt:new Date().toISOString()},null,2)],{type:'application/json'}),filename()+'.json');done.push('데이터 파일');}
     closeSave();if(done.length){setStep(5);toast('저장했어요: '+done.join(' · ')+'.'+(done.includes('내 기록')?' 기록 '+RECORDS.length+'개 — 다음 제안부터 이 취향을 따라가요.':''),4200);}
   }
   function renderRecords(){
     const ul=$('records-grid');ul.replaceChildren();
-    for(const r of RECORDS){const li=document.createElement('li');li.className='record'+(r.id===REC_EDIT?' editing':'');li.dataset.id=r.id;const b=document.createElement('button');b.type='button';b.className='rec-open';const img=document.createElement('img');img.alt='';if(r.thumb)img.src=r.thumb;const s=document.createElement('span');s.textContent=r.task;const kd=document.createElement('i');kd.className='rec-kind';kd.textContent=KINDS[kindOf(r)];b.append(img,kd,s);if(r.family&&r.family.name){const fm=document.createElement('small');fm.className='rec-family';fm.textContent=r.family.name;b.appendChild(fm);}
+    for(const r of RECORDS){const li=document.createElement('li');li.className='record'+(r.id===REC_EDIT?' editing':'');li.dataset.id=r.id;const b=document.createElement('button');b.type='button';b.className='rec-open';const img=document.createElement('img');img.alt='';if(r.chip||r.thumb)img.src=r.chip||r.thumb;if(r.chip)img.className='is-chip';const s=document.createElement('span');s.textContent=r.task;const kd=document.createElement('i');kd.className='rec-kind';kd.textContent=KINDS[kindOf(r)];b.append(img,kd,s);if(r.family&&r.family.name){const fm=document.createElement('small');fm.className='rec-family';fm.textContent=r.family.name;b.appendChild(fm);}
       b.addEventListener('click',()=>{try{AUTO.undo=snapshot();state.mood=cleanMood(r.final.mood);state.axes=cleanAxes(r.final.axes);state.geo=cleanGeo(r.final.geo);state.appearance=cleanAppearance(r.final.appearance);state.task=r.task;AUTO.last=r.task;AUTO.base={task:r.task,form:r.base};state.preset=null;syncUI();invalidate();persist();setStep(3);setAutoStatus('기록 ‘'+r.task+'’을 불러왔어요.',true);openRecEdit(r);}catch(e){toast('이 기록을 불러오지 못했어요.');}});
       const del=document.createElement('button');del.type='button';del.className='rec-del';del.textContent='×';del.setAttribute('aria-label',r.task+' 기록 지우기');del.addEventListener('click',()=>{RECORDS=RECORDS.filter(x=>x!==r);dropRecord(r.id);saveRecords();renderRecords();toast('기록을 지웠어요. 다음 제안에서 빠져요.');});
       li.append(b,del);ul.appendChild(li);}
@@ -849,9 +951,11 @@
     finally{state.mood=keep.mood;state.axes=keep.axes;state.geo=keep.geo;state.appearance=keep.appearance;state.yaw=yaw;state.pitch=pitch;renderer.quality=q;renderNow();previewing=false;await new Promise(r=>setTimeout(r,0));}}
   let chipJob=null;
   function backfillChips(){if(chipJob||!renderer||renderFailed)return chipJob;chipJob=(async()=>{let n=0;
-    /* chips made before the v2 pipeline (keyed JPEG) are redrawn once per browser */let redo=false;try{redo=localStorage.getItem('tm-chip-v2')!=='1';}catch{}
-    for(const r of RECORDS.slice(0,60)){if(r.chip&&!redo)continue;try{const c=await makeChip(r.final);if(c){r.chip=c;n++;pushRecord(r);}}catch{}await new Promise(z=>setTimeout(z,30));}
-    if(n){saveRecords();}try{localStorage.setItem('tm-chip-v2','1');}catch{}})().finally(()=>{chipJob=null;});return chipJob;}
+    /* chips drawn before the current pipeline (v3: app look at 아이콘화 .85 by default) are redrawn once per record and browser.
+       The records API keeps no extra fields, so the redrawn ids are remembered here. */
+    let done=new Set();try{done=new Set(JSON.parse(localStorage.getItem('tm-chip-v3')||'[]'));}catch{}
+    for(const r of RECORDS.slice(0,60)){if(r.chip&&done.has(r.id))continue;try{const c=await makeChip(r.final);if(c){r.chip=c;n++;pushRecord(r);done.add(r.id);}}catch{}await new Promise(z=>setTimeout(z,30));}
+    if(n){saveRecords();renderRecords();}try{localStorage.setItem('tm-chip-v3',JSON.stringify([...done].slice(-200)));}catch{}})().finally(()=>{chipJob=null;});return chipJob;}
   async function sendToDemo(){
     /* Signed in with a database: the planner reads this same account directly, so just open it (same site, same sign-in). */
     if(ACCOUNT.user&&ACCOUNT.db){if(!RECORDS.length)return toast('먼저 ‘최종 저장’으로 기록을 남겨 주세요.');const w=window.open('/planner#demo','_blank');await backfillChips();if(!w)location.href='/planner#demo';return;}
@@ -882,7 +986,7 @@
     renderNow();r.final=snapshot();r.thumb=grabThumb(128);r.at=Date.now();r.family=(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:r.family;})();
     r.chip=(await makeChip(r.final))||r.chip;saveRecords();pushRecord(r);renderRecords();openRecEdit(r);toast('기록 ‘'+r.task+'’을 다듬은 모습으로 바꿨어요. 플래너에도 이 모습으로 보여요.',3600);}
   function createFlow(){
-    loadRecords();renderRecords();setStep(1);
+    loadRecords();renderRecords();setStep(1);setTimeout(backfillChips,1800);
     $('rec-icon').addEventListener('input',e=>{state.geo.icon=clamp(Number(e.target.value)/100,0,1);paintRecEdit();syncUI();invalidate();persist();});
     $('rec-edit-apply').addEventListener('click',applyRecEdit);$('rec-edit-close').addEventListener('click',closeRecEdit);
     {const g=$('save-kinds');for(const[k,v]of Object.entries(KINDS)){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.dataset.kind=k;b.textContent=v;b.addEventListener('click',()=>{SAVE_KIND=k;paintKinds();});g.appendChild(b);}}
@@ -901,7 +1005,7 @@
   function invalidate(){if(loopFrame!==null)return;if(frame===null)frame=requestAnimationFrame(()=>{frame=null;renderNow();});}
   function renderNow(){
     if(!renderer||renderFailed)return;
-    try{renderer.setAxes(rendererAxes());renderer.setAppearance(state.appearance);renderer.setRotation(state.yaw,state.pitch);renderer.setMotion(state.motion);renderer.render();if(renderer.geometryKey!==lastFamilyKey&&!previewing){lastFamilyKey=renderer.geometryKey;syncFamily();}}
+    try{renderer.setAxes(rendererAxes());renderer.setAppearance(state.appearance);renderer.setRotation(state.yaw,state.pitch);renderer.setMotion(state.motion);renderer.render();checkFamily();}
     catch(error){handleError(error);}
   }
   function loop(ts){if(!state.motion){loopFrame=null;return;}renderer?.setTime(ts/1000);renderNow();loopFrame=requestAnimationFrame(loop);}
@@ -950,6 +1054,7 @@
     canvas.addEventListener('keydown',event=>{const moves={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,-.12],ArrowDown:[0,.12]};if(!moves[event.key])return;event.preventDefault();state.yaw+=moves[event.key][0];state.pitch=clamp(state.pitch+moves[event.key][1],-1.35,1.35);invalidate();persist();});
   }
   $('task-name').addEventListener('input',event=>{state.task=event.target.value;state.preset=null;$('object-name').textContent=state.task.trim()||'이름 없는 과업';syncPresets();persist();});
+  $('task-name').addEventListener('input',()=>checkFamily());
   $('reset-all').addEventListener('click',()=>{state.axes={...BASE};state.mood={...BASE_MOOD};state.geo={...BASE_GEO};state.appearance={...DEFAULT_APPEARANCE};state.yaw=.28;state.pitch=-.12;state.preset=null;syncUI();invalidate();persist();toast('마음, 기하 요소, 5개 축, 겉과 속, 시점을 처음 상태로 되돌렸어요.');});
   $('reset-view').addEventListener('click',()=>{state.yaw=.28;state.pitch=-.12;invalidate();persist();});
   $('toggle-motion').addEventListener('click',()=>{state.motion=!state.motion;syncMotion();persist();});
@@ -964,7 +1069,7 @@
     try{if(file.size>100000)throw new Error('설정 파일은 100KB 이하여야 합니다.');const data=JSON.parse(await file.text());applyConfiguration(data);syncUI();invalidate();persist();toast('과업의 마음과 형태, 재질을 불러왔어요.');}
     catch(error){toast('불러오기 실패: '+error.message);}finally{event.target.value='';}
   });
-  restore();createMoodControls();createGeoControls();createControls();createPresets();createAppearanceControls();createLibrary();createAutoShape();createFlow();createExplain();initAccount();setupOrbit();initRenderer();syncUI();
+  restore();createMoodControls();createGeoControls();createControls();createPresets();createAppearanceControls();createColourControls();createLibrary();createAutoShape();createFlow();createExplain();initAccount();setupOrbit();initRenderer();syncUI();
   new ResizeObserver(resize).observe($('canvas-shell'));
   window.addEventListener('beforeunload',()=>{if(IS_QA)return;try{localStorage.setItem(STORAGE_KEY,JSON.stringify(serialise()));}catch{}});
   window.TaskMatter={getState:serialise,

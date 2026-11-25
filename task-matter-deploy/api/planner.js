@@ -19,6 +19,7 @@ const SHAPE_IDS = ['capsule','arch','ring','coil','knot','link','peanut','cluste
 const KIT_IDS = ['flock', 'gloss', 'ceramic', 'matte'], PAL_IDS = ['vivid', 'pastel'];
 const unit = v => Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
 const step = (v, hi) => Number.isInteger(v) ? Math.max(0, Math.min(hi, v)) : 0;
+const HEX = /^#[0-9a-fA-F]{6}$/;
 function cleanTask(t) {
   if (!isObj(t) || typeof t.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(t.id) || typeof t.name !== 'string' || !t.name.trim()) return null;
   if (typeof t.axis !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]{0,30}$/.test(t.axis) || !SHAPE_IDS.includes(t.shape)) return null;
@@ -27,7 +28,14 @@ function cleanTask(t) {
     name: t.name.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80), axis: t.axis, mins: Number.isInteger(t.mins) ? Math.max(1, Math.min(600, t.mins)) : 25,
     shape: t.shape, pa: unit(t.pa), pb: unit(t.pb), bend: unit(t.bend), taper: unit(t.taper), ratio: Number.isFinite(t.ratio) ? unit(t.ratio) : .5, col: step(t.col, 9),
     mind: { w: step(m.w, 4), a: step(m.a, 4), t: step(m.t, 4), u: step(m.u, 4), o: step(m.o, 4) },
-    fix: { bend: Number.isFinite(t.fix?.bend) ? Math.max(-1, Math.min(1, t.fix.bend)) : 0 } } };
+    fix: { bend: Number.isFinite(t.fix?.bend) ? Math.max(-1, Math.min(1, t.fix.bend)) : 0 },
+    // what happened to it in the planner: Done → done, Discarded → dropped (both leave the pile), starts = times put in the box
+    status: ['done', 'dropped'].includes(t.status) ? t.status : 'open', doneAt: Number.isFinite(t.doneAt) ? Math.floor(t.doneAt) : null,
+    // 형태 만들기 controls: deformation kept apart, 면 깎기, 비침/거칠기 over the kit default, two-colour gradient, 속
+    ...(Number.isFinite(t.twist) ? { twist: unit(t.twist) } : {}), tflip: t.tflip === true, facet: unit(t.facet), trans: unit(t.trans),
+    rough: Number.isFinite(t.rough) ? unit(t.rough) : null, core: ['ember', 'grains', 'thread'].includes(t.core) ? t.core : 'none',
+    ...(HEX.test(t.hex || '') ? { hex: t.hex.toLowerCase() } : {}), ...(HEX.test(t.hex2 || '') ? { hex2: t.hex2.toLowerCase() } : {}),
+    starts: Number.isInteger(t.starts) ? Math.max(0, Math.min(9999, t.starts)) : 0, last: ['Done', 'Doing', 'Discarded'].includes(t.last) ? t.last : null } };
 }
 function cleanPrefs(p) {
   if (!isObj(p)) return null; const o = {};

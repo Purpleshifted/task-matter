@@ -162,6 +162,20 @@ ADHD 플래너에서 **할 일 하나를 3D "덩어리" 하나로** 보여주는
   3. Vercel AI Gateway `typesafe-ai/jev` — 무료 등급이라 403(크레딧 충전 필요)
 - 칩 라벨이 답한 모델을 보여준다: Jev / Clef / 계열(브라우저).
 - 연결 확인: `GET /api/classify?check=1` (고정 견본으로 물어보고 거절 이유까지 보여줌)
+- **두 층 판별 (2026-11-25)**: 한 번의 호출에 할 일 층을 함께 묻는다. `state = { object: 형태 요약, task: { 할 일 글(80자), 종류, 다섯 값(무게·끌림·긴장·급함·하나됨), 브라우저 추정 } }`
+  - 형태 층: `family`(Choice, 어느 기본 도형으로 보이나) · `variation`(Score, 얼마나 변형됐나) — `state.object`만 보라고 지시
+  - 할 일 층: `task_shape`(Choice, 이 할 일에 맞는 기본 도형 — 도형마다 '어떤 행동인가' 설명을 기준으로) · `mood_strength`(Score, 마음이 형태를 얼마나 휘어야 하나: still/light/clear/strong)
+  - 함께: `fit`(Score, 지금 형태가 이 할 일을 얼마나 잘 담나: off/loose/good/exact) + 서버 계산 `agreement`(할 일 층 순위에서 형태 층 답의 상대 확률)
+  - 브라우저도 같은 할 일 층을 먼저 계산(마음 → `PRIM_AFF`, 종류 → `KIND_AFF`, 글 → 도형별 예시 할 일·내 기록과의 유사도)하고, Jev/Clef 답이 오면 바꾼다
+  - 이름표: `길쭉한 고리 85% | 할 일엔 스프링 쪽` 또는 `… | 할 일과 잘 맞음`. 기록에 남는 이름(`full`)에도 붙는다. 부분 제안 '형태'도 할 일 층 순위를 따른다
+  - `task`가 없으면 예전처럼 형태 층만 묻고, 모델이 두 층 요청을 400/413/422로 거절하면 형태 층만 다시 묻는다. 테스트: `node build/tests/classify_layers.mjs`
+  - 모드는 보낸 값으로 정해진다: `shape`(task 없음) · `layered`(descriptor + task, 다섯 질문) · `task`(task만: task_shape + mood_strength) · `task+fit`(task + built_from/modifiers, descriptor 없음: task_shape + mood_strength + fit, 플래너 2D 아이콘용). 응답의 `mode`에 적힌다
+  - `task.choices`(도형 id 2개 이상)를 주면 할 일 층은 그 안에서만 고른다(그릴 수 없는 도형을 고르지 않게). 확인: `GET /api/classify?check=task`
+  - 브라우저 할 일 층을 다른 페이지에서 쓰려면 `/task-layer.js`(ES 모듈: `localTaskLayer`, `fitOf`, `taskLine`, 표들). `build/parts/app.js`에서 표를 그대로 뽑아 만든 생성 파일이라 app.js를 고치면 `node build/parts/task_layer.mjs`로 다시 만든다
+- **색 층 (2026-11-25)**: `colour: true`를 함께 보내면(할 일이 있는 모든 모드) Jev에게 색도 묻는다. `colour_hue`(Choice, 14 색 계열: 빨강·산호·주황·호박·노랑·연두·초록·청록·하늘·파랑·남색·보라·자홍·분홍) · `colour_lightness`(deep/mid/light/pale) · `colour_vividness`(muted/soft/clear/vivid). 할 일, 다섯 값, 형태·재질(`appearance.material`)을 함께 보고, 플래너가 `task.affect`(체크인 a–f, 0–100)를 보내면 그것도 본다
+  - 브라우저가 OKLCH로 바꾼다: 밝기 L .50/.63/.75/.86, 선명도 C .045/.085/.125/.165(색역 밖이면 C를 줄임), 두 번째 색 = 색조 +35°. 답이 없으면 마음 색(긴장·급함 → 색조, 끌림·무게 → 밝기, 할 일 층 마음 세기 → 선명도)
+  - 랩: 색 팔레트에 '판별 색'(판별이 바뀌면 따라감)과 '직접 고른 색'이 생겼고, 그 아래 '색 고르기'에 판별된 색 + 색조·밝기·선명도 슬라이더. 슬라이더를 움직이면 '직접 고른 색'으로 고정, '이 색 쓰기'로 판별 색으로 돌아감. 전체 제안·'색·무늬·재질 제안'은 이제 판별 색을 쓴다(마음 색은 팔레트에서 계속 고를 수 있음)
+  - `/task-layer.js`에도 `colourFor(mood, strength, jev)`, `oklchHex`, `HUES` 등이 들어 있다
 
 ---
 

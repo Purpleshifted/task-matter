@@ -107,6 +107,8 @@ body.show-guess .guess-tag{display:inline-block}
 .preview{display:grid;place-items:center;background:var(--soft);margin:0 20px 14px;border-radius:22px;height:200px;position:relative}
 .preview .nm{position:absolute;left:14px;bottom:12px;font-weight:700}
 .preview .jev{position:absolute;right:14px;bottom:13px}
+.tl{font-size:12px;color:var(--accent);font-weight:600}.tl i{font-style:normal;color:var(--dim);font-weight:400}
+.preview .nm .tl{display:block;margin-top:2px}
 .shapes{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
 .fam{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--soft);flex:none;flex-direction:column}
 .fam small{font-size:10px;color:var(--dim);padding-left:4px}
@@ -258,7 +260,13 @@ try{
 
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
-function material(kit,hex){
+/* kit = the default setting; trans (비침) and rough (표면 거칠기) adjust it; grad = vertex colours carry a two-colour gradient */
+function material(kit,hex,o={}){const m=baseMaterial(kit,hex);const trans=+o.trans||0;
+  if(o.grad){m.vertexColors=true;m.color.set('#ffffff');if(m.sheenColor)m.sheenColor.set('#ffffff').lerp(new THREE.Color(hex),.4)}
+  if(Number.isFinite(o.rough)){m.roughness=Math.max(.04,o.rough);if('clearcoat' in m&&m.clearcoat)m.clearcoatRoughness=Math.min(1,o.rough*.6)}
+  if(trans>0){m.transparent=true;m.opacity=1-trans*.72;m.depthWrite=trans<.5;if('clearcoat' in m){m.clearcoat=Math.max(m.clearcoat,trans);m.clearcoatRoughness=Math.min(m.clearcoatRoughness??.1,.15)}if(!Number.isFinite(o.rough))m.roughness=Math.min(m.roughness,.35+(1-trans)*.4)}
+  return m}
+function baseMaterial(kit,hex){
   const col=new THREE.Color(hex);
   if(kit==='gloss') return new THREE.MeshPhysicalMaterial({color:col,roughness:.28,metalness:0,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1});
   if(kit==='matte') return new THREE.MeshStandardMaterial({color:col,roughness:.92,metalness:0,flatShading:true,envMapIntensity:.6});
@@ -297,35 +305,58 @@ function geoms(id,pa,pb){
   return out;
 }
 
-function deform(gs,bend,taper,ratio){
+/* deformation types kept apart (as in the lab): bend = bow sideways, twist = about the vertical axis, taper = narrows toward the top
+   (tflip: toward the bottom), ratio = vertical stretch. Old saves had one 'bend' doing both bend and twist: twist undefined → twist = bend. */
+function deform(gs,o){const twist=o.twist??(o.bend||0),bend=o.twist==null?(o.bend||0)*.35:(o.bend||0),taper=o.taper||0,ratio=o.ratio??.5;
   const box=new THREE.Box3();gs.forEach(g=>{g.computeBoundingBox();box.union(g.boundingBox)});
   const h=Math.max(.001,box.max.y-box.min.y);const ry=.7+ratio*.6;
-  for(const g of gs){const p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const t=(y-box.min.y)/h;const s=1-taper*.6*t;x*=s;z*=s;const a=bend*1.4*(t-.5);const nx=x*Math.cos(a)-y*Math.sin(a)*0,ny=y;// twist about y + bend sideways
-      const tw=bend*Math.PI*.8*(t-.5);const X=x*Math.cos(tw)-z*Math.sin(tw),Z=x*Math.sin(tw)+z*Math.cos(tw);p.setXYZ(i,X+bend*.35*(t-.5)**2*2,ny*ry,Z)}g.computeVertexNormals();p.needsUpdate=true}
+  for(const g of gs){const p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const t=(y-box.min.y)/h,u=o.tflip?1-t:t;const s=1-taper*.7*u;x*=s;z*=s;
+      const tw=twist*Math.PI*.9*(t-.5);const X=x*Math.cos(tw)-z*Math.sin(tw),Z=x*Math.sin(tw)+z*Math.cos(tw);p.setXYZ(i,X+bend*.6*(1-(2*t-1)**2),y*ry,Z)}g.computeVertexNormals();p.needsUpdate=true}
 }
+/* 면 깎기: blend smooth normals toward face normals (0 = smooth, 1 = every triangle flat) */
+function facetize(gs,f){if(!(f>0))return gs;return gs.map(g0=>{let g=g0.index?g0.toNonIndexed():g0;if(g!==g0)g0.dispose();const p=g.attributes.position,n=g.attributes.normal;if(!n)return g;
+  const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),fn=new THREE.Vector3(),v=new THREE.Vector3();
+  for(let i=0;i<p.count;i+=3){a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2);fn.subVectors(c,b).cross(v.subVectors(a,b)).normalize();
+    for(let k=0;k<3;k++){v.fromBufferAttribute(n,i+k).lerp(fn,f).normalize();n.setXYZ(i+k,v.x,v.y,v.z)}}n.needsUpdate=true;return g})}
+/* gradient: hex at the top → hex2 at the bottom, by height over the whole object */
+function paint(gs,hex,hex2){const box=new THREE.Box3();gs.forEach(g=>{g.computeBoundingBox();box.union(g.boundingBox)});const h=Math.max(.001,box.max.y-box.min.y);
+  const A=new THREE.Color(hex).convertSRGBToLinear(),B=new THREE.Color(hex2).convertSRGBToLinear(),c=new THREE.Color();
+  for(const g of gs){const p=g.attributes.position,arr=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const t=(p.getY(i)-box.min.y)/h,s=t*t*(3-2*t);c.copy(B).lerp(A,s);arr[i*3]=c.r;arr[i*3+1]=c.g;arr[i*3+2]=c.b}g.setAttribute('color',new THREE.BufferAttribute(arr,3))}}
+/* 속 (core), seen through 비침: 불씨 = a glowing ember, 알갱이 = loose grains, 실타래 = a tangle of thread */
+const CORES=[{id:'none',ko:'없음'},{id:'ember',ko:'불씨'},{id:'grains',ko:'알갱이'},{id:'thread',ko:'실타래'}];
+function coreMeshes(kind,hex,hex2){const out=[],c2=new THREE.Color(hex2||hex);
+  if(kind==='ember'){out.push(new THREE.Mesh(new THREE.SphereGeometry(.26,32,24),new THREE.MeshStandardMaterial({color:'#ffd27a',emissive:'#ff8a2a',emissiveIntensity:2.2,roughness:.6})))}
+  else if(kind==='grains'){const rnd=mulberry(3),m=new THREE.MeshStandardMaterial({color:c2,roughness:.5,emissive:c2,emissiveIntensity:.25});for(let i=0;i<9;i++){const g=new THREE.SphereGeometry(.07+rnd()*.05,16,12);g.translate((rnd()-.5)*.6,(rnd()-.5)*.6,(rnd()-.5)*.6);out.push(new THREE.Mesh(g,m))}}
+  else if(kind==='thread'){out.push(new THREE.Mesh(new THREE.TorusKnotGeometry(.2,.025,160,8,3,7),new THREE.MeshStandardMaterial({color:c2,roughness:.45,emissive:c2,emissiveIntensity:.3})))}
+  return out}
 
 const cache=new Map();
-function keyOf(o,kit){return [kit,o.shape,(+o.pa).toFixed(2),(+o.pb).toFixed(2),(+(o.bend||0)).toFixed(2),(+(o.taper||0)).toFixed(2),(+(o.ratio??.5)).toFixed(2),o.hex].join('|')}
+const f2=v=>v==null||v===''?'-':(+v).toFixed(2);
+function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||''].join('|')}
 function shapeURL(o,kit){
   const k=keyOf(o,kit); if(cache.has(k)) return cache.get(k);
   let url;
   if(!renderer){url=fallbackSVG(o)}else{
-    const gs=geoms(o.shape,o.pa,o.pb);deform(gs,o.bend||0,o.taper||0,o.ratio??.5);
+    let gs=geoms(o.shape,o.pa,o.pb);deform(gs,o);gs=facetize(gs,+o.facet||0);const grad=!!(o.hex2&&o.hex2!==o.hex);if(grad)paint(gs,o.hex,o.hex2);
     const box=new THREE.Box3();gs.forEach(g=>{g.computeBoundingBox();box.union(g.boundingBox)});
     const c=box.getCenter(new THREE.Vector3());const sz=box.getSize(new THREE.Vector3());const sc=2.0/Math.max(sz.x,sz.y,sz.z);
-    const grp=new THREE.Group();const mat=material(kit,o.hex);
-    for(const g of gs){const m=new THREE.Mesh(g,mat);m.position.copy(c).multiplyScalar(-sc);m.scale.setScalar(sc);grp.add(m)}
-    grp.rotation.y=-.35;scene.add(grp);renderer.render(scene,cam);url=renderer.domElement.toDataURL('image/png');scene.remove(grp);gs.forEach(g=>g.dispose());mat.dispose();
+    const grp=new THREE.Group();const mat=material(kit,o.hex,{trans:o.trans,rough:o.rough==null||o.rough===''?NaN:+o.rough,grad});
+    for(const g of gs){const m=new THREE.Mesh(g,mat);m.position.copy(c).multiplyScalar(-sc);m.scale.setScalar(sc);m.renderOrder=1;grp.add(m)}
+    const core=(+o.trans||0)>.15&&o.core&&o.core!=='none'?coreMeshes(o.core,o.hex,o.hex2):[];core.forEach(m=>{m.scale.multiplyScalar(Math.min(1.4,sc*.9));grp.add(m)});
+    grp.rotation.y=-.35;scene.add(grp);renderer.render(scene,cam);url=renderer.domElement.toDataURL('image/png');scene.remove(grp);gs.forEach(g=>g.dispose());mat.dispose();core.forEach(m=>{m.geometry.dispose();m.material.dispose()});
   }
   cache.set(k,url);return url;
 }
 function fallbackSVG(o){return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="${o.hex}"/></svg>`)}
 
-return {SHAPES,SH,FAMS,PAL,MIND,KITS,url:(o,kit)=>shapeURL(o,kit||'gloss'),ok:()=>!!renderer};
+return {SHAPES,SH,FAMS,PAL,MIND,KITS,CORES,url:(o,kit)=>shapeURL(o,kit||'gloss'),ok:()=>!!renderer};
 })();
 /* ===== end shape kit ===== */
 
-const {SHAPES,SH,FAMS,PAL,MIND,KITS}=SK;
+const {SHAPES,SH,FAMS,PAL,MIND,KITS,CORES}=SK;
+const KIT_ROUGH={gloss:.28,matte:.92,flock:1,ceramic:.38};
+/* 속 linked to the felt values: 끌림 high → 불씨, 긴장 high → 실타래, 하나됨 low → 알갱이 */
+const coreHint=e=>{const m=e.mind||{};return (m.a??2)>=3?'ember':(m.t??2)>=3?'thread':(m.o??2)<=1?'grains':'none'};
 
 /* ---------- axes come from the planner (stage 4-5 lets the person add and rename them) ---------- */
 const AXES={project:{ko:'프로젝트',h:224},weekly:{ko:'주간',h:28},chores:{ko:'집안일',h:162},classes:{ko:'수업',h:322}};
@@ -342,22 +373,57 @@ const axCol=id=>nearestCol(hexOfHue(axOf(id).h));
 const color=t=>PAL[S.pal][t.col??0];
 const shapeURL=o=>SK.url(o,S.kit);
 function iconOf(t,size,extra=''){
- const o={shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,taper:t.taper,ratio:t.ratio,hex:t.hex||color(t)};
+ const o={shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||color(t),hex2:t.hex2,core:t.core};
  const blur=t.mind?Math.max(0,(2-t.mind.o))*.6:0;
  return `<img class="ico ${extra}" alt="${SH[t.shape].ko}" width="${size}" height="${size}" style="width:${size}px;height:${size}px;${blur?`filter:blur(${blur.toFixed(1)}px)`:''}" src="${shapeURL(o)}">`}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pct=p=>Math.round(p*100)+'%';
 const mindBars=m=>`<div class="mind">${MIND.map(x=>`<div>${x.ko}<i><b style="width:${(m[x.k]+1)*20}%"></b></i></div>`).join('')}</div>`;
 
-/* ---------- Jev-style naming: how far the tuned values sit from the base shape ---------- */
-function jev(t){const s=SH[t.shape];
- const dev=[['a',Math.abs(t.pa-.45)],['b',Math.abs(t.pb-.45)],['bend',Math.abs(t.bend||0)],['taper',Math.abs(t.taper||0)]].sort((x,y)=>y[1]-x[1]);
- const top=dev[0],p=Math.max(.38,Math.min(.97,.97-top[1]*.55-(dev[1][1]>.3?.08:0)));
- let word='';if(top[1]>.22)word=top[0]==='a'?s.ad:top[0]==='b'?s.bd:top[0]==='bend'?'비틀린':'끝이 가는';
- if(p<.5)return {label:'새 계열?',p};
- if(p>=.88||!word)return {label:s.ko,p};
- return {label:`${word} ${s.ko}`,p}}
-function jevText(t){const j=jev(t);return j.p>=.88?j.label:`${j.label} · ${pct(j.p)}`}
+/* ---------- The lab's criteria, calibrated for these 2D icons ----------
+   Shape layer: the lab's variant words (OWN_WORDS + 비튼/위로 솟은/납작한/길쭉한/내려앉은), with the icon's values mapped onto the lab's
+   modifiers: twist → twist, taper (+tflip) → lab taper .5±taper/2, ratio → stretch, facet → facet, 마음 0-4 → mood 0-1; bend (휜) has no lab
+   counterpart and gets its own word. Old saves (no twist) keep their single bend as twist.
+   Task layer: the lab's own module (/task-layer.js: PRIM_AFF mood, KIND_AFF axis type, PRIM_TASKS text, own records), limited to the
+   19 shapes drawn here. Jev/Clef (/api/classify, task-only mode) replaces it when it answers, the same way the lab's chip does. */
+let TL=null;
+import('/task-layer.js').then(m=>{TL=m;if(S.scr==='recs'&&S.recsKey==='rules'){const pk=S.pick;recommend();S.pick=pk}draw()}).catch(()=>{});
+const DRAW_IDS=SHAPES.map(s=>s.id),KINDS=['project','weekly','chores','classes'];
+const moodOf=m=>({weight:(m?.w??2)/4,pull:(m?.a??2)/4,tension:(m?.t??2)/4,urgency:(m?.u??2)/4,cohesion:(m?.o??2)/4});
+const kindOf=ax=>KINDS.includes(ax)?ax:null;
+const OWN_WORDS={capsule:[['짧은','긴'],['가는','통통한']],arch:[['다리 짧은','다리 긴'],[null,'공 달린']],coil:[['느슨한','많이 감긴'],['가는','굵은']],knot:[['가는','굵은'],[null,null]],link:[['살짝 걸친','깊게 겹친'],['가는','굵은']],
+ peanut:[['꼭 붙은','길게 늘어난'],['아래가 작은',null]],cluster:[['촘촘한','흩어진'],[null,'녹아 붙은']],ribbed:[['굵은 주름','잔주름'],['얕은 홈','깊게 파인']],stack:[['두 장','네 장'],['얇은','두꺼운']],
+ twistbar:[[null,null],['살짝 비튼','많이 비튼']],sparkle:[[null,'입체'],['통통한','뾰족한']],burst:[['가시 적은','가시 많은'],['가시 짧은','가시 긴']],flower:[[null,null],['얇은','두툼한']],frame:[[null,null],['가는 살','두꺼운 살']],honeycomb:[[null,null],['얇은 벽','두꺼운 벽']]};
+function shapeWords(t){const w=[],add=(x,v)=>{if(v>0)w.push([v,x])},pa=t.pa??.5,pb=t.pb??.5;
+ const own=OWN_WORDS[t.shape];if(own){let best=null;[pa,pb].forEach((v,i)=>{const[lo,hi]=own[i];if(v<.3&&lo&&(!best||(.5-v)*1.6>best[0]))best=[(.5-v)*1.6,lo];if(v>.7&&hi&&(!best||(v-.5)*1.6>best[0]))best=[(v-.5)*1.6,hi]});if(best)add(best[1],best[0])}
+ if(t.shape==='gem')add(['사면','육면','팔면','십이면','이십면'][Math.min(4,Math.floor(pa*5))],.45);
+ if(t.shape==='twistbar')add(['세모','네모','오각','육각'][Math.round(3*pa)],.4);
+ if(t.shape==='flower')add((5+Math.round(5*pa))+'잎',.35);
+ if(t.shape==='honeycomb')add(pa<.34?'세 칸':pa<.67?'네 칸':'일곱 칸',.35);
+ const twist=t.twist??(t.bend||0),bend=t.twist==null?0:(t.bend||0),taper=t.tflip?.5-(t.taper||0)/2:.5+(t.taper||0)/2,stretch=t.ratio??.5,facet=t.facet||0,weight=moodOf(t.mind).weight;
+ add('비튼',twist>.25?twist:0);add('휜',bend>.25?bend*.9:0);add('아래로 뾰족한',taper<.35?(.5-taper)*2:0);add('위로 솟은',taper>.65?(taper-.5)*2:0);add('납작한',stretch<.35?(.5-stretch)*2:0);add('길쭉한',stretch>.65?(stretch-.5)*2:0);add('깎인',facet>.15?facet+.2:0);add('내려앉은',weight>.65?weight-.3:0);
+ return w.sort((x,y)=>y[0]-x[0]).slice(0,2).map(x=>x[1])}
+/* task layer: Jev/Clef's answer when it has one for exactly this text·axis·마음, else the lab's local calculation */
+const JEV=new Map();let jevOff=false;
+const tKey=t=>[(t.name||'').trim(),t.axis||'',MIND.map(m=>t.mind?.[m.k]??2).join('')].join('|');
+const records=skip=>S.tasks.filter(x=>x.id!==skip).map(x=>({task:x.name,prim:x.shape}));
+function taskOf(t){if(!TL||!(t.name||'').trim())return null;const j=JEV.get(tKey(t));if(j)return j;
+ return TL.localTaskLayer({text:t.name,kind:kindOf(t.axis),mood:moodOf(t.mind),records:records(t.id),choices:DRAW_IDS})}
+async function askJev(t,then){if(jevOff||!TL||location.protocol==='file:')return;const k=tKey(t);if(!(t.name||'').trim()||JEV.has(k))return;JEV.set(k,null);
+ const lt=TL.localTaskLayer({text:t.name,kind:kindOf(t.axis),mood:moodOf(t.mind),records:records(t.id),choices:DRAW_IDS});
+ try{const r=await fetch('/api/classify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({colour:true,task:{text:t.name.trim().slice(0,80),kind:kindOf(t.axis),mood:moodOf(t.mind),local:Object.fromEntries(lt.all.slice(0,5)),choices:DRAW_IDS}})});
+  const d=await r.json().catch(()=>({}));if(!r.ok){if([400,401,403,404,405,503].includes(r.status))jevOff=true;JEV.delete(k);return}
+  const x=d.task;if(!x||!SH[x.choice]||!Array.isArray(x.probs))return;const probs=x.probs.filter(p=>Array.isArray(p)&&SH[p[0]]);
+  JEV.set(k,{choice:x.choice,p:+x.p||0,probs,all:probs.length?probs:lt.all,strength:x.strength||lt.strength,colour:d.colour&&d.colour.hue?d.colour:null,kind:lt.kind,source:'jev',model:/clef/i.test(d.model||'')?'Clef':'Jev'});then&&then()}catch(_){JEV.delete(k)}}
+function jev(t){const s=SH[t.shape],adj=shapeWords(t).join(' ');
+ const dev=Math.max(Math.abs((t.pa??.5)-.5)*.9,Math.abs((t.pb??.5)-.5)*.9,(t.twist??t.bend??0)*.5,t.twist==null?0:(t.bend||0)*.5,(t.taper||0)*.6,Math.abs((t.ratio??.5)-.5),(t.facet||0)*.6);
+ const p=Math.max(.3,Math.min(.97,.97-dev*.75));
+ const band=p<.4?'new':p>=.7&&!adj?'base':'variant',label=band==='new'?'새 형태 · '+s.ko+' 바탕':(adj?adj+' ':'')+s.ko;
+ const task=taskOf(t);let fit=null,line='';
+ if(task){fit=TL.fitOf(t.shape,task);line=TL.taskLine(t.shape,task,fit.level,id=>SH[id]?.ko||id)}
+ return {label,p,band,task,fit,line}}
+function jevText(t){const j=jev(t);return (j.p>=.88?j.label:`${j.label} ${pct(j.p)}`)+(j.line?' · '+j.line:'')}
+const jevSrc=j=>j.task?.source==='jev'?j.task.model+' 판단':'랩 기준';
 
 /* ---------- suggestions: a rule-based first guess, the person's own similar tasks, and a blend ---------- */
 const grams=s=>{s=s.replace(/\s+/g,'');const g=new Set();for(let i=0;i<s.length-1;i++)g.add(s.slice(i,i+2));if(s.length===1)g.add(s);return g};
@@ -375,18 +441,26 @@ function recommend(){const d=S.draft,txt=d.text.trim()||'새 할 일',col=axCol(
  const r=RULES.find(x=>x[0].test(txt))||[null,'peanut',.45,.45,{w:2,a:2,t:2,u:2,o:2},'아직 모양이 덜 잡힌 일: 땅콩'];
  const mind={...r[4]};
  if(d.feel.includes('미루고 싶음'))mind.a=0;if(d.feel.includes('금방 끝남'))mind.w=Math.max(0,mind.w-1);if(d.feel.includes('긴장됨'))mind.t=Math.min(4,mind.t+1);if(d.feel.includes('막막함'))mind.o=Math.max(0,mind.o-1);if(d.feel.includes('설렘'))mind.a=4;
- const base={name:txt,axis:d.axis,mins:d.mins,col,ratio:.5,taper:0};
- const ai={...base,shape:r[1],pa:r[2],pb:r[3],bend:mind.t>=3?.25:0,mind,tag:'추천',tagc:'ai',why:r[5]};
+ const base={name:txt,axis:d.axis,mins:d.mins,col,ratio:.5,taper:0,tflip:false,facet:0,trans:0,rough:null,core:'none'};
+ const probe={name:txt,axis:d.axis,mind},lt=taskOf(probe);
+ const BEND={still:0,light:.1,clear:.22,strong:.35};
+ const cf=lt&&TL.colourFor?TL.colourFor(moodOf(mind),lt.strength,lt.colour||null):null;
+ const ai=lt?{...base,shape:lt.choice,pa:.45,pb:.5,bend:0,twist:BEND[lt.strength]??0,...(cf?{hex:cf.hex,hex2:cf.hex2}:{}),mind,tag:'추천',tagc:'ai',why:aiWhy(txt,lt)+(cf?` · 색 ${cf.name}`:'')}
+  :{...base,shape:r[1],pa:r[2],pb:r[3],bend:mind.t>=3?.25:0,mind,tag:'추천',tagc:'ai',why:r[5]};
+ S.recsKey=lt?(lt.source==='jev'?'jev':'lab')+'|'+tKey(probe):'rules';
+ if(lt&&lt.source!=='jev')askJev(probe,()=>{if(S.scr==='recs'&&S.recs&&!S.recsKey.startsWith('jev')&&S.recsKey.endsWith(tKey(probe))){const pk=S.pick;recommend();S.pick=Math.min(pk,S.recs.length-1);draw()}});
  const recs=[ai],nb=neighbours(txt).filter(n=>n.s>.08);
  if(nb.length){const votes={};nb.forEach(n=>votes[n.r.shape]=(votes[n.r.shape]||0)+n.s);
   const best=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0][0],top=nb.find(n=>n.r.shape===best).r;
   const ws=nb.reduce((a,n)=>a+n.s,0)||1,avg=k=>nb.reduce((a,n)=>a+n.r.mind[k]*n.s,0)/ws;
-  const me={...base,shape:best,pa:top.pa,pb:top.pb,bend:Math.max(0,Math.min(1,nb.reduce((a,n)=>a+((n.r.bend||0)+(n.r.fix?.bend||0)*.5)*n.s,0)/ws)),col:top.col,
+  const me={...base,hex:top.hex,hex2:top.hex2,twist:top.twist,facet:top.facet||0,trans:top.trans||0,rough:top.rough??null,core:top.core||'none',shape:best,pa:top.pa,pb:top.pb,bend:Math.max(0,Math.min(1,nb.reduce((a,n)=>a+((n.r.bend||0)+(n.r.fix?.bend||0)*.5)*n.s,0)/ws)),col:top.col,
    mind:Object.fromEntries(MIND.map(m=>[m.k,Math.round(avg(m.k))])),tag:'내 기록 기반',tagc:'me',why:`비슷한 기록 ${nb.slice(0,2).map(n=>`"${n.r.name}"`).join(', ')}에서 (유사도 ${pct(nb[0].s)})`};
-  const mix={...base,shape:ai.shape,pa:(ai.pa+me.pa)/2,pb:Math.min(1,(ai.pb+me.pb)/2+.15),bend:(ai.bend+me.bend)/2,col:me.col===ai.col?ai.col:snapMix(ai.col,me.col),
+  const mix={...base,hex:ai.hex,hex2:me.hex||me.hex2||ai.hex2,twist:((ai.twist||0)+(me.twist??me.bend??0))/2,facet:(me.facet||0)/2,trans:(me.trans||0)/2,core:me.core||'none',shape:ai.shape,pa:(ai.pa+me.pa)/2,pb:Math.min(1,(ai.pb+me.pb)/2+.15),bend:(ai.bend+me.bend)/2,col:me.col===ai.col?ai.col:snapMix(ai.col,me.col),
    mind:Object.fromEntries(MIND.map(m=>[m.k,Math.round((ai.mind[m.k]+me.mind[m.k])/2)])),tag:'섞기',tagc:'',why:'추천 도형에 내 기록의 굵기·휨·색을 반씩'};
   recs.push(me,mix)}
  S.recs=recs;S.pick=0;S.edit=null;S.saved=null;S.align=null;S.alignDone=null}
+function aiWhy(txt,lt){const q=TL.embedText(txt);let ex='',bs=0;for(const e of TL.PRIM_TASKS[lt.choice]||[]){const v=TL.sim(q,TL.embedText(e));if(v>bs){bs=v;ex=e}}
+ return `${lt.source==='jev'?lt.model+' 판단':'랩 기준'} 1순위${bs>.25?` · "${ex}"와 같은 결`:''} · ${TL.STRENGTH_WORDS[lt.strength]||''}`}
 function snapMix(a,b){const p=PAL[S.pal],A=rgb(p[a]),B=rgb(p[b]),m=A.map((v,i)=>(v+B[i])/2);let best=0,bd=1e9;p.forEach((c,i)=>{const d=rgb(c).reduce((s,v,j)=>s+(v-m[j])**2,0);if(d<bd){bd=d;best=i}});return best}
 
 /* ---------- screens ---------- */
@@ -395,11 +469,11 @@ const back=to=>`<button class="back" data-act="go" data-v="${to}" aria-label="�
 const axChips=(cur,act)=>`<div class="chips">${axList().map(a=>`<button class="chip" data-act="${act}" data-v="${a.id}" aria-pressed="${cur===a.id}"><span class="dot" style="background:${hexOfHue(a.h)}"></span>${esc(a.ko)}</button>`).join('')}</div>`;
 const minChips=(cur,act)=>`<div class="chips">${[10,25,45,90].map(m=>`<button class="chip" data-act="${act}" data-v="${m}" aria-pressed="${cur===m}">${m}분</button>`).join('')}</div>`;
 function acctLine(){return S.acct==='in'?`계정에 저장됨 · ${S.tasks.length}개`:S.acct==='out'?'로그인하면 계정에 저장되고 하루 보내기 더미에 올라가요':'계정 확인 중…'}
-function sList(){const ax=axList(),T=S.tasks,groups=ax.map(a=>({a,ts:T.filter(t=>t.axis===a.id)})),lost=T.filter(t=>!ax.some(a=>a.id===t.axis));
+function sList(){const ax=axList(),closed=S.tasks.filter(t=>t.status&&t.status!=='open'),T=S.tasks.filter(t=>!closed.includes(t)),groups=ax.map(a=>({a,ts:T.filter(t=>t.axis===a.id)})),lost=T.filter(t=>!ax.some(a=>a.id===t.axis));
  if(lost.length)groups.push({a:{id:'',ko:'지운 축',h:0,gone:true},ts:lost});
- const row=t=>`<button class="row" data-act="open" data-v="${t.id}">${iconOf(t,42)}<div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="mt">${t.mins}분 · <span class="jev">${esc(jevText(t))}</span></div></div></button>`;
+ const row=t=>`<button class="row" data-act="open" data-v="${t.id}">${iconOf(t,42)}<div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="mt">${t.status&&t.status!=='open'?`${t.status==='done'?'끝냄':'버림'}${t.doneAt?' · '+new Date(t.doneAt).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'}):''}`:`${t.mins}분`}${t.starts?` · ${t.starts}번 시작`:''} · <span class="jev">${esc(jevText(t))}</span></div></div></button>`;
  return `<div class="hd"><div style="flex:1;min-width:0"><div class="sub">${acctLine()}</div><h2 style="margin-top:2px">할 일</h2></div><button class="hbtn" data-act="go" data-v="dex">도감</button><button class="hbtn" data-act="go" data-v="kit">키트</button></div>
- <div class="scroll" style="padding-bottom:100px">${T.length?groups.filter(g=>g.ts.length).map(g=>`<div class="grp"><span class="dot" style="background:${g.a.gone?'#B9BFCC':hexOfHue(g.a.h)}"></span>${esc(g.a.ko)}<b>${g.ts.length}</b></div><div class="rows">${g.ts.map(row).join('')}</div>`).join('')
+ <div class="scroll" style="padding-bottom:100px">${T.length?groups.filter(g=>g.ts.length).map(g=>`<div class="grp"><span class="dot" style="background:${g.a.gone?'#B9BFCC':hexOfHue(g.a.h)}"></span>${esc(g.a.ko)}<b>${g.ts.length}</b></div><div class="rows">${g.ts.map(row).join('')}</div>`).join('')+(closed.length?`<div class="grp"><span class="dot" style="background:#B9BFCC"></span>끝낸 일 · 버린 일<b>${closed.length}</b></div><div class="rows" style="opacity:.62">${closed.map(row).join('')}</div>`:'')
   :`<div class="empty"><div class="big">+</div>아직 저장한 할 일이 없어요.<br>할 일을 적으면 모양을 세 가지 추천해 드려요.</div>`}</div>
  ${S.toast?`<div class="toast fix" role="status">${esc(S.toast)}</div>`:''}
  <div class="fab"><button data-act="new" aria-label="할 일 추가">+</button></div>`}
@@ -416,11 +490,11 @@ function sAdd(){const d=S.draft,nb=S.tasks.length?neighbours(d.text).filter(n=>n
 const nbrBox=nb=>nb.length?`<div class="nbr"><b>비슷한 내 기록</b> <span class="sub">추천에 섞여요</span>${nb.map(n=>`<div class="it">${iconOf(n.r,28)}<span style="flex:1">${esc(n.r.name)}</span><span class="jev">${pct(n.s)}</span></div>`).join('')}</div>`:'';
 function sRecs(){if(!S.recs)recommend();const R=S.recs;
  return `<div class="hd">${back('add')}<div style="flex:1;min-width:0"><div class="sub">추천 ${R.length}안</div><h2 style="font-size:18px;margin-top:2px">${esc(S.draft.text||'새 할 일')}</h2></div></div>
- <div class="scroll"><div class="sec" style="display:grid;gap:10px">${R.map((r,i)=>`<button class="rec" data-act="pick" data-v="${i}" aria-pressed="${S.pick===i}">${iconOf(r,92)}<div style="min-width:0;flex:1"><span class="tg ${r.tagc}">${r.tag}</span><div class="nm">${esc(jev(r).label)} <span class="jev">${pct(jev(r).p)}</span></div><div class="why">${esc(r.why)}</div>${mindBars(r.mind)}</div></button>`).join('')}</div>
+ <div class="scroll"><div class="sec" style="display:grid;gap:10px">${R.map((r,i)=>`<button class="rec" data-act="pick" data-v="${i}" aria-pressed="${S.pick===i}">${iconOf(r,92)}<div style="min-width:0;flex:1"><span class="tg ${r.tagc}">${r.tag}</span>${(j=>`<div class="nm">${esc(j.label)}${j.p<.88?` <span class="jev">${pct(j.p)}</span>`:''}</div>${j.line?`<div class="tl" style="margin-top:2px">${esc(j.line)}</div>`:''}`)(jev(r))}<div class="why">${esc(r.why)}</div>${mindBars(r.mind)}</div></button>`).join('')}</div>
  ${R.length<3?'<div class="sec sub" style="line-height:1.5">비슷한 할 일이 저장돼 있으면 "내 기록 기반"과 "섞기"도 같이 나와요.</div>':''}</div>
  <div class="foot"><button class="btn ghost" data-act="recommend" style="flex:1">다시 추천</button><button class="btn" data-act="tune" style="flex:1.4">이걸로 다듬기</button></div>`}
 function curEdit(){if(!S.edit){if(!S.recs)recommend();const r=S.recs[S.pick];S.edit={...r,mind:{...r.mind}}}return S.edit}
-function sTune(){const e=curEdit(),s=SH[e.shape],j=jev(e),old=!!S.editing;
+function sTune(){const e=curEdit(),s=SH[e.shape],j=jev(e),old=!!S.editing;askJev(e,softPreview);
  const slider=(k,lab,v)=>`<label class="sl"><span>${lab}</span><input type="range" min="0" max="1" step="0.05" value="${v}" data-act="slide" data-k="${k}" aria-label="${lab}"><output>${(+v).toFixed(2)}</output></label>`;
  return `<div class="hd">${back(old?'list':'recs')}<h2>${old?'할 일 고치기':'세부 조정'}</h2>${old?'':`<span class="tg sub">${S.recs[S.pick].tag}에서 시작</span>`}</div>
  <div class="preview" id="tunePrev">${prevHTML(e,j)}</div>
@@ -430,12 +504,20 @@ function sTune(){const e=curEdit(),s=SH[e.shape],j=jev(e),old=!!S.editing;
  <div class="sec"><div class="lab">예상 시간</div>${minChips(e.mins,'emins')}</div>
  <div class="sec"><div class="lab">기본 도형 <span style="text-transform:none;letter-spacing:0">${s.fam} 계열 · ${s.ko}</span></div><div class="shapes">${FAMS.map(f=>`<div class="fam"><small>${f}</small><div>${SHAPES.filter(x=>x.fam===f).map(x=>`<button class="sh" data-act="shape" data-v="${x.id}" aria-pressed="${e.shape===x.id}"><img class="ico" width="40" height="40" style="width:40px;height:40px" src="${shapeURL({shape:x.id,pa:.45,pb:.45,hex:color(e)})}" alt="">${x.ko}</button>`).join('')}</div></div>`).join('')}</div></div>
  <div class="sec"><div class="lab">${s.ko} 고유값</div>${slider('pa',s.a,e.pa)}${slider('pb',s.b,e.pb)}</div>
- <div class="sec"><div class="lab">공통 변형</div>${slider('bend','휨·비틂',e.bend||0)}${slider('taper','가늘어짐',e.taper||0)}${slider('ratio','비율',e.ratio??.5)}</div>
- <div class="sec"><div class="lab">색</div><div class="sw">${PAL[S.pal].map((c,i)=>`<button data-act="col" data-v="${i}" aria-pressed="${e.col===i}" style="background:${c}" aria-label="색 ${i+1}"></button>`).join('')}</div></div>
+ <div class="sec"><div class="lab">변형</div>${slider('bend','휨',e.bend||0)}${slider('twist','비틂',e.twist??e.bend??0)}${slider('taper','뾰족함',e.taper||0)}
+  <div class="chips" style="margin:2px 0 8px 76px">${[['0','위로 솟게'],['1','아래로 뾰족']].map(([v,l])=>`<button class="chip" data-act="tflip" data-v="${v}" aria-pressed="${(e.tflip?'1':'0')===v}">${l}</button>`).join('')}</div>
+  ${slider('ratio','비율',e.ratio??.5)}${slider('facet','면 깎기',e.facet||0)}</div>
+ <div class="sec"><div class="lab">재질 <span style="text-transform:none;letter-spacing:0">${KITS.find(k=>k.id===S.kit)?.ko||''} 기본에서</span></div>${slider('trans','비침',e.trans||0)}${slider('rough','표면 거칠기',e.rough??KIT_ROUGH[S.kit]??.5)}
+  ${e.trans||e.rough!=null?'<button class="chip" data-act="mat0" style="margin-left:76px">기본으로</button>':''}</div>
+ <div class="sec"><div class="lab">색 <span style="text-transform:none;letter-spacing:0">위 → 아래 그라데이션</span></div>
+  <div class="sw">${PAL[S.pal].map((c,i)=>`<button data-act="col" data-v="${i}" aria-pressed="${(e.hex||color(e))===c}" style="background:${c}" aria-label="첫 색 ${i+1}"></button>`).join('')}</div>
+  <div class="sw" style="margin-top:8px"><button data-act="col2" data-v="" aria-pressed="${!e.hex2}" style="background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font-size:10px;color:var(--dim)" aria-label="한 색">한 색</button>${PAL[S.pal].map((c,i)=>`<button data-act="col2" data-v="${i}" aria-pressed="${e.hex2===c}" style="background:linear-gradient(${e.hex||color(e)},${c})" aria-label="둘째 색 ${i+1}"></button>`).join('')}</div>
+  ${TL?.colourFor?'<button class="chip" data-act="jevcol" style="margin-top:8px">마음에 맞는 색 추천</button>':''}</div>
+ <div class="sec"><div class="lab">속 <span style="text-transform:none;letter-spacing:0">비침이 있어야 보여요</span></div><div class="chips">${CORES.map(c=>`<button class="chip" data-act="core" data-v="${c.id}" aria-pressed="${(e.core||'none')===c.id}">${c.ko}${coreHint(e)===c.id?' · 추천':''}</button>`).join('')}</div></div>
  <div class="sec"><div class="lab">마음 5축</div>${MIND.map(m=>`<div class="step5"><span>${m.ko}</span><div class="opts">${m.s.map((w,i)=>`<button data-act="mind" data-k="${m.k}" data-v="${i}" aria-pressed="${e.mind[m.k]===i}">${w}</button>`).join('')}</div></div>`).join('')}<div class="sub" style="margin-top:6px;line-height:1.5">하나됨이 낮을수록 아이콘 가장자리가 살짝 번져요.</div></div>
  </div>
- <div class="foot">${old?'<button class="btn warn" data-act="del" style="flex:1">지우기</button>':''}<button class="btn" data-act="save" style="flex:1.6">저장</button></div>`}
-const prevHTML=(e,j)=>`${iconOf(e,180)}<span class="nm">${esc(e.name)}</span><span class="jev">${j.p>=.88?esc(j.label):esc(j.label)+' · '+pct(j.p)}</span>`;
+ <div class="foot">${old?'<button class="btn warn" data-act="del" style="flex:1">지우기</button>':''}${old&&e.status&&e.status!=='open'?'<button class="btn ghost" data-act="reopen" style="flex:1.3">더미에 다시</button>':''}<button class="btn" data-act="save" style="flex:1.6">저장</button></div>`}
+const prevHTML=(e,j)=>`${iconOf(e,180)}<span class="nm">${esc(e.name)}${j.line?`<span class="tl">${esc(j.line)} <i>${jevSrc(j)}</i></span>`:''}</span><span class="jev">${esc(j.p>=.88?j.label:j.label+' '+pct(j.p))}</span>`;
 function diffLines(e,o){const L=[];const f=(k,lab)=>{const d=(e[k]||0)-(o[k]||0);if(Math.abs(d)>.04)L.push(`${lab} <b>${d>0?'+':''}${d.toFixed(2)}</b>`)};
  if(e.shape!==o.shape)L.push(`도형 <b>${SH[o.shape].ko} → ${SH[e.shape].ko}</b>`);f('pa',SH[e.shape].a);f('pb',SH[e.shape].b);f('bend','휨');f('taper','가늘어짐');
  if(e.col!==o.col)L.push('색 <b>바뀜</b>');MIND.forEach(m=>{const d=e.mind[m.k]-o.mind[m.k];if(d)L.push(`${m.ko} <b>${d>0?'+':''}${d}</b>`)});return L}
@@ -450,7 +532,7 @@ function sSaved(){const e=S.saved;if(!e)return sList();const o=e.from,L=o?diffLi
  <div class="foot"><button class="btn ghost" data-act="go" data-v="list" style="flex:1">목록</button><a class="btn" href="${PLANNER}" style="flex:1.4">하루 보내기에서 보기</a></div>`}
 function sDex(){const used={};S.tasks.forEach(t=>used[t.shape]=(used[t.shape]||0)+1);
  const found=SHAPES.filter(s=>used[s.id]).length,list=S.dexFam==='전체'?SHAPES:SHAPES.filter(s=>s.fam===S.dexFam);
- const vars=S.tasks.map(t=>({t,j:jev(t)})).filter(x=>x.j.p<.88).slice(0,6);
+ const vars=S.tasks.map(t=>({t,j:jev(t)})).filter(x=>x.j.band!=='base').slice(0,6);
  return `<div class="hd">${back('list')}<div style="flex:1"><div class="sub">19개 중 ${found}개 만남</div><h2 style="margin-top:2px">도감</h2></div></div>
  <div class="tabs">${['전체',...FAMS].map(f=>`<button class="chip" data-act="dexfam" data-v="${f}" aria-pressed="${S.dexFam===f}">${f}</button>`).join('')}</div>
  <div class="scroll">
@@ -477,7 +559,7 @@ const PAPI=(location.hostname.endsWith('task-matter-psi.vercel.app')||location.p
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 async function api(method,body){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}if(!tk)return null;
  try{const r=await fetch(PAPI,{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}
-const pack=t=>({id:t.id,at:t.at,name:t.name,axis:t.axis,mins:t.mins,shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend||0,taper:t.taper||0,ratio:t.ratio??.5,col:t.col,mind:{...t.mind},fix:{bend:t.fix?.bend||0}});
+const pack=t=>({id:t.id,at:t.at,name:t.name,axis:t.axis,mins:t.mins,shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend||0,...(t.twist!=null?{twist:t.twist}:{}),taper:t.taper||0,tflip:!!t.tflip,ratio:t.ratio??.5,facet:t.facet||0,trans:t.trans||0,rough:t.rough??null,core:t.core||'none',...(t.hex?{hex:t.hex}:{}),...(t.hex2?{hex2:t.hex2}:{}),col:t.col,mind:{...t.mind},fix:{bend:t.fix?.bend||0},status:t.status||'open',doneAt:t.doneAt??null,starts:t.starts||0,last:t.last||null});
 let toastT=0;function toast(m){S.toast=m;clearTimeout(toastT);toastT=setTimeout(()=>{S.toast=null;if(S.scr==='list')draw()},2600)}
 async function persist(list){if(S.acct!=='in')return true;const r=await api('POST',list.length===1?{task:pack(list[0])}:{tasks:list.map(pack)});if(!r){toast('저장하지 못했어요. 잠시 뒤 다시 해 주세요.');if(S.scr==='list')draw()}return !!r}
 let uid;
@@ -514,8 +596,14 @@ scr.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');
  case'eaxis':curEdit().axis=v;draw();break;
  case'emins':curEdit().mins=+v;draw();break;
  case'shape':curEdit().shape=v;draw();break;
- case'col':curEdit().col=+v;draw();break;
+ case'col':{const e=curEdit();e.col=+v;e.hex=PAL[S.pal][+v];if(e.hex2===e.hex)e.hex2=null;draw();break}
+ case'col2':{const e=curEdit();e.hex2=v===''?null:PAL[S.pal][+v];draw();break}
+ case'jevcol':{const e=curEdit(),lt=taskOf(e);if(!lt||!TL.colourFor)return;const c=TL.colourFor(moodOf(e.mind),lt.strength,lt.colour||null);e.hex=c.hex;e.hex2=c.hex2;toast(`${c.name}: ${lt.source==='jev'?jevSrc({task:lt}):'랩 기준'} 마음 값으로 골랐어요`);draw();break}
+ case'tflip':curEdit().tflip=v==='1';draw();break;
+ case'core':{const e=curEdit();e.core=v;if(v!=='none'&&(e.trans||0)<.3)e.trans=.45;draw();break}
+ case'mat0':{const e=curEdit();e.trans=0;e.rough=null;draw();break}
  case'mind':curEdit().mind[b.dataset.k]=+v;draw();break;
+ case'reopen':{const e=curEdit();e.status='open';e.doneAt=null;}
  case'save':{const e=curEdit();if(!String(e.name||'').trim())return;const old=S.editing?S.tasks.find(x=>x.id===S.editing):null;
   const from=old?null:S.recs[S.pick];
   const t={...pack({...e,name:e.name.trim(),id:old?old.id:rid(),at:old?old.at:Date.now(),fix:old?old.fix:{bend:(e.bend||0)-(from.bend||0)}}),local:S.acct!=='in'};

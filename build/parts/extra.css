@@ -83,6 +83,16 @@
 .palette-ocean{background:linear-gradient(135deg,#0f5c8c,#4fc1c9 55%,#c8f0ee)}
 .palette-candy{background:linear-gradient(135deg,#ff7eb6,#7ee0ff 50%,#fff07a)}
 .palette-ink{background:linear-gradient(135deg,#1d1d22,#6b6b78 55%,#d8d8de)}
+.palette-jev{background:conic-gradient(from 200deg,#4f8dff,#3fbf8f,#f4d03f,#ff8a5b,#f08bd1,#4f8dff);box-shadow:inset 0 0 0 2px #fff}
+.palette-own{background:linear-gradient(135deg,#ffffff,#c9c3d6);border:1px dashed #8a7fa0}
+/* colour: the judged colour and hue / lightness / vividness sliders */
+.colour-row{margin-top:14px;margin-bottom:12px}
+.colour-pick{display:flex;align-items:center;gap:10px;margin:6px 0 8px}
+.colour-swatch{flex:none;width:34px;height:34px;border-radius:10px;border:1px solid #0000001a;background:#ddd}
+.colour-text{display:flex;flex-direction:column;min-width:0;flex:1}.colour-text b{font-size:13px;color:#2c2738}.colour-text small{font-size:11px;color:#857d93;line-height:1.35}
+.colour-row .colour-range{-webkit-appearance:none;appearance:none;height:10px;border-radius:999px;border:1px solid #0000001a}
+.colour-row .colour-range::-webkit-slider-runnable-track{background:transparent}
+.colour-row .colour-range::-moz-range-track{background:transparent}
 .pattern-stripes{background:repeating-linear-gradient(0deg,#9fcde9 0 3px,#d8b1db 3px 6px)}
 .pattern-dots{background:radial-gradient(circle,#d8b1db 0 28%,transparent 30%) 0 0/7px 7px,#9fcde9}
 .pattern-grid{background:linear-gradient(#d8b1db 1px,transparent 1px) 0 0/6px 6px,linear-gradient(90deg,#d8b1db 1px,transparent 1px) 0 0/6px 6px,#9fcde9}
@@ -214,6 +224,7 @@
 .records-grid:empty::after{content:'아직 저장한 기록이 없어요. 오른쪽에서 ‘최종 저장’을 누르면 여기에 쌓여요.';grid-column:1/-1;font-size:12px;color:#9a8fab}
 .record{position:relative}.record button.rec-open{display:flex;flex-direction:column;gap:5px;width:100%;border:1px solid #e5e1ee;border-radius:10px;background:#fff;padding:5px;text-align:left;font-size:11.5px;color:#4d3f60;line-height:1.35}
 .record img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px;background:#f3f0f8}
+.record img.is-chip{object-fit:contain;background:#f6f4fa}
 .record .rec-del{position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;border:0;background:#ffffffd9;color:#6b5d7c;font-size:13px;line-height:22px;padding:0}
 .save-dialog{border:0;border-radius:16px;padding:22px;width:min(420px,92vw);box-shadow:0 20px 60px #2a1f3a40}
 .save-dialog::backdrop{background:#1d16294d}
@@ -278,6 +289,13 @@
 }
 .family-chip[data-source="jev"] .fam-label{background:#e3f4ec;color:#2f7a57}
 .stage[data-background="dark"] .family-chip[data-source="jev"] .fam-label{background:#2f7a5733;color:#9fe0bf}
+/* task layer on the name chip: what the task calls for, and how well the shape carries it */
+.family-chip .fam-task{padding-left:8px;margin-left:1px;border-left:1px solid #e2dbec;color:#6b5d7c}
+.family-chip .fam-task:empty{display:none}
+.family-chip .fam-task[data-fit="exact"],.family-chip .fam-task[data-fit="good"]{color:#2f7a57}
+.family-chip .fam-task[data-fit="off"]{color:#9a6418}
+.stage[data-background="dark"] .family-chip .fam-task{border-color:#ffffff22;color:#cbbfdc}
+@media (max-width:760px){.stage-caption{flex-wrap:wrap;row-gap:6px}.stage-caption .family-chip.family-chip{flex-shrink:1;flex-wrap:wrap;white-space:normal;row-gap:2px;border-radius:14px;max-width:100%}.family-chip .fam-task{flex-basis:100%;border-left:0;padding-left:4px}}
 .account{display:inline-flex;align-items:center}.account[hidden]{display:none}.account-mount{display:inline-flex;min-width:32px;min-height:32px}
 
 .save-kind{margin:2px 0 10px}.save-kind p{margin:0 0 6px;font-size:13px;font-weight:600;color:#3b3348}.save-kind small{font-weight:400;color:#8a7e9a;margin-left:6px}
@@ -332,3 +350,8 @@
   .topbar{padding-left:max(34px,calc((100vw - 1120px)/2 + 26px));padding-right:max(34px,calc((100vw - 1120px)/2 + 24px))}
   body{background:#f1f0f5}
 }
+/* home: a button straight to / (same as the planner's), left of the brand; the logo also goes home */
+.topbar .lead{display:flex;align-items:center;gap:14px;min-width:0}.brand{text-decoration:none}
+.homebtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:10px;background:#fff;color:#1B1E25;font-weight:600;font-size:12.5px;text-decoration:none;box-shadow:0 1px 2px rgba(27,30,37,.06),0 4px 14px -6px rgba(27,30,37,.12);flex:none}
+.homebtn:hover{box-shadow:0 0 0 2px #1B1E25}.homebtn:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+@media(max-width:520px){.homebtn{padding:0 10px}.topbar .brand>span:not(.brand-mark){display:none}}
