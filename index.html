@@ -17,6 +17,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* ---- shell ---- */
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(16px,env(safe-area-inset-left));max-width:1000px;margin:0 auto;height:60px}
+.homebtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:10px;background:#fff;color:#1B1E25;font-weight:600;font-size:12.5px;text-decoration:none;box-shadow:0 1px 2px rgba(27,30,37,.06),0 4px 14px -6px rgba(27,30,37,.12);flex:none}.homebtn:hover{box-shadow:0 0 0 2px #1B1E25}.bar .lead{display:flex;align-items:center;gap:12px;min-width:0}
+.bar .mode{flex:none}.bar .mode a{white-space:nowrap}@media (max-width:520px){.bar{gap:8px}.bar .brand{display:none}.homebtn{padding:0 10px}}
 .bar .brand{font-weight:700;font-size:15px;text-decoration:none;color:var(--fg)}
 .mode{display:flex;background:var(--card);border-radius:12px;padding:3px;box-shadow:var(--sh)}
 .mode a{padding:6px 16px;border-radius:9px;font-weight:600;font-size:13px;color:var(--dim);text-decoration:none}
@@ -67,6 +69,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .card:hover{box-shadow:0 0 0 2px var(--fg);transform:translateY(-2px)}
 .card .eyebrow{margin-bottom:8px}.card h2{margin:0 0 6px;font-size:20px}.card p{margin:0;color:var(--dim);line-height:1.55;font-size:13.5px}
 .card .go{margin-top:14px;font-weight:600;font-size:13.5px}
+.card.dark{background:var(--fg);color:#fff}.card.dark p{color:#B8BCC8}.card.dark .eyebrow{color:#B5ACE6}.card.dark:hover{box-shadow:0 0 0 2px var(--accent)}
 body.m-home .wrap{display:none}body:not(.m-home) .home{display:none}
 body.m-app .guide{display:none}body.m-app .wrap{grid-template-columns:auto}
 .apphint{display:none}
@@ -160,6 +163,17 @@ body.m-app .guide{display:none}body.m-app .wrap{grid-template-columns:auto}
 .disc{position:relative;display:grid;justify-items:center}
 .disc svg{display:block;touch-action:none}
 .crumb{position:absolute;left:0;top:-4px;background:var(--card);color:var(--fg);border:none;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;z-index:2;box-shadow:var(--sh)}
+.axbtns{display:flex;gap:8px;justify-content:center;margin-top:4px}.axbtns .addaxis{margin:0}
+.addaxis.alt{background:var(--card);color:var(--fg);box-shadow:var(--sh)}
+.axs .axr{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #2F333D}
+.axs .axr img{width:30px;height:30px;flex:none}.axs .axr .pl{width:30px;text-align:center;color:#8C91A0;font-size:20px;flex:none}
+.axs .axr input{flex:1;min-width:0;background:#262A33;border:1px solid #3A3F4C;border-radius:10px;color:#fff;height:40px;padding:0 12px;font:inherit;font-size:15px}
+.axs .axr span{font-size:12px;color:#AEB3C1;width:36px;text-align:right}
+.axs .axr button{width:40px;height:40px;border-radius:10px;border:none;background:#2F333D;color:#fff;font-size:18px;flex:none}
+.axs .axr button:disabled{opacity:.3}.axs .btn{margin-top:14px}
+#tm-data{margin-left:auto;border:none;background:var(--card);color:var(--fg);border-radius:10px;padding:6px 12px;font-weight:600;font-size:12.5px;box-shadow:var(--sh);margin-right:10px;cursor:pointer}#tm-data~#tm-acct,#tm-acct~#tm-data{margin-left:0}body.m-home #tm-data{display:none}
+.sheet .dbtns{display:grid;gap:8px;margin-top:4px}.sheet .btn.ol{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px #555B69}
+.sheet .btn.danger{background:#E5533D;color:#fff}.sheet .btn.ol.danger{background:transparent;color:#FF9C8C;box-shadow:inset 0 0 0 1.5px #7A3A31}.sheet .btn:disabled{opacity:.5}.sheet .warn{color:#F4BE8A;margin:0 0 8px}
 .addaxis{display:block;margin:4px auto 0;background:var(--accent);color:#fff;border:none;border-radius:999px;height:36px;padding:0 16px;font-weight:600;min-width:44px}
 .scrim{position:absolute;inset:0;background:rgba(20,22,30,.35);display:flex;align-items:flex-end;z-index:20}
 .sheet{background:var(--fg);color:#fff;width:100%;border-radius:28px 28px 0 0;padding:20px 20px 28px}
@@ -196,11 +210,12 @@ body.m-app .guide{display:none}body.m-app .wrap{grid-template-columns:auto}
 </style>
 </head>
 <body class="m-home">
-<header class="bar"><a class="brand" href="#">Task Matter</a><nav class="mode" aria-label="보기 선택"><a href="#app" id="m-app">앱</a><a href="#demo" id="m-demo">데모</a></nav></header>
+<header class="bar"><div class="lead"><a class="homebtn" id="tm-home" href="/" aria-label="홈으로"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>홈</a><a class="brand" href="#">Task Matter</a></div><nav class="mode" aria-label="보기 선택"><a href="#app" id="m-app">앱</a><a href="#demo" id="m-demo">데모</a></nav></header>
+<script>/* home button: the lab's home (/) on the lab domain, the lab's address anywhere else */(()=>{const a=document.getElementById('tm-home');if(a&&!/task-matter-psi\.vercel\.app$/.test(location.hostname)&&!location.pathname.startsWith('/planner')&&!location.pathname.startsWith('/tasks'))a.href='https://task-matter-psi.vercel.app/'})()</script>
 <section class="home"><div class="eyebrow">ADHD 플래너</div><h1>할 일 하나를 상자에 넣는 순간 시작</h1>
  <p class="lede">아침엔 짧은 대화로 기분을 묻고, 낮엔 상자 하나에 한 가지만, 저녁엔 하루를 나란히 봐요. 조작은 기록이 쌓여 예측이 맞을 때 하나씩 손에 들어와요.</p>
- <div class="cards"><a class="card" href="#app"><div class="eyebrow">앱</div><h2>그냥 써 보기</h2><p>안내 없이 실제 앱처럼 써요. 판정이 쌓이면 새 조작이 저절로 생겨요.</p><div class="go">앱 열기 →</div></a>
- <a class="card" href="#demo"><div class="eyebrow">데모</div><h2>단계별로 따라가기</h2><p>옆 안내가 다음 동작을 짚어 줘요. 아무 단계나 건너뛰고, 단계 1~5와 저녁으로 바로 갈 수 있어요.</p><div class="go">데모 열기 →</div></a></div></section>
+ <div class="cards"><a class="card" id="tasks-door" href="/tasks"><div class="eyebrow">과업 저장</div><h2>할 일을 모양으로 저장</h2><p>할 일을 적으면 모양을 세 가지 추천받고, 다듬어서 계정에 저장해요. 저장한 할 일이 플래너 더미에 올라가요.</p><div class="go">과업 저장 열기 →</div></a>
+ <a class="card dark" href="#app"><div class="eyebrow">플래너</div><h2>하루 보내기</h2><p>체크인, 상자 하나, 저녁 돌아보기. 위의 앱 / 데모 버튼으로 실제 앱과 단계별 안내를 오가요.</p><div class="go">플래너 열기 →</div></a></div></section>
 <div class="wrap">
   <aside class="guide">
     <div class="now" id="now"></div>
@@ -217,6 +232,137 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
+/* ===== shape kit (shared by the planner and /tasks): 19 base shapes x 4 style kits, rendered once per value set ===== */
+const SK=(()=>{
+const SHAPES = [
+ {id:'capsule',ko:'알약',fam:'관',a:'길이',b:'굵기',ad:'긴',bd:'통통한'},
+ {id:'arch',ko:'아치',fam:'관',a:'다리 길이',b:'끝 공',ad:'다리 긴',bd:'공 달린'},
+ {id:'ring',ko:'고리',fam:'관',a:'굵기',b:'납작함',ad:'굵은',bd:'납작한'},
+ {id:'coil',ko:'스프링',fam:'관',a:'감김 수',b:'굵기',ad:'촘촘한',bd:'굵은'},
+ {id:'knot',ko:'매듭',fam:'관',a:'굵기',b:'꼬임',ad:'굵은',bd:'더 꼬인'},
+ {id:'link',ko:'사슬',fam:'관',a:'겹침',b:'굵기',ad:'꽉 물린',bd:'굵은'},
+ {id:'peanut',ko:'땅콩',fam:'덩이',a:'간격',b:'아래 크기',ad:'길쭉한',bd:'아래 큰'},
+ {id:'cluster',ko:'뭉치',fam:'덩이',a:'퍼짐',b:'녹아 붙음',ad:'흩어진',bd:'녹아 붙은'},
+ {id:'ribbed',ko:'주름구',fam:'덩이',a:'홈 수',b:'홈 깊이',ad:'잔주름',bd:'깊게 팬'},
+ {id:'box',ko:'둥근 큐브',fam:'면',a:'비율',b:'모서리 둥글기',ad:'길쭉한',bd:'말랑한'},
+ {id:'gem',ko:'다면체',fam:'면',a:'면 수',b:'모서리 둥글기',ad:'면 많은',bd:'무딘'},
+ {id:'cone',ko:'뿔',fam:'면',a:'높이',b:'밑면 각',ad:'높은',bd:'각진'},
+ {id:'stack',ko:'원판 쌓기',fam:'면',a:'장수',b:'두께',ad:'높이 쌓인',bd:'두꺼운'},
+ {id:'twistbar',ko:'비튼 기둥',fam:'면',a:'각 수',b:'비틂',ad:'각 많은',bd:'많이 비튼'},
+ {id:'sparkle',ko:'반짝 별',fam:'방사',a:'입체',b:'뾰족함',ad:'입체',bd:'뾰족한'},
+ {id:'burst',ko:'성게',fam:'방사',a:'가시 수',b:'가시 길이',ad:'가시 많은',bd:'가시 긴'},
+ {id:'flower',ko:'꽃',fam:'방사',a:'꽃잎 수',b:'두께',ad:'겹꽃',bd:'도톰한'},
+ {id:'frame',ko:'큐브 틀',fam:'틀',a:'살 두께',b:'비율',ad:'굵은',bd:'길쭉한'},
+ {id:'honeycomb',ko:'벌집',fam:'틀',a:'칸 수',b:'벽 두께',ad:'칸 많은',bd:'벽 두꺼운'},
+];
+const SH = Object.fromEntries(SHAPES.map(s=>[s.id,s]));
+const FAMS = ['관','덩이','면','방사','틀'];
+const PAL = {
+  vivid:['#3D5BD9','#2BB3E0','#2FC49E','#F08A24','#E0457B','#8A5CF0','#B9CE2E','#E5533D','#F2C230','#3A3F4C'],
+  pastel:['#8FA2E8','#93D3EA','#93DDC6','#F4BE8A','#EE9FBB','#BCA6F2','#D6E28C','#EE9F92','#F5DB8E','#9CA1AE'],
+};
+const MIND = [
+  {k:'w',ko:'무게',s:['깃털','가벼움','보통','묵직','바위']},
+  {k:'a',ko:'끌림',s:['피하고 싶음','시큰둥','그럭저럭','궁금','설렘']},
+  {k:'t',ko:'긴장',s:['평온','살짝','신경 쓰임','조마조마','숨 막힘']},
+  {k:'u',ko:'급함',s:['언젠가','이번 달','이번 주','내일','오늘']},
+  {k:'o',ko:'하나됨',s:['날것','흩어짐','윤곽만','거의 됨','완결된 하나']},
+];
+const KITS = [
+  {id:'flock',ko:'플로킹',d:'보송한 벨벳 표면, 빛을 부드럽게 먹음'},
+  {id:'gloss',ko:'광택',d:'코팅된 플라스틱, 또렷한 하이라이트'},
+  {id:'ceramic',ko:'얼룩 도자',d:'유약 바른 도자기에 잔 얼룩'},
+  {id:'matte',ko:'무광 기하',d:'면이 보이는 무광, 가장 차분함'},
+];
+const R = 256;
+let renderer=null, scene, cam, envTex, speckle;
+try{
+  renderer = new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+  renderer.setPixelRatio(1); renderer.setSize(R,R);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
+  scene = new THREE.Scene();
+  const pm = new THREE.PMREMGenerator(renderer);
+  envTex = pm.fromScene(new RoomEnvironment(),0.04).texture;
+  scene.environment = envTex;
+  const key = new THREE.DirectionalLight(0xffffff,1.6); key.position.set(2,4,3); scene.add(key);
+  scene.add(new THREE.HemisphereLight(0xffffff,0xb8bccc,.7));
+  cam = new THREE.PerspectiveCamera(28,1,.1,50); cam.position.set(2.6,2.0,4.2); cam.lookAt(0,0,0);
+  const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,256,256);let rnd=mulberry(7);
+  for(let i=0;i<900;i++){g.fillStyle=`rgba(40,30,30,${.15+rnd()*.5})`;g.beginPath();g.arc(rnd()*256,rnd()*256,.6+rnd()*1.8,0,7);g.fill();}
+  for(let i=0;i<14;i++){g.fillStyle=`rgba(255,255,255,${.25*rnd()})`;g.beginPath();g.arc(rnd()*256,rnd()*256,6+rnd()*16,0,7);g.fill();}
+  speckle=new THREE.CanvasTexture(c);speckle.wrapS=speckle.wrapT=THREE.RepeatWrapping;speckle.repeat.set(2,2);speckle.colorSpace=THREE.SRGBColorSpace;
+}catch(e){renderer=null;console.warn('WebGL unavailable',e)}
+
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+function material(kit,hex){
+  const col=new THREE.Color(hex);
+  if(kit==='gloss') return new THREE.MeshPhysicalMaterial({color:col,roughness:.28,metalness:0,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1});
+  if(kit==='matte') return new THREE.MeshStandardMaterial({color:col,roughness:.92,metalness:0,flatShading:true,envMapIntensity:.6});
+  if(kit==='flock'){const sc=col.clone().lerp(new THREE.Color('#ffffff'),.55);return new THREE.MeshPhysicalMaterial({color:col,roughness:1,metalness:0,sheen:1,sheenRoughness:.35,sheenColor:sc,envMapIntensity:.45});}
+  return new THREE.MeshPhysicalMaterial({color:col,roughness:.38,clearcoat:.7,clearcoatRoughness:.25,map:speckle,envMapIntensity:.9});
+}
+
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+function tube(points,r,closed=false,seg=160){const c=new THREE.CatmullRomCurve3(points,closed);return new THREE.TubeGeometry(c,seg,r,28,closed)}
+function star(n,ro,ri,round=true){const s=new THREE.Shape();for(let i=0;i<=n*2;i++){const a=i/(n*2)*Math.PI*2+Math.PI/2;const r=i%2?ri:ro;const x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y)}return s}
+
+function geoms(id,pa,pb){
+  const out=[]; const add=(g,m)=>{if(m)g.applyMatrix4(m);out.push(g)};
+  const M=()=>new THREE.Matrix4();
+  switch(id){
+  case 'capsule':{const g=new THREE.CapsuleGeometry(.28+pb*.24,.35+pa*1.1,16,48);add(g,M().makeRotationZ(-.9));break}
+  case 'arch':{const L=.15+pa*.9,r=.62;const pts=[V(-r,-L,0)];for(let i=0;i<=16;i++){const a=Math.PI-i/16*Math.PI;pts.push(V(Math.cos(a)*r,Math.sin(a)*r,0))}pts.push(V(r,-L,0));const tr=.2;add(tube(pts,tr,false,120));if(pb>.25){const br=tr+.04+pb*.2;add(new THREE.SphereGeometry(br,32,24),M().makeTranslation(-r,-L,0));add(new THREE.SphereGeometry(br,32,24),M().makeTranslation(r,-L,0))}break}
+  case 'ring':{const g=new THREE.TorusGeometry(.62,.14+pa*.18,32,96);add(g,M().makeRotationX(-.35).multiply(M().makeScale(1,1,1-pb*.5)));break}
+  case 'coil':{const turns=2+Math.round(pa*5),pts=[];const N=turns*24;for(let i=0;i<=N;i++){const t=i/N;const a=t*turns*Math.PI*2;pts.push(V(Math.cos(a)*.48,(t-.5)*1.5,Math.sin(a)*.48))}add(tube(pts,.07+pb*.11,false,N*3));break}
+  case 'knot':{add(new THREE.TorusKnotGeometry(.55,.13+pa*.16,220,28,2,3+Math.round(pb*2)));break}
+  case 'link':{const t=.09+pb*.09,off=.62-pa*.3;add(new THREE.TorusGeometry(.42,t,24,72),M().makeTranslation(-off/2,0,0));add(new THREE.TorusGeometry(.42,t,24,72),M().makeTranslation(off/2,0,0).multiply(M().makeRotationX(Math.PI/2)));break}
+  case 'peanut':{const gap=.35+pa*.55,r1=.5,r2=.5*(.75+pb*.55);add(new THREE.SphereGeometry(r1,48,32),M().makeTranslation(0,gap/2,0));add(new THREE.SphereGeometry(r2,48,32),M().makeTranslation(0,-gap/2,0));add(new THREE.CylinderGeometry(r1*.62,r2*.62,gap,40),null);break}
+  case 'cluster':{const rnd=mulberry(11);const n=6;for(let i=0;i<n;i++){const d=V(rnd()-.5,rnd()-.5,rnd()-.5).normalize().multiplyScalar(i?(.28+pa*.45)*(1.15-pb*.5):0);add(new THREE.SphereGeometry(.3+rnd()*.14+pb*.06,36,24),M().makeTranslation(d.x,d.y,d.z))}break}
+  case 'ribbed':{const g=new THREE.SphereGeometry(.75,128,72);const p=g.attributes.position,n=4+Math.round(pa*10),dep=.04+pb*.14;for(let i=0;i<p.count;i++){const v=V(p.getX(i),p.getY(i),p.getZ(i));const ph=Math.atan2(v.z,v.x);const lat=Math.sqrt(1-Math.min(1,(v.y/.75)**2));v.multiplyScalar(1-dep*(.5+.5*Math.cos(ph*n))*lat);p.setXYZ(i,v.x,v.y,v.z)}g.computeVertexNormals();add(g);break}
+  case 'box':{const s=1.05;add(new RoundedBoxGeometry(s,s*(.7+pa*.8),s,6,.06+pb*.36));break}
+  case 'gem':{const f=[4,6,8,12,20][Math.min(4,Math.floor(pa*5))];let g=f===4?new THREE.TetrahedronGeometry(.8):f===6?new THREE.BoxGeometry(1,1,1):f===8?new THREE.OctahedronGeometry(.8):f===12?new THREE.DodecahedronGeometry(.75):new THREE.IcosahedronGeometry(.75);if(g.index)g=g.toNonIndexed();g.computeVertexNormals();add(g);break}
+  case 'cone':{add(new THREE.ConeGeometry(.62,.9+pa*1.1,pb>.5?Math.max(3,Math.round(9-pb*6)):72,1));break}
+  case 'stack':{const n=2+Math.round(pa*4),h=.1+pb*.18,rnd=mulberry(5);for(let i=0;i<n;i++){const r=.62-i*.03;add(new THREE.CylinderGeometry(r,r,h,64),M().makeTranslation((rnd()-.5)*.12,(i-(n-1)/2)*(h+.05),(rnd()-.5)*.12))}break}
+  case 'twistbar':{const sides=3+Math.round(pa*5);let g=new THREE.CylinderGeometry(.42,.42,1.7,sides,80).toNonIndexed();const p=g.attributes.position,tw=(.3+pb*1.6)*Math.PI;for(let i=0;i<p.count;i++){const y=p.getY(i),a=y/1.7*tw,x=p.getX(i),z=p.getZ(i);p.setX(i,x*Math.cos(a)-z*Math.sin(a));p.setZ(i,x*Math.sin(a)+z*Math.cos(a))}g.computeVertexNormals();add(g);break}
+  case 'sparkle':{const sh=star(4,.95,.18+(1-pb)*.2);const o={depth:.12,bevelEnabled:true,bevelThickness:.12,bevelSize:.08,bevelSegments:5,curveSegments:12};const g=new THREE.ExtrudeGeometry(sh,o);g.center();add(g);if(pa>.5){const g2=g.clone();add(g2,M().makeRotationY(Math.PI/2));const g3=new THREE.ExtrudeGeometry(star(4,.7,.16),o);g3.center();add(g3,M().makeRotationX(Math.PI/2))}break}
+  case 'burst':{add(new THREE.SphereGeometry(.42,40,28));const n=10+Math.round(pa*26),len=.3+pb*.55;const ga=Math.PI*(3-Math.sqrt(5));for(let i=0;i<n;i++){const y=1-i/(n-1)*2,r=Math.sqrt(1-y*y),a=i*ga;const d=V(Math.cos(a)*r,y,Math.sin(a)*r);const g=new THREE.ConeGeometry(.07,len,12);g.translate(0,.4+len/2,0);const q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d);add(g,M().makeRotationFromQuaternion(q))}break}
+  case 'flower':{const k=4+Math.round(pa*4);const s=new THREE.Shape();for(let i=0;i<=240;i++){const a=i/240*Math.PI*2;const r=.45+.45*Math.abs(Math.cos(k*a/2));const x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y)}const g=new THREE.ExtrudeGeometry(s,{depth:.06+pb*.22,bevelEnabled:true,bevelThickness:.12,bevelSize:.1,bevelSegments:6,curveSegments:4});g.center();add(g,M().makeRotationX(-.5));break}
+  case 'frame':{const t=.045+pa*.09,h=.55*(.8+pb*.6),w=.55;const cs=[];for(const x of[-w,w])for(const y of[-h,h])for(const z of[-w,w])cs.push(V(x,y,z));for(const c of cs)add(new THREE.SphereGeometry(t*1.25,20,14),M().makeTranslation(c.x,c.y,c.z));for(let i=0;i<8;i++)for(let j=i+1;j<8;j++){const a=cs[i],b=cs[j];const d=a.clone().sub(b);const nz=[d.x,d.y,d.z].filter(v=>Math.abs(v)>1e-6).length;if(nz!==1)continue;const len=d.length();const g=new THREE.CylinderGeometry(t,t,len,16);const q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d.normalize());const m=M().makeRotationFromQuaternion(q);m.setPosition(a.clone().add(b).multiplyScalar(.5));add(g,m)}break}
+  case 'honeycomb':{const n=[3,4,7][Math.min(2,Math.floor(pa*3))],R0=.36,wall=.05+pb*.1;const hex=(r)=>{const s=new THREE.Shape();for(let i=0;i<=6;i++){const a=i/6*Math.PI*2;i?s.lineTo(Math.cos(a)*r,Math.sin(a)*r):s.moveTo(Math.cos(a)*r,Math.sin(a)*r)}return s};const cells=[[0,0]];const dx=R0*1.5,dy=R0*Math.sqrt(3)/2;const ring=[[dx,dy],[dx,-dy],[0,-2*dy],[-dx,-dy],[-dx,dy],[0,2*dy]];const order=n===3?[0,1]:n===4?[0,1,2]:[0,1,2,3,4,5];for(const i of order)cells.push(ring[i]);for(const[x,y]of cells){const s=hex(R0);const h=new THREE.Path();for(let i=0;i<=6;i++){const a=i/6*Math.PI*2,r=R0-wall;i?h.lineTo(Math.cos(a)*r,Math.sin(a)*r):h.moveTo(Math.cos(a)*r,Math.sin(a)*r)}s.holes.push(h);const g=new THREE.ExtrudeGeometry(s,{depth:.45,bevelEnabled:true,bevelThickness:.02,bevelSize:.015,bevelSegments:2});add(g,M().makeTranslation(x,y,-.22))}const m=M().makeRotationX(-.9);out.forEach(g=>g.applyMatrix4(m));break}
+  }
+  return out;
+}
+
+function deform(gs,bend,taper,ratio){
+  const box=new THREE.Box3();gs.forEach(g=>{g.computeBoundingBox();box.union(g.boundingBox)});
+  const h=Math.max(.001,box.max.y-box.min.y);const ry=.7+ratio*.6;
+  for(const g of gs){const p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const t=(y-box.min.y)/h;const s=1-taper*.6*t;x*=s;z*=s;const a=bend*1.4*(t-.5);const nx=x*Math.cos(a)-y*Math.sin(a)*0,ny=y;// twist about y + bend sideways
+      const tw=bend*Math.PI*.8*(t-.5);const X=x*Math.cos(tw)-z*Math.sin(tw),Z=x*Math.sin(tw)+z*Math.cos(tw);p.setXYZ(i,X+bend*.35*(t-.5)**2*2,ny*ry,Z)}g.computeVertexNormals();p.needsUpdate=true}
+}
+
+const cache=new Map();
+function keyOf(o,kit){return [kit,o.shape,(+o.pa).toFixed(2),(+o.pb).toFixed(2),(+(o.bend||0)).toFixed(2),(+(o.taper||0)).toFixed(2),(+(o.ratio??.5)).toFixed(2),o.hex].join('|')}
+function shapeURL(o,kit){
+  const k=keyOf(o,kit); if(cache.has(k)) return cache.get(k);
+  let url;
+  if(!renderer){url=fallbackSVG(o)}else{
+    const gs=geoms(o.shape,o.pa,o.pb);deform(gs,o.bend||0,o.taper||0,o.ratio??.5);
+    const box=new THREE.Box3();gs.forEach(g=>{g.computeBoundingBox();box.union(g.boundingBox)});
+    const c=box.getCenter(new THREE.Vector3());const sz=box.getSize(new THREE.Vector3());const sc=2.0/Math.max(sz.x,sz.y,sz.z);
+    const grp=new THREE.Group();const mat=material(kit,o.hex);
+    for(const g of gs){const m=new THREE.Mesh(g,mat);m.position.copy(c).multiplyScalar(-sc);m.scale.setScalar(sc);grp.add(m)}
+    grp.rotation.y=-.35;scene.add(grp);renderer.render(scene,cam);url=renderer.domElement.toDataURL('image/png');scene.remove(grp);gs.forEach(g=>g.dispose());mat.dispose();
+  }
+  cache.set(k,url);return url;
+}
+function fallbackSVG(o){return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="${o.hex}"/></svg>`)}
+
+return {SHAPES,SH,FAMS,PAL,MIND,KITS,url:(o,kit)=>shapeURL(o,kit||'gloss'),ok:()=>!!renderer};
+})();
+/* ===== end shape kit ===== */
 /* ---------- model: axis = shape, project = hue inside the axis band, minutes = size, burden = material ---------- */
 const AXES={project:{ko:'프로젝트',shape:'ball',h:224},weekly:{ko:'주간',shape:'cone',h:28},chores:{ko:'집안일',shape:'box',h:162},classes:{ko:'수업',shape:'sparkle',h:322}};
 /* every axis has its own inner disc (stage 5): sub-groups share the axis shape and split its hue */
@@ -224,6 +370,10 @@ const SUBS={project:[{id:'thesis',ko:'논문',h:222},{id:'port',ko:'포트폴리
  weekly:[{id:'review',ko:'회고',h:14},{id:'mail',ko:'연락',h:34},{id:'plan',ko:'계획',h:52}],
  chores:[{id:'laundry',ko:'빨래',h:142},{id:'clean',ko:'청소',h:166},{id:'shop',ko:'장보기',h:188}],
  classes:[{id:'read',ko:'읽기',h:300},{id:'assign',ko:'과제',h:324},{id:'exam',ko:'시험',h:346}]};
+/* stage 4+: the person adds, deletes and renames outer axes; a new axis gets an unused shape and a free hue */
+const SHAPES=['ball','cone','box','sparkle'],XH=[96,268,4,196,52,300,130,236],MAXAX=6,MINAX=2;
+const axOf=a=>AXES[a]||S.custom?.[a]||{ko:a,shape:'ball',h:0};
+const axName=a=>S.names?.[a]||axOf(a).ko;
 const PROJS=SUBS.project,subOf=id=>Object.values(SUBS).flat().find(x=>x.id===id);
 const TASKS=[
  {id:'a1',name:'논문 3장 초안',axis:'project',proj:'thesis',min:90,burden:.88},
@@ -239,6 +389,7 @@ const TASKS=[
  {id:'d2',name:'과제 2번 문제',axis:'classes',proj:'assign',min:35,burden:.7},
  {id:'d3',name:'중간고사 복습',axis:'classes',proj:'exam',min:50,burden:.8},
 ];
+const FIXTURES=[...TASKS];
 const matOf=b=>Math.min(5,Math.floor(b*6));
 /* Generative check-in (slide 21): six indices a-f asked as a short chat. Each index has a bank of seven sentences that
    differ in wording, answer format and polarity (rev = scored backwards). Every check-in draws one sentence per index;
@@ -304,7 +455,7 @@ function shuffled(n,seed){const r=mul(seed),o=[...Array(n).keys()];for(let i=n-1
 const optsOf=it=>it.opts||['1','2','3','4','5'];
 const score=(it,v)=>{const n=v/(optsOf(it).length-1);return it.rev?1-n:n};
 const fresh=()=>({screen:'am',stage:1,day:1,grid:null,amMood:'-',order:null,set:null,ans:[],typed:{},notes:[],txt:[],gridNote:null,draft:null,pending:false,skipped:false,amIdx:null,pmIdx:null,box:null,moment:0,motiv:0,mins:null,verdicts:{},records:0,sheet:null,toast:null,accHist:[.42],
- bal:null,dot:null,discOpen:false,inner:false,innerW:null,innerDot:null,axes:['project','weekly','chores'],ai:{project:.4,weekly:.33,chores:.27},dragged:false,innerDragged:false,eve:false,closed:false,lastTask:null});
+ bal:null,dot:null,discOpen:false,inner:false,innerW:null,innerDot:null,axes:['project','weekly','chores'],ai:{project:.4,weekly:.33,chores:.27},custom:{},names:{},dragged:false,innerDragged:false,eve:false,closed:false,lastTask:null});
 let S=fresh();
 
 /* ---------- placeholder 3D tokens ---------- */
@@ -337,20 +488,27 @@ function tokenURL(shape,hex,b){const k=shape+hex+matOf(b);if(cache.has(k))return
  else{const g=geom(shape),m=material(b,hex),me=new THREE.Mesh(g,m);me.rotation.set(shape==='sparkle'?-.25:0,-.4,0);scene.add(me);ren.render(scene,cam);u=ren.domElement.toDataURL('image/png');scene.remove(me);g.dispose();m.dispose()}
  cache.set(k,u);return u}
 const hsl=h=>{const c=new THREE.Color();c.setHSL((((h%360)+360)%360)/360,.72,.5);return '#'+c.getHexString()};
-const hueOf=t=>S.stage>=5&&t.proj?subOf(t.proj).h:AXES[t.axis].h;
+const hueOf=t=>S.stage>=5&&t.proj?subOf(t.proj).h:axOf(t.axis).h;
 const eqW=a=>Object.fromEntries(SUBS[a].map(x=>[x.id,1/SUBS[a].length]));
 const iwOf=a=>S.innerW?.[a]||eqW(a);
 /* Task Matter lab hook: the person's own chunk for this task when planner-kit.js has one (see that file), else the placeholder. */
-const tok=(t,size)=>window.TMKit?.tok?.(t,size,esc)||`<img draggable="false" alt="${t.name}" style="width:${size}px;height:${size}px" src="${tokenURL(AXES[t.axis].shape,hsl(hueOf(t)),t.burden)}">`;
+/* a task saved on /tasks keeps the icon the person tuned there (style kit and palette from the account) */
+const ownTok=(t,size)=>t.icon?`<img draggable="false" alt="${esc(t.name)}" style="width:${size}px;height:${size}px;object-fit:contain" src="${SK.url({...t.icon,hex:SK.PAL[SYNC.pal]?.[t.icon.col]||SK.PAL.vivid[0]},SYNC.kit)}">`:null;
+const tok=(t,size)=>ownTok(t,size)||window.TMKit?.tok?.(t,size,esc)||`<img draggable="false" alt="${t.name}" style="width:${size}px;height:${size}px" src="${tokenURL(axOf(t.axis).shape,hsl(hueOf(t)),t.burden)}">`;
 const sizeOf=m=>(34+30*(1-Math.exp(-m/40)))*1.35;
 
 /* ---------- balance → pile mix ---------- */
 const weights=()=>S.bal||S.ai;
-function pile(){const w=weights(),ax=S.axes,N=7,raw=ax.map(a=>(w[a]||0)*N),n=raw.map(Math.floor);const left=N-n.reduce((a,b)=>a+b,0);
+function pile(){const w=weights(),ax=S.axes.filter(a=>TASKS.some(t=>t.axis===a)),N=7;if(!ax.length)return [];const tot=ax.reduce((m,a)=>m+(w[a]||0),0),raw=ax.map(a=>(tot>0?(w[a]||0)/tot:1/ax.length)*N),n=raw.map(Math.floor);const left=N-n.reduce((a,b)=>a+b,0);
  raw.map((r,i)=>[r-Math.floor(r),i]).sort((a,b)=>b[0]-a[0]).slice(0,left).forEach(([,i])=>n[i]++);
  const out=[];
- ax.forEach((a,i)=>{let pool=TASKS.filter(t=>t.axis===a&&!S.verdicts[t.id]&&t.id!==S.box);if(!pool.length)pool=TASKS.filter(t=>t.axis===a);
-  if(S.stage>=5&&SUBS[a])pool=Object.entries(iwOf(a)).sort((x,y)=>y[1]-x[1]).flatMap(([p,v])=>{const ts=TASKS.filter(t=>t.proj===p),t=ts.find(t=>!S.verdicts[t.id]&&t.id!==S.box)||ts[0];return Array(Math.max(1,Math.round(v*6))).fill(t)});
+ // the person's own tasks: each at most once, spare places go to the next-heaviest axis that still has tasks
+ if(TASKS[0]?.icon){const pools=ax.map(a=>TASKS.filter(t=>t.axis===a&&!S.verdicts[t.id]&&t.id!==S.box)),c=n.map((x,i)=>Math.min(x,pools[i].length));
+  let rest=N-c.reduce((a,b)=>a+b,0);const order=ax.map((_,i)=>i).sort((x,y)=>(w[ax[y]]||0)-(w[ax[x]]||0));
+  while(rest>0&&order.some(i=>c[i]<pools[i].length))for(const i of order)if(rest>0&&c[i]<pools[i].length){c[i]++;rest--}
+  pools.forEach((q,i)=>out.push(...q.slice(0,c[i])))}
+ else ax.forEach((a,i)=>{let pool=TASKS.filter(t=>t.axis===a&&!S.verdicts[t.id]&&t.id!==S.box);if(!pool.length)pool=TASKS.filter(t=>t.axis===a);
+  if(S.stage>=5&&SUBS[a]&&pool.some(t=>t.proj))pool=Object.entries(iwOf(a)).sort((x,y)=>y[1]-x[1]).flatMap(([p,v])=>{const ts=TASKS.filter(t=>t.proj===p),t=ts.find(t=>!S.verdicts[t.id]&&t.id!==S.box)||ts[0];return Array(Math.max(1,Math.round(v*6))).fill(t)});
   for(let k=0;k<n[i];k++)out.push(pool[k%pool.length])});
  const r=mul(13);return out.map(t=>[r(),t]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}
 
@@ -480,7 +638,7 @@ function bankCard(){const p=phase(),cur=S.set,ids=S.order.map(i=>cur[i].id),
  <div class="ids"><span>지금</span><b>${ids.join(' · ')}</b></div>${prev.map(([l,s])=>`<div class="ids"><span>${l}</span><b>${s.map(x=>x.id).join(' · ')}</b></div>`).join('')}
  <div class="ids"><span>겹침</span><b>${same}개</b></div>
  <details><summary>내일 ${p==='pm'?'저녁':'아침'}엔 이렇게 물어요</summary><ol>${nxo.map(i=>nx[i]).map(x=>`<li><code>${x.id}</code> ${x.anchor?'★ ':''}${esc(x.q)}</li>`).join('')}</ol></details></div>`}
-function vToday(){const cur=TASKS.find(t=>t.id===S.box);let pop='';
+function vToday(){if(S.box&&!TASKS.some(t=>t.id===S.box)){clearInterval(tick);S.box=null;S.moment=0}const cur=TASKS.find(t=>t.id===S.box);let pop='';
  if(!cur)pop=D()?`<div class="pop idle">아래 더미에서 하나를<br>상자로 끌어다 놓으면<br>바로 시작이에요.</div>`:'';
  else if(S.moment===1)pop=`<div class="pop"><div class="run"><b class="clk">${fmt(left())}</b>${D()?'남음 · 벌써 시작했어요':''}</div>${S.stage>=2?slider(cur):''}${D()?'<div class="q">동기는 어느 정도?</div>':''}<div class="scale5" data-h="motiv">${[1,2,3,4,5].map(i=>`<button data-a="motiv" data-v="${i}" class="${S.motiv===i?'on':''}">${i}</button>`).join('')}</div></div>`;
  else if(S.moment===2)pop=`<div class="pop"><div class="timer clk">${fmt(left())}</div>${D()?`<div class="meta2">${S.mins??cur.min}분 중 · ${esc(cur.name)}<br>동기 ${S.motiv||'-'} / 5 · 끝나면 상자를 눌러요</div>`:''}</div>`;
@@ -502,23 +660,28 @@ function iPos(id,i,n=3){return ptAt(S.iang?.[id]??baseAng(i,n))}  // project ins
 function aiPoint(){const ax=S.axes;let x=0,y=0;ax.forEach((a,i)=>{const[p,q]=oPos(a,i,ax.length),w=S.ai[a]??1/ax.length;x+=w*(p-C);y+=w*(q-C)});return[C+x*.9,C+y*.9]}
 const knob=(d,from)=>`<line x1="${from[0]}" y1="${from[1]}" x2="${d[0]}" y2="${d[1]}" stroke="#1B1E25" stroke-width="2"/><circle cx="${from[0]}" cy="${from[1]}" r="4" fill="#fff" stroke="#1B1E25"/><circle cx="${d[0]}" cy="${d[1]}" r="11" fill="#fff" stroke="#1B1E25" stroke-width="2"/><circle cx="${d[0]}" cy="${d[1]}" r="6" fill="#1B1E25"/>`;
 function disc(){
- if(S.inner){const A=AXES[S.inner],subs=SUBS[S.inner],iw=iwOf(S.inner),d=S.innerDot?.[S.inner]||[C,C];
-  return `<div class="disc" data-h="inner"><button class="crumb" data-a="crumb">‹${D()?' '+A.ko:''}</button><svg width="300" height="300" id="dsvg" data-kind="inner" data-axis="${S.inner}"><circle cx="${C}" cy="${C}" r="${RAD}" fill="hsl(${A.h} 70% 96%)" stroke="hsl(${A.h} 60% 55%)" stroke-width="2"/>
+ if(S.inner){const A=axOf(S.inner),subs=SUBS[S.inner],iw=iwOf(S.inner),d=S.innerDot?.[S.inner]||[C,C];
+  return `<div class="disc" data-h="inner"><button class="crumb" data-a="crumb">‹${D()||S.stage>=4?' '+esc(axName(S.inner)):''}</button><svg width="300" height="300" id="dsvg" data-kind="inner" data-axis="${S.inner}"><circle cx="${C}" cy="${C}" r="${RAD}" fill="hsl(${A.h} 70% 96%)" stroke="hsl(${A.h} 60% 55%)" stroke-width="2"/>
   ${subs.map((p,i)=>{const[x,y]=iPos(p.id,i,subs.length);return `<image href="${tokenURL(A.shape,hsl(p.h),.4)}" x="${x-16}" y="${y-16}" width="32" height="32" data-pj="${p.id}" style="cursor:${S.stage>=5?'grab':'default'}"/><text x="${x}" y="${y+(y<C?-22:32)}" text-anchor="middle" font-size="12" font-weight="600" fill="#1B1E25" pointer-events="none">${D()?p.ko+' ':''}${Math.round(iw[p.id]*100)}%</text>`}).join('')}${knob(d,[C,C])}</svg></div>`}
  const ax=S.axes,n=ax.length,ap=aiPoint(),d=S.dot||ap,w=weights();
  return `<div class="disc" data-h="disc"><svg width="300" height="300" id="dsvg" data-kind="outer"><circle cx="${C}" cy="${C}" r="${RAD}" fill="#F4F5F8" stroke="${S.stage===3?'#5B4FA8':'#C9CDD8'}" stroke-width="2"/>
  ${S.stage===3?`<circle cx="${ap[0]}" cy="${ap[1]}" r="46" fill="#ECE9F8" stroke="#B5ACE6" stroke-dasharray="4 4"/>`:''}
- ${ax.map((a,i)=>{const[p,q]=oPos(a,i,n),A=AXES[a];return `<image href="${window.TMKit?.axis?.(a)||tokenURL(A.shape,hsl(A.h),.4)}" x="${p-17}" y="${q-17}" width="34" height="34" data-ax="${a}" style="cursor:${S.stage>=4?'grab':'pointer'}"/><text x="${p}" y="${q+(q<C?-24:32)}" text-anchor="middle" font-size="12" font-weight="600" fill="#1B1E25" pointer-events="none">${D()?A.ko+' ':''}${Math.round((w[a]||0)*100)}%</text>`}).join('')}${knob(d,ap)}</svg>
- ${S.stage===4&&!ax.includes('classes')?`<button class="addaxis" data-a="addaxis" data-h="addaxis" aria-label="축 추가">+${D()?' 축 추가':''}</button>`:''}
+ ${ax.map((a,i)=>{const[p,q]=oPos(a,i,n),A=axOf(a);return `<image href="${window.TMKit?.axis?.(a)||tokenURL(A.shape,hsl(A.h),.4)}" x="${p-17}" y="${q-17}" width="34" height="34" data-ax="${a}" style="cursor:${S.stage>=4?'grab':'pointer'}"/><text x="${p}" y="${q+(q<C?-24:32)}" text-anchor="middle" font-size="12" font-weight="600" fill="#1B1E25" pointer-events="none">${D()||S.stage>=4?esc(axName(a))+' ':''}${Math.round((w[a]||0)*100)}%</text>`}).join('')}${knob(d,ap)}</svg>
+ ${S.stage>=4?`<div class="axbtns">${D()&&S.stage===4&&!ax.includes('classes')?`<button class="addaxis" data-a="addaxis" data-h="addaxis" aria-label="축 추가">+ 축 추가</button>`:''}<button class="addaxis alt" data-a="axedit" data-h="axedit" aria-label="축 편집">${D()?'축 편집':'✎'}</button></div>`:''}
  ${S.stage>=4&&D()?`<p class="sub" style="text-align:center;margin:6px 0 0">축을 끌면 축 사이 거리가 바뀌어요${S.stage>=5?'. 두 번 누르면 안쪽 원판':''}</p>`:''}</div>`}
 function vEvening(){const done=Object.entries(S.verdicts),d=D(),am=d?'아침':IC.sun,pm=d?'저녁':IC.moon;
  return `${topbar(`<span class="ic flat">${IC.moon}</span>`,chip(`${S.day}일차 · 오늘, 나란히 보기`))}<div class="eve">
  <div class="ecard">${d?'<h4>기분</h4>':''}<div class="cmp"><div>${am}<b>${S.amMood}</b></div><div>${pm}<b>${moodText(S.grid)}</b></div></div></div>
  ${S.amIdx||S.pmIdx?`<div class="ecard">${d?'<h4>여섯 지표</h4>':''}<div class="ixc"><div class="r h"><span></span><span>${am}</span><span>${pm}</span></div>${IDX.map(([k,l])=>`<div class="r"><span>${d?l:k}</span><i><b style="width:${S.amIdx?.[k]??0}%"></b></i><i class="pm"><b style="width:${S.pmIdx?.[k]??0}%"></b></i></div>`).join('')}</div></div>`:''}
- ${done.length?`<div class="ecard">${d?'<h4>할 일</h4>':''}${done.map(([id,v])=>{const t=TASKS.find(x=>x.id===id);return `<div class="vt">${tok(t,30)}<span>${d?esc(t.name)+' · 1번 시작':''}</span><span>${v}</span></div>`}).join('')}</div>`:(d?'<p class="sub">오늘 시작한 일이 없어요. 괜찮아요.</p>':'')}
+ ${done.length?`<div class="ecard">${d?'<h4>할 일</h4>':''}${done.filter(([id])=>TASKS.some(x=>x.id===id)).map(([id,v])=>{const t=TASKS.find(x=>x.id===id);return `<div class="vt">${tok(t,30)}<span>${d?esc(t.name)+' · 1번 시작':''}</span><span>${v}</span></div>`}).join('')}</div>`:(d?'<p class="sub">오늘 시작한 일이 없어요. 괜찮아요.</p>':'')}
  ${d?'<p class="sub" style="margin:0 4px;line-height:1.5">보여주기만 해요. 짝 맞추기는 AI가 하고, 여기서 매길 건 없어요.</p>':''}
  <div style="margin-top:auto;padding-top:6px">${S.closed&&!d?`<button class="btn" data-a="nextday" aria-label="다음 날 아침">${IC.sun}</button>`:`<button class="btn" data-a="close" data-h="close" aria-label="하루 닫기">${d?(S.closed?'닫았어요':'하루 닫기'):'✓'}</button>`}</div></div>`}
-function sheetView(){if(S.sheet!=='record')return '';const t=TASKS.find(x=>x.id===S.lastTask),m=S.lastMins??t.min;
+function axSheet(){const ax=S.axes,w=weights(),d=D();
+ return `<div class="scrim"><div class="sheet axs" data-h="axes"><h3>${d?'축 편집':'축'}</h3>${d?'<p>이름을 바꾸고, 지우고, 새로 만들어요. 새 축에는 아직 할 일이 없어서 더미에 안 나와요.</p>':''}
+ ${ax.map(a=>{const A=axOf(a);return `<div class="axr"><img alt="" src="${window.TMKit?.axis?.(a)||tokenURL(A.shape,hsl(A.h),.4)}"><input data-axname="${a}" value="${esc(axName(a))}" maxlength="12" aria-label="축 이름"><span>${Math.round((w[a]||0)*100)}%</span><button data-a="axdel" data-v="${a}" aria-label="${esc(axName(a))} 축 지우기" ${ax.length<=MINAX?'disabled':''}>×</button></div>`}).join('')}
+ ${ax.length<MAXAX?`<form id="axadd" class="axr add"><span class="pl">+</span><input name="n" maxlength="12" placeholder="${d?'새 축 이름':'+'}" aria-label="새 축 이름" autocomplete="off"><button type="submit" aria-label="축 추가">↵</button></form>`:''}
+ <button class="btn" data-a="sheetx">${d?'닫기':'✓'}</button></div></div>`}
+function sheetView(){if(S.sheet==='axes')return axSheet();if(S.sheet!=='record')return '';const t=TASKS.find(x=>x.id===S.lastTask);if(!t)return '';const m=S.lastMins??t.min;
  return `<div class="scrim"><div class="sheet" data-h="record"><h3>AI가 조용히 기록했어요</h3><p>원래는 사용자에게 안 보이는 부분이에요. 데모라서 열어 봤어요.</p>
  <div class="rec"><div>동기<b>${S.lastMotiv||'-'} / 5</b></div><div>결과<b>${S.verdicts[t.id]}</b></div><div>쓴 시간<b>${Math.round(m*.9)} / ${m}분</b></div><div>아침 기분<b>${S.amMood}</b></div></div>
  <p style="margin-bottom:4px">예측이 맞나요? (동기 → 결과, 예상 → 실제 시간)</p>
@@ -527,7 +690,7 @@ function sheetView(){if(S.sheet!=='record')return '';const t=TASKS.find(x=>x.id=
  <button class="btn" data-a="days" data-h="days">${S.stage>=5?'저녁으로':'며칠 더 지나 보기'}</button></div></div>`}
 function render(){const v=document.getElementById('view');if(!dragging)document.querySelectorAll('body>.ghost').forEach(g=>g.remove());
  const b=S.screen==='am'||S.screen==='pm'?vChat():S.screen==='pm3'?vEvening():vToday();
- v.className='view'+(S.screen==='today'?' today':'');v.innerHTML=b+sheetView();bind();guide();syncSoon();
+ v.className='view'+(S.screen==='today'?' today':'');v.innerHTML=b+sheetView()+dataView();bind();guide();syncSoon();
  const ch=document.getElementById('chat');if(ch)ch.scrollTop=ch.scrollHeight}
 
 /* ---------- control handover table ---------- */
@@ -591,6 +754,23 @@ const ACC=[.42,.55,.61,.66,.72,.76,.8,.83,.86];
 function passDays(){S.sheet=null;S.day+=2;S.accHist=ACC.slice(0,Math.min(ACC.length,S.accHist.length+2));
  if(S.stage<5){S.stage++;if(!quiet){S.toast=STAGE_MSG[S.stage];setTimeout(()=>{S.toast=null;if(dragging)pendingRender=true;else render()},2800)}}else toEvening()}
 function addAxis(){if(S.axes.includes('classes'))return;S.axes=[...S.axes,'classes'];S.ang=null;S.ai={project:.34,weekly:.24,chores:.2,classes:.22};S.dot=null;S.bal=null}
+function rebal(){if(S.dot){const f=S.dragged;dragTo(...S.dot);S.dragged=f}else S.bal=null}
+function gapAng(){const as=S.axes.map((a,i)=>S.ang[a]??baseAng(i,S.axes.length)).map(a=>(a%(2*Math.PI)+2*Math.PI)%(2*Math.PI)).sort((x,y)=>x-y);
+ let best=0,at=0;as.forEach((a,i)=>{const b=i+1<as.length?as[i+1]:as[0]+2*Math.PI;if(b-a>best){best=b-a;at=a+(b-a)/2}});return at}
+function newAxis(name){name=String(name||'').trim().slice(0,12);if(!name||S.axes.length>=MAXAX)return false;
+ if(S.axes.some(a=>axName(a)===name))return false;
+ let id=Object.keys(AXES).find(k=>!S.axes.includes(k)&&AXES[k].ko===name);
+ if(!id){const used=S.axes.map(axOf),cnt=sh=>used.filter(u=>u.shape===sh).length,shape=[...SHAPES].sort((x,y)=>cnt(x)-cnt(y))[0],
+   far=h=>Math.min(...used.map(u=>{const d=Math.abs(((h-u.h)%360+360)%360);return Math.min(d,360-d)})),h=[...XH].sort((x,y)=>far(y)-far(x))[0];
+  id='u'+Date.now().toString(36);S.custom={...S.custom,[id]:{ko:name,shape,h}}}
+ const n=S.axes.length+1,ai={};S.axes.forEach(a=>ai[a]=(S.ai[a]??1/(n-1))*(n-1)/n);ai[id]=1/n;
+ if(S.ang){const g=gapAng();S.ang={...S.ang,[id]:g}}
+ S.axes=[...S.axes,id];S.ai=ai;rebal();return true}
+function delAxis(a){if(S.axes.length<=MINAX||!S.axes.includes(a))return;S.axes=S.axes.filter(x=>x!==a);
+ const ai={};let t=0;S.axes.forEach(x=>{ai[x]=S.ai[x]??0;t+=ai[x]});S.axes.forEach(x=>ai[x]=t>0?ai[x]/t:1/S.axes.length);S.ai=ai;
+ if(S.ang){const g={...S.ang};delete g[a];S.ang=g}if(S.custom?.[a]){const c={...S.custom};delete c[a];S.custom=c}if(S.names?.[a]){const m={...S.names};delete m[a];S.names=m}
+ if(S.inner===a)S.inner=false;rebal()}
+function renameAxis(a,v){v=String(v||'').trim().slice(0,12);const m={...S.names};if(!v||v===axOf(a).ko)delete m[a];else m[a]=v;S.names=m}
 function dragTo(x,y){const ax=S.axes,n=ax.length;let px=x,py=y;const dx=px-C,dy=py-C,r=Math.hypot(dx,dy);if(r>RAD-6){px=C+dx/r*(RAD-6);py=C+dy/r*(RAD-6)}
  if(S.stage===3){const ap=aiPoint(),ex=px-ap[0],ey=py-ap[1],er=Math.hypot(ex,ey);if(er>46){px=ap[0]+ex/er*46;py=ap[1]+ey/er*46}}
  S.dot=[px,py];const w={};ax.forEach((a,i)=>{const[p,q]=oPos(a,i,n);w[a]=Math.pow(Math.max(.02,1-Math.hypot(px-p,py-q)/(RAD*2)),3)});const s=Object.values(w).reduce((a,b)=>a+b,0);for(const k in w)w[k]/=s;S.bal=w;S.dragged=true}
@@ -602,6 +782,8 @@ function startDay(){const p=phase();if(S.eve){S.pmIdx=indices(S.set,S.order||[],
 function bind(){const tf=document.getElementById('ti');if(tf)tf.addEventListener('submit',e=>{e.preventDefault();const v=tf.t.value;tf.t.value='';onText(v)});
  const ag=document.getElementById('ag');if(ag)ag.addEventListener('pointerdown',e=>{const r=ag.getBoundingClientRect();setGrid([Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]);render()});
  const tk=document.getElementById('trk');if(tk)bindSlider(tk);
+ document.querySelectorAll('[data-axname]').forEach(i=>i.addEventListener('change',()=>{renameAxis(i.dataset.axname,i.value);render()}));
+ const af=document.getElementById('axadd');if(af)af.addEventListener('submit',e=>{e.preventDefault();if(newAxis(af.n.value))render();else af.n.select()});
  document.querySelectorAll('.pile button').forEach(b=>b.addEventListener('pointerdown',e=>dragStart(e,b)))
  const sv=document.getElementById('dsvg');if(sv){let down=false;const at=e=>{const r=sv.getBoundingClientRect(),s=r.width/300;return[(e.clientX-r.left)/s,(e.clientY-r.top)/s]};
   const move=e=>{const[x,y]=at(e);sv.dataset.kind==='inner'?innerTo(x,y):dragTo(x,y);redrawDisc()};
@@ -663,8 +845,16 @@ document.getElementById('view').addEventListener('click',ev=>{if(suppressClick)r
  case'disc':{const wasOpen=S.discOpen;S.discOpen=!S.discOpen;S.inner=false;
    if(MODE==='demo'&&wasOpen&&((S.stage===3&&S.dragged)||(S.stage===4&&S.axes.includes('classes'))))passDays();break}
  case'eve':toEvening();break;
- case'nextday':{const k={stage:S.stage,day:S.day+1,axes:S.axes,ai:S.ai,bal:S.bal,dot:S.dot,innerW:S.innerW,innerDot:S.innerDot,ang:S.ang,iang:S.iang,accHist:S.accHist,records:S.records};S=Object.assign(fresh(),k);break}
+ case'nextday':{const k={stage:S.stage,day:S.day+1,axes:S.axes,ai:S.ai,bal:S.bal,dot:S.dot,innerW:S.innerW,innerDot:S.innerDot,ang:S.ang,iang:S.iang,accHist:S.accHist,records:S.records,custom:S.custom,names:S.names};S=Object.assign(fresh(),k);break}
  case'addaxis':addAxis();break;
+ case'axedit':S.sheet='axes';break;
+ case'axdel':delAxis(v);break;
+ case'sheetx':S.sheet=null;break;
+ case'dx-export':exportData();break;
+ case'dx-ask':DATA.step=v;break;
+ case'dx-back':DATA.step='menu';break;
+ case'dx-close':DATA.open=false;break;
+ case'dx-go':wipe();return;
  case'crumb':S.inner=false;break;
  case'close':S.closed=true;break
  case'keeptext':SYNC.keepText=!SYNC.keepText;saveNow();break}
@@ -676,33 +866,66 @@ document.getElementById('view').addEventListener('click',ev=>{if(suppressClick)r
    indices, cues, risk). Typed sentences themselves are stored only while the person turns "원문 저장" on; turning it
    off also clears the ones already stored. Signed out, or in Demo mode, nothing leaves the browser. */
 const LAB='https://task-matter-psi.vercel.app',PAPI=(location.pathname.startsWith('/planner')?'':LAB)+'/api/planner';
-const SYNC={on:false,keepText:false,saved:null,uid:null};
+const SYNC={on:false,keepText:false,saved:null,uid:null,hold:false,tasks:[],kit:'gloss',pal:'vivid'};
+/* App mode, signed in, with tasks saved on /tasks: the pile is made of those; otherwise the sample tasks */
+const asPlanner=t=>({id:'m_'+t.id,name:t.name,axis:t.axis,min:t.mins,burden:(t.mind?.w??2)/4,icon:t});
+function useTasks(){const mine=MODE==='app'&&SYNC.on&&SYNC.tasks.length?SYNC.tasks.map(asPlanner):null;TASKS.splice(0,TASKS.length,...(mine||FIXTURES))}
 const TRANSIENT=['draft','pending','toast','sheet','el'];
-async function papi(method,body){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}if(!tk)return null;
- try{const r=await fetch(PAPI,{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}
+async function papi(method,body,q=''){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}if(!tk)return null;
+ try{const r=await fetch(PAPI+q,{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}
 function snapshot(){const o={};for(const k in S)if(!TRANSIENT.includes(k))o[k]=S[k];if(o.box){o.box=null;o.moment=0}
  if(!SYNC.keepText){delete o.notes;delete o.typed;delete o.gridNote}return o}
 function revive(st){const s=Object.assign(fresh(),st);for(const k of TRANSIENT)delete s[k];Object.assign(s,{draft:null,pending:false,toast:null,sheet:null});if(s.box){s.box=null;s.moment=0}clearInterval(tick);return s}
 let saveT=0;
 function syncSoon(){if(!SYNC.on||MODE!=='app')return;clearTimeout(saveT);saveT=setTimeout(saveNow,1200)}
-function saveNow(){if(!SYNC.on||MODE!=='app')return;clearTimeout(saveT);const st=snapshot();SYNC.saved=st;papi('POST',{state:st,prefs:{keepText:SYNC.keepText}})}
-function logCheckin(p){if(!SYNC.on||MODE!=='app'||!S.set)return;
+function saveNow(){if(!SYNC.on||SYNC.hold||MODE!=='app')return;clearTimeout(saveT);const st=snapshot();SYNC.saved=st;papi('POST',{state:st,prefs:{keepText:SYNC.keepText}})}
+function logCheckin(p){if(!SYNC.on||SYNC.hold||MODE!=='app'||!S.set)return;
  const notes=[S.gridNote,...Object.values(S.typed||{}),...(S.notes||[])].filter(Boolean),risk=notes.some(n=>n.res.risk==='urgent')?'urgent':notes.some(n=>n.res.risk==='watch')?'watch':'none';
  papi('POST',{prefs:{keepText:SYNC.keepText},checkin:{id:`d${S.day}-${p}`,at:Date.now(),day:S.day,slot:p,
   data:{grid:S.grid,items:(S.order||[]).map(i=>S.set[i].id),ans:S.ans,skipped:S.skipped,idx:p==='pm'?S.pmIdx:S.amIdx,text:(S.txt||[]).map(t=>({ix:t.ix,skip:t.skip})),
    cues:[...new Set(notes.flatMap(n=>n.res.cues||[]))],risk,src:notes.map(n=>n.res.source||'lexicon')},
   texts:SYNC.keepText?notes.map(n=>n.text):null}})}
-async function onAccount(){const id=window.Clerk?.user?.id||null;if(id===SYNC.uid)return;SYNC.uid=id;SYNC.on=false;SYNC.saved=null;
- if(!id){if(MODE==='app'){restart(true);render()}return}
- const j=await papi('GET');if(!j||SYNC.uid!==id)return;SYNC.on=true;SYNC.keepText=!!j.prefs?.keepText;SYNC.saved=j.state||null;
+async function onAccount(){const id=window.Clerk?.user?.id||null;if(id===SYNC.uid)return;SYNC.uid=id;SYNC.on=false;SYNC.saved=null;dataBtn(false);if(DATA.open){DATA.open=false;render()}
+ if(!id){SYNC.tasks=[];useTasks();if(MODE==='app'){restart(true);render()}return}
+ const j=await papi('GET');if(!j||SYNC.uid!==id)return;SYNC.on=true;dataBtn(true);SYNC.tasks=j.tasks||[];SYNC.kit=j.prefs?.kit||'gloss';SYNC.pal=j.prefs?.pal||'vivid';useTasks();SYNC.keepText=!!j.prefs?.keepText;SYNC.saved=j.state||null;
  if(MODE==='app'){if(SYNC.saved)S=revive(SYNC.saved);else saveNow();render()}}
+/* "내 데이터": export the account's planner records as JSON, then delete either the typed sentences or everything.
+   Works in both modes while signed in; lab shapes and kits are not touched here. */
+const DATA={open:false,step:'menu',dump:null,got:false,busy:false,err:''};
+function dataBtn(on){let b=document.getElementById('tm-data');
+ if(!b){if(!on)return;b=document.createElement('button');b.id='tm-data';b.type='button';b.textContent='내 데이터';b.addEventListener('click',dataOpen);const nav=document.querySelector('.bar .mode');nav.parentNode.insertBefore(b,nav)}
+ b.hidden=!on}
+function hasText(st){return !!st&&((st.notes||[]).length>0||Object.keys(st.typed||{}).length>0||!!st.gridNote)}
+function dataView(){if(!DATA.open)return '';const j=DATA.dump,nC=j?j.checkins.length:'…',nT=j?j.checkins.filter(c=>c.texts&&c.texts.length).length+(hasText(j.state)?1:0):'…';let h;
+ if(DATA.step==='menu')h=`<h3>내 데이터</h3><p>이 계정에 저장된 플래너 기록과 할 일이에요. 랩에서 만든 형태는 여기서 다루지 않아요.</p>
+  <div class="rec"><div>체크인 기록<b>${nC}</b></div><div>원문이 든 기록<b>${nT}</b></div><div>저장한 할 일<b>${j?(j.tasks||[]).length:'…'}</b></div></div>
+  <div class="dbtns"><button class="btn" data-a="dx-export" ${j?'':'disabled'}>${DATA.got?'다시 내려받기':'JSON으로 내려받기'}</button>
+  <button class="btn ol" data-a="dx-ask" data-v="texts">원문만 지우기</button>
+  <button class="btn ol danger" data-a="dx-ask" data-v="all">플래너 기록 모두 지우기</button>
+  <button class="btn ol" data-a="dx-close">닫기</button></div>`;
+ else if(DATA.step==='texts'||DATA.step==='all')h=`<h3>${DATA.step==='all'?'플래너 기록을 모두 지울까요?':'직접 쓴 문장을 지울까요?'}</h3>
+  <p>${DATA.step==='all'?'체크인, 판정, 단계, 축, 앱 상태, 과업 저장에서 만든 할 일이 모두 지워지고 1일차부터 다시 시작해요.':'체크인 숫자와 지표는 남고, 직접 쓴 문장만 지워요. 원문 저장도 꺼져요.'} 되돌릴 수 없어요.</p>
+  ${DATA.got?'':'<p class="warn">아직 내려받지 않았어요.</p>'}
+  <div class="dbtns">${DATA.got?'':'<button class="btn ol" data-a="dx-export">먼저 JSON으로 내려받기</button>'}
+  <button class="btn danger" data-a="dx-go" ${DATA.busy?'disabled':''}>${DATA.busy?'지우는 중…':'지우기'}</button><button class="btn ol" data-a="dx-back">취소</button></div>`;
+ else h=`<h3>${DATA.err||'지웠어요.'}</h3><div class="dbtns"><button class="btn" data-a="dx-close">닫기</button></div>`;
+ return `<div class="scrim"><div class="sheet" data-h="data" role="dialog" aria-label="내 데이터">${h}</div></div>`}
+async function dataOpen(){DATA.open=true;DATA.step='menu';DATA.err='';DATA.dump=null;DATA.got=false;render();const j=await papi('GET',null,'?export=1');if(DATA.open){DATA.dump=j;if(!j){DATA.step='done';DATA.err='기록을 불러오지 못했어요.'}render()}}
+function exportData(){const j=DATA.dump;if(!j)return;const b=new Blob([JSON.stringify(j,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');
+ a.href=u;a.download=`task-matter-planner-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);DATA.got=true}
+async function wipe(){const sc=DATA.step;if(DATA.busy||(sc!=='texts'&&sc!=='all'))return;DATA.busy=true;SYNC.hold=true;clearTimeout(saveT);render();
+ const r=await papi('DELETE',null,'?scope='+sc);DATA.busy=false;
+ if(r){SYNC.keepText=false;if(sc==='all'){SYNC.saved=null;SYNC.tasks=[];useTasks();if(MODE==='app')restart(true)}else if(SYNC.saved){for(const k of ['notes','typed','gridNote'])delete SYNC.saved[k]}DATA.err=''}
+ else DATA.err='지우지 못했어요. 잠시 뒤 다시 해 주세요.';
+ SYNC.hold=false;DATA.step='done';DATA.dump=null;render()}
 function waitClerk(n=0){const C=window.Clerk;if(C&&C.loaded){C.addListener(()=>onAccount());onAccount();return}if(n<120)setTimeout(()=>waitClerk(n+1),500)}
 setTimeout(waitClerk,0);
 function fit(){if(MODE==='home')return;const f=document.getElementById('frame'),p=document.getElementById('phone');const top=f.getBoundingClientRect().top+scrollY,w=innerWidth>880?390:document.querySelector('.wrap').clientWidth-32,h=innerWidth>880?innerHeight-top-28:1e9;const s=Math.min(1,w/390,h/844);p.style.transform=`scale(${s})`;f.style.width=390*s+'px';f.style.height=844*s+'px'}
 let MODE='home';
 function route(){const h=location.hash.slice(1);MODE=h==='app'||h==='demo'?h:'home';document.body.className='m-'+MODE;
  document.getElementById('m-app').classList.toggle('on',MODE==='app');document.getElementById('m-demo').classList.toggle('on',MODE==='demo');
- restart(true);if(MODE==='app'&&SYNC.on&&SYNC.saved)S=revive(SYNC.saved);render();fit()}
+ useTasks();restart(true);if(MODE==='app'&&SYNC.on&&SYNC.saved)S=revive(SYNC.saved);render();fit()}
+{const d=document.getElementById('tasks-door');if(d&&!location.pathname.startsWith('/planner'))d.href=LAB+'/tasks'}
 addEventListener('hashchange',route);addEventListener('resize',fit);route();window.__tmRender=()=>render();window.__ready=true;
 </script>
 <!-- Task Matter lab kit: own chunks by task type + shared account (hooks: tok, axis icon, window.__tmRender) -->
