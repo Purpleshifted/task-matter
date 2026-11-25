@@ -539,16 +539,48 @@ function axIcon(a){const A=axOf(a);if(OWN()){const c={};TASKS.forEach(t=>{if(t.a
 const sizeOf=m=>(34+30*(1-Math.exp(-m/40)))*1.35;
 
 /* ---------- balance → pile mix ---------- */
-/* AI's balance (stages 1-3): in App mode with own tasks it comes from what is still open on each axis: minutes (square-root, so one
-   long task doesn't swamp the rest) raised by 급함 from /tasks. Axes with nothing open get 0. Demo keeps its fixed sample balance. */
 /* a verdict on the person's own task goes back to the task on /tasks: Done → done, Discarded → dropped (both leave the pile for good),
    Doing keeps it open; every start is counted */
 const shut=t=>!!t.icon&&t.icon.status&&t.icon.status!=='open';
-function closeOwn(id,v){const t=TASKS.find(x=>x.id===id);if(!t?.icon)return;const st=v==='Done'?'done':v==='Discarded'?'dropped':'open';
+function closeOwn(id,v){const t=TASKS.find(x=>x.id===id);if(!t?.icon)return;const m=t.icon.mind||{};
+ S.log=[...(S.log||[]),{at:Date.now(),k:dayKey(),id,ax:t.axis,est:S.mins??t.min,act:Math.round((S.el||0)/60),v,mo:S.motiv||0,u:m.u??2,w:m.w??2}].slice(-90);const st=v==='Done'?'done':v==='Discarded'?'dropped':'open';
  const n={...t.icon,status:st,doneAt:st==='open'?null:Date.now(),starts:(t.icon.starts||0)+1,last:v};t.icon=n;
  SYNC.tasks=SYNC.tasks.map(x=>x.id===n.id?n:x);if(SYNC.on)papi('POST',{task:n})}
-function aiOwn(){const w={};let t=0;S.axes.forEach(a=>{w[a]=TASKS.filter(x=>x.axis===a&&!S.verdicts[x.id]&&x.id!==S.box&&!shut(x)).reduce((m,x)=>m+Math.sqrt(x.min/25)*(1+(x.icon.mind?.u??2)/4*1.5),0);t+=w[a]});
- S.axes.forEach(a=>w[a]=t>0?w[a]/t:1/S.axes.length);return w}
+/* ---------- balance basis (App mode, the person's own tasks; runs in the background, never shown as numbers) ----------
+   1 target share per axis (기준점): AI's = open demand clamped to 10-60%; from stage 3 the mean of the person's last 5 days of disc positions
+   2 balance debt: actual started minutes per axis over the last 7 days vs target; under-served axes rise, over-served sink (exp(2.5·debt)).
+     It catches both drifts: urgent-only work burying the important-not-urgent axis, and easy "side quest" axes taking over.
+   3 verdict patterns (≥8 starts): mostly urgent starts (Deadline Surfer) → floor 15% for calm axes; mostly light starts (Side Quester)
+     → the lightest axis capped at target+10%; one axis >70% of a day's minutes on 2 of the last 5 days (Burner) → heaviest axis ≤50%
+   4 inside an axis, task score = √(min/25) · (1 + 1.5·급함) · (1 + .5·(1−끌림)·days idle/5); heavy tasks ×.7 on a low-energy morning and
+     ×(1 − .5·Discarded rate of the axis). Urgency as the delay term of temporal motivation (Steel 2007); the avoidance term lets avoided work resurface. */
+const dayKey=(ms=Date.now())=>{const d=new Date(ms);return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
+const openOf=a=>TASKS.filter(x=>x.axis===a&&!S.verdicts[x.id]&&x.id!==S.box&&!shut(x));
+function balanceCtx(){const cut=Date.now()-7*864e5,L=(S.log||[]).filter(e=>e.at>=cut),lastStart={},drop={},n={},mins={};
+ L.forEach(e=>{lastStart[e.id]=Math.max(lastStart[e.id]||0,e.at);n[e.ax]=(n[e.ax]||0)+1;if(e.v==='Discarded')drop[e.ax]=(drop[e.ax]||0)+1;mins[e.ax]=(mins[e.ax]||0)+Math.max(1,e.act||e.est||0)});
+ for(const a in drop)drop[a]/=n[a];const tot=Object.values(mins).reduce((a,b)=>a+b,0),actual={};S.axes.forEach(a=>actual[a]=tot?(mins[a]||0)/tot:null);
+ return {L,lastStart,drop,actual,lowEnergy:(S.amIdx?.b??50)<35}}
+function taskScore(t,c){const m=t.icon?.mind||{},u=(m.u??2)/4,pull=(m.a??2)/4,w=(m.w??2)/4,last=Math.max(t.icon?.at||0,c.lastStart[t.id]||0),idle=last?Math.min(1,(Date.now()-last)/(5*864e5)):0;
+ let s=Math.sqrt((t.min||25)/25)*(1+1.5*u)*(1+.5*(1-pull)*idle);if(w>=.75){if(c.lowEnergy)s*=.7;s*=1-.5*(c.drop[t.axis]||0)}return s}
+function clampShares(w,ids,lo,hi){const x={...w};for(let k=0;k<6;k++){const t=ids.reduce((m,a)=>m+(x[a]||0),0)||1;ids.forEach(a=>x[a]=(x[a]||0)/t);let moved=false;
+  ids.forEach(a=>{const l=lo[a]??lo.d,h=hi[a]??hi.d;if(x[a]<l-1e-9){x[a]=l;moved=true}else if(x[a]>h+1e-9){x[a]=h;moved=true}});if(!moved)break}
+ const t=ids.reduce((m,a)=>m+x[a],0)||1;ids.forEach(a=>x[a]/=t);return x}
+function aiOwn(){const c=balanceCtx(),has=S.axes.filter(a=>openOf(a).length),w=Object.fromEntries(S.axes.map(a=>[a,0]));if(!has.length)return w;
+ const demand={};has.forEach(a=>demand[a]=openOf(a).reduce((m,t)=>m+taskScore(t,c),0));
+ const prefs=Object.values(S.pref||{}).sort((x,y)=>y.at-x.at).slice(0,5).map(x=>x.w);
+ let target={};if(S.stage>=3&&prefs.length)has.forEach(a=>target[a]=prefs.reduce((m,p)=>m+(p[a]||0),0)/prefs.length+.001);else has.forEach(a=>target[a]=demand[a]);
+ const many=has.length>1;target=clampShares(target,has,{d:many?.1:0},{d:many?.6:1});
+ const lo={d:many?.05:0},hi={d:1},avg=(a,k)=>openOf(a).reduce((m,t)=>m+(t.icon.mind?.[k]??2),0)/openOf(a).length;
+ if(c.L.length>=8&&many){const urgent=c.L.filter(e=>(e.u??2)>=3).length/c.L.length,light=c.L.filter(e=>(e.w??2)<=1&&(e.est||25)<=15).length/c.L.length;
+  if(urgent>.7)has.forEach(a=>{if(avg(a,'u')<=1.5)lo[a]=.15});
+  if(light>.6){const l=has.slice().sort((x,y)=>avg(x,'w')-avg(y,'w'))[0];hi[l]=Math.min(.6,target[l]+.1)}
+  const days={};c.L.forEach(e=>{const d=days[e.k]||(days[e.k]={});d[e.ax]=(d[e.ax]||0)+Math.max(1,e.act||e.est||0)});
+  const binge=Object.values(days).slice(-5).filter(d=>{const t=Object.values(d).reduce((a,b)=>a+b,0);return t>=60&&Object.values(d).some(v=>v/t>.7)}).length;
+  if(binge>=2){const h=has.slice().sort((x,y)=>avg(y,'w')-avg(x,'w'))[0];hi[h]=Math.min(hi[h]??1,.5)}}
+ const raw={};has.forEach(a=>{const act=c.actual[a],debt=act==null?0:target[a]-act;raw[a]=target[a]*Math.exp(2.5*debt)});
+ return Object.assign(w,clampShares(raw,has,lo,hi))}
+/* the person's own disc position, one per day, becomes their 기준점 from stage 3 */
+function notePref(){if(OWN()&&S.bal&&S.stage>=3){const k=dayKey();S.pref={...(S.pref||{}),[k]:{at:Date.now(),w:{...S.bal}}};const ks=Object.keys(S.pref).sort((a,b)=>S.pref[b].at-S.pref[a].at);ks.slice(10).forEach(x=>delete S.pref[x])}}
 const aiW=()=>OWN()?aiOwn():S.ai;
 const weights=()=>S.bal||aiW();
 /* largest-remainder split of N places by weight, capped by what each slot holds; spare places go only to slots weighted at or above
@@ -565,7 +597,7 @@ function pile(){const w=weights(),ax=S.axes.filter(a=>TASKS.some(t=>t.axis===a&&
  raw.map((r,i)=>[r-Math.floor(r),i]).sort((a,b)=>b[0]-a[0]).slice(0,left).forEach(([,i])=>n[i]++);
  const out=[];
  // the person's own tasks: each at most once; the disc decides how many each axis shows, the inner disc (stage 5) which shapes
- if(OWN()){const pools=ax.map(a=>TASKS.filter(t=>t.axis===a&&!S.verdicts[t.id]&&t.id!==S.box&&!shut(t)).sort((x,y)=>(y.icon.mind?.u??2)-(x.icon.mind?.u??2)));
+ if(OWN()){const bc=balanceCtx(),pools=ax.map(a=>openOf(a).map(t=>[taskScore(t,bc),t]).sort((x,y)=>y[0]-x[0]).map(x=>x[1]));
   const c=alloc(ax.map(a=>w[a]||0),pools.map(q=>q.length),N,5),order=ax.map((_,i)=>i).sort((x,y)=>(w[ax[y]]||0)-(w[ax[x]]||0));
   for(const i of order){const a=ax[i],g=S.stage>=5&&subsOf(a);let pick=pools[i].slice(0,c[i]);
    if(g&&c[i]){const iw=iwOf(a),gp=g.map(x=>pools[i].filter(t=>groupOf(t)===x.id)),gc=alloc(g.map(x=>iw[x.id]||0),gp.map(q=>q.length),c[i],c[i]);pick=gp.map((q,j)=>[iw[g[j].id]||0,q.slice(0,gc[j])]).sort((x,y)=>y[0]-x[0]).flatMap(x=>x[1])}
@@ -813,7 +845,13 @@ function startClock(){S.el=0;clearInterval(tick);tick=setInterval(()=>{S.el++;do
 function endClock(){clearInterval(tick);S.moment=3}
 function verdict(v){if(!S.box)snap(nextProject().id);if(S.moment<3)endClock();S.verdicts[S.box]=v;closeOwn(S.box,v);S.lastTask=S.box;S.lastMotiv=S.motiv;S.lastMins=S.mins;S.box=null;S.moment=0;S.mins=null;S.records++;
  if(MODE==='demo'){S.sheet='record';return}
- if(S.records%2===0&&S.stage<5){S.accHist=ACC.slice(0,Math.min(ACC.length,S.accHist.length+2));S.day+=2;S.stage++}}
+ if(!OWN()&&S.records%2===0&&S.stage<5){S.accHist=ACC.slice(0,Math.min(ACC.length,S.accHist.length+2));S.day+=2;S.stage++}}
+/* App with own tasks: at day close, score the day's predictions (motivation ≥3 ↔ Done; estimate within ±30% of the real minutes) and hand one
+   stage over after three days in a row at ≥70% with at least two starts each. The demo keeps its scripted handover. */
+function scoreDay(){if(!OWN())return;const k=dayKey(),L=(S.log||[]).filter(e=>e.k===k&&!e.scored);L.forEach(e=>e.scored=1);if(L.length<2)return;
+ let hit=0,n=0;L.forEach(e=>{if(e.mo){n++;if((e.mo>=3)===(e.v==='Done'))hit++}if(e.act>=1&&e.est){n++;if(Math.abs(e.act-e.est)/e.est<=.3)hit++}});
+ if(!n)return;S.accHist=[...(S.accHist||[]),hit/n].slice(-10);S.streak=hit/n>=.7?(S.streak||0)+1:0;
+ if(S.streak>=3&&S.stage<5){S.stage++;S.streak=0}}
 const STAGE_MSG={2:['새 조작: 작업 시간','예측이 맞아 가요. 이제 AI가 정한 범위 안에서 시간을 정해요.'],3:['새 조작: 유형 간 균형','보라 버튼으로 원판을 열어요. 한계 안에서 움직여요.'],4:['새 조작: 내 축','한계가 사라지고 축을 직접 만들 수 있어요.'],5:['새 조작: 축 안의 원판','축을 두 번 눌러 프로젝트 비중을 정해요.']};
 const ACC=[.42,.55,.61,.66,.72,.76,.8,.83,.86];
 function passDays(){S.sheet=null;S.day+=2;S.accHist=ACC.slice(0,Math.min(ACC.length,S.accHist.length+2));
@@ -855,7 +893,7 @@ function bind(){const tf=document.getElementById('ti');if(tf)tf.addEventListener
   sv.addEventListener('pointerdown',e=>{const ds=e.target.dataset||{};if(ds.ax||ds.pj){axisDown(e,sv,at,ds.ax,ds.pj);return}down=true;try{sv.setPointerCapture(e.pointerId)}catch(_){}move(e)});
   sv.addEventListener('pointermove',e=>{if(down)move(e)});
   // re-render only after a dot drag: re-rendering on every pointerup replaced the axis icons between the two taps, so double-tap never fired
-  sv.addEventListener('pointerup',()=>{if(down){down=false;render()}})}}
+  sv.addEventListener('pointerup',()=>{if(down){down=false;notePref();render()}})}}
 /* axis icons: drag to change spacing (stage 4+, projects at 5); double-tap the project axis to open its inner disc (stage 5) */
 let lastTap={k:null,t:0};
 function axisDown(e,sv,at,ax,pj){const key=ax||pj,now=performance.now();
@@ -910,7 +948,7 @@ document.getElementById('view').addEventListener('click',ev=>{if(suppressClick)r
  case'disc':{const wasOpen=S.discOpen;S.discOpen=!S.discOpen;S.inner=false;
    if(MODE==='demo'&&wasOpen&&((S.stage===3&&S.dragged)||(S.stage===4&&S.axes.includes('classes'))))passDays();break}
  case'eve':toEvening();break;
- case'nextday':{const k={stage:S.stage,day:S.day+1,axes:S.axes,ai:S.ai,bal:S.bal,dot:S.dot,innerW:S.innerW,innerDot:S.innerDot,ang:S.ang,iang:S.iang,accHist:S.accHist,records:S.records,custom:S.custom,names:S.names};S=Object.assign(fresh(),k);break}
+ case'nextday':{const k={stage:S.stage,day:S.day+1,axes:S.axes,ai:S.ai,bal:S.bal,dot:S.dot,innerW:S.innerW,innerDot:S.innerDot,ang:S.ang,iang:S.iang,accHist:S.accHist,records:S.records,custom:S.custom,names:S.names,log:S.log,pref:S.pref,streak:S.streak};if(OWN()){k.bal=null;k.dot=null}/* each App day starts from the 기준점 plus balance debt */S=Object.assign(fresh(),k);break}
  case'addaxis':addAxis();break;
  case'axedit':S.sheet='axes';break;
  case'axdel':delAxis(v);break;
@@ -921,7 +959,7 @@ document.getElementById('view').addEventListener('click',ev=>{if(suppressClick)r
  case'dx-close':DATA.open=false;break;
  case'dx-go':wipe();return;
  case'crumb':S.inner=false;break;
- case'close':S.closed=true;break
+ case'close':S.closed=true;scoreDay();break
  case'keeptext':SYNC.keepText=!SYNC.keepText;saveNow();break}
  render()});
 
