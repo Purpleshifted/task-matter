@@ -286,7 +286,7 @@ const GLASS_FRAG=`#ifdef USE_TRANSMISSION
  float tmB=dot(transmitted.rgb*transmitted.a,vec3(.2126,.7152,.0722));vec3 tmSeen=transmitted.rgb*transmitted.a+totalDiffuse*.9*(1.-smoothstep(.04,.45,tmB));
  material.transmissionAlpha=max(mix(1.,transmitted.a,material.transmission),.9);totalDiffuse=mix(totalDiffuse,tmSeen,material.transmission);
 #endif`;
-const VIEW0 = {yaw:-.35,pitch:0};
+const VIEW0 = {yaw:-.35,pitch:0,roll:0};
 const R = 256;
 let renderer=null, scene, cam, envTex, speckle, ground, keyL, WEBP=false;
 try{
@@ -406,7 +406,7 @@ function coreMeshes(kind,hex,hex2){const out=[],c2=new THREE.Color(hex2||hex);
 
 const cache=new Map();
 const f2=v=>v==null||v===''?'-':(+v).toFixed(2);
-function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch)].join('|')}
+function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch),f2(o.roll)].join('|')}
 function shapeURL(o,kit,size){size=size>300?512:R;
   const k=keyOf(o,kit)+'|'+size; if(cache.has(k)){const u=cache.get(k);cache.delete(k);cache.set(k,u);return u}
   let url;
@@ -420,7 +420,7 @@ function shapeURL(o,kit,size){size=size>300?512:R;
       const sm=material(kit,o.hex,{rough:o.rough==null||o.rough===''?NaN:+o.rough,grad,surf:o.surf});
       for(let i=1;i<=cfg.n;i++){const m=shellMaterial(sm,cfg,i/cfg.n,len,dens);shells.push(m);for(const g of gs){const s=new THREE.Mesh(g,m);s.position.copy(c).multiplyScalar(-sc);s.scale.setScalar(sc);grp.add(s)}}sm.dispose()}
     const core=((+o.trans||0)>.15||SEE.includes(o.surf))&&o.core&&o.core!=='none'?coreMeshes(o.core,o.hex,o.hex2):[];core.forEach(m=>{m.scale.multiplyScalar(Math.min(1.4,sc*.9));grp.add(m)});
-    const num=(v,d)=>v==null||v===''||!Number.isFinite(+v)?d:+v;grp.rotation.set(num(o.pitch,VIEW0.pitch),num(o.yaw,VIEW0.yaw),0);scene.add(grp);
+    const num=(v,d)=>v==null||v===''||!Number.isFinite(+v)?d:+v;grp.rotation.order='ZXY';grp.rotation.set(num(o.pitch,VIEW0.pitch),num(o.yaw,VIEW0.yaw),num(o.roll,VIEW0.roll));scene.add(grp);
     grp.updateMatrixWorld(true);const wb=new THREE.Box3().setFromObject(grp);ground.position.y=wb.min.y-.005;grp.position.y=-(wb.min.y+wb.max.y)/2*.0;
     if(renderer.getSize(new THREE.Vector2()).x!==size)renderer.setSize(size,size);renderer.render(scene,cam);url=WEBP?renderer.domElement.toDataURL('image/webp',.92):renderer.domElement.toDataURL('image/png');scene.remove(grp);gs.forEach(g=>g.dispose());mat.dispose();shells.forEach(m=>m.dispose());core.forEach(m=>{m.geometry.dispose();m.material.dispose()});
   }
@@ -459,7 +459,7 @@ const axCol=id=>nearestCol(hexOfHue(axOf(id).h));
 const color=t=>PAL[S.pal][t.col??0];
 const shapeURL=o=>SK.url(o,S.kit);
 function iconOf(t,size,extra=''){
- const o={shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||color(t),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch};
+ const o={shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||color(t),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch,roll:t.roll};
  const blur=t.mind?Math.max(0,(2-t.mind.o))*.6:0;
  return `<img class="ico ${extra}" alt="${SH[t.shape].ko}" width="${size}" height="${size}" style="width:${size}px;height:${size}px;${blur?`filter:blur(${blur.toFixed(1)}px)`:''}" src="${SK.url(o,S.kit,size>=120?512:256)}">`}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -527,7 +527,7 @@ function recommend(){const d=S.draft,txt=d.text.trim()||'새 할 일',col=axCol(
  const r=RULES.find(x=>x[0].test(txt))||[null,'peanut',.45,.45,{w:2,a:2,t:2,u:2,o:2},'아직 모양이 덜 잡힌 일: 땅콩'];
  const mind={...r[4]};
  if(d.feel.includes('미루고 싶음'))mind.a=0;if(d.feel.includes('금방 끝남'))mind.w=Math.max(0,mind.w-1);if(d.feel.includes('긴장됨'))mind.t=Math.min(4,mind.t+1);if(d.feel.includes('막막함'))mind.o=Math.max(0,mind.o-1);if(d.feel.includes('설렘'))mind.a=4;
- const base={name:txt,axis:d.axis,mins:d.mins,col,ratio:.5,taper:0,tflip:false,facet:0,trans:0,rough:null,core:'none',surf:'none',grow:.5,yaw:null,pitch:null};
+ const base={name:txt,axis:d.axis,mins:d.mins,col,ratio:.5,taper:0,tflip:false,facet:0,trans:0,rough:null,core:'none',surf:'none',grow:.5,yaw:null,pitch:null,roll:null};
  const probe={name:txt,axis:d.axis,mind},lt=taskOf(probe);
  const BEND={still:0,light:.1,clear:.22,strong:.35};
  const cf=lt&&TL.colourFor?TL.colourFor(moodOf(mind),lt.strength,lt.colour||null):null;
@@ -540,7 +540,7 @@ function recommend(){const d=S.draft,txt=d.text.trim()||'새 할 일',col=axCol(
  if(nb.length){const votes={};nb.forEach(n=>votes[n.r.shape]=(votes[n.r.shape]||0)+n.s);
   const best=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0][0],top=nb.find(n=>n.r.shape===best).r;
   const ws=nb.reduce((a,n)=>a+n.s,0)||1,avg=k=>nb.reduce((a,n)=>a+n.r.mind[k]*n.s,0)/ws;
-  const me={...base,hex:top.hex,hex2:top.hex2,surf:top.surf||'none',grow:top.grow??.5,yaw:top.yaw??null,pitch:top.pitch??null,twist:top.twist,facet:top.facet||0,trans:top.trans||0,rough:top.rough??null,core:top.core||'none',shape:best,pa:top.pa,pb:top.pb,bend:Math.max(0,Math.min(1,nb.reduce((a,n)=>a+((n.r.bend||0)+(n.r.fix?.bend||0)*.5)*n.s,0)/ws)),col:top.col,
+  const me={...base,hex:top.hex,hex2:top.hex2,surf:top.surf||'none',grow:top.grow??.5,yaw:top.yaw??null,pitch:top.pitch??null,roll:top.roll??null,twist:top.twist,facet:top.facet||0,trans:top.trans||0,rough:top.rough??null,core:top.core||'none',shape:best,pa:top.pa,pb:top.pb,bend:Math.max(0,Math.min(1,nb.reduce((a,n)=>a+((n.r.bend||0)+(n.r.fix?.bend||0)*.5)*n.s,0)/ws)),col:top.col,
    mind:Object.fromEntries(MIND.map(m=>[m.k,Math.round(avg(m.k))])),tag:'내 기록 기반',tagc:'me',why:`비슷한 기록 ${nb.slice(0,2).map(n=>`"${n.r.name}"`).join(', ')}에서 (유사도 ${pct(nb[0].s)})`};
   const mix={...base,hex:ai.hex,hex2:me.hex||me.hex2||ai.hex2,twist:((ai.twist||0)+(me.twist??me.bend??0))/2,facet:(me.facet||0)/2,trans:(me.trans||0)/2,core:me.core||'none',shape:ai.shape,pa:(ai.pa+me.pa)/2,pb:Math.min(1,(ai.pb+me.pb)/2+.15),bend:(ai.bend+me.bend)/2,col:me.col===ai.col?ai.col:snapMix(ai.col,me.col),
    mind:Object.fromEntries(MIND.map(m=>[m.k,Math.round((ai.mind[m.k]+me.mind[m.k])/2)])),tag:'섞기',tagc:'',why:'추천 도형에 내 기록의 굵기·휨·색을 반씩'};
@@ -604,6 +604,7 @@ function sTune(){const e=curEdit(),s=SH[e.shape],j=jev(e),old=!!S.editing;askJev
  <div class="sec"><div class="lab">변형</div>${slider('bend','휨',e.bend||0)}${slider('twist','비틂',e.twist??e.bend??0)}${slider('taper','뾰족함',e.taper||0)}
   <div class="chips" style="margin:2px 0 8px 76px">${[['0','위로 솟게'],['1','아래로 뾰족']].map(([v,l])=>`<button class="chip" data-act="tflip" data-v="${v}" aria-pressed="${(e.tflip?'1':'0')===v}">${l}</button>`).join('')}</div>
   ${slider('ratio','비율',e.ratio??.5)}${slider('facet','면 깎기',e.facet||0)}</div>
+ <div class="sec"><div class="lab">보는 각도 <span style="text-transform:none;letter-spacing:0">미리보기를 끌거나 방향키(Shift+←→ 옆 기울기)</span></div>${angSlider('yaw','돌리기',e,-180,180)}${angSlider('pitch','앞뒤 기울기',e,-34,51)}${angSlider('roll','옆 기울기',e,-45,45)}</div>
  <div class="sec"><div class="lab">재질 <span style="text-transform:none;letter-spacing:0">겉을 고르고 비침·거칠기로 다듬어요</span></div>
   <div class="chips" style="margin-bottom:8px">${SURFS.map(x=>`<button class="chip" data-act="surf" data-v="${x.id}" aria-pressed="${(e.surf||'none')===x.id}">${x.id==='none'?(KITS.find(k=>k.id===S.kit)?.ko||'키트')+' 그대로':x.ko}${surfHint(e)===x.id&&x.id!=='none'?' · 추천':''}</button>`).join('')}</div>
   ${GROW_LAB[e.surf]?slider('grow',GROW_LAB[e.surf],e.grow??.5):''}${SEE.includes(e.surf)?'':slider('trans','비침',e.trans||0)}${slider('rough','표면 거칠기',roughOf(e))}
@@ -618,8 +619,10 @@ function sTune(){const e=curEdit(),s=SH[e.shape],j=jev(e),old=!!S.editing;askJev
  <div class="sec"><div class="lab">마음 5축</div>${MIND.map(m=>`<div class="step5"><span>${m.ko}</span><div class="opts">${m.s.map((w,i)=>`<button data-act="mind" data-k="${m.k}" data-v="${i}" aria-pressed="${e.mind[m.k]===i}">${w}</button>`).join('')}</div></div>`).join('')}<div class="sub" style="margin-top:6px;line-height:1.5">하나됨이 낮을수록 아이콘 가장자리가 살짝 번져요.</div></div>
  </div>
  <div class="foot">${old?'<button class="btn warn" data-act="del" style="flex:1">지우기</button>':''}${old&&e.status&&e.status!=='open'?'<button class="btn ghost" data-act="reopen" style="flex:1.3">더미에 다시</button>':''}<button class="btn" data-act="save" style="flex:1.6">저장</button></div>`}
-const vMoved=e=>Number.isFinite(e.yaw)||Number.isFinite(e.pitch);
-const prevHTML=(e,j)=>`${iconOf(e,180)}<span class="vhint">${vMoved(e)?'<button class="chip" data-act="view0">처음 각도</button>':'끌어서 돌려 보기'}</span><span class="nm">${esc(e.name)}${j.line?`<span class="tl">${esc(j.line)} <i>${jevSrc(j)}</i></span>`:''}</span><span class="jev">${esc(j.p>=.88?j.label:j.label+' '+pct(j.p))}</span>`;
+const DEG=180/Math.PI,angOf=(e,k)=>Number.isFinite(e[k])?e[k]:VIEW0[k];
+const angSlider=(k,lab,e,lo,hi)=>{const v=Math.round(angOf(e,k)*DEG);return `<label class="sl"><span>${lab}</span><input type="range" min="${lo}" max="${hi}" step="1" value="${v}" data-act="ang" data-k="${k}" aria-label="${lab}"><output>${v}°</output></label>`};
+const vMoved=e=>Number.isFinite(e.yaw)||Number.isFinite(e.pitch)||Number.isFinite(e.roll);
+const prevHTML=(e,j)=>`${iconOf(e,180)}<span class="vhint">${vMoved(e)?'<button class="chip" data-act="view0">처음 각도</button>':'끌거나 방향키로 돌려 보기'}</span><span class="nm">${esc(e.name)}${j.line?`<span class="tl">${esc(j.line)} <i>${jevSrc(j)}</i></span>`:''}</span><span class="jev">${esc(j.p>=.88?j.label:j.label+' '+pct(j.p))}</span>`;
 function diffLines(e,o){const L=[];const f=(k,lab)=>{const d=(e[k]||0)-(o[k]||0);if(Math.abs(d)>.04)L.push(`${lab} <b>${d>0?'+':''}${d.toFixed(2)}</b>`)};
  if(e.shape!==o.shape)L.push(`도형 <b>${SH[o.shape].ko} → ${SH[e.shape].ko}</b>`);f('pa',SH[e.shape].a);f('pb',SH[e.shape].b);f('bend','휨');f('taper','가늘어짐');
  if(e.col!==o.col)L.push('색 <b>바뀜</b>');MIND.forEach(m=>{const d=e.mind[m.k]-o.mind[m.k];if(d)L.push(`${m.ko} <b>${d>0?'+':''}${d}</b>`)});return L}
@@ -661,7 +664,7 @@ const PAPI=(location.hostname.endsWith('task-matter-psi.vercel.app')||location.p
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 async function api(method,body){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}if(!tk)return null;
  try{const r=await fetch(PAPI,{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}
-const pack=t=>({id:t.id,at:t.at,name:t.name,axis:t.axis,mins:t.mins,shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend||0,...(t.twist!=null?{twist:t.twist}:{}),taper:t.taper||0,tflip:!!t.tflip,ratio:t.ratio??.5,facet:t.facet||0,trans:t.trans||0,rough:t.rough??null,core:t.core||'none',surf:t.surf||'none',grow:t.grow??.5,...(Number.isFinite(t.yaw)?{yaw:t.yaw}:{}),...(Number.isFinite(t.pitch)?{pitch:t.pitch}:{}),...(t.hex?{hex:t.hex}:{}),...(t.hex2?{hex2:t.hex2}:{}),col:t.col,mind:{...t.mind},fix:{bend:t.fix?.bend||0},status:t.status||'open',doneAt:t.doneAt??null,starts:t.starts||0,last:t.last||null});
+const pack=t=>({id:t.id,at:t.at,name:t.name,axis:t.axis,mins:t.mins,shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend||0,...(t.twist!=null?{twist:t.twist}:{}),taper:t.taper||0,tflip:!!t.tflip,ratio:t.ratio??.5,facet:t.facet||0,trans:t.trans||0,rough:t.rough??null,core:t.core||'none',surf:t.surf||'none',grow:t.grow??.5,...(Number.isFinite(t.yaw)?{yaw:t.yaw}:{}),...(Number.isFinite(t.pitch)?{pitch:t.pitch}:{}),...(Number.isFinite(t.roll)?{roll:t.roll}:{}),...(t.hex?{hex:t.hex}:{}),...(t.hex2?{hex2:t.hex2}:{}),col:t.col,mind:{...t.mind},fix:{bend:t.fix?.bend||0},status:t.status||'open',doneAt:t.doneAt??null,starts:t.starts||0,last:t.last||null});
 let toastT=0;function toast(m){S.toast=m;clearTimeout(toastT);toastT=setTimeout(()=>{S.toast=null;if(S.scr==='list')draw()},2600)}
 async function persist(list){if(S.acct!=='in')return true;const r=await api('POST',list.length===1?{task:pack(list[0])}:{tasks:list.map(pack)});if(!r){toast('저장하지 못했어요. 잠시 뒤 다시 해 주세요.');if(S.scr==='list')draw()}return !!r}
 let uid;
@@ -682,9 +685,10 @@ scr.addEventListener('input',ev=>{const t=ev.target;
   const box=document.getElementById('nbrSec');if(box)box.innerHTML=S.tasks.length?nbrBox(neighbours(t.value).filter(n=>n.s>.08)):'';return}
  if(t.dataset.act==='slide'){S.edit[t.dataset.k]=+t.value;t.nextElementSibling.value=(+t.value).toFixed(2);softPreview()}
  if(t.dataset.act==='ename'){S.edit.name=t.value;softPreview()}
+ if(t.dataset.act==='ang'){S.edit[t.dataset.k]=+t.value/DEG;t.nextElementSibling.value=t.value+'°';softPreview()}
  if(t.dataset.act==='cpick'){const e=curEdit();e[t.dataset.k]=t.value;if(e.hex2===e.hex)e.hex2=null;softPreview()}});
-scr.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.act==='slide'||t.dataset.act==='cpick')draw();if(t.dataset.act==='alck'){S.align[+t.dataset.v].on=t.checked;draw()}});
-scr.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');if(!b||b.dataset.act==='slide'||b.dataset.act==='alck'||b.dataset.act==='ename'||b.dataset.act==='cpick')return;
+scr.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.act==='slide'||t.dataset.act==='cpick'||t.dataset.act==='ang')draw();if(t.dataset.act==='alck'){S.align[+t.dataset.v].on=t.checked;draw()}});
+scr.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');if(!b||b.dataset.act==='slide'||b.dataset.act==='alck'||b.dataset.act==='ename'||b.dataset.act==='cpick'||b.dataset.act==='ang')return;
  const a=b.dataset.act,v=b.dataset.v;
  switch(a){
  case'go':go(v);break;
@@ -708,7 +712,7 @@ scr.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');
  case'surf':{const e=curEdit();e.surf=v;e.rough=null;if(SEE.includes(v))e.trans=0;draw();break}
  case'ppick':{const e=curEdit(),c=palettes(e)[+v];if(!c)return;e.hex=c.hex;e.hex2=c.hex2;draw();break}
  case'reroll':palSeed++;draw();break;
- case'view0':{const e=curEdit();e.yaw=null;e.pitch=null;draw();break}
+ case'view0':{const e=curEdit();e.yaw=null;e.pitch=null;e.roll=null;draw();break}
  case'mind':curEdit().mind[b.dataset.k]=+v;draw();break;
  case'reopen':{const e=curEdit();e.status='open';e.doneAt=null;}
  case'save':{const e=curEdit();if(!String(e.name||'').trim())return;const old=S.editing?S.tasks.find(x=>x.id===S.editing):null;
@@ -733,7 +737,16 @@ let drag=null;
 scr.addEventListener('pointerdown',ev=>{const p=ev.target.closest('#tunePrev');if(!p||ev.target.closest('button')||!S.edit&&S.scr!=='tune')return;const e=curEdit();
  drag={x:ev.clientX,y:ev.clientY,yaw:Number.isFinite(e.yaw)?e.yaw:VIEW0.yaw,pitch:Number.isFinite(e.pitch)?e.pitch:VIEW0.pitch,moved:false};p.setPointerCapture(ev.pointerId)});
 scr.addEventListener('pointermove',ev=>{if(!drag)return;const dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<4)return;drag.moved=true;const e=curEdit();
- const r=v=>Math.round(v*40)/40;let y=drag.yaw+dx*.012;y=Math.atan2(Math.sin(y),Math.cos(y));e.yaw=r(y);e.pitch=r(Math.max(-.6,Math.min(.9,drag.pitch+dy*.008)));softPreview()});
+ const r=v=>Math.round(v*40)/40;let y=drag.yaw+dx*.012;y=Math.atan2(Math.sin(y),Math.cos(y));e.yaw=r(y);e.pitch=r(Math.max(-.6,Math.min(.9,drag.pitch+dy*.008)));softPreview();syncAng()});
+const syncAng=()=>{const e=S.edit;if(!e)return;scr.querySelectorAll('[data-act=ang]').forEach(i=>{const v=Math.round(angOf(e,i.dataset.k)*DEG);i.value=v;i.nextElementSibling.value=v+'°'})};
+/* arrow keys: ←→ spin, ↑↓ tilt forward/back, Shift+←→ tilt sideways (not while typing in a field) */
+let keyT=0;
+addEventListener('keydown',ev=>{if(S.scr!=='tune'||!/^Arrow/.test(ev.key))return;const tg=ev.target;if(tg&&(tg.tagName==='TEXTAREA'||tg.tagName==='INPUT'&&tg.type!=='range'&&tg.type!=='color'))return;if(tg?.type==='range')tg.blur();
+ ev.preventDefault();const e=curEdit(),r=v=>Math.round(v*40)/40,st=ev.altKey?.04:.17;
+ if(ev.shiftKey&&(ev.key==='ArrowLeft'||ev.key==='ArrowRight'))e.roll=r(Math.max(-.78,Math.min(.78,angOf(e,'roll')+(ev.key==='ArrowLeft'?st:-st))));
+ else if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){let y=angOf(e,'yaw')+(ev.key==='ArrowLeft'?-st:st);e.yaw=r(Math.atan2(Math.sin(y),Math.cos(y)))}
+ else e.pitch=r(Math.max(-.6,Math.min(.9,angOf(e,'pitch')+(ev.key==='ArrowUp'?-st*.7:st*.7))));
+ softPreview();syncAng();clearTimeout(keyT);keyT=setTimeout(()=>{if(S.scr==='tune')draw()},700)});
 const endDrag=()=>{if(!drag)return;const m=drag.moved;drag=null;if(m)draw()};
 scr.addEventListener('pointerup',endDrag);scr.addEventListener('pointercancel',endDrag);
 

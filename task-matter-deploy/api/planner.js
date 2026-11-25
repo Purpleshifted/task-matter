@@ -37,7 +37,7 @@ function cleanTask(t) {
     rough: Number.isFinite(t.rough) ? unit(t.rough) : null, core: ['ember', 'grains', 'thread'].includes(t.core) ? t.core : 'none',
     // 겉 (one of the lab's surfaces over the kit default), its growth (털/이끼/가시 length) and the view angle set by dragging
     surf: SURFS.includes(t.surf) ? t.surf : 'none', grow: Number.isFinite(t.grow) ? unit(t.grow) : .5,
-    ...(Number.isFinite(t.yaw) ? { yaw: Math.max(-Math.PI, Math.min(Math.PI, t.yaw)) } : {}), ...(Number.isFinite(t.pitch) ? { pitch: Math.max(-.6, Math.min(.9, t.pitch)) } : {}),
+    ...(Number.isFinite(t.yaw) ? { yaw: Math.max(-Math.PI, Math.min(Math.PI, t.yaw)) } : {}), ...(Number.isFinite(t.pitch) ? { pitch: Math.max(-.6, Math.min(.9, t.pitch)) } : {}), ...(Number.isFinite(t.roll) ? { roll: Math.max(-.8, Math.min(.8, t.roll)) } : {}),
     ...(HEX.test(t.hex || '') ? { hex: t.hex.toLowerCase() } : {}), ...(HEX.test(t.hex2 || '') ? { hex2: t.hex2.toLowerCase() } : {}),
     starts: Number.isInteger(t.starts) ? Math.max(0, Math.min(9999, t.starts)) : 0, last: ['Done', 'Doing', 'Discarded'].includes(t.last) ? t.last : null } };
 }
