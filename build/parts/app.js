@@ -953,9 +953,9 @@
   function backfillChips(){if(chipJob||!renderer||renderFailed)return chipJob;chipJob=(async()=>{let n=0;
     /* chips drawn before the current pipeline (v3: app look at 아이콘화 .85 by default) are redrawn once per record and browser.
        The records API keeps no extra fields, so the redrawn ids are remembered here. */
-    let done=new Set();try{done=new Set(JSON.parse(localStorage.getItem('tm-chip-v3')||'[]'));}catch{}
+    let done=new Set();try{done=new Set(JSON.parse(localStorage.getItem('tm-chip-v4')||'[]'));}catch{}
     for(const r of RECORDS.slice(0,60)){if(r.chip&&done.has(r.id))continue;try{const c=await makeChip(r.final);if(c){r.chip=c;n++;pushRecord(r);done.add(r.id);}}catch{}await new Promise(z=>setTimeout(z,30));}
-    if(n){saveRecords();renderRecords();}try{localStorage.setItem('tm-chip-v3',JSON.stringify([...done].slice(-200)));}catch{}})().finally(()=>{chipJob=null;});return chipJob;}
+    if(n){saveRecords();renderRecords();}try{localStorage.setItem('tm-chip-v4',JSON.stringify([...done].slice(-200)));}catch{}})().finally(()=>{chipJob=null;});return chipJob;}
   async function sendToDemo(){
     /* Signed in with a database: the planner reads this same account directly, so just open it (same site, same sign-in). */
     if(ACCOUNT.user&&ACCOUNT.db){if(!RECORDS.length)return toast('먼저 ‘최종 저장’으로 기록을 남겨 주세요.');const w=window.open('/planner#demo','_blank');await backfillChips();if(!w)location.href='/planner#demo';return;}
