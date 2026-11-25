@@ -170,6 +170,19 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 .fixed div{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--soft)}
 .fixed span:last-child{font-family:var(--mono);font-size:12px;color:var(--dim)}
 
+/* 형태 만들기: drag-to-rotate preview, own colours, palette reroll */
+.preview{touch-action:none;cursor:grab;user-select:none}
+.preview:active{cursor:grabbing}
+.preview .ico{pointer-events:none}
+.preview .vhint{position:absolute;right:12px;top:10px;font-size:11px;color:var(--dim)}
+.preview .vhint .chip{font-size:11px;padding:4px 10px;min-height:0}
+.cpick{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--dim)}
+.cpick label{display:flex;align-items:center;gap:6px}
+.cpick input[type=color]{width:34px;height:34px;border:0;padding:0;border-radius:50%;background:none;cursor:pointer}
+.cpick input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.cpick input[type=color]::-webkit-color-swatch{border:1.5px solid var(--line);border-radius:50%}
+.cpick input[type=color]::-moz-color-swatch{border:1.5px solid var(--line);border-radius:50%}
+.sw .reroll{background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font-size:16px;color:var(--ink,#222)}
 
 /* list + small additions for one-phone navigation */
 .hbtn{border:none;background:var(--soft);border-radius:10px;height:34px;padding:0 12px;font-size:13px;font-weight:600}
@@ -195,7 +208,7 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-/* ===== shape kit (shared by the planner and /tasks): 19 base shapes x 4 style kits, rendered once per value set ===== */
+/* ===== shape kit (shared by the planner and /tasks): 19 base shapes x 4 style kits (+ 겉 surfaces, view angle), rendered once per value set ===== */
 const SK=(()=>{
 const SHAPES = [
  {id:'capsule',ko:'알약',fam:'관',a:'길이',b:'굵기',ad:'긴',bd:'통통한'},
@@ -237,18 +250,61 @@ const KITS = [
   {id:'ceramic',ko:'얼룩 도자',d:'유약 바른 도자기에 잔 얼룩'},
   {id:'matte',ko:'무광 기하',d:'면이 보이는 무광, 가장 차분함'},
 ];
+/* 겉 (surface): the lab's surfaces (same parameters as the lab's material table). 'none' keeps the kit default.
+   털/이끼/가시 grow as shells over the body; 유리/서리 유리/젤리 let light through (transmission). */
+const SURFS = [
+  {id:'none',ko:'키트 그대로'},{id:'plastic',ko:'반무광'},{id:'flock',ko:'플로킹'},{id:'pearl',ko:'진주광'},{id:'cobalt',ko:'유광'},
+  {id:'chrome',ko:'거울 금속'},{id:'obsidian',ko:'흑요석'},{id:'ceramic',ko:'무광 안료'},{id:'glass',ko:'유리'},{id:'frost',ko:'서리 유리'},
+  {id:'jelly',ko:'젤리'},{id:'velvet',ko:'벨벳'},{id:'fur',ko:'털'},{id:'moss',ko:'이끼'},{id:'thorn',ko:'가시'},
+];
+const SURF_P = {
+  plastic:{roughness:.48,metalness:0,clearcoat:.22,clearcoatRoughness:.4,envMapIntensity:.5},
+  flock:{roughness:1,metalness:0,sheen:1,sheenRoughness:.42,sheenColor:'#ffffff',envMapIntensity:.55},
+  pearl:{roughness:.23,metalness:.32,clearcoat:1,clearcoatRoughness:.12,iridescence:.85,iridescenceIOR:1.38,iridescenceThicknessRange:[180,480]},
+  cobalt:{roughness:.14,metalness:.3,clearcoat:1,clearcoatRoughness:.07},
+  chrome:{roughness:.07,metalness:1,clearcoat:.4,clearcoatRoughness:.08,envMapIntensity:1.2},
+  obsidian:{roughness:.05,metalness:.15,clearcoat:1,clearcoatRoughness:.03,dark:.35},
+  ceramic:{roughness:.83,metalness:0,clearcoat:.06,sheen:.15,sheenRoughness:.9},
+  glass:{roughness:.06,metalness:0,transmission:.97,thickness:.9,ior:1.46,clearcoat:1,clearcoatRoughness:.05,attenuationDistance:.9,envMapIntensity:1.4,iridescence:.25,iridescenceIOR:1.3},
+  frost:{roughness:.39,metalness:0,transmission:.96,thickness:.9,ior:1.36,clearcoat:.22,clearcoatRoughness:.3,attenuationDistance:1.2},
+  jelly:{roughness:.2,metalness:0,transmission:.9,thickness:1.5,ior:1.34,attenuationDistance:.6,clearcoat:.7,clearcoatRoughness:.12,sheen:.3,sheenRoughness:.5},
+  velvet:{roughness:.9,metalness:0,sheen:1,sheenRoughness:.4,sheenTint:.6},
+  fur:{roughness:1,metalness:0,envMapIntensity:.5,sheen:.35,sheenRoughness:1,under:.55},
+  moss:{roughness:1,metalness:0,sheen:.3,sheenRoughness:.8,sheenColor:'#e9ffd0',under:.6},
+  thorn:{roughness:.55,metalness:0,clearcoat:.4,clearcoatRoughness:.3},
+};
+const SHELL = {
+  fur:  {n:20,len:.15,dens:42,w:.5,taper:.55,sparse:0,shade:.55,vary:.35},
+  moss: {n:12,len:.08,dens:26,w:.66,taper:.8,sparse:.1,shade:.5,vary:.65},
+  thorn:{n:28,len:.34,dens:6,w:.3,taper:1.25,sparse:.4,shade:.4,vary:.3},
+};
+const SEE=['glass','frost','jelly'];
+const GLASS_FRAG=`#ifdef USE_TRANSMISSION
+ material.transmission=transmission;material.transmissionAlpha=1.0;material.thickness=thickness;material.attenuationDistance=attenuationDistance;material.attenuationColor=attenuationColor;
+ vec3 pos=vWorldPosition;vec3 v=normalize(cameraPosition-pos);vec3 n=inverseTransformDirection(normal,viewMatrix);
+ vec4 transmitted=getIBLVolumeRefraction(n,v,material.roughness,material.diffuseColor,material.specularColor,material.specularF90,pos,modelMatrix,viewMatrix,projectionMatrix,material.ior,material.thickness,material.attenuationColor,material.attenuationDistance);
+ float tmB=dot(transmitted.rgb*transmitted.a,vec3(.2126,.7152,.0722));vec3 tmSeen=transmitted.rgb*transmitted.a+totalDiffuse*.9*(1.-smoothstep(.04,.45,tmB));
+ material.transmissionAlpha=max(mix(1.,transmitted.a,material.transmission),.9);totalDiffuse=mix(totalDiffuse,tmSeen,material.transmission);
+#endif`;
+const VIEW0 = {yaw:-.35,pitch:0};
 const R = 256;
-let renderer=null, scene, cam, envTex, speckle;
+let renderer=null, scene, cam, envTex, speckle, ground, keyL, WEBP=false;
 try{
   renderer = new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
   renderer.setPixelRatio(1); renderer.setSize(R,R);
+  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
   scene = new THREE.Scene();
   const pm = new THREE.PMREMGenerator(renderer);
   envTex = pm.fromScene(new RoomEnvironment(),0.04).texture;
   scene.environment = envTex;
-  const key = new THREE.DirectionalLight(0xffffff,1.6); key.position.set(2,4,3); scene.add(key);
+  const key = new THREE.DirectionalLight(0xffffff,1.6); key.position.set(1.2,5,2); scene.add(key); keyL=key;
+  key.castShadow=true; key.shadow.mapSize.set(1024,1024); key.shadow.radius=6; key.shadow.blurSamples=16; key.shadow.bias=-.0015;
+  Object.assign(key.shadow.camera,{left:-2,right:2,top:2,bottom:-2,near:.5,far:12});
+  const fill = new THREE.DirectionalLight(0xdfe6ff,.5); fill.position.set(-3,1.5,-2); scene.add(fill);
+  ground = new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.ShadowMaterial({opacity:.16})); ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+  try{WEBP=document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp')}catch(_){}
   scene.add(new THREE.HemisphereLight(0xffffff,0xb8bccc,.7));
   cam = new THREE.PerspectiveCamera(28,1,.1,50); cam.position.set(2.6,2.0,4.2); cam.lookAt(0,0,0);
   const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
@@ -261,11 +317,29 @@ try{
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 /* kit = the default setting; trans (비침) and rough (표면 거칠기) adjust it; grad = vertex colours carry a two-colour gradient */
-function material(kit,hex,o={}){const m=baseMaterial(kit,hex);const trans=+o.trans||0;
+function material(kit,hex,o={}){const m=surfMaterial(o.surf,hex)||baseMaterial(kit,hex);const trans=+o.trans||0;
   if(o.grad){m.vertexColors=true;m.color.set('#ffffff');if(m.sheenColor)m.sheenColor.set('#ffffff').lerp(new THREE.Color(hex),.4)}
   if(Number.isFinite(o.rough)){m.roughness=Math.max(.04,o.rough);if('clearcoat' in m&&m.clearcoat)m.clearcoatRoughness=Math.min(1,o.rough*.6)}
   if(trans>0){m.transparent=true;m.opacity=1-trans*.72;m.depthWrite=trans<.5;if('clearcoat' in m){m.clearcoat=Math.max(m.clearcoat,trans);m.clearcoatRoughness=Math.min(m.clearcoatRoughness??.1,.15)}if(!Number.isFinite(o.rough))m.roughness=Math.min(m.roughness,.35+(1-trans)*.4)}
   return m}
+function surfMaterial(surf,hex){const P=SURF_P[surf];if(!P)return null;const col=new THREE.Color(hex);
+  const {dark,under,sheenTint,sheenColor,...q}=P;const m=new THREE.MeshPhysicalMaterial({...q,color:col});
+  if(dark)m.color.multiplyScalar(dark);if(under)m.color.multiplyScalar(under);
+  if(sheenColor)m.sheenColor.set(sheenColor);else if(q.sheen)m.sheenColor.copy(col).lerp(new THREE.Color('#ffffff'),sheenTint??.5);
+  if(q.transmission){m.attenuationColor.copy(col).lerp(new THREE.Color('#ffffff'),.4);m.attenuationDistance=Math.max(1.4,q.attenuationDistance||1.4);m.color.lerp(new THREE.Color('#ffffff'),.25);
+    /* as in the lab: on a see-through icon the refracted view is mostly empty (dark), so the shell's own lit colour is added back there;
+       brighter things inside (the 속) still show through */
+    m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <transmission_fragment>',GLASS_FRAG)};
+    m.customProgramCacheKey=()=>'tmglass'}
+  return m}
+/* one shell = the body pushed out along its normals by h·length; fragments away from a strand (nearest cell point, 3D) are dropped */
+function shellMaterial(base,cfg,h,len,dens){const m=base.clone();m.transparent=false;m.opacity=1;m.depthWrite=true;
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uH:{value:h},uLen:{value:len},uDens:{value:dens},uW:{value:cfg.w},uTaper:{value:cfg.taper},uSparse:{value:cfg.sparse},uShade:{value:cfg.shade},uVary:{value:cfg.vary||0}});
+    sh.vertexShader='uniform float uH,uLen,uDens;\nvarying vec3 vSP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSP=position*uDens;\ntransformed+=normalize(objectNormal)*uLen*uH;');
+    sh.fragmentShader='uniform float uH,uW,uTaper,uSparse,uShade,uVary;\nvarying vec3 vSP;\nvec3 tmHash3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}\n'+sh.fragmentShader
+      .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n{vec3 c=floor(vSP);float best=9.;vec3 hit=vec3(0.);for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){vec3 q=c+vec3(i,j,k);vec3 r=tmHash3(q);float d=length(vSP-(q+r));if(d<best){best=d;hit=r;}}\n float rad=uW*pow(max(0.,1.-uH),uTaper)*(.75+.5*hit.y);if(best>rad||hit.z<uSparse||uH>1.-uVary*hit.x)discard;}')
+      .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(1.-uShade,1.12,uH);')};
+  m.customProgramCacheKey=()=>'tmshell'+(m.flatShading?'f':'')+(m.vertexColors?'v':'');return m}
 function baseMaterial(kit,hex){
   const col=new THREE.Color(hex);
   if(kit==='gloss') return new THREE.MeshPhysicalMaterial({color:col,roughness:.28,metalness:0,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1});
@@ -332,30 +406,42 @@ function coreMeshes(kind,hex,hex2){const out=[],c2=new THREE.Color(hex2||hex);
 
 const cache=new Map();
 const f2=v=>v==null||v===''?'-':(+v).toFixed(2);
-function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||''].join('|')}
-function shapeURL(o,kit){
-  const k=keyOf(o,kit); if(cache.has(k)) return cache.get(k);
+function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch)].join('|')}
+function shapeURL(o,kit,size){size=size>300?512:R;
+  const k=keyOf(o,kit)+'|'+size; if(cache.has(k)){const u=cache.get(k);cache.delete(k);cache.set(k,u);return u}
   let url;
   if(!renderer){url=fallbackSVG(o)}else{
     let gs=geoms(o.shape,o.pa,o.pb);deform(gs,o);gs=facetize(gs,+o.facet||0);const grad=!!(o.hex2&&o.hex2!==o.hex);if(grad)paint(gs,o.hex,o.hex2);
     const box=new THREE.Box3();gs.forEach(g=>{g.computeBoundingBox();box.union(g.boundingBox)});
-    const c=box.getCenter(new THREE.Vector3());const sz=box.getSize(new THREE.Vector3());const sc=2.0/Math.max(sz.x,sz.y,sz.z);
-    const grp=new THREE.Group();const mat=material(kit,o.hex,{trans:o.trans,rough:o.rough==null||o.rough===''?NaN:+o.rough,grad});
-    for(const g of gs){const m=new THREE.Mesh(g,mat);m.position.copy(c).multiplyScalar(-sc);m.scale.setScalar(sc);m.renderOrder=1;grp.add(m)}
-    const core=(+o.trans||0)>.15&&o.core&&o.core!=='none'?coreMeshes(o.core,o.hex,o.hex2):[];core.forEach(m=>{m.scale.multiplyScalar(Math.min(1.4,sc*.9));grp.add(m)});
-    grp.rotation.y=-.35;scene.add(grp);renderer.render(scene,cam);url=renderer.domElement.toDataURL('image/png');scene.remove(grp);gs.forEach(g=>g.dispose());mat.dispose();core.forEach(m=>{m.geometry.dispose();m.material.dispose()});
+    const c=box.getCenter(new THREE.Vector3());const sz=box.getSize(new THREE.Vector3());const sc=1.85/Math.max(sz.x,sz.y,sz.z);
+    const grp=new THREE.Group();const mat=material(kit,o.hex,{trans:o.trans,rough:o.rough==null||o.rough===''?NaN:+o.rough,grad,surf:o.surf});
+    for(const g of gs){const m=new THREE.Mesh(g,mat);m.position.copy(c).multiplyScalar(-sc);m.scale.setScalar(sc);m.renderOrder=1;m.castShadow=true;grp.add(m)}
+    const cfg=SHELL[o.surf],shells=[];if(cfg){const gr=o.grow==null||o.grow===''?.5:+o.grow,len=cfg.len*(.35+1.3*gr)/sc,dens=cfg.dens*sc;
+      const sm=material(kit,o.hex,{rough:o.rough==null||o.rough===''?NaN:+o.rough,grad,surf:o.surf});
+      for(let i=1;i<=cfg.n;i++){const m=shellMaterial(sm,cfg,i/cfg.n,len,dens);shells.push(m);for(const g of gs){const s=new THREE.Mesh(g,m);s.position.copy(c).multiplyScalar(-sc);s.scale.setScalar(sc);grp.add(s)}}sm.dispose()}
+    const core=((+o.trans||0)>.15||SEE.includes(o.surf))&&o.core&&o.core!=='none'?coreMeshes(o.core,o.hex,o.hex2):[];core.forEach(m=>{m.scale.multiplyScalar(Math.min(1.4,sc*.9));grp.add(m)});
+    const num=(v,d)=>v==null||v===''||!Number.isFinite(+v)?d:+v;grp.rotation.set(num(o.pitch,VIEW0.pitch),num(o.yaw,VIEW0.yaw),0);scene.add(grp);
+    grp.updateMatrixWorld(true);const wb=new THREE.Box3().setFromObject(grp);ground.position.y=wb.min.y-.005;grp.position.y=-(wb.min.y+wb.max.y)/2*.0;
+    if(renderer.getSize(new THREE.Vector2()).x!==size)renderer.setSize(size,size);renderer.render(scene,cam);url=WEBP?renderer.domElement.toDataURL('image/webp',.92):renderer.domElement.toDataURL('image/png');scene.remove(grp);gs.forEach(g=>g.dispose());mat.dispose();shells.forEach(m=>m.dispose());core.forEach(m=>{m.geometry.dispose();m.material.dispose()});
   }
-  cache.set(k,url);return url;
+  cache.set(k,url);while(cache.size>260)cache.delete(cache.keys().next().value);return url;
 }
 function fallbackSVG(o){return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="${o.hex}"/></svg>`)}
 
-return {SHAPES,SH,FAMS,PAL,MIND,KITS,CORES,url:(o,kit)=>shapeURL(o,kit||'gloss'),ok:()=>!!renderer};
+return {SHAPES,SH,FAMS,PAL,MIND,KITS,CORES,SURFS,SURF_P,SEE,VIEW0,url:(o,kit,size)=>shapeURL(o,kit||'gloss',size),ok:()=>!!renderer};
 })();
 /* ===== end shape kit ===== */
 
-const {SHAPES,SH,FAMS,PAL,MIND,KITS,CORES}=SK;
+const {SHAPES,SH,FAMS,PAL,MIND,KITS,CORES,SURFS,SURF_P,SEE,VIEW0}=SK;
 const KIT_ROUGH={gloss:.28,matte:.92,flock:1,ceramic:.38};
 /* 속 linked to the felt values: 끌림 high → 불씨, 긴장 high → 실타래, 하나됨 low → 알갱이 */
+/* 겉 linked to the felt values, as the lab's suggestion: 긴장 high + 끌림 low → 가시/흑요석, 무거움 + 끌림 low → 이끼,
+   끌림 high + 긴장 low → 털(가벼울 때)/벨벳, 오늘 할 일 → 젤리 */
+const surfHint=e=>{const m=e.mind||{},w=m.w??2,a=m.a??2,t=m.t??2,u=m.u??2;
+ return t>=3&&a<=1?(t>=4?'thorn':'obsidian'):w>=3&&a<=1?'moss':a>=3&&t<=1?(w<=1?'fur':'velvet'):u>=4?'jelly':'none'};
+const SURF_WHY={thorn:'손대기 어려운 가시',obsidian:'단단하게 굳은 흑요석',moss:'오래 놓인 무게의 이끼',fur:'다가가고 싶은 털',velvet:'다가가고 싶은 벨벳',jelly:'급한 일의 젤리'};
+const GROW_LAB={fur:'털 길이',moss:'이끼 높이',thorn:'가시 길이'};
+const roughOf=e=>e.rough??(e.surf&&e.surf!=='none'?SURF_P[e.surf]?.roughness:KIT_ROUGH[S.kit])??.5;
 const coreHint=e=>{const m=e.mind||{};return (m.a??2)>=3?'ember':(m.t??2)>=3?'thread':(m.o??2)<=1?'grains':'none'};
 
 /* ---------- axes come from the planner (stage 4-5 lets the person add and rename them) ---------- */
@@ -373,9 +459,9 @@ const axCol=id=>nearestCol(hexOfHue(axOf(id).h));
 const color=t=>PAL[S.pal][t.col??0];
 const shapeURL=o=>SK.url(o,S.kit);
 function iconOf(t,size,extra=''){
- const o={shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||color(t),hex2:t.hex2,core:t.core};
+ const o={shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||color(t),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch};
  const blur=t.mind?Math.max(0,(2-t.mind.o))*.6:0;
- return `<img class="ico ${extra}" alt="${SH[t.shape].ko}" width="${size}" height="${size}" style="width:${size}px;height:${size}px;${blur?`filter:blur(${blur.toFixed(1)}px)`:''}" src="${shapeURL(o)}">`}
+ return `<img class="ico ${extra}" alt="${SH[t.shape].ko}" width="${size}" height="${size}" style="width:${size}px;height:${size}px;${blur?`filter:blur(${blur.toFixed(1)}px)`:''}" src="${SK.url(o,S.kit,size>=120?512:256)}">`}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pct=p=>Math.round(p*100)+'%';
 const mindBars=m=>`<div class="mind">${MIND.map(x=>`<div>${x.ko}<i><b style="width:${(m[x.k]+1)*20}%"></b></i></div>`).join('')}</div>`;
@@ -441,19 +527,20 @@ function recommend(){const d=S.draft,txt=d.text.trim()||'새 할 일',col=axCol(
  const r=RULES.find(x=>x[0].test(txt))||[null,'peanut',.45,.45,{w:2,a:2,t:2,u:2,o:2},'아직 모양이 덜 잡힌 일: 땅콩'];
  const mind={...r[4]};
  if(d.feel.includes('미루고 싶음'))mind.a=0;if(d.feel.includes('금방 끝남'))mind.w=Math.max(0,mind.w-1);if(d.feel.includes('긴장됨'))mind.t=Math.min(4,mind.t+1);if(d.feel.includes('막막함'))mind.o=Math.max(0,mind.o-1);if(d.feel.includes('설렘'))mind.a=4;
- const base={name:txt,axis:d.axis,mins:d.mins,col,ratio:.5,taper:0,tflip:false,facet:0,trans:0,rough:null,core:'none'};
+ const base={name:txt,axis:d.axis,mins:d.mins,col,ratio:.5,taper:0,tflip:false,facet:0,trans:0,rough:null,core:'none',surf:'none',grow:.5,yaw:null,pitch:null};
  const probe={name:txt,axis:d.axis,mind},lt=taskOf(probe);
  const BEND={still:0,light:.1,clear:.22,strong:.35};
  const cf=lt&&TL.colourFor?TL.colourFor(moodOf(mind),lt.strength,lt.colour||null):null;
  const ai=lt?{...base,shape:lt.choice,pa:.45,pb:.5,bend:0,twist:BEND[lt.strength]??0,...(cf?{hex:cf.hex,hex2:cf.hex2}:{}),mind,tag:'추천',tagc:'ai',why:aiWhy(txt,lt)+(cf?` · 색 ${cf.name}`:'')}
   :{...base,shape:r[1],pa:r[2],pb:r[3],bend:mind.t>=3?.25:0,mind,tag:'추천',tagc:'ai',why:r[5]};
+ {const sf=surfHint({mind});if(sf!=='none'){ai.surf=sf;ai.why+=` · 겉 ${SURF_WHY[sf]}`;if(sf==='jelly'&&ai.core==='none')ai.core='ember'}}
  S.recsKey=lt?(lt.source==='jev'?'jev':'lab')+'|'+tKey(probe):'rules';
  if(lt&&lt.source!=='jev')askJev(probe,()=>{if(S.scr==='recs'&&S.recs&&!S.recsKey.startsWith('jev')&&S.recsKey.endsWith(tKey(probe))){const pk=S.pick;recommend();S.pick=Math.min(pk,S.recs.length-1);draw()}});
  const recs=[ai],nb=neighbours(txt).filter(n=>n.s>.08);
  if(nb.length){const votes={};nb.forEach(n=>votes[n.r.shape]=(votes[n.r.shape]||0)+n.s);
   const best=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0][0],top=nb.find(n=>n.r.shape===best).r;
   const ws=nb.reduce((a,n)=>a+n.s,0)||1,avg=k=>nb.reduce((a,n)=>a+n.r.mind[k]*n.s,0)/ws;
-  const me={...base,hex:top.hex,hex2:top.hex2,twist:top.twist,facet:top.facet||0,trans:top.trans||0,rough:top.rough??null,core:top.core||'none',shape:best,pa:top.pa,pb:top.pb,bend:Math.max(0,Math.min(1,nb.reduce((a,n)=>a+((n.r.bend||0)+(n.r.fix?.bend||0)*.5)*n.s,0)/ws)),col:top.col,
+  const me={...base,hex:top.hex,hex2:top.hex2,surf:top.surf||'none',grow:top.grow??.5,yaw:top.yaw??null,pitch:top.pitch??null,twist:top.twist,facet:top.facet||0,trans:top.trans||0,rough:top.rough??null,core:top.core||'none',shape:best,pa:top.pa,pb:top.pb,bend:Math.max(0,Math.min(1,nb.reduce((a,n)=>a+((n.r.bend||0)+(n.r.fix?.bend||0)*.5)*n.s,0)/ws)),col:top.col,
    mind:Object.fromEntries(MIND.map(m=>[m.k,Math.round(avg(m.k))])),tag:'내 기록 기반',tagc:'me',why:`비슷한 기록 ${nb.slice(0,2).map(n=>`"${n.r.name}"`).join(', ')}에서 (유사도 ${pct(nb[0].s)})`};
   const mix={...base,hex:ai.hex,hex2:me.hex||me.hex2||ai.hex2,twist:((ai.twist||0)+(me.twist??me.bend??0))/2,facet:(me.facet||0)/2,trans:(me.trans||0)/2,core:me.core||'none',shape:ai.shape,pa:(ai.pa+me.pa)/2,pb:Math.min(1,(ai.pb+me.pb)/2+.15),bend:(ai.bend+me.bend)/2,col:me.col===ai.col?ai.col:snapMix(ai.col,me.col),
    mind:Object.fromEntries(MIND.map(m=>[m.k,Math.round((ai.mind[m.k]+me.mind[m.k])/2)])),tag:'섞기',tagc:'',why:'추천 도형에 내 기록의 굵기·휨·색을 반씩'};
@@ -461,6 +548,16 @@ function recommend(){const d=S.draft,txt=d.text.trim()||'새 할 일',col=axCol(
  S.recs=recs;S.pick=0;S.edit=null;S.saved=null;S.align=null;S.alignDone=null}
 function aiWhy(txt,lt){const q=TL.embedText(txt);let ex='',bs=0;for(const e of TL.PRIM_TASKS[lt.choice]||[]){const v=TL.sim(q,TL.embedText(e));if(v>bs){bs=v;ex=e}}
  return `${lt.source==='jev'?lt.model+' 판단':'랩 기준'} 1순위${bs>.25?` · "${ex}"와 같은 결`:''} · ${TL.STRENGTH_WORDS[lt.strength]||''}`}
+/* 추천 팔레트: slot 0 = the mood colour (Jev/lab colourFor); the rest vary hue, lightness and the second colour around it. ↻ draws another set. */
+let palSeed=0;
+function palettes(e){const lt=taskOf(e),rnd=(a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(palSeed*7919+[...String(e.name||'')].reduce((h,c)=>h*31+c.charCodeAt(0)|0,7));
+ if(!TL?.colourFor||!TL.oklchHex){const P=PAL[S.pal];return Array.from({length:6},()=>{const a=P[Math.floor(rnd()*P.length)],b=P[Math.floor(rnd()*P.length)];return {hex:a,hex2:b===a?null:b}})}
+ const c=TL.colourFor(moodOf(e.mind),lt?.strength||'light',lt?.colour||null),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),out=palSeed?[]:[{hex:c.hex,hex2:c.hex2||null,name:c.name}];
+ const spread=palSeed?150:60;
+ while(out.length<6){const H=(c.H+(rnd()-.5)*spread+360)%360,L=cl(c.L+(rnd()-.5)*.22,.42,.88),C=cl(c.C*(.65+rnd()*.7),.04,.2),k=Math.floor(rnd()*4);
+  const [H2,L2,C2]=k===0?[H+30+rnd()*35,L+.1,C]:k===1?[H,L-.17,C*1.1]:k===2?[H+180,L+.12,C*.55]:[H-40-rnd()*30,L+.04,C*.9];
+  out.push({hex:TL.oklchHex(L,C,H),hex2:TL.oklchHex(cl(L2,.32,.92),cl(C2,.03,.2),(H2+360)%360),name:TL.colourName?TL.colourName(L,C,H):''})}
+ return out}
 function snapMix(a,b){const p=PAL[S.pal],A=rgb(p[a]),B=rgb(p[b]),m=A.map((v,i)=>(v+B[i])/2);let best=0,bd=1e9;p.forEach((c,i)=>{const d=rgb(c).reduce((s,v,j)=>s+(v-m[j])**2,0);if(d<bd){bd=d;best=i}});return best}
 
 /* ---------- screens ---------- */
@@ -507,17 +604,22 @@ function sTune(){const e=curEdit(),s=SH[e.shape],j=jev(e),old=!!S.editing;askJev
  <div class="sec"><div class="lab">변형</div>${slider('bend','휨',e.bend||0)}${slider('twist','비틂',e.twist??e.bend??0)}${slider('taper','뾰족함',e.taper||0)}
   <div class="chips" style="margin:2px 0 8px 76px">${[['0','위로 솟게'],['1','아래로 뾰족']].map(([v,l])=>`<button class="chip" data-act="tflip" data-v="${v}" aria-pressed="${(e.tflip?'1':'0')===v}">${l}</button>`).join('')}</div>
   ${slider('ratio','비율',e.ratio??.5)}${slider('facet','면 깎기',e.facet||0)}</div>
- <div class="sec"><div class="lab">재질 <span style="text-transform:none;letter-spacing:0">${KITS.find(k=>k.id===S.kit)?.ko||''} 기본에서</span></div>${slider('trans','비침',e.trans||0)}${slider('rough','표면 거칠기',e.rough??KIT_ROUGH[S.kit]??.5)}
-  ${e.trans||e.rough!=null?'<button class="chip" data-act="mat0" style="margin-left:76px">기본으로</button>':''}</div>
+ <div class="sec"><div class="lab">재질 <span style="text-transform:none;letter-spacing:0">겉을 고르고 비침·거칠기로 다듬어요</span></div>
+  <div class="chips" style="margin-bottom:8px">${SURFS.map(x=>`<button class="chip" data-act="surf" data-v="${x.id}" aria-pressed="${(e.surf||'none')===x.id}">${x.id==='none'?(KITS.find(k=>k.id===S.kit)?.ko||'키트')+' 그대로':x.ko}${surfHint(e)===x.id&&x.id!=='none'?' · 추천':''}</button>`).join('')}</div>
+  ${GROW_LAB[e.surf]?slider('grow',GROW_LAB[e.surf],e.grow??.5):''}${SEE.includes(e.surf)?'':slider('trans','비침',e.trans||0)}${slider('rough','표면 거칠기',roughOf(e))}
+  ${e.trans||e.rough!=null||(e.surf&&e.surf!=='none')?'<button class="chip" data-act="mat0" style="margin-left:76px">기본으로</button>':''}</div>
  <div class="sec"><div class="lab">색 <span style="text-transform:none;letter-spacing:0">위 → 아래 그라데이션</span></div>
   <div class="sw">${PAL[S.pal].map((c,i)=>`<button data-act="col" data-v="${i}" aria-pressed="${(e.hex||color(e))===c}" style="background:${c}" aria-label="첫 색 ${i+1}"></button>`).join('')}</div>
   <div class="sw" style="margin-top:8px"><button data-act="col2" data-v="" aria-pressed="${!e.hex2}" style="background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font-size:10px;color:var(--dim)" aria-label="한 색">한 색</button>${PAL[S.pal].map((c,i)=>`<button data-act="col2" data-v="${i}" aria-pressed="${e.hex2===c}" style="background:linear-gradient(${e.hex||color(e)},${c})" aria-label="둘째 색 ${i+1}"></button>`).join('')}</div>
-  ${TL?.colourFor?'<button class="chip" data-act="jevcol" style="margin-top:8px">마음에 맞는 색 추천</button>':''}</div>
+  <div class="cpick"><label>직접 <input type="color" data-act="cpick" data-k="hex" value="${e.hex||color(e)}" aria-label="위 색 직접 고르기"></label><span>→</span><label><input type="color" data-act="cpick" data-k="hex2" value="${e.hex2||e.hex||color(e)}" aria-label="아래 색 직접 고르기"></label></div>
+  <div class="lab" style="margin-top:12px">추천 팔레트 <span style="text-transform:none;letter-spacing:0">마음 값에서 뽑아요</span></div>
+  <div class="sw">${palettes(e).map((c,i)=>`<button data-act="ppick" data-v="${i}" aria-pressed="${e.hex===c.hex&&(e.hex2||null)===c.hex2}" style="background:linear-gradient(${c.hex},${c.hex2})" title="${esc(c.name||'')}" aria-label="추천 팔레트 ${i+1}"></button>`).join('')}<button data-act="reroll" class="reroll" aria-label="추천 팔레트 다시 뽑기">↻</button></div></div>
  <div class="sec"><div class="lab">속 <span style="text-transform:none;letter-spacing:0">비침이 있어야 보여요</span></div><div class="chips">${CORES.map(c=>`<button class="chip" data-act="core" data-v="${c.id}" aria-pressed="${(e.core||'none')===c.id}">${c.ko}${coreHint(e)===c.id?' · 추천':''}</button>`).join('')}</div></div>
  <div class="sec"><div class="lab">마음 5축</div>${MIND.map(m=>`<div class="step5"><span>${m.ko}</span><div class="opts">${m.s.map((w,i)=>`<button data-act="mind" data-k="${m.k}" data-v="${i}" aria-pressed="${e.mind[m.k]===i}">${w}</button>`).join('')}</div></div>`).join('')}<div class="sub" style="margin-top:6px;line-height:1.5">하나됨이 낮을수록 아이콘 가장자리가 살짝 번져요.</div></div>
  </div>
  <div class="foot">${old?'<button class="btn warn" data-act="del" style="flex:1">지우기</button>':''}${old&&e.status&&e.status!=='open'?'<button class="btn ghost" data-act="reopen" style="flex:1.3">더미에 다시</button>':''}<button class="btn" data-act="save" style="flex:1.6">저장</button></div>`}
-const prevHTML=(e,j)=>`${iconOf(e,180)}<span class="nm">${esc(e.name)}${j.line?`<span class="tl">${esc(j.line)} <i>${jevSrc(j)}</i></span>`:''}</span><span class="jev">${esc(j.p>=.88?j.label:j.label+' '+pct(j.p))}</span>`;
+const vMoved=e=>Number.isFinite(e.yaw)||Number.isFinite(e.pitch);
+const prevHTML=(e,j)=>`${iconOf(e,180)}<span class="vhint">${vMoved(e)?'<button class="chip" data-act="view0">처음 각도</button>':'끌어서 돌려 보기'}</span><span class="nm">${esc(e.name)}${j.line?`<span class="tl">${esc(j.line)} <i>${jevSrc(j)}</i></span>`:''}</span><span class="jev">${esc(j.p>=.88?j.label:j.label+' '+pct(j.p))}</span>`;
 function diffLines(e,o){const L=[];const f=(k,lab)=>{const d=(e[k]||0)-(o[k]||0);if(Math.abs(d)>.04)L.push(`${lab} <b>${d>0?'+':''}${d.toFixed(2)}</b>`)};
  if(e.shape!==o.shape)L.push(`도형 <b>${SH[o.shape].ko} → ${SH[e.shape].ko}</b>`);f('pa',SH[e.shape].a);f('pb',SH[e.shape].b);f('bend','휨');f('taper','가늘어짐');
  if(e.col!==o.col)L.push('색 <b>바뀜</b>');MIND.forEach(m=>{const d=e.mind[m.k]-o.mind[m.k];if(d)L.push(`${m.ko} <b>${d>0?'+':''}${d}</b>`)});return L}
@@ -559,7 +661,7 @@ const PAPI=(location.hostname.endsWith('task-matter-psi.vercel.app')||location.p
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 async function api(method,body){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}if(!tk)return null;
  try{const r=await fetch(PAPI,{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}
-const pack=t=>({id:t.id,at:t.at,name:t.name,axis:t.axis,mins:t.mins,shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend||0,...(t.twist!=null?{twist:t.twist}:{}),taper:t.taper||0,tflip:!!t.tflip,ratio:t.ratio??.5,facet:t.facet||0,trans:t.trans||0,rough:t.rough??null,core:t.core||'none',...(t.hex?{hex:t.hex}:{}),...(t.hex2?{hex2:t.hex2}:{}),col:t.col,mind:{...t.mind},fix:{bend:t.fix?.bend||0},status:t.status||'open',doneAt:t.doneAt??null,starts:t.starts||0,last:t.last||null});
+const pack=t=>({id:t.id,at:t.at,name:t.name,axis:t.axis,mins:t.mins,shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend||0,...(t.twist!=null?{twist:t.twist}:{}),taper:t.taper||0,tflip:!!t.tflip,ratio:t.ratio??.5,facet:t.facet||0,trans:t.trans||0,rough:t.rough??null,core:t.core||'none',surf:t.surf||'none',grow:t.grow??.5,...(Number.isFinite(t.yaw)?{yaw:t.yaw}:{}),...(Number.isFinite(t.pitch)?{pitch:t.pitch}:{}),...(t.hex?{hex:t.hex}:{}),...(t.hex2?{hex2:t.hex2}:{}),col:t.col,mind:{...t.mind},fix:{bend:t.fix?.bend||0},status:t.status||'open',doneAt:t.doneAt??null,starts:t.starts||0,last:t.last||null});
 let toastT=0;function toast(m){S.toast=m;clearTimeout(toastT);toastT=setTimeout(()=>{S.toast=null;if(S.scr==='list')draw()},2600)}
 async function persist(list){if(S.acct!=='in')return true;const r=await api('POST',list.length===1?{task:pack(list[0])}:{tasks:list.map(pack)});if(!r){toast('저장하지 못했어요. 잠시 뒤 다시 해 주세요.');if(S.scr==='list')draw()}return !!r}
 let uid;
@@ -579,9 +681,10 @@ scr.addEventListener('input',ev=>{const t=ev.target;
  if(t.id==='draftText'){S.draft.text=t.value;S.recs=null;document.getElementById('recBtn').disabled=!t.value.trim();
   const box=document.getElementById('nbrSec');if(box)box.innerHTML=S.tasks.length?nbrBox(neighbours(t.value).filter(n=>n.s>.08)):'';return}
  if(t.dataset.act==='slide'){S.edit[t.dataset.k]=+t.value;t.nextElementSibling.value=(+t.value).toFixed(2);softPreview()}
- if(t.dataset.act==='ename'){S.edit.name=t.value;softPreview()}});
-scr.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.act==='slide')draw();if(t.dataset.act==='alck'){S.align[+t.dataset.v].on=t.checked;draw()}});
-scr.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');if(!b||b.dataset.act==='slide'||b.dataset.act==='alck'||b.dataset.act==='ename')return;
+ if(t.dataset.act==='ename'){S.edit.name=t.value;softPreview()}
+ if(t.dataset.act==='cpick'){const e=curEdit();e[t.dataset.k]=t.value;if(e.hex2===e.hex)e.hex2=null;softPreview()}});
+scr.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.act==='slide'||t.dataset.act==='cpick')draw();if(t.dataset.act==='alck'){S.align[+t.dataset.v].on=t.checked;draw()}});
+scr.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');if(!b||b.dataset.act==='slide'||b.dataset.act==='alck'||b.dataset.act==='ename'||b.dataset.act==='cpick')return;
  const a=b.dataset.act,v=b.dataset.v;
  switch(a){
  case'go':go(v);break;
@@ -601,7 +704,11 @@ scr.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');
  case'jevcol':{const e=curEdit(),lt=taskOf(e);if(!lt||!TL.colourFor)return;const c=TL.colourFor(moodOf(e.mind),lt.strength,lt.colour||null);e.hex=c.hex;e.hex2=c.hex2;toast(`${c.name}: ${lt.source==='jev'?jevSrc({task:lt}):'랩 기준'} 마음 값으로 골랐어요`);draw();break}
  case'tflip':curEdit().tflip=v==='1';draw();break;
  case'core':{const e=curEdit();e.core=v;if(v!=='none'&&(e.trans||0)<.3)e.trans=.45;draw();break}
- case'mat0':{const e=curEdit();e.trans=0;e.rough=null;draw();break}
+ case'mat0':{const e=curEdit();e.trans=0;e.rough=null;e.surf='none';draw();break}
+ case'surf':{const e=curEdit();e.surf=v;e.rough=null;if(SEE.includes(v))e.trans=0;draw();break}
+ case'ppick':{const e=curEdit(),c=palettes(e)[+v];if(!c)return;e.hex=c.hex;e.hex2=c.hex2;draw();break}
+ case'reroll':palSeed++;draw();break;
+ case'view0':{const e=curEdit();e.yaw=null;e.pitch=null;draw();break}
  case'mind':curEdit().mind[b.dataset.k]=+v;draw();break;
  case'reopen':{const e=curEdit();e.status='open';e.doneAt=null;}
  case'save':{const e=curEdit();if(!String(e.name||'').trim())return;const old=S.editing?S.tasks.find(x=>x.id===S.editing):null;
@@ -620,6 +727,15 @@ scr.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');
  case'kit':S.kit=v;draw();if(S.acct==='in')api('POST',{prefs:{kit:S.kit,pal:S.pal}});break;
  case'pal':{const from=S.pal;S.pal=v;draw();if(S.acct==='in')api('POST',{prefs:{kit:S.kit,pal:S.pal}});break}
  }});
+
+/* drag the preview to set the view angle (saved with the task; the planner draws it from the same angle) */
+let drag=null;
+scr.addEventListener('pointerdown',ev=>{const p=ev.target.closest('#tunePrev');if(!p||ev.target.closest('button')||!S.edit&&S.scr!=='tune')return;const e=curEdit();
+ drag={x:ev.clientX,y:ev.clientY,yaw:Number.isFinite(e.yaw)?e.yaw:VIEW0.yaw,pitch:Number.isFinite(e.pitch)?e.pitch:VIEW0.pitch,moved:false};p.setPointerCapture(ev.pointerId)});
+scr.addEventListener('pointermove',ev=>{if(!drag)return;const dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<4)return;drag.moved=true;const e=curEdit();
+ const r=v=>Math.round(v*40)/40;let y=drag.yaw+dx*.012;y=Math.atan2(Math.sin(y),Math.cos(y));e.yaw=r(y);e.pitch=r(Math.max(-.6,Math.min(.9,drag.pitch+dy*.008)));softPreview()});
+const endDrag=()=>{if(!drag)return;const m=drag.moved;drag=null;if(m)draw()};
+scr.addEventListener('pointerup',endDrag);scr.addEventListener('pointercancel',endDrag);
 
 /* ---------- phone fits the window ---------- */
 function fit(){const f=document.getElementById('frame'),p=document.getElementById('phone'),top=f.getBoundingClientRect().top+scrollY,w=Math.min(390,innerWidth-32),h=innerWidth>600?innerHeight-top-24:1e9;

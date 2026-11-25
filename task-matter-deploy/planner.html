@@ -235,7 +235,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-/* ===== shape kit (shared by the planner and /tasks): 19 base shapes x 4 style kits, rendered once per value set ===== */
+/* ===== shape kit (shared by the planner and /tasks): 19 base shapes x 4 style kits (+ 겉 surfaces, view angle), rendered once per value set ===== */
 const SK=(()=>{
 const SHAPES = [
  {id:'capsule',ko:'알약',fam:'관',a:'길이',b:'굵기',ad:'긴',bd:'통통한'},
@@ -277,18 +277,61 @@ const KITS = [
   {id:'ceramic',ko:'얼룩 도자',d:'유약 바른 도자기에 잔 얼룩'},
   {id:'matte',ko:'무광 기하',d:'면이 보이는 무광, 가장 차분함'},
 ];
+/* 겉 (surface): the lab's surfaces (same parameters as the lab's material table). 'none' keeps the kit default.
+   털/이끼/가시 grow as shells over the body; 유리/서리 유리/젤리 let light through (transmission). */
+const SURFS = [
+  {id:'none',ko:'키트 그대로'},{id:'plastic',ko:'반무광'},{id:'flock',ko:'플로킹'},{id:'pearl',ko:'진주광'},{id:'cobalt',ko:'유광'},
+  {id:'chrome',ko:'거울 금속'},{id:'obsidian',ko:'흑요석'},{id:'ceramic',ko:'무광 안료'},{id:'glass',ko:'유리'},{id:'frost',ko:'서리 유리'},
+  {id:'jelly',ko:'젤리'},{id:'velvet',ko:'벨벳'},{id:'fur',ko:'털'},{id:'moss',ko:'이끼'},{id:'thorn',ko:'가시'},
+];
+const SURF_P = {
+  plastic:{roughness:.48,metalness:0,clearcoat:.22,clearcoatRoughness:.4,envMapIntensity:.5},
+  flock:{roughness:1,metalness:0,sheen:1,sheenRoughness:.42,sheenColor:'#ffffff',envMapIntensity:.55},
+  pearl:{roughness:.23,metalness:.32,clearcoat:1,clearcoatRoughness:.12,iridescence:.85,iridescenceIOR:1.38,iridescenceThicknessRange:[180,480]},
+  cobalt:{roughness:.14,metalness:.3,clearcoat:1,clearcoatRoughness:.07},
+  chrome:{roughness:.07,metalness:1,clearcoat:.4,clearcoatRoughness:.08,envMapIntensity:1.2},
+  obsidian:{roughness:.05,metalness:.15,clearcoat:1,clearcoatRoughness:.03,dark:.35},
+  ceramic:{roughness:.83,metalness:0,clearcoat:.06,sheen:.15,sheenRoughness:.9},
+  glass:{roughness:.06,metalness:0,transmission:.97,thickness:.9,ior:1.46,clearcoat:1,clearcoatRoughness:.05,attenuationDistance:.9,envMapIntensity:1.4,iridescence:.25,iridescenceIOR:1.3},
+  frost:{roughness:.39,metalness:0,transmission:.96,thickness:.9,ior:1.36,clearcoat:.22,clearcoatRoughness:.3,attenuationDistance:1.2},
+  jelly:{roughness:.2,metalness:0,transmission:.9,thickness:1.5,ior:1.34,attenuationDistance:.6,clearcoat:.7,clearcoatRoughness:.12,sheen:.3,sheenRoughness:.5},
+  velvet:{roughness:.9,metalness:0,sheen:1,sheenRoughness:.4,sheenTint:.6},
+  fur:{roughness:1,metalness:0,envMapIntensity:.5,sheen:.35,sheenRoughness:1,under:.55},
+  moss:{roughness:1,metalness:0,sheen:.3,sheenRoughness:.8,sheenColor:'#e9ffd0',under:.6},
+  thorn:{roughness:.55,metalness:0,clearcoat:.4,clearcoatRoughness:.3},
+};
+const SHELL = {
+  fur:  {n:20,len:.15,dens:42,w:.5,taper:.55,sparse:0,shade:.55,vary:.35},
+  moss: {n:12,len:.08,dens:26,w:.66,taper:.8,sparse:.1,shade:.5,vary:.65},
+  thorn:{n:28,len:.34,dens:6,w:.3,taper:1.25,sparse:.4,shade:.4,vary:.3},
+};
+const SEE=['glass','frost','jelly'];
+const GLASS_FRAG=`#ifdef USE_TRANSMISSION
+ material.transmission=transmission;material.transmissionAlpha=1.0;material.thickness=thickness;material.attenuationDistance=attenuationDistance;material.attenuationColor=attenuationColor;
+ vec3 pos=vWorldPosition;vec3 v=normalize(cameraPosition-pos);vec3 n=inverseTransformDirection(normal,viewMatrix);
+ vec4 transmitted=getIBLVolumeRefraction(n,v,material.roughness,material.diffuseColor,material.specularColor,material.specularF90,pos,modelMatrix,viewMatrix,projectionMatrix,material.ior,material.thickness,material.attenuationColor,material.attenuationDistance);
+ float tmB=dot(transmitted.rgb*transmitted.a,vec3(.2126,.7152,.0722));vec3 tmSeen=transmitted.rgb*transmitted.a+totalDiffuse*.9*(1.-smoothstep(.04,.45,tmB));
+ material.transmissionAlpha=max(mix(1.,transmitted.a,material.transmission),.9);totalDiffuse=mix(totalDiffuse,tmSeen,material.transmission);
+#endif`;
+const VIEW0 = {yaw:-.35,pitch:0};
 const R = 256;
-let renderer=null, scene, cam, envTex, speckle;
+let renderer=null, scene, cam, envTex, speckle, ground, keyL, WEBP=false;
 try{
   renderer = new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
   renderer.setPixelRatio(1); renderer.setSize(R,R);
+  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
   scene = new THREE.Scene();
   const pm = new THREE.PMREMGenerator(renderer);
   envTex = pm.fromScene(new RoomEnvironment(),0.04).texture;
   scene.environment = envTex;
-  const key = new THREE.DirectionalLight(0xffffff,1.6); key.position.set(2,4,3); scene.add(key);
+  const key = new THREE.DirectionalLight(0xffffff,1.6); key.position.set(1.2,5,2); scene.add(key); keyL=key;
+  key.castShadow=true; key.shadow.mapSize.set(1024,1024); key.shadow.radius=6; key.shadow.blurSamples=16; key.shadow.bias=-.0015;
+  Object.assign(key.shadow.camera,{left:-2,right:2,top:2,bottom:-2,near:.5,far:12});
+  const fill = new THREE.DirectionalLight(0xdfe6ff,.5); fill.position.set(-3,1.5,-2); scene.add(fill);
+  ground = new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.ShadowMaterial({opacity:.16})); ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+  try{WEBP=document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp')}catch(_){}
   scene.add(new THREE.HemisphereLight(0xffffff,0xb8bccc,.7));
   cam = new THREE.PerspectiveCamera(28,1,.1,50); cam.position.set(2.6,2.0,4.2); cam.lookAt(0,0,0);
   const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
@@ -301,11 +344,29 @@ try{
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 /* kit = the default setting; trans (비침) and rough (표면 거칠기) adjust it; grad = vertex colours carry a two-colour gradient */
-function material(kit,hex,o={}){const m=baseMaterial(kit,hex);const trans=+o.trans||0;
+function material(kit,hex,o={}){const m=surfMaterial(o.surf,hex)||baseMaterial(kit,hex);const trans=+o.trans||0;
   if(o.grad){m.vertexColors=true;m.color.set('#ffffff');if(m.sheenColor)m.sheenColor.set('#ffffff').lerp(new THREE.Color(hex),.4)}
   if(Number.isFinite(o.rough)){m.roughness=Math.max(.04,o.rough);if('clearcoat' in m&&m.clearcoat)m.clearcoatRoughness=Math.min(1,o.rough*.6)}
   if(trans>0){m.transparent=true;m.opacity=1-trans*.72;m.depthWrite=trans<.5;if('clearcoat' in m){m.clearcoat=Math.max(m.clearcoat,trans);m.clearcoatRoughness=Math.min(m.clearcoatRoughness??.1,.15)}if(!Number.isFinite(o.rough))m.roughness=Math.min(m.roughness,.35+(1-trans)*.4)}
   return m}
+function surfMaterial(surf,hex){const P=SURF_P[surf];if(!P)return null;const col=new THREE.Color(hex);
+  const {dark,under,sheenTint,sheenColor,...q}=P;const m=new THREE.MeshPhysicalMaterial({...q,color:col});
+  if(dark)m.color.multiplyScalar(dark);if(under)m.color.multiplyScalar(under);
+  if(sheenColor)m.sheenColor.set(sheenColor);else if(q.sheen)m.sheenColor.copy(col).lerp(new THREE.Color('#ffffff'),sheenTint??.5);
+  if(q.transmission){m.attenuationColor.copy(col).lerp(new THREE.Color('#ffffff'),.4);m.attenuationDistance=Math.max(1.4,q.attenuationDistance||1.4);m.color.lerp(new THREE.Color('#ffffff'),.25);
+    /* as in the lab: on a see-through icon the refracted view is mostly empty (dark), so the shell's own lit colour is added back there;
+       brighter things inside (the 속) still show through */
+    m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <transmission_fragment>',GLASS_FRAG)};
+    m.customProgramCacheKey=()=>'tmglass'}
+  return m}
+/* one shell = the body pushed out along its normals by h·length; fragments away from a strand (nearest cell point, 3D) are dropped */
+function shellMaterial(base,cfg,h,len,dens){const m=base.clone();m.transparent=false;m.opacity=1;m.depthWrite=true;
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uH:{value:h},uLen:{value:len},uDens:{value:dens},uW:{value:cfg.w},uTaper:{value:cfg.taper},uSparse:{value:cfg.sparse},uShade:{value:cfg.shade},uVary:{value:cfg.vary||0}});
+    sh.vertexShader='uniform float uH,uLen,uDens;\nvarying vec3 vSP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSP=position*uDens;\ntransformed+=normalize(objectNormal)*uLen*uH;');
+    sh.fragmentShader='uniform float uH,uW,uTaper,uSparse,uShade,uVary;\nvarying vec3 vSP;\nvec3 tmHash3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}\n'+sh.fragmentShader
+      .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n{vec3 c=floor(vSP);float best=9.;vec3 hit=vec3(0.);for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){vec3 q=c+vec3(i,j,k);vec3 r=tmHash3(q);float d=length(vSP-(q+r));if(d<best){best=d;hit=r;}}\n float rad=uW*pow(max(0.,1.-uH),uTaper)*(.75+.5*hit.y);if(best>rad||hit.z<uSparse||uH>1.-uVary*hit.x)discard;}')
+      .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(1.-uShade,1.12,uH);')};
+  m.customProgramCacheKey=()=>'tmshell'+(m.flatShading?'f':'')+(m.vertexColors?'v':'');return m}
 function baseMaterial(kit,hex){
   const col=new THREE.Color(hex);
   if(kit==='gloss') return new THREE.MeshPhysicalMaterial({color:col,roughness:.28,metalness:0,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1});
@@ -372,24 +433,29 @@ function coreMeshes(kind,hex,hex2){const out=[],c2=new THREE.Color(hex2||hex);
 
 const cache=new Map();
 const f2=v=>v==null||v===''?'-':(+v).toFixed(2);
-function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||''].join('|')}
-function shapeURL(o,kit){
-  const k=keyOf(o,kit); if(cache.has(k)) return cache.get(k);
+function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch)].join('|')}
+function shapeURL(o,kit,size){size=size>300?512:R;
+  const k=keyOf(o,kit)+'|'+size; if(cache.has(k)){const u=cache.get(k);cache.delete(k);cache.set(k,u);return u}
   let url;
   if(!renderer){url=fallbackSVG(o)}else{
     let gs=geoms(o.shape,o.pa,o.pb);deform(gs,o);gs=facetize(gs,+o.facet||0);const grad=!!(o.hex2&&o.hex2!==o.hex);if(grad)paint(gs,o.hex,o.hex2);
     const box=new THREE.Box3();gs.forEach(g=>{g.computeBoundingBox();box.union(g.boundingBox)});
-    const c=box.getCenter(new THREE.Vector3());const sz=box.getSize(new THREE.Vector3());const sc=2.0/Math.max(sz.x,sz.y,sz.z);
-    const grp=new THREE.Group();const mat=material(kit,o.hex,{trans:o.trans,rough:o.rough==null||o.rough===''?NaN:+o.rough,grad});
-    for(const g of gs){const m=new THREE.Mesh(g,mat);m.position.copy(c).multiplyScalar(-sc);m.scale.setScalar(sc);m.renderOrder=1;grp.add(m)}
-    const core=(+o.trans||0)>.15&&o.core&&o.core!=='none'?coreMeshes(o.core,o.hex,o.hex2):[];core.forEach(m=>{m.scale.multiplyScalar(Math.min(1.4,sc*.9));grp.add(m)});
-    grp.rotation.y=-.35;scene.add(grp);renderer.render(scene,cam);url=renderer.domElement.toDataURL('image/png');scene.remove(grp);gs.forEach(g=>g.dispose());mat.dispose();core.forEach(m=>{m.geometry.dispose();m.material.dispose()});
+    const c=box.getCenter(new THREE.Vector3());const sz=box.getSize(new THREE.Vector3());const sc=1.85/Math.max(sz.x,sz.y,sz.z);
+    const grp=new THREE.Group();const mat=material(kit,o.hex,{trans:o.trans,rough:o.rough==null||o.rough===''?NaN:+o.rough,grad,surf:o.surf});
+    for(const g of gs){const m=new THREE.Mesh(g,mat);m.position.copy(c).multiplyScalar(-sc);m.scale.setScalar(sc);m.renderOrder=1;m.castShadow=true;grp.add(m)}
+    const cfg=SHELL[o.surf],shells=[];if(cfg){const gr=o.grow==null||o.grow===''?.5:+o.grow,len=cfg.len*(.35+1.3*gr)/sc,dens=cfg.dens*sc;
+      const sm=material(kit,o.hex,{rough:o.rough==null||o.rough===''?NaN:+o.rough,grad,surf:o.surf});
+      for(let i=1;i<=cfg.n;i++){const m=shellMaterial(sm,cfg,i/cfg.n,len,dens);shells.push(m);for(const g of gs){const s=new THREE.Mesh(g,m);s.position.copy(c).multiplyScalar(-sc);s.scale.setScalar(sc);grp.add(s)}}sm.dispose()}
+    const core=((+o.trans||0)>.15||SEE.includes(o.surf))&&o.core&&o.core!=='none'?coreMeshes(o.core,o.hex,o.hex2):[];core.forEach(m=>{m.scale.multiplyScalar(Math.min(1.4,sc*.9));grp.add(m)});
+    const num=(v,d)=>v==null||v===''||!Number.isFinite(+v)?d:+v;grp.rotation.set(num(o.pitch,VIEW0.pitch),num(o.yaw,VIEW0.yaw),0);scene.add(grp);
+    grp.updateMatrixWorld(true);const wb=new THREE.Box3().setFromObject(grp);ground.position.y=wb.min.y-.005;grp.position.y=-(wb.min.y+wb.max.y)/2*.0;
+    if(renderer.getSize(new THREE.Vector2()).x!==size)renderer.setSize(size,size);renderer.render(scene,cam);url=WEBP?renderer.domElement.toDataURL('image/webp',.92):renderer.domElement.toDataURL('image/png');scene.remove(grp);gs.forEach(g=>g.dispose());mat.dispose();shells.forEach(m=>m.dispose());core.forEach(m=>{m.geometry.dispose();m.material.dispose()});
   }
-  cache.set(k,url);return url;
+  cache.set(k,url);while(cache.size>260)cache.delete(cache.keys().next().value);return url;
 }
 function fallbackSVG(o){return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="${o.hex}"/></svg>`)}
 
-return {SHAPES,SH,FAMS,PAL,MIND,KITS,CORES,url:(o,kit)=>shapeURL(o,kit||'gloss'),ok:()=>!!renderer};
+return {SHAPES,SH,FAMS,PAL,MIND,KITS,CORES,SURFS,SURF_P,SEE,VIEW0,url:(o,kit,size)=>shapeURL(o,kit||'gloss',size),ok:()=>!!renderer};
 })();
 /* ===== end shape kit ===== */
 /* ---------- model: axis = shape, project = hue inside the axis band, minutes = size, burden = material ---------- */

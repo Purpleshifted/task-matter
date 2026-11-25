@@ -20,6 +20,7 @@ const KIT_IDS = ['flock', 'gloss', 'ceramic', 'matte'], PAL_IDS = ['vivid', 'pas
 const unit = v => Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
 const step = (v, hi) => Number.isInteger(v) ? Math.max(0, Math.min(hi, v)) : 0;
 const HEX = /^#[0-9a-fA-F]{6}$/;
+const SURFS = ['plastic', 'flock', 'pearl', 'cobalt', 'chrome', 'obsidian', 'ceramic', 'glass', 'frost', 'jelly', 'velvet', 'fur', 'moss', 'thorn'];
 function cleanTask(t) {
   if (!isObj(t) || typeof t.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(t.id) || typeof t.name !== 'string' || !t.name.trim()) return null;
   if (typeof t.axis !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]{0,30}$/.test(t.axis) || !SHAPE_IDS.includes(t.shape)) return null;
@@ -34,6 +35,9 @@ function cleanTask(t) {
     // 형태 만들기 controls: deformation kept apart, 면 깎기, 비침/거칠기 over the kit default, two-colour gradient, 속
     ...(Number.isFinite(t.twist) ? { twist: unit(t.twist) } : {}), tflip: t.tflip === true, facet: unit(t.facet), trans: unit(t.trans),
     rough: Number.isFinite(t.rough) ? unit(t.rough) : null, core: ['ember', 'grains', 'thread'].includes(t.core) ? t.core : 'none',
+    // 겉 (one of the lab's surfaces over the kit default), its growth (털/이끼/가시 length) and the view angle set by dragging
+    surf: SURFS.includes(t.surf) ? t.surf : 'none', grow: Number.isFinite(t.grow) ? unit(t.grow) : .5,
+    ...(Number.isFinite(t.yaw) ? { yaw: Math.max(-Math.PI, Math.min(Math.PI, t.yaw)) } : {}), ...(Number.isFinite(t.pitch) ? { pitch: Math.max(-.6, Math.min(.9, t.pitch)) } : {}),
     ...(HEX.test(t.hex || '') ? { hex: t.hex.toLowerCase() } : {}), ...(HEX.test(t.hex2 || '') ? { hex2: t.hex2.toLowerCase() } : {}),
     starts: Number.isInteger(t.starts) ? Math.max(0, Math.min(9999, t.starts)) : 0, last: ['Done', 'Doing', 'Discarded'].includes(t.last) ? t.last : null } };
 }
