@@ -2,5 +2,9 @@
   "name": "task-matter",
   "private": true,
   "type": "module",
-  "description": "Task Matter — give a single action a felt, geometric form."
+  "description": "Task Matter — give a single action a felt, geometric form.",
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0",
+    "@clerk/backend": "latest"
+  }
 }

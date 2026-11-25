@@ -1,0 +1,33 @@
+// Shared helpers for the account-backed record store: Clerk session check + Neon Postgres (serverless HTTP driver).
+import { neon } from '@neondatabase/serverless';
+import { verifyToken } from '@clerk/backend';
+
+let sqlClient = null, ready = null;
+export const sql = () => {
+  if (!process.env.DATABASE_URL) throw Object.assign(new Error('DB가 아직 연결되지 않았어요.'), { status: 503 });
+  return (sqlClient ||= neon(process.env.DATABASE_URL));
+};
+/* Created on first use so there is no separate migration step. */
+export function ensureSchema() {
+  return (ready ||= (async () => {
+    const q = sql();
+    await q`CREATE TABLE IF NOT EXISTS tm_records (
+      user_id text NOT NULL, id text NOT NULL, task text NOT NULL, at bigint NOT NULL,
+      base jsonb, final jsonb NOT NULL, family jsonb, thumb text,
+      updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (user_id, id))`;
+    await q`CREATE INDEX IF NOT EXISTS tm_records_user_at ON tm_records (user_id, at DESC)`;
+  })().catch(e => { ready = null; throw e; }));
+}
+export async function userIdFrom(req) {
+  const h = req.headers.authorization || '';
+  const token = h.startsWith('Bearer ') ? h.slice(7) : '';
+  if (!token) throw Object.assign(new Error('로그인이 필요해요.'), { status: 401 });
+  if (!process.env.CLERK_SECRET_KEY) throw Object.assign(new Error('로그인이 아직 연결되지 않았어요.'), { status: 503 });
+  try {
+    const payload = await verifyToken(token, { secretKey: process.env.CLERK_SECRET_KEY });
+    if (!payload || !payload.sub) throw new Error('no subject');
+    return payload.sub;
+  } catch { throw Object.assign(new Error('로그인 정보가 만료됐어요. 다시 로그인해 주세요.'), { status: 401 }); }
+}
+export const sameOrigin = req => { const o = req.headers.origin; if (!o) return true; try { return new URL(o).host === req.headers.host; } catch { return false; } };
+export const fail = (res, e) => res.status(e.status || 500).json({ error: e.status ? e.message : '저장소 오류가 났어요.' + (process.env.VERCEL_ENV !== 'production' ? ' ' + String(e.message).slice(0, 200) : '') });
