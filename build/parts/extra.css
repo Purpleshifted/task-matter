@@ -326,3 +326,9 @@
   .stage-caption .mood-caption{font-size:12px;max-width:100%}
   .stage-caption .family-chip{top:auto!important;left:auto}
 }
+/* ---------- Narrower desktop page: content capped at 1120px and centred, header aligned to it ---------- */
+@media(min-width:681px){
+  .workspace{max-width:1120px!important;margin:0 auto;border-right:1px solid var(--line)}
+  .topbar{padding-left:max(34px,calc((100vw - 1120px)/2 + 26px));padding-right:max(34px,calc((100vw - 1120px)/2 + 24px))}
+  body{background:#f1f0f5}
+}
