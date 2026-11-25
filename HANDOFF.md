@@ -161,10 +161,10 @@ ADHD 플래너에서 **할 일 하나를 3D "덩어리" 하나로** 보여주는
 
 ---
 
-## 6. 파일 (이 문서와 함께 전달)
-- `base-shapes.png` — 기본 도형 시트
-- `shapes/*.png` — 도형별 렌더(흰 배경, 1000×1000)
-- `task-matter-poster.png` — 할 일 12개 아이콘 포스터
+## 6. 파일 (저장소 `assets/`)
+- `assets/shapes/base-shapes.png`, `base-shapes-gradient.png` — 기본 도형 시트(단색 / 그라데이션)
+- `assets/shapes/*.png`, `assets/shapes/grad/` — 도형별 렌더(흰 배경)
+- `assets/poster/task-matter-poster.png`·`.pdf` — 할 일 12개 아이콘 포스터(`forms.json`·`compose.py`로 다시 만들 수 있음)
 
 ---
 
