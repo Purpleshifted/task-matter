@@ -136,7 +136,7 @@
     {id:'stacked',title:'차곡차곡',desc:'반듯한 상자',art:'box',task:'책상 한 칸 비우기',axes:{angularity:.45,regularity:1,entanglement:0,porosity:0,texture:0},mood:{weight:.45,pull:.5,tension:.15,urgency:.3,cohesion:.9},geo:{prim:'box',stretch:.38,fold:4},appearance:{material:'velvet',core:'none'}}
   ];
   const $=id=>document.getElementById(id);
-  const state={task:'스케치에 선 하나 긋기',axes:{...BASE},mood:{...BASE_MOOD},geo:{...BASE_GEO},appearance:{...DEFAULT_APPEARANCE},yaw:.28,pitch:-.12,preset:null,motion:!IS_QA&&!REDUCED_MOTION};
+  const state={task:'스케치에 선 하나 긋기',axes:{...BASE},mood:{...BASE_MOOD},geo:{...BASE_GEO},appearance:{...DEFAULT_APPEARANCE},yaw:.28,pitch:-.12,roll:0,preset:null,motion:!IS_QA&&!REDUCED_MOTION};
   let renderer=null,frame=null,loopFrame=null,saveTimer=null,toastTimer=null,renderFailed=false;
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
   const anchorIndex=v=>Math.min(4,Math.floor(v*5));
@@ -192,10 +192,11 @@
     if(typeof data.motion==='boolean'&&!IS_QA)state.motion=data.motion&&!REDUCED_MOTION;
     state.yaw=Number.isFinite(data.yaw)?data.yaw%(Math.PI*2):.28;
     state.pitch=Number.isFinite(data.pitch)?clamp(data.pitch,-1.35,1.35):-.12;
+    state.roll=Number.isFinite(data.roll)?clamp(data.roll,-.8,.8):0;
     state.preset=null;
   }
   function restore(){if(IS_QA)return;for(const key of [STORAGE_KEY,...LEGACY_KEYS]){try{const saved=JSON.parse(localStorage.getItem(key));if(saved){applyConfiguration(saved);return;}}catch{/* An unreadable save must never block the controls; try the next one. */}}}
-  function serialise(){return {version:5,task:state.task,mood:{...state.mood},geo:{...state.geo},axes:{...state.axes},appearance:{...state.appearance},motion:state.motion,yaw:state.yaw,pitch:state.pitch};}
+  function serialise(){return {version:5,task:state.task,mood:{...state.mood},geo:{...state.geo},axes:{...state.axes},appearance:{...state.appearance},motion:state.motion,yaw:state.yaw,pitch:state.pitch,roll:state.roll||0};}
   function persist(){if(IS_QA)return;clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(serialise()));if(!ACCOUNT.user)$('save-status').textContent='이 브라우저에 자동 저장';}catch{$('save-status').textContent='설정 내보내기로 보관하세요';}},200);}
   function toast(message,ms=3300){clearTimeout(toastTimer);$('toast').textContent=message;$('toast').hidden=false;toastTimer=setTimeout(()=>{$('toast').hidden=true;},ms);}
   const changed=()=>{if(STEP===2||STEP===4||STEP===5)setStep(3);state.preset=null;syncPresets();invalidate();persist();scheduleLibrary();};
@@ -927,7 +928,7 @@
      - cropped by visible area (not bounding box) so a thin ring and a solid box carry the same weight;
      - a faint contact shadow so the token sits on the surface instead of floating. */
   async function makeChip(f){if(!f||!renderer||renderFailed)return'';
-    const keep=snapshot(),q=renderer.quality,yaw=state.yaw,pitch=state.pitch;previewing=true;
+    const keep=snapshot(),q=renderer.quality,yaw=state.yaw,pitch=state.pitch,roll=state.roll;previewing=true;state.roll=0;
     try{
       applyPatch({mood:f.mood,axes:f.axes,geo:{...f.geo,icon:Math.max(f.geo?.icon||0,.85)},appearance:{...f.appearance,background:'white',shadow:false,blur:0,core:'none'}});
       state.yaw=-.5;state.pitch=.38;renderer.quality=84;renderNow();
@@ -948,7 +949,7 @@
       x.imageSmoothingQuality='high';x.drawImage(full,T/2-cx*s,T/2-cy*s-T*.02,N*s,N*s);
       let url=c.toDataURL('image/webp',.9);if(!url.startsWith('data:image/webp'))url=c.toDataURL('image/png');return url;
     }catch{return'';}
-    finally{state.mood=keep.mood;state.axes=keep.axes;state.geo=keep.geo;state.appearance=keep.appearance;state.yaw=yaw;state.pitch=pitch;renderer.quality=q;renderNow();previewing=false;await new Promise(r=>setTimeout(r,0));}}
+    finally{state.mood=keep.mood;state.axes=keep.axes;state.geo=keep.geo;state.appearance=keep.appearance;state.yaw=yaw;state.pitch=pitch;state.roll=roll;renderer.quality=q;renderNow();previewing=false;await new Promise(r=>setTimeout(r,0));}}
   let chipJob=null;
   function backfillChips(){if(chipJob||!renderer||renderFailed)return chipJob;chipJob=(async()=>{let n=0;
     /* chips drawn before the current pipeline (v3: app look at 아이콘화 .85 by default) are redrawn once per record and browser.
@@ -1005,7 +1006,7 @@
   function invalidate(){if(loopFrame!==null)return;if(frame===null)frame=requestAnimationFrame(()=>{frame=null;renderNow();});}
   function renderNow(){
     if(!renderer||renderFailed)return;
-    try{renderer.setAxes(rendererAxes());renderer.setAppearance(state.appearance);renderer.setRotation(state.yaw,state.pitch);renderer.setMotion(state.motion);renderer.render();checkFamily();}
+    try{renderer.setAxes(rendererAxes());renderer.setAppearance(state.appearance);renderer.setRotation(state.yaw,state.pitch,state.roll||0);renderer.setMotion(state.motion);renderer.render();checkFamily();}
     catch(error){handleError(error);}
   }
   function loop(ts){if(!state.motion){loopFrame=null;return;}renderer?.setTime(ts/1000);renderNow();loopFrame=requestAnimationFrame(loop);}
@@ -1051,12 +1052,12 @@
     canvas.addEventListener('pointerdown',event=>{if(event.button!==0)return;dragging={x:event.clientX,y:event.clientY};canvas.setPointerCapture(event.pointerId);});
     canvas.addEventListener('pointermove',event=>{if(!dragging)return;state.yaw+=(event.clientX-dragging.x)*.007;state.pitch=clamp(state.pitch+(event.clientY-dragging.y)*.007,-1.35,1.35);dragging={x:event.clientX,y:event.clientY};invalidate();});
     const stop=()=>{if(dragging){dragging=null;persist();}};canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);canvas.addEventListener('lostpointercapture',stop);
-    canvas.addEventListener('keydown',event=>{const moves={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,-.12],ArrowDown:[0,.12]};if(!moves[event.key])return;event.preventDefault();state.yaw+=moves[event.key][0];state.pitch=clamp(state.pitch+moves[event.key][1],-1.35,1.35);invalidate();persist();});
+    canvas.addEventListener('keydown',event=>{const moves={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,-.12],ArrowDown:[0,.12]};if(!moves[event.key])return;event.preventDefault();/* Shift+←→ tilts sideways (옆 기울기), as in the app */if(event.shiftKey&&moves[event.key][0]){state.roll=clamp((state.roll||0)-moves[event.key][0]*1.2,-.8,.8);invalidate();persist();return;}state.yaw+=moves[event.key][0];state.pitch=clamp(state.pitch+moves[event.key][1],-1.35,1.35);invalidate();persist();});
   }
   $('task-name').addEventListener('input',event=>{state.task=event.target.value;state.preset=null;$('object-name').textContent=state.task.trim()||'이름 없는 과업';syncPresets();persist();});
   $('task-name').addEventListener('input',()=>checkFamily());
-  $('reset-all').addEventListener('click',()=>{state.axes={...BASE};state.mood={...BASE_MOOD};state.geo={...BASE_GEO};state.appearance={...DEFAULT_APPEARANCE};state.yaw=.28;state.pitch=-.12;state.preset=null;syncUI();invalidate();persist();toast('마음, 기하 요소, 5개 축, 겉과 속, 시점을 처음 상태로 되돌렸어요.');});
-  $('reset-view').addEventListener('click',()=>{state.yaw=.28;state.pitch=-.12;invalidate();persist();});
+  $('reset-all').addEventListener('click',()=>{state.axes={...BASE};state.mood={...BASE_MOOD};state.geo={...BASE_GEO};state.appearance={...DEFAULT_APPEARANCE};state.yaw=.28;state.pitch=-.12;state.roll=0;state.preset=null;syncUI();invalidate();persist();toast('마음, 기하 요소, 5개 축, 겉과 속, 시점을 처음 상태로 되돌렸어요.');});
+  $('reset-view').addEventListener('click',()=>{state.yaw=.28;state.pitch=-.12;state.roll=0;invalidate();persist();});
   $('toggle-motion').addEventListener('click',()=>{state.motion=!state.motion;syncMotion();persist();});
   $('toggle-cut').addEventListener('click',()=>{state.appearance.cut=!state.appearance.cut;syncAppearance();invalidate();persist();});
   $('suggest-shape').addEventListener('click',suggestFromMood);
