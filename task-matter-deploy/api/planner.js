@@ -27,7 +27,10 @@ function cleanTask(t) {
     name: t.name.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80), axis: t.axis, mins: Number.isInteger(t.mins) ? Math.max(1, Math.min(600, t.mins)) : 25,
     shape: t.shape, pa: unit(t.pa), pb: unit(t.pb), bend: unit(t.bend), taper: unit(t.taper), ratio: Number.isFinite(t.ratio) ? unit(t.ratio) : .5, col: step(t.col, 9),
     mind: { w: step(m.w, 4), a: step(m.a, 4), t: step(m.t, 4), u: step(m.u, 4), o: step(m.o, 4) },
-    fix: { bend: Number.isFinite(t.fix?.bend) ? Math.max(-1, Math.min(1, t.fix.bend)) : 0 } } };
+    fix: { bend: Number.isFinite(t.fix?.bend) ? Math.max(-1, Math.min(1, t.fix.bend)) : 0 },
+    // what happened to it in the planner: Done → done, Discarded → dropped (both leave the pile), starts = times put in the box
+    status: ['done', 'dropped'].includes(t.status) ? t.status : 'open', doneAt: Number.isFinite(t.doneAt) ? Math.floor(t.doneAt) : null,
+    starts: Number.isInteger(t.starts) ? Math.max(0, Math.min(9999, t.starts)) : 0, last: ['Done', 'Doing', 'Discarded'].includes(t.last) ? t.last : null } };
 }
 function cleanPrefs(p) {
   if (!isObj(p)) return null; const o = {};
