@@ -5928,9 +5928,10 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     try{const cfg=await (await fetch('/api/config')).json().catch(()=>({}));ACCOUNT.auth=!!cfg.auth;ACCOUNT.db=!!cfg.db;
       if(!ACCOUNT.auth||!cfg.clerkPublishableKey){paintAccount();return;}
       const pk=cfg.clerkPublishableKey,host=atob(pk.split('_')[2]||'').replace(/\$$/,'');if(!/^[a-z0-9.-]+$/i.test(host))throw new Error('Clerk 주소를 읽지 못했어요');
-      try{await loadScript('https://'+host+'/npm/@clerk/clerk-js@latest/dist/clerk.browser.js',{'data-clerk-publishable-key':pk});}
-      catch{await loadScript('https://'+host+'/npm/@clerk/clerk-js@5/dist/clerk.browser.js',{'data-clerk-publishable-key':pk});}
-      const C=window.Clerk;if(!C)throw new Error('Clerk를 불러오지 못했어요');await C.load({localization:undefined});ACCOUNT.clerk=C;ACCOUNT.user=C.user||null;ACCOUNT.ready=true;paintAccount();
+      // Clerk Core 3: the UI bundle (@clerk/ui@1) loads first, then the SDK (@clerk/clerk-js@6), and load() is handed the UI constructor.
+      await loadScript('https://'+host+'/npm/@clerk/ui@1/dist/ui.browser.js');
+      await loadScript('https://'+host+'/npm/@clerk/clerk-js@6/dist/clerk.browser.js',{'data-clerk-publishable-key':pk});
+      const C=window.Clerk;if(!C)throw new Error('Clerk를 불러오지 못했어요');await C.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});ACCOUNT.clerk=C;ACCOUNT.user=C.user||null;ACCOUNT.ready=true;paintAccount();
       if(ACCOUNT.user)pullRecords();
       C.addListener(({user})=>{const was=ACCOUNT.user?.id,now=user?.id;ACCOUNT.user=user||null;paintAccount();if(now&&now!==was)pullRecords();});
     }catch(e){console.info('account:',e.message);ACCOUNT.auth=false;paintAccount();}
