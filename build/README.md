@@ -19,6 +19,7 @@ The build is checked to reproduce the deployed page byte-for-byte (2026-11-25, c
 | `parts/defaults.js` | Axis defaults `Fa`, geometry keys `TM_GEO`, material table. |
 | `parts/app.js` | All UI and logic: flow, taste learning, partial suggestions, family naming + `/api/classify`, records, account (Clerk), chips, planner kit, record touch-up panel. |
 | `parts/body.html`, `parts/extra.css` | Markup and styles added on top of the base app. |
+| `parts/task_layer.mjs` | Writes `task-matter-deploy/task-layer.js` (the lab's local task layer as an ES module for other pages) from `app.js`. Re-run after changing `PRIM_AFF`, `KIND_AFF`, `PRIM_TASKS`, `CONCEPTS` or the task-layer words. |
 | `parts/library.js`, `parts/protos*.json` | Task library; shape prototypes for local family naming. |
 
 ## Tests (`tests/`)

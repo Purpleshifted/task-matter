@@ -168,6 +168,9 @@ ADHD 플래너에서 **할 일 하나를 3D "덩어리" 하나로** 보여주는
   - 브라우저도 같은 할 일 층을 먼저 계산(마음 → `PRIM_AFF`, 종류 → `KIND_AFF`, 글 → 도형별 예시 할 일·내 기록과의 유사도)하고, Jev/Clef 답이 오면 바꾼다
   - 이름표: `길쭉한 고리 85% | 할 일엔 스프링 쪽` 또는 `… | 할 일과 잘 맞음`. 기록에 남는 이름(`full`)에도 붙는다. 부분 제안 '형태'도 할 일 층 순위를 따른다
   - `task`가 없으면 예전처럼 형태 층만 묻고, 모델이 두 층 요청을 400/413/422로 거절하면 형태 층만 다시 묻는다. 테스트: `node build/tests/classify_layers.mjs`
+  - 모드는 보낸 값으로 정해진다: `shape`(task 없음) · `layered`(descriptor + task, 다섯 질문) · `task`(task만: task_shape + mood_strength) · `task+fit`(task + built_from/modifiers, descriptor 없음: task_shape + mood_strength + fit, 플래너 2D 아이콘용). 응답의 `mode`에 적힌다
+  - `task.choices`(도형 id 2개 이상)를 주면 할 일 층은 그 안에서만 고른다(그릴 수 없는 도형을 고르지 않게). 확인: `GET /api/classify?check=task`
+  - 브라우저 할 일 층을 다른 페이지에서 쓰려면 `/task-layer.js`(ES 모듈: `localTaskLayer`, `fitOf`, `taskLine`, 표들). `build/parts/app.js`에서 표를 그대로 뽑아 만든 생성 파일이라 app.js를 고치면 `node build/parts/task_layer.mjs`로 다시 만든다
 
 ---
 

@@ -75,4 +75,42 @@ calls = []; reply = () => json(200, cfAnswers(true));
 r = await run(undefined, { method: 'GET', query: { check: '1' } });
 assert.equal(r.code, 200); assert.ok(JSON.parse(calls[0].body.input).task.text);
 console.log('check=1 ok');
+// 8. task-only mode with a drawable-shape list: two questions, criteria restricted, an off-list choice is replaced by the best allowed one
+process.env.CLOUDFLARE_ACCOUNT_ID = 'acc';
+const choices = ['capsule', 'coil', 'knot', 'ring'];
+calls = []; reply = () => json(200, { result: { model: 'clef-flash', answers: {
+  task_shape: { choice: 'twistbar', probabilities: { twistbar: 0.5, knot: 0.3, coil: 0.2 } }, mood_strength: { score: 2 } } } });
+r = await run({ task: { ...taskBody.task, kind: null, choices } });
+assert.equal(r.code, 200);
+const q8 = calls[0].body.input.questions;
+assert.deepEqual(Object.keys(q8), ['task_shape', 'mood_strength']);
+assert.deepEqual(Object.keys(q8.task_shape.criteria), choices);
+assert.equal(calls[0].body.input.state.object, undefined);
+assert.equal(calls[0].body.input.state.task.type, null);
+assert.equal(r.data.mode, 'task'); assert.equal(r.data.choice, null);
+assert.equal(r.data.task.choice, 'knot'); assert.deepEqual(r.data.task.probs.map(x => x[0]), ['knot', 'coil']); assert.equal(r.data.task.strength, 'clear'); assert.equal(r.data.fit, null);
+console.log('task-only ok:', JSON.stringify(r.data.task));
+
+// 9. task-only with no task answer → provider counted as failed (next one tried), never a shape answer
+calls = []; reply = (u, b) => json(200, { result: { answers: { family: { choice: 'knot' } } } });
+r = await run({ task: taskBody.task }); assert.equal(r.code, 502);
+console.log('task-only without answer → 502 ok');
+
+// 10. task+fit: built_from + modifiers, no descriptor → task questions + fit, no family; agreement against built_from
+calls = []; reply = () => json(200, { result: { answers: {
+  task_shape: { choice: 'knot', probabilities: { knot: 0.6, coil: 0.3 } }, mood_strength: { score: 1 }, fit: { score: 2 } } } });
+r = await run({ built_from: 'coil', modifiers: { twist: 0.2 }, task: { ...taskBody.task, choices } });
+assert.deepEqual(Object.keys(calls[0].body.input.questions), ['task_shape', 'mood_strength', 'fit']);
+assert.equal(calls[0].body.input.state.object.built_from, 'coil'); assert.equal(calls[0].body.input.state.object.geometry, undefined);
+assert.equal(r.data.mode, 'task+fit'); assert.equal(r.data.fit.level, 'good'); assert.equal(r.data.fit.agreement, 0.5);
+console.log('task+fit ok:', JSON.stringify(r.data.fit));
+
+// 11. ?check=task
+calls = []; reply = () => json(200, { result: { answers: { task_shape: { choice: 'knot', probabilities: { knot: 0.6 } }, mood_strength: { score: 2 } } } });
+r = await run(undefined, { method: 'GET', query: { check: 'task' } });
+assert.equal(r.code, 200); assert.equal(r.data.mode, 'task'); assert.equal(Object.keys(calls[0].body.input.questions.task_shape.criteria).length, 19);
+console.log('check=task ok');
+
+// 12. nothing to judge → 400
+r = await run({ foo: 1 }); assert.equal(r.code, 400);
 console.log('ALL OK');

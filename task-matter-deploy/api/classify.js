@@ -3,6 +3,9 @@
 //   Task layer  (what the task calls for): task_shape = which base shape suits this task as an object · mood_strength = how strongly
 //               the felt mood should bend it away from a clean base shape.
 //   Both together: fit = how well the object as it now looks carries this task and its mood.
+// Modes (picked from the body): shape (no task) · layered (descriptor + task, all five) · task (task only: task_shape + mood_strength)
+//   · task+fit (task + built_from/modifiers without a descriptor, e.g. the planner's 2D icons: task_shape + mood_strength + fit).
+//   task.choices (≥2 shape ids) restricts task_shape to shapes the caller can draw.
 // The browser sends the shape's invariant summary, what was moved, its nearest-prototype probabilities, and — for the task layer —
 // the task text, its type (프로젝트·주간·집안일·수업), the five felt values (무게·끌림·긴장·급함·하나됨) and its own local task-layer
 // guess as evidence. The task layer is optional: without `task` the call is the old shape-only one. The browser keeps its local
@@ -138,26 +141,32 @@ function buildTask(t) {
     local_task_shape_guess: local,
   };
 }
+/* Optional list of shape ids the caller can draw (e.g. the planner's 2D icons); the task layer then only picks among these. */
+const allowedOf = t => { const c = t && Array.isArray(t.choices) ? [...new Set(t.choices.filter(k => SHAPES[k]))] : []; return c.length >= 2 ? c : null; };
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  // GET /api/classify?check=1 asks Jev about one fixed sample (a twisted pillar) so the connection can be checked without the app.
-  const check = req.method === 'GET' && req.query && req.query.check === '1';
+  // GET /api/classify?check=1 asks about one fixed sample (a twisted pillar + a task) so the connection can be checked without the app;
+  // ?check=task asks the same task alone (task-only mode, restricted to the planner's drawable shapes).
+  const check = req.method === 'GET' && req.query && (req.query.check === '1' || req.query.check === 'task') ? req.query.check : null;
   if (req.method !== 'POST' && !check) { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'POST만 받아요.' }); }
   const origin = req.headers.origin;
   if (origin) { try { if (new URL(origin).host !== req.headers.host) return res.status(403).json({ error: '다른 사이트에서는 쓸 수 없어요.' }); } catch { return res.status(403).json({ error: '잘못된 요청이에요.' }); } }
-  let body = check ? { built_from: 'pillar', modifiers: { twist: 0.4, fold: 0 }, descriptor: { holes: 0, parts: 1, pca: [0.35, 0.33], radial: 0.2, compact: 1.4, normalEntropy: 0.6 }, local: { pillar: 0.7, twistbar: 0.2 },
-    task: { text: '꼬여 버린 계획 바로잡기', kind: 'project', mood: { weight: 0.7, pull: 0.3, tension: 0.7, urgency: 0.5, cohesion: 0.4 }, local: { twistbar: 0.5, knot: 0.3 } } } : req.body;
+  const sampleTask = { text: '꼬여 버린 계획 바로잡기', kind: 'project', mood: { weight: 0.7, pull: 0.3, tension: 0.7, urgency: 0.5, cohesion: 0.4 }, local: { twistbar: 0.5, knot: 0.3 } };
+  let body = check === '1' ? { built_from: 'pillar', modifiers: { twist: 0.4, fold: 0 }, descriptor: { holes: 0, parts: 1, pca: [0.35, 0.33], radial: 0.2, compact: 1.4, normalEntropy: 0.6 }, local: { pillar: 0.7, twistbar: 0.2 }, task: sampleTask }
+    : check === 'task' ? { task: { ...sampleTask, choices: ['capsule', 'arch', 'ring', 'coil', 'knot', 'link', 'peanut', 'cluster', 'ribbed', 'box', 'gem', 'cone', 'stack', 'twistbar', 'sparkle', 'burst', 'flower', 'frame', 'honeycomb'] } }
+    : req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
   if (!body || typeof body !== 'object') return res.status(400).json({ error: '형태 정보가 없어요.' });
-  const object = buildState(body), task = buildTask(body.task);
-  const state = task ? { object, task } : { object };
+  const plan = makePlan(body);
+  if (!plan) return res.status(400).json({ error: '형태나 할 일 정보가 없어요.' });
   const cf = process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN;
   const token = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY;
   const tried = [];
   /* A provider that rejects the layered request outright (400/413/422) is asked again with the shape layer only. */
-  const layered = ask => async (...a) => { let r = await ask(state, ...a); if (!r.ok && state.task && [400, 413, 422].includes(r.status)) { const s = await ask({ object }, ...a); if (s.ok) { s.out.taskLayer = 'rejected'; r = s; } } return r; };
-  const cfAsk = layered(askCloudflare), gwAsk = layered(askGateway);
+  const fallbackPlan = plan.mode === 'layered' ? makePlan({ ...body, task: undefined }) : null;
+  const withFallback = ask => async (...a) => { let r = await ask(plan, ...a); if (!r.ok && fallbackPlan && [400, 413, 422].includes(r.status)) { const s = await ask(fallbackPlan, ...a); if (s.ok) { s.out.taskLayer = 'rejected'; r = s; } } return r; };
+  const cfAsk = withFallback(askCloudflare), gwAsk = withFallback(askGateway);
   if (cf) for (const model of CF_MODELS) {
     const r = await cfAsk(model);
     if (r.ok) return res.status(200).json(r.out);
@@ -173,6 +182,34 @@ export default async function handler(req, res) {
   return res.status(502).json({ error: 'Jev 응답 오류: ' + tried.join(' / ') });
 }
 
+/* Which questions to ask, on what state. */
+function makePlan(b) {
+  const task = buildTask(b.task), allowed = task ? allowedOf(b.task) : null;
+  const hasDescriptor = b.descriptor && typeof b.descriptor === 'object', hasObject = hasDescriptor || SHAPES[b.built_from];
+  if (task && allowed) task.only_these_shapes = allowed;
+  if (!task) return hasObject ? { mode: 'shape', state: { object: buildState(b) }, names: ['family', 'variation'] } : null;
+  if (hasDescriptor) return { mode: 'layered', state: { object: buildState(b), task }, names: ['family', 'variation', 'task_shape', 'mood_strength', 'fit'], allowed };
+  if (hasObject) {
+    /* no 3D summary: the object is what it was built from plus what was moved */
+    const { built_from, moved_from_base, symmetry_folds, flipped } = buildState(b);
+    return { mode: 'task+fit', state: { object: { built_from, moved_from_base, symmetry_folds, flipped }, task }, names: ['task_shape', 'mood_strength', 'fit'], allowed, shapeChoice: built_from };
+  }
+  return { mode: 'task', state: { task }, names: ['task_shape', 'mood_strength'], allowed };
+}
+
+const FIT_Q_NO_GEOMETRY = 'Both layers together. state.object has no geometry summary: it is the base shape it was built from plus what was moved. Given what the task calls for (state.task), how well does that object carry this task and its felt mood?';
+function questionList(plan) {
+  const meaning = plan.allowed ? Object.fromEntries(plan.allowed.map(k => [k, TASK_MEANING[k]])) : TASK_MEANING;
+  const Q = {
+    family: { type: 'choice', instructions: FAMILY_Q, options: SHAPES },
+    variation: { type: 'score', instructions: VARIATION_Q, levels: LEVELS },
+    task_shape: { type: 'choice', instructions: TASK_SHAPE_Q, options: meaning },
+    mood_strength: { type: 'score', instructions: STRENGTH_Q, levels: STRENGTH },
+    fit: { type: 'score', instructions: plan.mode === 'task+fit' ? FIT_Q_NO_GEOMETRY : FIT_Q, levels: FIT },
+  };
+  return plan.names.map(name => ({ name, ...Q[name] }));
+}
+
 async function timed(url, init) {
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 12000);
   try {
@@ -183,35 +220,42 @@ async function timed(url, init) {
   finally { clearTimeout(timer); }
 }
 
-/* Both providers answer { model, answers } (Cloudflare wraps it in result, sometimes twice); answers may be a list or a map. */
-function shapeAnswer(data, fallbackModel, via) {
+/* Both providers answer { model, answers } (Cloudflare wraps it in result, sometimes twice); answers may be a list or a map.
+   The shape layer must answer in the shape and layered modes, the task layer in the task modes; anything else missing is null. */
+function parseAnswer(data, fallbackModel, via, plan) {
   let d = data; for (let i = 0; i < 3 && d && !d.answers && d.result; i++) d = d.result;
   if (!d || !d.answers) return null;
   const answers = Array.isArray(d.answers) ? d.answers : Object.entries(d.answers).map(([name, a]) => ({ name, ...a }));
-  const fam = answers.find(a => a.name === 'family') || {}, vari = answers.find(a => a.name === 'variation') || {};
-  if (!SHAPES[fam.choice]) return null;
-  const probs = Object.entries(fam.probabilities || {}).filter(([k]) => SHAPES[k]).map(([k, v]) => [k, num(v) ?? 0]).sort((a, b) => b[1] - a[1]).slice(0, 3);
-  const level = scoreLevel(vari, LEVELS);
-  const out = {
-    source: 'jev', via, model: d.model || fallbackModel,
-    choice: fam.choice, p: num(fam.probabilities?.[fam.choice]) ?? num(fam.confidence) ?? 0, confidence: num(fam.confidence),
-    probs, variation: level ? level.label : null, variationConfidence: num(vari.confidence),
-    task: null, fit: null,
-  };
-  /* Task layer and the joint fit, when asked and answered. A missing task answer leaves the shape layer standing. */
-  const ts = answers.find(a => a.name === 'task_shape'), st = answers.find(a => a.name === 'mood_strength'), ft = answers.find(a => a.name === 'fit');
-  if (ts && SHAPES[ts.choice]) {
-    const all = Object.entries(ts.probabilities || {}).filter(([k]) => SHAPES[k]).map(([k, v]) => [k, num(v) ?? 0]).sort((a, b) => b[1] - a[1]);
-    const strength = st ? scoreLevel(st, STRENGTH) : null;
+  const get = n => answers.find(a => a.name === n);
+  const out = { source: 'jev', via, model: d.model || fallbackModel, mode: plan.mode, choice: null, p: null, confidence: null, probs: [], variation: null, variationConfidence: null, task: null, fit: null };
+  if (plan.names.includes('family')) {
+    const fam = get('family') || {}, vari = get('variation');
+    if (!SHAPES[fam.choice]) return null;
+    const level = scoreLevel(vari, LEVELS);
+    Object.assign(out, {
+      choice: fam.choice, p: num(fam.probabilities?.[fam.choice]) ?? num(fam.confidence) ?? 0, confidence: num(fam.confidence),
+      probs: Object.entries(fam.probabilities || {}).filter(([k]) => SHAPES[k]).map(([k, v]) => [k, num(v) ?? 0]).sort((a, b) => b[1] - a[1]).slice(0, 3),
+      variation: level ? level.label : null, variationConfidence: vari ? num(vari.confidence) : null,
+    });
+  }
+  /* Task layer and the joint fit. A missing task answer leaves the shape layer standing (layered mode) or fails (task modes). */
+  const ok = k => SHAPES[k] && (!plan.allowed || plan.allowed.includes(k));
+  const ts = get('task_shape'), st = get('mood_strength'), ft = get('fit');
+  const all = ts ? Object.entries(ts.probabilities || {}).filter(([k]) => ok(k)).map(([k, v]) => [k, num(v) ?? 0]).sort((a, b) => b[1] - a[1]) : [];
+  const choice = ts && ok(ts.choice) ? ts.choice : all[0]?.[0];
+  if (choice) {
+    const strength = scoreLevel(st, STRENGTH);
     out.task = {
-      choice: ts.choice, p: num(ts.probabilities?.[ts.choice]) ?? num(ts.confidence) ?? 0, confidence: num(ts.confidence), probs: all.slice(0, 3),
+      choice, p: num(ts.probabilities?.[choice]) ?? (choice === ts.choice ? num(ts.confidence) : null) ?? 0, confidence: num(ts.confidence), probs: all.slice(0, 3),
       strength: strength ? strength.label : null, strengthConfidence: st ? num(st.confidence) : null,
     };
-    /* agreement: how high the shape layer's answer sits in the task layer's own ranking (1 = the task's first pick). */
-    const top = all.length ? all[0][1] : 0, here = (all.find(([k]) => k === out.choice) || [0, 0])[1];
-    const fl = ft ? scoreLevel(ft, FIT) : null;
-    out.fit = { level: fl ? fl.label : null, confidence: ft ? num(ft.confidence) : null, agreement: top > 0 ? Math.round((here / top) * 100) / 100 : null };
-  }
+    if (plan.names.includes('fit')) {
+      /* agreement: how high the object's shape sits in the task layer's own ranking (1 = the task's first pick). */
+      const shape = out.choice || plan.shapeChoice, top = all.length ? all[0][1] : 0, here = (all.find(([k]) => k === shape) || [0, 0])[1];
+      const fl = scoreLevel(ft, FIT);
+      out.fit = { level: fl ? fl.label : null, confidence: ft ? num(ft.confidence) : null, agreement: top > 0 ? Math.round((here / top) * 100) / 100 : null };
+    }
+  } else if (plan.mode === 'task' || plan.mode === 'task+fit') return null;
   return out;
 }
 function scoreLevel(a, levels) {
@@ -221,38 +265,25 @@ function scoreLevel(a, levels) {
 }
 const short = d => JSON.stringify(d?.errors?.[0]?.message || d?.error?.message || d?.error || d).slice(0, 220);
 
-async function askCloudflare(state, model) {
-  const questions = {
-    family: { type: 'choice', instructions: FAMILY_Q, criteria: Object.fromEntries(Object.entries(SHAPES)) },
-    variation: { type: 'score', instructions: VARIATION_Q, criteria: LEVELS.map(l => `${l.label}: ${l.description}`) },
-  };
-  if (state.task) {
-    questions.task_shape = { type: 'choice', instructions: TASK_SHAPE_Q, criteria: { ...TASK_MEANING } };
-    questions.mood_strength = { type: 'score', instructions: STRENGTH_Q, criteria: STRENGTH.map(l => `${l.label}: ${l.description}`) };
-    questions.fit = { type: 'score', instructions: FIT_Q, criteria: FIT.map(l => `${l.label}: ${l.description}`) };
-  }
-  const input = { state, questions };
+async function askCloudflare(plan, model) {
+  const questions = Object.fromEntries(questionList(plan).map(q => [q.name, q.type === 'choice'
+    ? { type: 'choice', instructions: q.instructions, criteria: { ...q.options } }
+    : { type: 'score', instructions: q.instructions, criteria: q.levels.map(l => `${l.label}: ${l.description}`) }]));
   const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(process.env.CLOUDFLARE_ACCOUNT_ID)}/ai/run`;
-  const r = await timed(url, { method: 'POST', headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model, input }) });
-  const out = r.okHttp ? shapeAnswer(r.data, model, 'cloudflare') : null;
-  return out ? { ok: true, out } : { ok: false, status: r.okHttp ? 502 : r.status, detail: r.okHttp ? 'no family answer' : short(r.data) };
+  const r = await timed(url, { method: 'POST', headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model, input: { state: plan.state, questions } }) });
+  const out = r.okHttp ? parseAnswer(r.data, model, 'cloudflare', plan) : null;
+  return out ? { ok: true, out } : { ok: false, status: r.okHttp ? 502 : r.status, detail: r.okHttp ? 'no usable answer' : short(r.data) };
 }
 
-async function askGateway(state, token) {
+async function askGateway(plan, token) {
   const payload = {
-    model: MODEL, input: JSON.stringify(state),
-    questions: [
-      { type: 'choice', name: 'family', instructions: FAMILY_Q, choices: Object.entries(SHAPES).map(([value, description]) => ({ value, description })) },
-      { type: 'score', name: 'variation', instructions: VARIATION_Q, levels: LEVELS },
-      ...(state.task ? [
-        { type: 'choice', name: 'task_shape', instructions: TASK_SHAPE_Q, choices: Object.entries(TASK_MEANING).map(([value, description]) => ({ value, description })) },
-        { type: 'score', name: 'mood_strength', instructions: STRENGTH_Q, levels: STRENGTH },
-        { type: 'score', name: 'fit', instructions: FIT_Q, levels: FIT },
-      ] : []),
-    ],
+    model: MODEL, input: JSON.stringify(plan.state),
+    questions: questionList(plan).map(q => q.type === 'choice'
+      ? { type: 'choice', name: q.name, instructions: q.instructions, choices: Object.entries(q.options).map(([value, description]) => ({ value, description })) }
+      : { type: 'score', name: q.name, instructions: q.instructions, levels: q.levels }),
     providerOptions: { gateway: { zeroDataRetention: true } },
   };
   const r = await timed(DECISIONS, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-  const out = r.okHttp ? shapeAnswer(r.data, MODEL, 'vercel') : null;
-  return out ? { ok: true, out } : { ok: false, status: r.okHttp ? 502 : r.status, detail: r.okHttp ? 'no family answer' : short(r.data) };
+  const out = r.okHttp ? parseAnswer(r.data, MODEL, 'vercel', plan) : null;
+  return out ? { ok: true, out } : { ok: false, status: r.okHttp ? 502 : r.status, detail: r.okHttp ? 'no usable answer' : short(r.data) };
 }
