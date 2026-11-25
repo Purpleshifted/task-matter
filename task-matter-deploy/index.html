@@ -421,6 +421,47 @@
 .rec-edit-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 .record.editing button.rec-open{border-color:#7b6fd0;box-shadow:0 0 0 2px #7b6fd055}
 @media(min-width:681px){.rec-edit{scroll-margin-top:calc(100dvh - 250px)}}@media(max-width:680px){.rec-edit{scroll-margin-top:calc(42vh + 12px)}}
+/* ---------- Compact stage: only the view controls stay inside the dark frame ----------
+   Title, badges, task name, mood words and the family chip sit on the page around the frame, and the frame is shorter,
+   so the 아이콘화 slider and records stay in view below it. */
+.stage-intro{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:2px 4px 12px}
+.stage-intro .eyebrow{font-size:11px;letter-spacing:2.4px;color:#9a87bb;margin-bottom:4px}
+.stage-intro h1{font-weight:550;font-size:22px;letter-spacing:-.6px;margin:0 0 4px;color:#2c2738}
+.stage-intro p{font-size:13px;color:#857d93;margin:0;line-height:1.6}
+.stage-intro .stage-meta{gap:6px}
+.stage-intro .stage-badge{color:#7d7190;border-color:#d9d2e4;padding:5px 10px}
+.stage-intro #appearance-summary{font-size:12px;color:#8a7f99}
+.stage-dock{background:#f1f0f5}
+.visual-column .stage-dock .stage{position:relative;top:auto;min-height:0;height:clamp(250px,calc(100dvh - 480px),520px);justify-content:flex-end}
+.stage-caption{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 6px 12px;min-height:44px}
+.stage-caption-text{display:flex;align-items:baseline;gap:10px;min-width:0}
+.stage-caption .object-caption{padding:0;gap:0;justify-content:flex-start;font-size:15px;font-weight:600;color:#2c2738;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-caption .caption-line{display:none}
+.stage-caption .mood-caption{margin:0;padding:0;text-align:left;font-size:13px;color:#857d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-caption .family-chip,.stage-caption .family-chip[style]{position:static!important;flex-shrink:0;background:#fff;border-color:#e2dbec;color:#3c2f52;box-shadow:none}
+.stage-caption .fam-label{background:#efe9fa;color:#6e5a92}
+@media(min-width:681px){
+  .visual-column .stage-dock{position:sticky;top:-1px;z-index:6}
+  .visual-column .stage-dock .stage{position:relative}
+}
+@media(max-width:1200px){.stage-intro .stage-meta{display:none}}
+@media(max-width:680px){
+  .stage-intro{display:none}
+  .visual-column .stage-dock{order:0;position:sticky;top:0;z-index:6;width:100%;margin:0}
+  .visual-column .stage-dock .stage{height:36vh;min-height:220px;margin:0;border-radius:0 0 16px 16px}
+  .visual-column>.stage-dock{margin-left:0;margin-right:0}
+  .stage-caption{padding:8px 16px 10px;background:#f1f0f5}
+  .stage-caption-text{flex-direction:column;align-items:flex-start;gap:1px}
+  .stage-caption .object-caption{font-size:14px;max-width:100%}
+  .stage-caption .mood-caption{font-size:12px;max-width:100%}
+  .stage-caption .family-chip{top:auto!important;left:auto}
+}
+/* ---------- Narrower desktop page: content capped at 1120px and centred, header aligned to it ---------- */
+@media(min-width:681px){
+  .workspace{max-width:1120px!important;margin:0 auto;border-right:1px solid var(--line)}
+  .topbar{padding-left:max(34px,calc((100vw - 1120px)/2 + 26px));padding-right:max(34px,calc((100vw - 1120px)/2 + 24px))}
+  body{background:#f1f0f5}
+}
 
 </style>
 <!-- Bundled dependency: Three.js 0.187.0
@@ -455,13 +496,13 @@ THE SOFTWARE.
   </header>
   <main class="workspace">
     <section class="visual-column" aria-labelledby="stage-heading">
+      <div class="stage-intro"><div><div class="eyebrow">YOUR TASK, IN FORM</div><h1 id="stage-heading">일에, 형태를 입히다.</h1><p>더 나누지 않는 하나의 행동을 떠올리고, 마음이 느끼는 대로 모양을 찾아보세요.</p></div><div class="stage-meta"><span class="stage-badge">마음 5 · 기하 · 형태 5 · 겉과 속</span><span id="appearance-summary">진주광 · 속 비어 있음</span></div></div>
+      <div class="stage-dock">
       <div class="stage" id="stage">
-        <div class="stage-header"><div><div class="eyebrow">YOUR TASK, IN FORM</div><h1 id="stage-heading">일에, 형태를 입히다.</h1><p>더 나누지 않는 하나의 행동을 떠올리고, 마음이 느끼는 대로 모양을 찾아보세요.</p></div><div class="stage-meta"><span class="stage-badge">마음 5 · 기하 · 형태 5 · 겉과 속</span><span id="appearance-summary">진주광 · 속 비어 있음</span></div></div>
         <div class="canvas-shell" id="canvas-shell"><canvas id="matter" tabindex="0" role="img" aria-label="과업의 3차원 형태. 마우스로 드래그하거나 방향키로 회전할 수 있습니다."></canvas><div class="render-error" id="render-error" role="alert" hidden><strong>3D 화면을 시작할 수 없어요.</strong><p>브라우저에서 하드웨어 가속을 켜거나 다른 브라우저로 열어 주세요.</p><button type="button" id="retry-render" class="button secondary">다시 시도</button></div></div>
-        <div class="object-caption"><span class="caption-line"></span><span id="object-name">스케치에 선 하나 긋기</span><span class="caption-line"></span></div>
-        <div class="mood-caption" id="mood-caption" aria-live="polite">담담한 일</div>
-        <div class="family-chip" id="family-chip" aria-live="polite"><span class="fam-label">계열</span><span class="fam-name">…</span><span class="fam-p"></span></div>
         <div class="stage-bottom"><span class="orbit-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-28 12 12)"/><circle cx="12" cy="12" r="6"/></svg>드래그해 돌려보기<span class="keyboard-hint"> · 방향키로도 회전</span></span><div class="stage-tools"><button type="button" class="chip-toggle" id="toggle-motion" aria-pressed="true"><i aria-hidden="true"></i>숨 쉬기</button><button type="button" class="chip-toggle" id="toggle-cut" aria-pressed="false"><i aria-hidden="true"></i>속 들여다보기</button><button type="button" id="reset-view" class="text-button">시점 되돌리기 <span aria-hidden="true">↺</span></button></div></div>
+      </div>
+        <div class="stage-caption"><div class="stage-caption-text"><div class="object-caption"><span class="caption-line"></span><span id="object-name">스케치에 선 하나 긋기</span><span class="caption-line"></span></div><div class="mood-caption" id="mood-caption" aria-live="polite">담담한 일</div></div><div class="family-chip" id="family-chip" aria-live="polite"><span class="fam-label">계열</span><span class="fam-name">…</span><span class="fam-p"></span></div></div>
       </div>
 
       <section class="records" id="records" aria-labelledby="records-heading"><div class="records-head"><div><h2 id="records-heading">내 기록</h2><p id="records-note">최종 저장한 덩어리가 쌓이고, 다음 제안이 이 취향을 따라가요.</p></div><div class="records-actions"><button type="button" class="text-button demo-link" id="records-demo">플래너에서 보기 ↗</button><button type="button" class="text-button" id="records-export">기록 내보내기</button><button type="button" class="text-button" id="records-import">가져오기</button><input type="file" id="records-file" accept="application/json,.json" hidden></div></div><div class="rec-edit" id="rec-edit" hidden><div class="rec-edit-head"><b>이 기록 다듬기</b><span id="rec-edit-name"></span></div><div class="contrast-row see-row"><label for="rec-icon">아이콘화</label><input id="rec-icon" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="rec-icon-ends"><output id="rec-icon-value" for="rec-icon"></output></div><div class="axis-ends" id="rec-icon-ends"><span>날것 그대로</span><span>뭉글뭉글 깔끔</span></div><div class="rec-edit-actions"><button type="button" class="button secondary" id="rec-edit-close">닫기</button><button type="button" class="button primary" id="rec-edit-apply">이 기록에 반영</button></div></div><ul class="records-grid" id="records-grid"></ul></section>
@@ -4942,7 +4983,11 @@ for(let t=0;t<nt;t++)if(area.get(find(wid[U[t*3]]))>=min)out.push(U[t*3],U[t*3+1
    2) the sampled field is low-passed on the grid, so thin flaps, slits and small pits melt together,
    3) the mesh is Taubin-smoothed (shrink-free), which rounds lumps into soft, clean volumes.
    Planar cuts run after this, so facets stay crisp. */
-function tmIconAxes(e){const t=e.icon||0;if(t<=.01)return e;e.texture*=1-t;e.porosity*=1-.9*t;e.regularity+=(1-e.regularity)*.6*t;e.angularity*=1-.35*t;e.entanglement*=1-.3*t;return e}
+/* 아이콘화 pulls the values that scatter a shape toward one shared icon target, so every record lands in the same boundary:
+   base shape + its two params + common deforms survive; surface grain, holes, tangles, mood melt (weight/cohesion) go to 0
+   and regularity rises to at least .85. Smoothing (blur grid + Taubin) only finishes the result. */
+function tmIconAxes(e){const t=e.icon||0;if(t<=.01)return e;const k=1-t;e.texture*=k;e.porosity*=k;e.entanglement*=k;
+e.regularity+=Math.max(0,.85-e.regularity)*t;e.angularity*=1-.35*t;e.weight=(e.weight||0)*k;e.cohesion=(e.cohesion||0)*k;return e}
 function tmBlurGrid(c,s,t){const a=s*s,n=c.length,tmp=new Float32Array(n),passes=t>.6?2:1,w=.25+.35*t;
 for(let p=0;p<passes;p++){for(let z=0;z<s;z++)for(let y=0;y<s;y++)for(let x=0;x<s;x++){const i=z*a+y*s+x,
  sum=c[x>0?i-1:i]+c[x<s-1?i+1:i]+c[y>0?i-s:i]+c[y<s-1?i+s:i]+c[z>0?i-a:i]+c[z<s-1?i+a:i];tmp[i]=c[i]*(1-w)+sum/6*w}c.set(tmp)}}
@@ -5238,12 +5283,12 @@ let def=sl[this.appearance.material],fr=def?.shell,reach=fr?fr.length*(1+.6*fr.d
 this.floater.position.set(jx,this.ground-this.bottom+reach+lift*.24+bob+jy,0),this.floater.scale.setScalar(breathe*(1-.55*reach));
 let light=this.appearance.background!=="dark",sx=this.footprint*1.55*(1+.8*lift)*breathe;this.shadow.position.set(jx,this.ground-.01,0),this.shadow.scale.set(sx,sx*.82,1);
 let u=this.shadowMaterial.uniforms;u.uOpacity.value=(light?.26+.4*w:.45+.4*w)*(1-.6*lift),u.uSoft.value=lift,u.uColor.value.setRGB(light?.09:0,light?.06:0,light?.14:.01),u.uGlow.value=light?0:.16*(1-.5*lift);
-this.appearance.palette==="mood"&&this.applyPalette(),this.shared.time.value=t*mo,this.shared.pull.value=a.pull,this.shared.weight.value=w,this.shared.tension.value=a.tension;
+this.appearance.palette==="mood"&&this.applyPalette(),this.shared.time.value=t*mo,this.shared.pull.value=a.pull,this.shared.weight.value=w,this.shared.tension.value=a.tension*(1-(a.icon||0));
 this.fur.uniforms.furLength.value=Math.min(1,this.furBase*(1+.35*a.tension));
 this.rim.color.copy(this.rimCalm).lerp(this.rimHot,Math.pow(ur,1.4)),this.rim.intensity=1.4+2.6*ur*ur*(mo?.75+.25*Math.max(beat,0):1);
 if(this.glow){let gm=this.glow.material,pulse=mo?.5+.5*Math.pow(Math.max(beat,0),3):.6;gm.emissiveIntensity=1.2+1.2*a.pull+1.6*ur*pulse,gm.emissive.setRGB(1,.45+.3*(1-a.pull),.2+.55*(1-a.pull)),this.glow.scale.setScalar(.27+.05*pulse*ur)}}
 setSize(t,e,n=1){this.width=t,this.height=e,this.renderer.setPixelRatio(Math.min(n,1.5)),this.renderer.setSize(t,e,!1),this.camera.aspect=t/e,this.camera.position.z=this.camera.aspect<1?6.1/this.camera.aspect:6.1,this.camera.updateProjectionMatrix();let s=this.renderer.getDrawingBufferSize(new Ot);for(let[k,g]of Object.entries(this.targets)){let f=k==="source"||k==="mask"?1:.5;g.setSize(Math.max(1,Math.round(s.x*f)),Math.max(1,Math.round(s.y*f)))}}
-render(){if(this.lost)return;let Q=this.quality||54,key=TM_GEO.map(r=>(+this.axes[r]).toFixed(3)).join("|")+"|"+Q;
+render(){if(this.lost)return;{/* 아이콘화 ≥ .5: no fur, moss or thorn shells */const ih=(this.axes.icon||0)>=.5;for(const sh of this.shells)sh.visible=!ih;if(ih)this.fur.mesh.visible=!1}let Q=this.quality||54,key=TM_GEO.map(r=>(+this.axes[r]).toFixed(3)).join("|")+"|"+Q;
 if(key!==this.geometryKey){let r=performance.now(),C=this.geoCache||(this.geoCache=new Map),a=C.get(key);if(a)C.delete(key);else a=ph({...this.axes,res:Q,refine:Q>54});C.set(key,a);
 /* keep a few recent geometries so previews and undo don't rebuild */for(let[k,g]of C){if(C.size<=6)break;if(g!==a&&g!==this.mesh.geometry){g.dispose();C.delete(k)}else break}
 this.mesh.geometry=a;for(let s of this.shells)s.geometry=a;this.geometryKey=key,this.lastGeometryMs=performance.now()-r;let bb=a.boundingBox;if(bb&&Number.isFinite(bb.min.y))this.bottom=bb.min.y,this.footprint=(bb.max.x-bb.min.x+bb.max.z-bb.min.z)/2}
@@ -6077,11 +6122,42 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
       o.getContext('2d').drawImage(c,cx-side/2,cy-side/2,side,side,0,0,128,128);c.width=c.height=128;c.getContext('2d').drawImage(o,0,0);}
     let out=c.toDataURL('image/webp',.86);if(!out.startsWith('data:image/webp'))out=c.toDataURL('image/png');ok(out);}catch{ok(url);}};im.onerror=()=>ok(url);im.src=url;});}
   /* The record's chip: its chunk on a white shadowless stage, background cut out — what the planner shows in the task's place. */
-  async function makeChip(f){if(!f)return'';return keyOut(await previewOf({mood:f.mood,axes:f.axes,geo:f.geo,appearance:{...f.appearance,background:'white',shadow:false}},72,320));}
+  /* The record's chip for the planner. Earlier chips were a JPEG on a white stage with the white keyed out: hard white fringes,
+     JPEG noise at the edge, raw (unsmoothed) shape, front-on camera, so they looked pasted onto the planner. Now:
+     - the shape is drawn at 아이콘화 ≥ .85, so it reads as its base shape at token size;
+     - a fixed three-quarter view from slightly above, like the planner's own tokens;
+     - true alpha from two renders (white and black backdrop): alpha = 1 - (white - black). Soft edges and see-through
+       materials keep their real transparency, no keying;
+     - cropped by visible area (not bounding box) so a thin ring and a solid box carry the same weight;
+     - a faint contact shadow so the token sits on the surface instead of floating. */
+  async function makeChip(f){if(!f||!renderer||renderFailed)return'';
+    const keep=snapshot(),q=renderer.quality,yaw=state.yaw,pitch=state.pitch;previewing=true;
+    try{
+      applyPatch({mood:f.mood,axes:f.axes,geo:{...f.geo,icon:Math.max(f.geo?.icon||0,.85)},appearance:{...f.appearance,background:'white',shadow:false,blur:0,core:'none'}});
+      state.yaw=-.5;state.pitch=.38;renderer.quality=84;renderNow();
+      const R=renderer,gl=R.renderer,src=$('matter'),W=src.width,H=src.height,S=Math.min(W,H),ox=(W-S)/2,oy=(H-S)/2,N=Math.min(512,S);
+      const grab=()=>{const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,ox,oy,S,S,0,0,N,N);return x.getImageData(0,0,N,N).data;};
+      const bg=R.scene.background,exp=gl.toneMappingExposure;gl.toneMappingExposure=.62;R.render();const A=grab();
+      R.scene.background=R.backgrounds.white.clone().setRGB(0,0,0);R.render();const B=grab();R.scene.background=bg;gl.toneMappingExposure=exp;
+      const out=new ImageData(N,N),o=out.data;let x0=N,y0=N,x1=-1,y1=-1,area=0,sx=0,sy=0;
+      for(let i=0;i<N*N;i++){const j=i*4,a=1-Math.max(A[j]-B[j],A[j+1]-B[j+1],A[j+2]-B[j+2])/255;if(a<.02)continue;
+        o[j]=Math.min(255,B[j]/a);o[j+1]=Math.min(255,B[j+1]/a);o[j+2]=Math.min(255,B[j+2]/a);o[j+3]=Math.round(255*a);
+        if(a>.5){area++;const u=i%N,v=(i/N)|0;sx+=u;sy+=v;if(u<x0)x0=u;if(u>x1)x1=u;if(v<y0)y0=v;if(v>y1)y1=v;}}
+      if(x1<x0)return'';
+      const full=document.createElement('canvas');full.width=full.height=N;full.getContext('2d').putImageData(out,0,0);
+      const T=256,c=document.createElement('canvas');c.width=c.height=T;const x=c.getContext('2d');
+      const s=Math.min(Math.sqrt(T*T*.3/area),T*.78/Math.max(x1-x0+1,y1-y0+1)),cx=(x0+x1)/2,cy=(y0+y1)/2,bot=T/2+(y1-cy)*s;
+      x.save();x.translate(T/2,Math.min(T*.94,bot+T*.025));x.scale(1,.22);const sh=x.createRadialGradient(0,0,0,0,0,(x1-x0)*s*.42);
+      sh.addColorStop(0,'rgba(30,24,48,.22)');sh.addColorStop(1,'rgba(30,24,48,0)');x.fillStyle=sh;x.beginPath();x.arc(0,0,(x1-x0)*s*.42,0,Math.PI*2);x.fill();x.restore();
+      x.imageSmoothingQuality='high';x.drawImage(full,T/2-cx*s,T/2-cy*s-T*.02,N*s,N*s);
+      let url=c.toDataURL('image/webp',.9);if(!url.startsWith('data:image/webp'))url=c.toDataURL('image/png');return url;
+    }catch{return'';}
+    finally{state.mood=keep.mood;state.axes=keep.axes;state.geo=keep.geo;state.appearance=keep.appearance;state.yaw=yaw;state.pitch=pitch;renderer.quality=q;renderNow();previewing=false;await new Promise(r=>setTimeout(r,0));}}
   let chipJob=null;
   function backfillChips(){if(chipJob||!renderer||renderFailed)return chipJob;chipJob=(async()=>{let n=0;
-    for(const r of RECORDS.slice(0,60)){if(r.chip)continue;try{const c=await makeChip(r.final);if(c){r.chip=c;n++;pushRecord(r);}}catch{}await new Promise(z=>setTimeout(z,30));}
-    if(n){saveRecords();}})().finally(()=>{chipJob=null;});return chipJob;}
+    /* chips made before the v2 pipeline (keyed JPEG) are redrawn once per browser */let redo=false;try{redo=localStorage.getItem('tm-chip-v2')!=='1';}catch{}
+    for(const r of RECORDS.slice(0,60)){if(r.chip&&!redo)continue;try{const c=await makeChip(r.final);if(c){r.chip=c;n++;pushRecord(r);}}catch{}await new Promise(z=>setTimeout(z,30));}
+    if(n){saveRecords();}try{localStorage.setItem('tm-chip-v2','1');}catch{}})().finally(()=>{chipJob=null;});return chipJob;}
   async function sendToDemo(){
     /* Signed in with a database: the planner reads this same account directly, so just open it (same site, same sign-in). */
     if(ACCOUNT.user&&ACCOUNT.db){if(!RECORDS.length)return toast('먼저 ‘최종 저장’으로 기록을 남겨 주세요.');const w=window.open('/planner#demo','_blank');await backfillChips();if(!w)location.href='/planner#demo';return;}
