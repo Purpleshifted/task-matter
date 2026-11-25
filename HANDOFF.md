@@ -161,6 +161,13 @@ ADHD 플래너에서 **할 일 하나를 3D "덩어리" 하나로** 보여주는
   3. Vercel AI Gateway `typesafe-ai/jev` — 무료 등급이라 403(크레딧 충전 필요)
 - 칩 라벨이 답한 모델을 보여준다: Jev / Clef / 계열(브라우저).
 - 연결 확인: `GET /api/classify?check=1` (고정 견본으로 물어보고 거절 이유까지 보여줌)
+- **두 층 판별 (2026-11-25)**: 한 번의 호출에 할 일 층을 함께 묻는다. `state = { object: 형태 요약, task: { 할 일 글(80자), 종류, 다섯 값(무게·끌림·긴장·급함·하나됨), 브라우저 추정 } }`
+  - 형태 층: `family`(Choice, 어느 기본 도형으로 보이나) · `variation`(Score, 얼마나 변형됐나) — `state.object`만 보라고 지시
+  - 할 일 층: `task_shape`(Choice, 이 할 일에 맞는 기본 도형 — 도형마다 '어떤 행동인가' 설명을 기준으로) · `mood_strength`(Score, 마음이 형태를 얼마나 휘어야 하나: still/light/clear/strong)
+  - 함께: `fit`(Score, 지금 형태가 이 할 일을 얼마나 잘 담나: off/loose/good/exact) + 서버 계산 `agreement`(할 일 층 순위에서 형태 층 답의 상대 확률)
+  - 브라우저도 같은 할 일 층을 먼저 계산(마음 → `PRIM_AFF`, 종류 → `KIND_AFF`, 글 → 도형별 예시 할 일·내 기록과의 유사도)하고, Jev/Clef 답이 오면 바꾼다
+  - 이름표: `길쭉한 고리 85% | 할 일엔 스프링 쪽` 또는 `… | 할 일과 잘 맞음`. 기록에 남는 이름(`full`)에도 붙는다. 부분 제안 '형태'도 할 일 층 순위를 따른다
+  - `task`가 없으면 예전처럼 형태 층만 묻고, 모델이 두 층 요청을 400/413/422로 거절하면 형태 층만 다시 묻는다. 테스트: `node build/tests/classify_layers.mjs`
 
 ---
 

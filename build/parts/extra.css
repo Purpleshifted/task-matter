@@ -278,6 +278,13 @@
 }
 .family-chip[data-source="jev"] .fam-label{background:#e3f4ec;color:#2f7a57}
 .stage[data-background="dark"] .family-chip[data-source="jev"] .fam-label{background:#2f7a5733;color:#9fe0bf}
+/* task layer on the name chip: what the task calls for, and how well the shape carries it */
+.family-chip .fam-task{padding-left:8px;margin-left:1px;border-left:1px solid #e2dbec;color:#6b5d7c}
+.family-chip .fam-task:empty{display:none}
+.family-chip .fam-task[data-fit="exact"],.family-chip .fam-task[data-fit="good"]{color:#2f7a57}
+.family-chip .fam-task[data-fit="off"]{color:#9a6418}
+.stage[data-background="dark"] .family-chip .fam-task{border-color:#ffffff22;color:#cbbfdc}
+@media (max-width:760px){.stage-caption{flex-wrap:wrap;row-gap:6px}.stage-caption .family-chip.family-chip{flex-shrink:1;flex-wrap:wrap;white-space:normal;row-gap:2px;border-radius:14px;max-width:100%}.family-chip .fam-task{flex-basis:100%;border-left:0;padding-left:4px}}
 .account{display:inline-flex;align-items:center}.account[hidden]{display:none}.account-mount{display:inline-flex;min-width:32px;min-height:32px}
 
 .save-kind{margin:2px 0 10px}.save-kind p{margin:0 0 6px;font-size:13px;font-weight:600;color:#3b3348}.save-kind small{font-weight:400;color:#8a7e9a;margin-left:6px}

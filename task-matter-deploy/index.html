@@ -408,6 +408,13 @@
 }
 .family-chip[data-source="jev"] .fam-label{background:#e3f4ec;color:#2f7a57}
 .stage[data-background="dark"] .family-chip[data-source="jev"] .fam-label{background:#2f7a5733;color:#9fe0bf}
+/* task layer on the name chip: what the task calls for, and how well the shape carries it */
+.family-chip .fam-task{padding-left:8px;margin-left:1px;border-left:1px solid #e2dbec;color:#6b5d7c}
+.family-chip .fam-task:empty{display:none}
+.family-chip .fam-task[data-fit="exact"],.family-chip .fam-task[data-fit="good"]{color:#2f7a57}
+.family-chip .fam-task[data-fit="off"]{color:#9a6418}
+.stage[data-background="dark"] .family-chip .fam-task{border-color:#ffffff22;color:#cbbfdc}
+@media (max-width:760px){.stage-caption{flex-wrap:wrap;row-gap:6px}.stage-caption .family-chip.family-chip{flex-shrink:1;flex-wrap:wrap;white-space:normal;row-gap:2px;border-radius:14px;max-width:100%}.family-chip .fam-task{flex-basis:100%;border-left:0;padding-left:4px}}
 .account{display:inline-flex;align-items:center}.account[hidden]{display:none}.account-mount{display:inline-flex;min-width:32px;min-height:32px}
 
 .save-kind{margin:2px 0 10px}.save-kind p{margin:0 0 6px;font-size:13px;font-weight:600;color:#3b3348}.save-kind small{font-weight:400;color:#8a7e9a;margin-left:6px}
@@ -5907,7 +5914,8 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
       for(const{r}of nb)if(r.final.geo.prim!==cur)push(primLabel(r.final.geo.prim),'비슷한 기록 '+short(r.task),{geo:{prim:r.final.geo.prim,pa:r.final.geo.pa??.5,pb:r.final.geo.pb??.5,fold:r.final.geo.fold}});
       if(base&&base.geo.prim!==cur)push(primLabel(base.geo.prim),'처음 받은 전체 제안',{geo:{prim:base.geo.prim,pa:base.geo.pa??.5,pb:base.geo.pb??.5,fold:base.geo.fold}});
       const fam=PRIMS.find(p=>p.id===cur)?.family;
-      for(const id of rankPrims(state.mood)){if(id===cur)continue;const p=PRIMS.find(x=>x.id===id);push(p.label,(fam&&p.family===fam?'같은 계열 · ':'')+'지금 마음과 잘 맞는 형태',{geo:{prim:id,pa:.5,pb:.5,fold:0}});if(opts.length>=6)break;}
+      const tl=(FAMILY&&FAMILY.task&&FAMILY.task.all)||localTaskLayer().all;
+      for(const[id]of tl){if(id===cur)continue;const p=PRIMS.find(x=>x.id===id);push(p.label,(fam&&p.family===fam?'같은 계열 · ':'')+'할 일과 지금 마음에 맞는 형태',{geo:{prim:id,pa:.5,pb:.5,fold:0}});if(opts.length>=6)break;}
     }else if(kind==='color'){
       const a=state.appearance;
       for(const{r}of nb){const f=r.final.appearance;if(f.color&&f.color!==a.color)push('기록의 색','비슷한 기록 '+short(r.task),{appearance:{color:f.color,color2:f.color2||'',pattern:f.pattern,palette:f.palette}});else if(!f.color&&f.palette!==a.palette)push(APPEARANCE_OPTIONS.palette.find(o=>o.id===f.palette)?.label||f.palette,'비슷한 기록 '+short(r.task),{appearance:{color:'',color2:'',palette:f.palette,pattern:f.pattern}});}
@@ -6006,6 +6014,33 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     return w.sort((x,y)=>y[0]-x[0]).slice(0,2).map(x=>x[1]);
   }
   let FAMILY=null,familyTimer=null;
+  /* ---------- Task layer (Jev-style, local first) ----------
+     The shape layer above says what the object IS. The task layer says what the task CALLS FOR: which base shape would carry this
+     task (mood → PRIM_AFF, task type → KIND_AFF, text → nearest example tasks per shape and this person's own records), and how
+     strongly the five felt values should bend it (still → strong). The two meet in fit: how high the shape layer's answer sits in
+     the task layer's ranking. /api/classify asks Jev the same three things; its answers replace these when it replies. */
+  const KIND_AFF={project:{frame:.5,honeycomb:.4,stack:.35,crystal:.25,peanut:.2},weekly:{coil:.45,ring:.45,honeycomb:.35,ribbed:.3,cluster:.25,link:.2},chores:{cluster:.45,box:.35,pebble:.35,capsule:.3,ribbed:.2},classes:{stack:.45,ribbed:.4,frame:.3,gem:.25,coil:.2}};
+  const STRENGTHS=['still','light','clear','strong'],FITS=['off','loose','good','exact'];
+  const STRENGTH_WORDS={still:'마음이 거의 안 드러나도 됨',light:'마음이 살짝 묻어나면 됨',clear:'마음이 뚜렷이 드러나야 함',strong:'마음이 크게 휘어야 함'};
+  const FIT_WORDS={off:'할 일과 어긋남',loose:'할 일과 조금 맞음',good:'할 일과 잘 맞음',exact:'할 일과 딱 맞음'};
+  const kindNow=()=>{const t=state.task.trim(),prev=RECORDS.find(r=>r.task===t);return prev?kindOf(prev):guessKind(t);};
+  const taskKey=()=>state.task.trim()+'|'+kindNow()+'|'+MOOD.map(d=>Math.round(state.mood[d.key]*20)).join(',');
+  const taskLayerCache=new Map();
+  function localTaskLayer(){
+    const key=taskKey();if(taskLayerCache.has(key))return taskLayerCache.get(key);
+    const text=state.task.trim(),kind=kindNow(),m=state.mood,q=text?embedText(text):null,own={};
+    if(text)for(const{r,s}of neighbours(text,5))own[r.final.geo.prim]=(own[r.final.geo.prim]||0)+s;
+    const z=PRIMS.map(p=>{let s=1.4*primScore(m,p.id)+((KIND_AFF[kind]||{})[p.id]||0);
+      if(q){let best=0;for(const t of PRIM_TASKS[p.id]||[])best=Math.max(best,sim(q,embedText(t)));s+=2.2*best;}
+      return[p.id,s+1.5*(own[p.id]||0)];});
+    const mx=Math.max(...z.map(x=>x[1]));let tot=0;const e=z.map(([k,s])=>{const v=Math.exp((s-mx)/.35);tot+=v;return[k,v];});
+    const all=e.map(([k,v])=>[k,v/tot]).sort((a,b)=>b[1]-a[1]);
+    const dev=MOOD.reduce((a,d)=>a+Math.abs(m[d.key]-.5)*2,0)/MOOD.length,arousal=Math.max(m.tension,m.urgency,m.weight,1-m.pull);
+    const out={choice:all[0][0],p:all[0][1],probs:all.slice(0,3),all,strength:STRENGTHS[Math.min(3,Math.floor((.55*dev+.45*arousal)*4))],kind,source:'local'};
+    taskLayerCache.set(key,out);if(taskLayerCache.size>60)taskLayerCache.delete(taskLayerCache.keys().next().value);return out;
+  }
+  const agreementOf=(choice,all)=>{const top=all[0]?.[1]||0,here=(all.find(([k])=>k===choice)||[0,0])[1];return top>0?here/top:0;};
+  const fitFromAgreement=a=>a>=.85?'exact':a>=.5?'good':a>=.2?'loose':'off';
   function nameShape(override){
     const d=renderer?.shapeDescriptor?.();if(!d)return null;
     const c=override||classifyShape(d,state.geo.prim),base=primLabel(state.geo.prim),look=primLabel(c.choice),adj=variantWords().join(' ');
@@ -6016,7 +6051,13 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     else if(c.p>=.7&&!adj){band='base';name=base;}
     else{band='variant';name=(adj?adj+' ':'')+base;}
     if(c.variation==='base'&&c.choice===state.geo.prim&&!adj){band='base';}
-    return{name,near,band,choice:c.choice,p:c.p,probs:c.probs,top5:c.top5,source:c.source||'local',model:c.model||'',full:name+(near?' · '+near:'')};
+    /* task layer + fit: Jev's when it answered both layers, else local */
+    const lt=localTaskLayer(),jt=c.task&&PRIMS.some(x=>x.id===c.task.choice)?c.task:null;
+    const task=jt?{choice:jt.choice,p:jt.p,probs:jt.probs,all:jt.probs.length?jt.probs:lt.all,strength:jt.strength||lt.strength,kind:lt.kind,source:'jev'}:lt;
+    const agreement=jt&&c.fit&&typeof c.fit.agreement==='number'?c.fit.agreement:agreementOf(c.choice,task.all),fit=(jt&&c.fit&&FITS.includes(c.fit.level))?c.fit.level:fitFromAgreement(agreement);
+    const taskLine=task.choice!==c.choice&&FITS.indexOf(fit)<=1?'할 일엔 '+primLabel(task.choice)+' 쪽':FIT_WORDS[fit];
+    return{name,near,band,choice:c.choice,p:c.p,probs:c.probs,top5:c.top5,source:c.source||'local',model:c.model||'',variation:c.variation||null,
+      task,fit,agreement,taskLine,full:name+(near?' · '+near:'')+' · '+taskLine};
   }
   /* Jev (TypeSafe AI, via AI Gateway) gives the calibrated answer when the site is deployed; the local prototype match shows first
      and stays if Jev can't be reached. */
@@ -6025,13 +6066,22 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
   async function askJev(key,local){
     if(location.protocol==='file:'||jevOff)return null;if(jevCache.has(key))return jevCache.get(key);
     const d=renderer?.shapeDescriptor?.();if(!d)return null;
-    try{const res=await fetch('/api/classify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({built_from:state.geo.prim,modifiers:modifiersNow(),descriptor:{holes:d.holes,parts:d.parts,pca:d.pca,radial:d.radial,compact:d.compact,normalEntropy:d.normalEntropy},local:Object.fromEntries(local.top5||local.probs)})});
+    const tl=localTaskLayer(),task={text:state.task.trim().slice(0,80),kind:tl.kind,mood:{...state.mood},local:Object.fromEntries(tl.all.slice(0,5))};
+    try{const res=await fetch('/api/classify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({built_from:state.geo.prim,modifiers:modifiersNow(),descriptor:{holes:d.holes,parts:d.parts,pca:d.pca,radial:d.radial,compact:d.compact,normalEntropy:d.normalEntropy},local:Object.fromEntries(local.top5||local.probs),task})});
       const data=await res.json().catch(()=>({}));if(!res.ok){if(res.status===502||res.status===503)jevOff=/403|401|503|인증/.test(data.error||'');console.info('Jev:',data.error||res.status);return null;}
-      if(!PRIMS.some(x=>x.id===data.choice)||!Array.isArray(data.probs)||typeof data.p!=='number')return null;const r={choice:data.choice,p:data.p,probs:data.probs,top5:data.probs,variation:data.variation,source:'jev',model:typeof data.model==='string'?data.model:''};jevCache.set(key,r);return r;}catch{return null;}
+      if(!PRIMS.some(x=>x.id===data.choice)||!Array.isArray(data.probs)||typeof data.p!=='number')return null;const t=data.task&&PRIMS.some(x=>x.id===data.task.choice)&&Array.isArray(data.task.probs)?{choice:data.task.choice,p:Number(data.task.p)||0,probs:data.task.probs.filter(x=>Array.isArray(x)&&PRIMS.some(p=>p.id===x[0])),strength:STRENGTHS.includes(data.task.strength)?data.task.strength:null}:null;
+      const r={choice:data.choice,p:data.p,probs:data.probs,top5:data.probs,variation:data.variation,task:t,fit:t&&data.fit?{level:data.fit.level,agreement:data.fit.agreement}:null,source:'jev',model:typeof data.model==='string'?data.model:''};jevCache.set(key,r);return r;}catch{return null;}
   }
   function paintFamily(f){FAMILY=f;const el=$('family-chip');if(!el)return;el.dataset.band=f.band;el.dataset.source=f.source;el.querySelector('.fam-label').textContent=f.source==='jev'?(/clef/i.test(f.model||'')?'Clef':'Jev'):'계열';el.querySelector('.fam-name').textContent=f.name;el.querySelector('.fam-p').textContent=(f.near?f.near+' ':'')+Math.round(f.p*100)+'%';
-    el.title=(f.source==='jev'?(/clef/i.test(f.model||'')?'Clef(Cloudflare)가 판단한 ':'Jev(TypeSafe AI)가 판단한 '):'브라우저 안 견본 비교로 본 ')+'기본 도형 확률: '+f.probs.map(([k,p])=>primLabel(k)+' '+Math.round(p*100)+'%').join(' · ');}
-  function syncFamily(){clearTimeout(familyTimer);familyTimer=setTimeout(async()=>{const f=nameShape();if(!f)return;paintFamily(f);const key=renderer.geometryKey+'|'+JSON.stringify(modifiersNow()),seq=++jevSeq;const j=await askJev(key,f);if(j&&seq===jevSeq){const jf=nameShape(j);if(jf)paintFamily(jf);}},260);}
+    let tk=el.querySelector('.fam-task');if(!tk){tk=document.createElement('span');tk.className='fam-task';el.appendChild(tk);}tk.textContent=f.taskLine||'';tk.dataset.fit=f.fit||'';
+    const who=s=>s==='jev'?(/clef/i.test(f.model||'')?'Clef(Cloudflare)':'Jev(TypeSafe AI)'):'브라우저';
+    el.title='형태 층 — '+who(f.source)+'가 본 기본 도형: '+f.probs.map(([k,p])=>primLabel(k)+' '+Math.round(p*100)+'%').join(' · ')+
+      (f.task?'\n할 일 층 — '+who(f.task.source)+'가 본 이 할 일('+KINDS[f.task.kind]+')에 맞는 도형: '+f.task.probs.map(([k,p])=>primLabel(k)+' '+Math.round(p*100)+'%').join(' · ')+' · '+STRENGTH_WORDS[f.task.strength]:'')+
+      (f.fit?'\n함께 — '+FIT_WORDS[f.fit]+' (할 일 순위에서 지금 형태 '+Math.round((f.agreement||0)*100)+'%)':'');}
+  function syncFamily(){clearTimeout(familyTimer);const seq=++jevSeq;familyTimer=setTimeout(async()=>{const f=nameShape();if(!f)return;paintFamily(f);await new Promise(r=>setTimeout(r,650));if(seq!==jevSeq)return;
+    const key=renderer.geometryKey+'|'+JSON.stringify(modifiersNow())+'|'+taskKey();const j=await askJev(key,f);if(j&&seq===jevSeq){const jf=nameShape(j);if(jf)paintFamily(jf);}},260);}
+  const familyKey=()=>renderer.geometryKey+'|'+taskKey();
+  function checkFamily(){if(!renderer||previewing)return;const k=familyKey();if(k!==lastFamilyKey){lastFamilyKey=k;syncFamily();}}
   function oldSyncFamily(){clearTimeout(familyTimer);familyTimer=setTimeout(()=>{const f=nameShape();if(!f)return;FAMILY=f;const el=$('family-chip');if(!el)return;
     el.dataset.band=f.band;el.querySelector('.fam-name').textContent=f.name;el.querySelector('.fam-p').textContent=(f.near?f.near+' ':'')+Math.round(f.p*100)+'%';
     el.title='어느 기본 도형으로 보이는지: '+f.probs.map(([k,p])=>primLabel(k)+' '+Math.round(p*100)+'%').join(' · ');},260);}
@@ -6207,7 +6257,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
   function invalidate(){if(loopFrame!==null)return;if(frame===null)frame=requestAnimationFrame(()=>{frame=null;renderNow();});}
   function renderNow(){
     if(!renderer||renderFailed)return;
-    try{renderer.setAxes(rendererAxes());renderer.setAppearance(state.appearance);renderer.setRotation(state.yaw,state.pitch);renderer.setMotion(state.motion);renderer.render();if(renderer.geometryKey!==lastFamilyKey&&!previewing){lastFamilyKey=renderer.geometryKey;syncFamily();}}
+    try{renderer.setAxes(rendererAxes());renderer.setAppearance(state.appearance);renderer.setRotation(state.yaw,state.pitch);renderer.setMotion(state.motion);renderer.render();checkFamily();}
     catch(error){handleError(error);}
   }
   function loop(ts){if(!state.motion){loopFrame=null;return;}renderer?.setTime(ts/1000);renderNow();loopFrame=requestAnimationFrame(loop);}
@@ -6256,6 +6306,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
     canvas.addEventListener('keydown',event=>{const moves={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,-.12],ArrowDown:[0,.12]};if(!moves[event.key])return;event.preventDefault();state.yaw+=moves[event.key][0];state.pitch=clamp(state.pitch+moves[event.key][1],-1.35,1.35);invalidate();persist();});
   }
   $('task-name').addEventListener('input',event=>{state.task=event.target.value;state.preset=null;$('object-name').textContent=state.task.trim()||'이름 없는 과업';syncPresets();persist();});
+  $('task-name').addEventListener('input',()=>checkFamily());
   $('reset-all').addEventListener('click',()=>{state.axes={...BASE};state.mood={...BASE_MOOD};state.geo={...BASE_GEO};state.appearance={...DEFAULT_APPEARANCE};state.yaw=.28;state.pitch=-.12;state.preset=null;syncUI();invalidate();persist();toast('마음, 기하 요소, 5개 축, 겉과 속, 시점을 처음 상태로 되돌렸어요.');});
   $('reset-view').addEventListener('click',()=>{state.yaw=.28;state.pitch=-.12;invalidate();persist();});
   $('toggle-motion').addEventListener('click',()=>{state.motion=!state.motion;syncMotion();persist();});

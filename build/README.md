@@ -30,4 +30,5 @@ Playwright scripts written during development; they expect Chrome at `/usr/bin/g
 - `icon.py`, `recedit.py` — 아이콘화 renders and the record touch-up panel.
 - `see2.py`, `rough.py`, `burst.py`, `speck.py` — see-through, roughness, urchin spikes, speck culling before/after.
 - `stub/` — fake three.js / Clerk modules so the demo runs without network.
+- `classify_layers.mjs` — two-layer `/api/classify` (shape + task layer, fallbacks, `?check=1`) against fake providers: `node build/tests/classify_layers.mjs`.
 - `*.mjs` — earlier API tests (`serve.mjs` is a local mock server).
