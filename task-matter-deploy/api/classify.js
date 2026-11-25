@@ -91,7 +91,7 @@ export default async function handler(req, res) {
     const r = await fetch(DECISIONS, { method: 'POST', signal: controller.signal, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
-      const detail = process.env.VERCEL_ENV !== 'production' ? ` ${JSON.stringify(data).slice(0, 300)}` : '';
+      const detail = (check || process.env.VERCEL_ENV !== 'production') ? ` ${JSON.stringify(data).slice(0, 300)}` : '';
       return res.status(502).json({ error: `Jev 응답 오류 ${r.status}${detail}` });
     }
     const answers = Array.isArray(data.answers) ? data.answers : Object.entries(data.answers || {}).map(([name, a]) => ({ name, ...a }));
