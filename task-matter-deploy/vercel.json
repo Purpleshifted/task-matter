@@ -4,7 +4,8 @@
   "routes": [
     { "src": "/", "dest": "/home.html" },
     { "src": "/lab", "dest": "/index.html" },
-    { "src": "/planner", "dest": "https://task-matter-demo.vercel.app/" },
+    { "src": "/tasks", "dest": "/tasks.html" },
+    { "src": "/planner", "dest": "/planner-next.html" },
     { "handle": "filesystem" }
   ]
 }
