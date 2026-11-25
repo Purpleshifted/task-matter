@@ -58,7 +58,10 @@
   ];
   const BASE={angularity:.18,regularity:.35,entanglement:0,porosity:0,texture:.08};
   const BASE_MOOD={weight:.3,pull:.5,tension:.1,urgency:.3,cohesion:.3};
-  const BASE_GEO={prim:'blob',fold:0,flip:false,twist:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:0};
+  /* App look by default: every new suggestion starts at 아이콘화 .85 (base shape + material + colour, no holes, grain or melt).
+     The raw look stays one slide away (아이콘화 → 0). */
+  const APP_ICON=.85;
+  const BASE_GEO={prim:'blob',fold:0,flip:false,twist:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:APP_ICON};
   const DEFAULT_APPEARANCE={material:'pearl',pattern:'gradient',background:'dark',palette:'material',core:'none',cut:false,furLength:.55,furDensity:.65,contrast:.8,blur:0};
   const FUR_CONTROLS=[{key:'furLength',name:'털 길이'},{key:'furDensity',name:'털 밀도'}];
   const FEEL_NOTES={glossy:'광택 있는 표면은 대체로 끌리게 느껴져요(Meert 외 2014).',soft:'부드러운 촉감은 쾌하고 다가가고 싶게 느껴져요(Löken 외 2009).',rough:'거친 촉감은 상황을 더 어렵게 느끼게 했어요(Ackerman 외 2010).',hard:'단단한 촉감은 판단을 더 경직되게 만들었어요(Ackerman 외 2010).'};
@@ -469,7 +472,7 @@
   function applyBase(text,base,note){
     AUTO.undo=snapshot();AUTO.base={task:text,form:JSON.parse(JSON.stringify(base))};
     const p=personalise(base,text),f=p.form;
-    state.mood=cleanMood(f.mood);state.axes=cleanAxes(f.axes);state.geo=cleanGeo(f.geo);if(state.geo.prim==='ring')state.geo.fold=0;
+    state.mood=cleanMood(f.mood);state.axes=cleanAxes(f.axes);state.geo=cleanGeo(f.geo);state.geo.icon=Math.max(state.geo.icon||0,APP_ICON);if(state.geo.prim==='ring')state.geo.fold=0;
     try{state.appearance=cleanAppearance(f.appearance);}catch{state.appearance=cleanAppearance({...state.appearance,...f.appearance,palette:state.appearance.palette});}
     state.preset=null;syncUI();invalidate();persist();setStep(2);
     const parts=[(note||'할일에 맞춰 전체를 제안했어요').replace(/[.。]?$/,'.')];if(p.notes.length)parts.push(p.notes.join(' · ')+'.');
@@ -749,7 +752,7 @@
       const server=(data.records||[]).filter(validRecord),byId=new Map(server.map(r=>[r.id,r])),byTask=new Map(server.map(r=>[r.task,r])),push=[];
       for(const r of RECORDS){const s=byId.get(r.id)||byTask.get(r.task);if(!s){push.push(r);server.push(r);}else if((r.at||0)>(s.at||0)){push.push({...r,id:s.id});Object.assign(s,r,{id:s.id});}}
       if(push.length){for(let i=0;i<push.length;i+=50){await fetch('/api/records',{method:'POST',headers:{'Content-Type':'application/json',...await authHeader()},body:JSON.stringify({records:push.slice(i,i+50)})});}}
-      RECORDS=server.sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,REC_MAX);saveRecords();renderRecords();setTimeout(backfillChips,1500);
+      RECORDS=server.sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,REC_MAX);saveRecords();renderRecords();setTimeout(()=>Promise.resolve(backfillChips()).then(()=>backfillChips()),1500);
       if(push.length)toast('이 브라우저의 기록 '+push.length+'개를 계정으로 옮겼어요.');
     }catch(e){toast('계정 기록을 불러오지 못했어요: '+e.message);}
     finally{ACCOUNT.syncing=false;paintAccount();}
@@ -778,14 +781,14 @@
   function confirmSave(){
     const text=state.task.trim()||'이름 없는 과업',done=[];
     if($('save-record').checked){const rec={id:(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,''),task:text,kind:SAVE_KIND,at:Date.now(),base:JSON.parse(JSON.stringify(baseFor(text))),final:snapshot(),thumb:grabThumb(128),family:(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:null;})()};
-      const i=RECORDS.findIndex(r=>r.task===text);if(i>=0){rec.id=RECORDS[i].id;RECORDS.splice(i,1);}RECORDS.unshift(rec);pushRecord(rec);makeChip(rec.final).then(c=>{if(c){rec.chip=c;saveRecords();pushRecord(rec);}}).catch(()=>{});if(RECORDS.length>REC_MAX)RECORDS.length=REC_MAX;if(saveRecords())done.push('내 기록');renderRecords();}
+      const i=RECORDS.findIndex(r=>r.task===text);if(i>=0){rec.id=RECORDS[i].id;RECORDS.splice(i,1);}RECORDS.unshift(rec);pushRecord(rec);makeChip(rec.final).then(c=>{if(c){rec.chip=c;saveRecords();pushRecord(rec);renderRecords();}}).catch(()=>{});if(RECORDS.length>REC_MAX)RECORDS.length=REC_MAX;if(saveRecords())done.push('내 기록');renderRecords();}
     if($('save-image').checked){exportPNG();done.push('이미지');}
     if($('save-json').checked){downloadBlob(new Blob([JSON.stringify({...serialise(),base:baseFor(text),savedAt:new Date().toISOString()},null,2)],{type:'application/json'}),filename()+'.json');done.push('데이터 파일');}
     closeSave();if(done.length){setStep(5);toast('저장했어요: '+done.join(' · ')+'.'+(done.includes('내 기록')?' 기록 '+RECORDS.length+'개 — 다음 제안부터 이 취향을 따라가요.':''),4200);}
   }
   function renderRecords(){
     const ul=$('records-grid');ul.replaceChildren();
-    for(const r of RECORDS){const li=document.createElement('li');li.className='record'+(r.id===REC_EDIT?' editing':'');li.dataset.id=r.id;const b=document.createElement('button');b.type='button';b.className='rec-open';const img=document.createElement('img');img.alt='';if(r.thumb)img.src=r.thumb;const s=document.createElement('span');s.textContent=r.task;const kd=document.createElement('i');kd.className='rec-kind';kd.textContent=KINDS[kindOf(r)];b.append(img,kd,s);if(r.family&&r.family.name){const fm=document.createElement('small');fm.className='rec-family';fm.textContent=r.family.name;b.appendChild(fm);}
+    for(const r of RECORDS){const li=document.createElement('li');li.className='record'+(r.id===REC_EDIT?' editing':'');li.dataset.id=r.id;const b=document.createElement('button');b.type='button';b.className='rec-open';const img=document.createElement('img');img.alt='';if(r.chip||r.thumb)img.src=r.chip||r.thumb;if(r.chip)img.className='is-chip';const s=document.createElement('span');s.textContent=r.task;const kd=document.createElement('i');kd.className='rec-kind';kd.textContent=KINDS[kindOf(r)];b.append(img,kd,s);if(r.family&&r.family.name){const fm=document.createElement('small');fm.className='rec-family';fm.textContent=r.family.name;b.appendChild(fm);}
       b.addEventListener('click',()=>{try{AUTO.undo=snapshot();state.mood=cleanMood(r.final.mood);state.axes=cleanAxes(r.final.axes);state.geo=cleanGeo(r.final.geo);state.appearance=cleanAppearance(r.final.appearance);state.task=r.task;AUTO.last=r.task;AUTO.base={task:r.task,form:r.base};state.preset=null;syncUI();invalidate();persist();setStep(3);setAutoStatus('기록 ‘'+r.task+'’을 불러왔어요.',true);openRecEdit(r);}catch(e){toast('이 기록을 불러오지 못했어요.');}});
       const del=document.createElement('button');del.type='button';del.className='rec-del';del.textContent='×';del.setAttribute('aria-label',r.task+' 기록 지우기');del.addEventListener('click',()=>{RECORDS=RECORDS.filter(x=>x!==r);dropRecord(r.id);saveRecords();renderRecords();toast('기록을 지웠어요. 다음 제안에서 빠져요.');});
       li.append(b,del);ul.appendChild(li);}
@@ -849,9 +852,11 @@
     finally{state.mood=keep.mood;state.axes=keep.axes;state.geo=keep.geo;state.appearance=keep.appearance;state.yaw=yaw;state.pitch=pitch;renderer.quality=q;renderNow();previewing=false;await new Promise(r=>setTimeout(r,0));}}
   let chipJob=null;
   function backfillChips(){if(chipJob||!renderer||renderFailed)return chipJob;chipJob=(async()=>{let n=0;
-    /* chips made before the v2 pipeline (keyed JPEG) are redrawn once per browser */let redo=false;try{redo=localStorage.getItem('tm-chip-v2')!=='1';}catch{}
-    for(const r of RECORDS.slice(0,60)){if(r.chip&&!redo)continue;try{const c=await makeChip(r.final);if(c){r.chip=c;n++;pushRecord(r);}}catch{}await new Promise(z=>setTimeout(z,30));}
-    if(n){saveRecords();}try{localStorage.setItem('tm-chip-v2','1');}catch{}})().finally(()=>{chipJob=null;});return chipJob;}
+    /* chips drawn before the current pipeline (v3: app look at 아이콘화 .85 by default) are redrawn once per record and browser.
+       The records API keeps no extra fields, so the redrawn ids are remembered here. */
+    let done=new Set();try{done=new Set(JSON.parse(localStorage.getItem('tm-chip-v3')||'[]'));}catch{}
+    for(const r of RECORDS.slice(0,60)){if(r.chip&&done.has(r.id))continue;try{const c=await makeChip(r.final);if(c){r.chip=c;n++;pushRecord(r);done.add(r.id);}}catch{}await new Promise(z=>setTimeout(z,30));}
+    if(n){saveRecords();renderRecords();}try{localStorage.setItem('tm-chip-v3',JSON.stringify([...done].slice(-200)));}catch{}})().finally(()=>{chipJob=null;});return chipJob;}
   async function sendToDemo(){
     /* Signed in with a database: the planner reads this same account directly, so just open it (same site, same sign-in). */
     if(ACCOUNT.user&&ACCOUNT.db){if(!RECORDS.length)return toast('먼저 ‘최종 저장’으로 기록을 남겨 주세요.');const w=window.open('/planner#demo','_blank');await backfillChips();if(!w)location.href='/planner#demo';return;}
@@ -882,7 +887,7 @@
     renderNow();r.final=snapshot();r.thumb=grabThumb(128);r.at=Date.now();r.family=(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:r.family;})();
     r.chip=(await makeChip(r.final))||r.chip;saveRecords();pushRecord(r);renderRecords();openRecEdit(r);toast('기록 ‘'+r.task+'’을 다듬은 모습으로 바꿨어요. 플래너에도 이 모습으로 보여요.',3600);}
   function createFlow(){
-    loadRecords();renderRecords();setStep(1);
+    loadRecords();renderRecords();setStep(1);setTimeout(backfillChips,1800);
     $('rec-icon').addEventListener('input',e=>{state.geo.icon=clamp(Number(e.target.value)/100,0,1);paintRecEdit();syncUI();invalidate();persist();});
     $('rec-edit-apply').addEventListener('click',applyRecEdit);$('rec-edit-close').addEventListener('click',closeRecEdit);
     {const g=$('save-kinds');for(const[k,v]of Object.entries(KINDS)){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.dataset.kind=k;b.textContent=v;b.addEventListener('click',()=>{SAVE_KIND=k;paintKinds();});g.appendChild(b);}}
