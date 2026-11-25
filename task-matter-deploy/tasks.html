@@ -438,11 +438,11 @@ const back=to=>`<button class="back" data-act="go" data-v="${to}" aria-label="�
 const axChips=(cur,act)=>`<div class="chips">${axList().map(a=>`<button class="chip" data-act="${act}" data-v="${a.id}" aria-pressed="${cur===a.id}"><span class="dot" style="background:${hexOfHue(a.h)}"></span>${esc(a.ko)}</button>`).join('')}</div>`;
 const minChips=(cur,act)=>`<div class="chips">${[10,25,45,90].map(m=>`<button class="chip" data-act="${act}" data-v="${m}" aria-pressed="${cur===m}">${m}분</button>`).join('')}</div>`;
 function acctLine(){return S.acct==='in'?`계정에 저장됨 · ${S.tasks.length}개`:S.acct==='out'?'로그인하면 계정에 저장되고 하루 보내기 더미에 올라가요':'계정 확인 중…'}
-function sList(){const ax=axList(),T=S.tasks,groups=ax.map(a=>({a,ts:T.filter(t=>t.axis===a.id)})),lost=T.filter(t=>!ax.some(a=>a.id===t.axis));
+function sList(){const ax=axList(),closed=S.tasks.filter(t=>t.status&&t.status!=='open'),T=S.tasks.filter(t=>!closed.includes(t)),groups=ax.map(a=>({a,ts:T.filter(t=>t.axis===a.id)})),lost=T.filter(t=>!ax.some(a=>a.id===t.axis));
  if(lost.length)groups.push({a:{id:'',ko:'지운 축',h:0,gone:true},ts:lost});
- const row=t=>`<button class="row" data-act="open" data-v="${t.id}">${iconOf(t,42)}<div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="mt">${t.mins}분 · <span class="jev">${esc(jevText(t))}</span></div></div></button>`;
+ const row=t=>`<button class="row" data-act="open" data-v="${t.id}">${iconOf(t,42)}<div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="mt">${t.status&&t.status!=='open'?`${t.status==='done'?'끝냄':'버림'}${t.doneAt?' · '+new Date(t.doneAt).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'}):''}`:`${t.mins}분`}${t.starts?` · ${t.starts}번 시작`:''} · <span class="jev">${esc(jevText(t))}</span></div></div></button>`;
  return `<div class="hd"><div style="flex:1;min-width:0"><div class="sub">${acctLine()}</div><h2 style="margin-top:2px">할 일</h2></div><button class="hbtn" data-act="go" data-v="dex">도감</button><button class="hbtn" data-act="go" data-v="kit">키트</button></div>
- <div class="scroll" style="padding-bottom:100px">${T.length?groups.filter(g=>g.ts.length).map(g=>`<div class="grp"><span class="dot" style="background:${g.a.gone?'#B9BFCC':hexOfHue(g.a.h)}"></span>${esc(g.a.ko)}<b>${g.ts.length}</b></div><div class="rows">${g.ts.map(row).join('')}</div>`).join('')
+ <div class="scroll" style="padding-bottom:100px">${T.length?groups.filter(g=>g.ts.length).map(g=>`<div class="grp"><span class="dot" style="background:${g.a.gone?'#B9BFCC':hexOfHue(g.a.h)}"></span>${esc(g.a.ko)}<b>${g.ts.length}</b></div><div class="rows">${g.ts.map(row).join('')}</div>`).join('')+(closed.length?`<div class="grp"><span class="dot" style="background:#B9BFCC"></span>끝낸 일 · 버린 일<b>${closed.length}</b></div><div class="rows" style="opacity:.62">${closed.map(row).join('')}</div>`:'')
   :`<div class="empty"><div class="big">+</div>아직 저장한 할 일이 없어요.<br>할 일을 적으면 모양을 세 가지 추천해 드려요.</div>`}</div>
  ${S.toast?`<div class="toast fix" role="status">${esc(S.toast)}</div>`:''}
  <div class="fab"><button data-act="new" aria-label="할 일 추가">+</button></div>`}
@@ -477,7 +477,7 @@ function sTune(){const e=curEdit(),s=SH[e.shape],j=jev(e),old=!!S.editing;askJev
  <div class="sec"><div class="lab">색</div><div class="sw">${PAL[S.pal].map((c,i)=>`<button data-act="col" data-v="${i}" aria-pressed="${e.col===i}" style="background:${c}" aria-label="색 ${i+1}"></button>`).join('')}</div></div>
  <div class="sec"><div class="lab">마음 5축</div>${MIND.map(m=>`<div class="step5"><span>${m.ko}</span><div class="opts">${m.s.map((w,i)=>`<button data-act="mind" data-k="${m.k}" data-v="${i}" aria-pressed="${e.mind[m.k]===i}">${w}</button>`).join('')}</div></div>`).join('')}<div class="sub" style="margin-top:6px;line-height:1.5">하나됨이 낮을수록 아이콘 가장자리가 살짝 번져요.</div></div>
  </div>
- <div class="foot">${old?'<button class="btn warn" data-act="del" style="flex:1">지우기</button>':''}<button class="btn" data-act="save" style="flex:1.6">저장</button></div>`}
+ <div class="foot">${old?'<button class="btn warn" data-act="del" style="flex:1">지우기</button>':''}${old&&e.status&&e.status!=='open'?'<button class="btn ghost" data-act="reopen" style="flex:1.3">더미에 다시</button>':''}<button class="btn" data-act="save" style="flex:1.6">저장</button></div>`}
 const prevHTML=(e,j)=>`${iconOf(e,180)}<span class="nm">${esc(e.name)}${j.line?`<span class="tl">${esc(j.line)} <i>${jevSrc(j)}</i></span>`:''}</span><span class="jev">${esc(j.p>=.88?j.label:j.label+' '+pct(j.p))}</span>`;
 function diffLines(e,o){const L=[];const f=(k,lab)=>{const d=(e[k]||0)-(o[k]||0);if(Math.abs(d)>.04)L.push(`${lab} <b>${d>0?'+':''}${d.toFixed(2)}</b>`)};
  if(e.shape!==o.shape)L.push(`도형 <b>${SH[o.shape].ko} → ${SH[e.shape].ko}</b>`);f('pa',SH[e.shape].a);f('pb',SH[e.shape].b);f('bend','휨');f('taper','가늘어짐');
@@ -520,7 +520,7 @@ const PAPI=(location.hostname.endsWith('task-matter-psi.vercel.app')||location.p
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 async function api(method,body){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}if(!tk)return null;
  try{const r=await fetch(PAPI,{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}
-const pack=t=>({id:t.id,at:t.at,name:t.name,axis:t.axis,mins:t.mins,shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend||0,taper:t.taper||0,ratio:t.ratio??.5,col:t.col,mind:{...t.mind},fix:{bend:t.fix?.bend||0}});
+const pack=t=>({id:t.id,at:t.at,name:t.name,axis:t.axis,mins:t.mins,shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend||0,taper:t.taper||0,ratio:t.ratio??.5,col:t.col,mind:{...t.mind},fix:{bend:t.fix?.bend||0},status:t.status||'open',doneAt:t.doneAt??null,starts:t.starts||0,last:t.last||null});
 let toastT=0;function toast(m){S.toast=m;clearTimeout(toastT);toastT=setTimeout(()=>{S.toast=null;if(S.scr==='list')draw()},2600)}
 async function persist(list){if(S.acct!=='in')return true;const r=await api('POST',list.length===1?{task:pack(list[0])}:{tasks:list.map(pack)});if(!r){toast('저장하지 못했어요. 잠시 뒤 다시 해 주세요.');if(S.scr==='list')draw()}return !!r}
 let uid;
@@ -559,6 +559,7 @@ scr.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');
  case'shape':curEdit().shape=v;draw();break;
  case'col':curEdit().col=+v;draw();break;
  case'mind':curEdit().mind[b.dataset.k]=+v;draw();break;
+ case'reopen':{const e=curEdit();e.status='open';e.doneAt=null;}
  case'save':{const e=curEdit();if(!String(e.name||'').trim())return;const old=S.editing?S.tasks.find(x=>x.id===S.editing):null;
   const from=old?null:S.recs[S.pick];
   const t={...pack({...e,name:e.name.trim(),id:old?old.id:rid(),at:old?old.at:Date.now(),fix:old?old.fix:{bend:(e.bend||0)-(from.bend||0)}}),local:S.acct!=='in'};
