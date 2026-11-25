@@ -107,6 +107,8 @@ body.show-guess .guess-tag{display:inline-block}
 .preview{display:grid;place-items:center;background:var(--soft);margin:0 20px 14px;border-radius:22px;height:200px;position:relative}
 .preview .nm{position:absolute;left:14px;bottom:12px;font-weight:700}
 .preview .jev{position:absolute;right:14px;bottom:13px}
+.tl{font-size:12px;color:var(--accent);font-weight:600}.tl i{font-style:normal;color:var(--dim);font-weight:400}
+.preview .nm .tl{display:block;margin-top:2px}
 .shapes{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
 .fam{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--soft);flex:none;flex-direction:column}
 .fam small{font-size:10px;color:var(--dim);padding-left:4px}
@@ -349,15 +351,49 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const pct=p=>Math.round(p*100)+'%';
 const mindBars=m=>`<div class="mind">${MIND.map(x=>`<div>${x.ko}<i><b style="width:${(m[x.k]+1)*20}%"></b></i></div>`).join('')}</div>`;
 
-/* ---------- Jev-style naming: how far the tuned values sit from the base shape ---------- */
-function jev(t){const s=SH[t.shape];
- const dev=[['a',Math.abs(t.pa-.45)],['b',Math.abs(t.pb-.45)],['bend',Math.abs(t.bend||0)],['taper',Math.abs(t.taper||0)]].sort((x,y)=>y[1]-x[1]);
- const top=dev[0],p=Math.max(.38,Math.min(.97,.97-top[1]*.55-(dev[1][1]>.3?.08:0)));
- let word='';if(top[1]>.22)word=top[0]==='a'?s.ad:top[0]==='b'?s.bd:top[0]==='bend'?'비틀린':'끝이 가는';
- if(p<.5)return {label:'새 계열?',p};
- if(p>=.88||!word)return {label:s.ko,p};
- return {label:`${word} ${s.ko}`,p}}
-function jevText(t){const j=jev(t);return j.p>=.88?j.label:`${j.label} · ${pct(j.p)}`}
+/* ---------- The lab's criteria, calibrated for these 2D icons ----------
+   Shape layer: the lab's variant words (OWN_WORDS + 비튼/위로 솟은/납작한/길쭉한/내려앉은), with the icon's values mapped onto the lab's
+   modifiers: bend → twist, taper (top narrows) → lab taper .5+taper/2, ratio → stretch, 마음 0-4 → mood 0-1.
+   Task layer: the lab's own module (/task-layer.js: PRIM_AFF mood, KIND_AFF axis type, PRIM_TASKS text, own records), limited to the
+   19 shapes drawn here. Jev/Clef (/api/classify, task-only mode) replaces it when it answers, the same way the lab's chip does. */
+let TL=null;
+import('/task-layer.js').then(m=>{TL=m;if(S.scr==='recs'&&S.recsKey==='rules'){const pk=S.pick;recommend();S.pick=pk}draw()}).catch(()=>{});
+const DRAW_IDS=SHAPES.map(s=>s.id),KINDS=['project','weekly','chores','classes'];
+const moodOf=m=>({weight:(m?.w??2)/4,pull:(m?.a??2)/4,tension:(m?.t??2)/4,urgency:(m?.u??2)/4,cohesion:(m?.o??2)/4});
+const kindOf=ax=>KINDS.includes(ax)?ax:null;
+const OWN_WORDS={capsule:[['짧은','긴'],['가는','통통한']],arch:[['다리 짧은','다리 긴'],[null,'공 달린']],coil:[['느슨한','많이 감긴'],['가는','굵은']],knot:[['가는','굵은'],[null,null]],link:[['살짝 걸친','깊게 겹친'],['가는','굵은']],
+ peanut:[['꼭 붙은','길게 늘어난'],['아래가 작은',null]],cluster:[['촘촘한','흩어진'],[null,'녹아 붙은']],ribbed:[['굵은 주름','잔주름'],['얕은 홈','깊게 파인']],stack:[['두 장','네 장'],['얇은','두꺼운']],
+ twistbar:[[null,null],['살짝 비튼','많이 비튼']],sparkle:[[null,'입체'],['통통한','뾰족한']],burst:[['가시 적은','가시 많은'],['가시 짧은','가시 긴']],flower:[[null,null],['얇은','두툼한']],frame:[[null,null],['가는 살','두꺼운 살']],honeycomb:[[null,null],['얇은 벽','두꺼운 벽']]};
+function shapeWords(t){const w=[],add=(x,v)=>{if(v>0)w.push([v,x])},pa=t.pa??.5,pb=t.pb??.5;
+ const own=OWN_WORDS[t.shape];if(own){let best=null;[pa,pb].forEach((v,i)=>{const[lo,hi]=own[i];if(v<.3&&lo&&(!best||(.5-v)*1.6>best[0]))best=[(.5-v)*1.6,lo];if(v>.7&&hi&&(!best||(v-.5)*1.6>best[0]))best=[(v-.5)*1.6,hi]});if(best)add(best[1],best[0])}
+ if(t.shape==='gem')add(['사면','육면','팔면','십이면','이십면'][Math.min(4,Math.floor(pa*5))],.45);
+ if(t.shape==='twistbar')add(['세모','네모','오각','육각'][Math.round(3*pa)],.4);
+ if(t.shape==='flower')add((5+Math.round(5*pa))+'잎',.35);
+ if(t.shape==='honeycomb')add(pa<.34?'세 칸':pa<.67?'네 칸':'일곱 칸',.35);
+ const twist=t.bend||0,taper=.5+(t.taper||0)/2,stretch=t.ratio??.5,weight=moodOf(t.mind).weight;
+ add('비튼',twist>.25?twist:0);add('위로 솟은',taper>.65?(taper-.5)*2:0);add('납작한',stretch<.35?(.5-stretch)*2:0);add('길쭉한',stretch>.65?(stretch-.5)*2:0);add('내려앉은',weight>.65?weight-.3:0);
+ return w.sort((x,y)=>y[0]-x[0]).slice(0,2).map(x=>x[1])}
+/* task layer: Jev/Clef's answer when it has one for exactly this text·axis·마음, else the lab's local calculation */
+const JEV=new Map();let jevOff=false;
+const tKey=t=>[(t.name||'').trim(),t.axis||'',MIND.map(m=>t.mind?.[m.k]??2).join('')].join('|');
+const records=skip=>S.tasks.filter(x=>x.id!==skip).map(x=>({task:x.name,prim:x.shape}));
+function taskOf(t){if(!TL||!(t.name||'').trim())return null;const j=JEV.get(tKey(t));if(j)return j;
+ return TL.localTaskLayer({text:t.name,kind:kindOf(t.axis),mood:moodOf(t.mind),records:records(t.id),choices:DRAW_IDS})}
+async function askJev(t,then){if(jevOff||!TL||location.protocol==='file:')return;const k=tKey(t);if(!(t.name||'').trim()||JEV.has(k))return;JEV.set(k,null);
+ const lt=TL.localTaskLayer({text:t.name,kind:kindOf(t.axis),mood:moodOf(t.mind),records:records(t.id),choices:DRAW_IDS});
+ try{const r=await fetch('/api/classify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task:{text:t.name.trim().slice(0,80),kind:kindOf(t.axis),mood:moodOf(t.mind),local:Object.fromEntries(lt.all.slice(0,5)),choices:DRAW_IDS}})});
+  const d=await r.json().catch(()=>({}));if(!r.ok){if([400,401,403,404,405,503].includes(r.status))jevOff=true;JEV.delete(k);return}
+  const x=d.task;if(!x||!SH[x.choice]||!Array.isArray(x.probs))return;const probs=x.probs.filter(p=>Array.isArray(p)&&SH[p[0]]);
+  JEV.set(k,{choice:x.choice,p:+x.p||0,probs,all:probs.length?probs:lt.all,strength:x.strength||lt.strength,kind:lt.kind,source:'jev',model:/clef/i.test(d.model||'')?'Clef':'Jev'});then&&then()}catch(_){JEV.delete(k)}}
+function jev(t){const s=SH[t.shape],adj=shapeWords(t).join(' ');
+ const dev=Math.max(Math.abs((t.pa??.5)-.5)*.9,Math.abs((t.pb??.5)-.5)*.9,(t.bend||0)*.5,(t.taper||0)*.6,Math.abs((t.ratio??.5)-.5));
+ const p=Math.max(.3,Math.min(.97,.97-dev*.75));
+ const band=p<.4?'new':p>=.7&&!adj?'base':'variant',label=band==='new'?'새 형태 · '+s.ko+' 바탕':(adj?adj+' ':'')+s.ko;
+ const task=taskOf(t);let fit=null,line='';
+ if(task){fit=TL.fitOf(t.shape,task);line=TL.taskLine(t.shape,task,fit.level,id=>SH[id]?.ko||id)}
+ return {label,p,band,task,fit,line}}
+function jevText(t){const j=jev(t);return (j.p>=.88?j.label:`${j.label} ${pct(j.p)}`)+(j.line?' · '+j.line:'')}
+const jevSrc=j=>j.task?.source==='jev'?j.task.model+' 판단':'랩 기준';
 
 /* ---------- suggestions: a rule-based first guess, the person's own similar tasks, and a blend ---------- */
 const grams=s=>{s=s.replace(/\s+/g,'');const g=new Set();for(let i=0;i<s.length-1;i++)g.add(s.slice(i,i+2));if(s.length===1)g.add(s);return g};
@@ -376,7 +412,12 @@ function recommend(){const d=S.draft,txt=d.text.trim()||'새 할 일',col=axCol(
  const mind={...r[4]};
  if(d.feel.includes('미루고 싶음'))mind.a=0;if(d.feel.includes('금방 끝남'))mind.w=Math.max(0,mind.w-1);if(d.feel.includes('긴장됨'))mind.t=Math.min(4,mind.t+1);if(d.feel.includes('막막함'))mind.o=Math.max(0,mind.o-1);if(d.feel.includes('설렘'))mind.a=4;
  const base={name:txt,axis:d.axis,mins:d.mins,col,ratio:.5,taper:0};
- const ai={...base,shape:r[1],pa:r[2],pb:r[3],bend:mind.t>=3?.25:0,mind,tag:'추천',tagc:'ai',why:r[5]};
+ const probe={name:txt,axis:d.axis,mind},lt=taskOf(probe);
+ const BEND={still:0,light:.1,clear:.22,strong:.35};
+ const ai=lt?{...base,shape:lt.choice,pa:.45,pb:.5,bend:BEND[lt.strength]??0,mind,tag:'추천',tagc:'ai',why:aiWhy(txt,lt)}
+  :{...base,shape:r[1],pa:r[2],pb:r[3],bend:mind.t>=3?.25:0,mind,tag:'추천',tagc:'ai',why:r[5]};
+ S.recsKey=lt?(lt.source==='jev'?'jev':'lab')+'|'+tKey(probe):'rules';
+ if(lt&&lt.source!=='jev')askJev(probe,()=>{if(S.scr==='recs'&&S.recs&&!S.recsKey.startsWith('jev')&&S.recsKey.endsWith(tKey(probe))){const pk=S.pick;recommend();S.pick=Math.min(pk,S.recs.length-1);draw()}});
  const recs=[ai],nb=neighbours(txt).filter(n=>n.s>.08);
  if(nb.length){const votes={};nb.forEach(n=>votes[n.r.shape]=(votes[n.r.shape]||0)+n.s);
   const best=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0][0],top=nb.find(n=>n.r.shape===best).r;
@@ -387,6 +428,8 @@ function recommend(){const d=S.draft,txt=d.text.trim()||'새 할 일',col=axCol(
    mind:Object.fromEntries(MIND.map(m=>[m.k,Math.round((ai.mind[m.k]+me.mind[m.k])/2)])),tag:'섞기',tagc:'',why:'추천 도형에 내 기록의 굵기·휨·색을 반씩'};
   recs.push(me,mix)}
  S.recs=recs;S.pick=0;S.edit=null;S.saved=null;S.align=null;S.alignDone=null}
+function aiWhy(txt,lt){const q=TL.embedText(txt);let ex='',bs=0;for(const e of TL.PRIM_TASKS[lt.choice]||[]){const v=TL.sim(q,TL.embedText(e));if(v>bs){bs=v;ex=e}}
+ return `${lt.source==='jev'?lt.model+' 판단':'랩 기준'} 1순위${bs>.25?` · "${ex}"와 같은 결`:''} · ${TL.STRENGTH_WORDS[lt.strength]||''}`}
 function snapMix(a,b){const p=PAL[S.pal],A=rgb(p[a]),B=rgb(p[b]),m=A.map((v,i)=>(v+B[i])/2);let best=0,bd=1e9;p.forEach((c,i)=>{const d=rgb(c).reduce((s,v,j)=>s+(v-m[j])**2,0);if(d<bd){bd=d;best=i}});return best}
 
 /* ---------- screens ---------- */
@@ -416,11 +459,11 @@ function sAdd(){const d=S.draft,nb=S.tasks.length?neighbours(d.text).filter(n=>n
 const nbrBox=nb=>nb.length?`<div class="nbr"><b>비슷한 내 기록</b> <span class="sub">추천에 섞여요</span>${nb.map(n=>`<div class="it">${iconOf(n.r,28)}<span style="flex:1">${esc(n.r.name)}</span><span class="jev">${pct(n.s)}</span></div>`).join('')}</div>`:'';
 function sRecs(){if(!S.recs)recommend();const R=S.recs;
  return `<div class="hd">${back('add')}<div style="flex:1;min-width:0"><div class="sub">추천 ${R.length}안</div><h2 style="font-size:18px;margin-top:2px">${esc(S.draft.text||'새 할 일')}</h2></div></div>
- <div class="scroll"><div class="sec" style="display:grid;gap:10px">${R.map((r,i)=>`<button class="rec" data-act="pick" data-v="${i}" aria-pressed="${S.pick===i}">${iconOf(r,92)}<div style="min-width:0;flex:1"><span class="tg ${r.tagc}">${r.tag}</span><div class="nm">${esc(jev(r).label)} <span class="jev">${pct(jev(r).p)}</span></div><div class="why">${esc(r.why)}</div>${mindBars(r.mind)}</div></button>`).join('')}</div>
+ <div class="scroll"><div class="sec" style="display:grid;gap:10px">${R.map((r,i)=>`<button class="rec" data-act="pick" data-v="${i}" aria-pressed="${S.pick===i}">${iconOf(r,92)}<div style="min-width:0;flex:1"><span class="tg ${r.tagc}">${r.tag}</span>${(j=>`<div class="nm">${esc(j.label)}${j.p<.88?` <span class="jev">${pct(j.p)}</span>`:''}</div>${j.line?`<div class="tl" style="margin-top:2px">${esc(j.line)}</div>`:''}`)(jev(r))}<div class="why">${esc(r.why)}</div>${mindBars(r.mind)}</div></button>`).join('')}</div>
  ${R.length<3?'<div class="sec sub" style="line-height:1.5">비슷한 할 일이 저장돼 있으면 "내 기록 기반"과 "섞기"도 같이 나와요.</div>':''}</div>
  <div class="foot"><button class="btn ghost" data-act="recommend" style="flex:1">다시 추천</button><button class="btn" data-act="tune" style="flex:1.4">이걸로 다듬기</button></div>`}
 function curEdit(){if(!S.edit){if(!S.recs)recommend();const r=S.recs[S.pick];S.edit={...r,mind:{...r.mind}}}return S.edit}
-function sTune(){const e=curEdit(),s=SH[e.shape],j=jev(e),old=!!S.editing;
+function sTune(){const e=curEdit(),s=SH[e.shape],j=jev(e),old=!!S.editing;askJev(e,softPreview);
  const slider=(k,lab,v)=>`<label class="sl"><span>${lab}</span><input type="range" min="0" max="1" step="0.05" value="${v}" data-act="slide" data-k="${k}" aria-label="${lab}"><output>${(+v).toFixed(2)}</output></label>`;
  return `<div class="hd">${back(old?'list':'recs')}<h2>${old?'할 일 고치기':'세부 조정'}</h2>${old?'':`<span class="tg sub">${S.recs[S.pick].tag}에서 시작</span>`}</div>
  <div class="preview" id="tunePrev">${prevHTML(e,j)}</div>
@@ -435,7 +478,7 @@ function sTune(){const e=curEdit(),s=SH[e.shape],j=jev(e),old=!!S.editing;
  <div class="sec"><div class="lab">마음 5축</div>${MIND.map(m=>`<div class="step5"><span>${m.ko}</span><div class="opts">${m.s.map((w,i)=>`<button data-act="mind" data-k="${m.k}" data-v="${i}" aria-pressed="${e.mind[m.k]===i}">${w}</button>`).join('')}</div></div>`).join('')}<div class="sub" style="margin-top:6px;line-height:1.5">하나됨이 낮을수록 아이콘 가장자리가 살짝 번져요.</div></div>
  </div>
  <div class="foot">${old?'<button class="btn warn" data-act="del" style="flex:1">지우기</button>':''}<button class="btn" data-act="save" style="flex:1.6">저장</button></div>`}
-const prevHTML=(e,j)=>`${iconOf(e,180)}<span class="nm">${esc(e.name)}</span><span class="jev">${j.p>=.88?esc(j.label):esc(j.label)+' · '+pct(j.p)}</span>`;
+const prevHTML=(e,j)=>`${iconOf(e,180)}<span class="nm">${esc(e.name)}${j.line?`<span class="tl">${esc(j.line)} <i>${jevSrc(j)}</i></span>`:''}</span><span class="jev">${esc(j.p>=.88?j.label:j.label+' '+pct(j.p))}</span>`;
 function diffLines(e,o){const L=[];const f=(k,lab)=>{const d=(e[k]||0)-(o[k]||0);if(Math.abs(d)>.04)L.push(`${lab} <b>${d>0?'+':''}${d.toFixed(2)}</b>`)};
  if(e.shape!==o.shape)L.push(`도형 <b>${SH[o.shape].ko} → ${SH[e.shape].ko}</b>`);f('pa',SH[e.shape].a);f('pb',SH[e.shape].b);f('bend','휨');f('taper','가늘어짐');
  if(e.col!==o.col)L.push('색 <b>바뀜</b>');MIND.forEach(m=>{const d=e.mind[m.k]-o.mind[m.k];if(d)L.push(`${m.ko} <b>${d>0?'+':''}${d}</b>`)});return L}
@@ -450,7 +493,7 @@ function sSaved(){const e=S.saved;if(!e)return sList();const o=e.from,L=o?diffLi
  <div class="foot"><button class="btn ghost" data-act="go" data-v="list" style="flex:1">목록</button><a class="btn" href="${PLANNER}" style="flex:1.4">하루 보내기에서 보기</a></div>`}
 function sDex(){const used={};S.tasks.forEach(t=>used[t.shape]=(used[t.shape]||0)+1);
  const found=SHAPES.filter(s=>used[s.id]).length,list=S.dexFam==='전체'?SHAPES:SHAPES.filter(s=>s.fam===S.dexFam);
- const vars=S.tasks.map(t=>({t,j:jev(t)})).filter(x=>x.j.p<.88).slice(0,6);
+ const vars=S.tasks.map(t=>({t,j:jev(t)})).filter(x=>x.j.band!=='base').slice(0,6);
  return `<div class="hd">${back('list')}<div style="flex:1"><div class="sub">19개 중 ${found}개 만남</div><h2 style="margin-top:2px">도감</h2></div></div>
  <div class="tabs">${['전체',...FAMS].map(f=>`<button class="chip" data-act="dexfam" data-v="${f}" aria-pressed="${S.dexFam===f}">${f}</button>`).join('')}</div>
  <div class="scroll">
