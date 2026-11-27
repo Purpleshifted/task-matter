@@ -156,7 +156,6 @@ body.m-app .guide{display:none}body.m-app .wrap{grid-template-columns:auto}
 .mid{flex:1;min-height:0;position:relative;display:grid;place-items:center}
 .pile{position:relative;height:150px;flex:none;margin:0 10px 22px}
 .pile button{position:absolute;padding:0;border:none;background:none;border-radius:50%;touch-action:none;cursor:grab;isolation:isolate}
-.pile .plate{position:absolute;left:14%;right:14%;bottom:0;height:18%;border-radius:50%;opacity:.5;filter:blur(1.5px);z-index:-1;pointer-events:none}
 .plegend{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;margin:0 16px 6px;font-size:11.5px;color:var(--dim,#6B7080)}
 .plegend span{display:inline-flex;align-items:center;gap:5px}.plegend i{width:8px;height:8px;border-radius:50%}
 .discbtn{position:absolute;right:20px;bottom:190px;width:52px;height:52px;border-radius:50%;border:none;background:var(--accent);display:grid;place-items:center;z-index:3;box-shadow:0 8px 18px -8px rgba(60,50,140,.7)}
@@ -364,22 +363,19 @@ const GLASS_FRAG=`#ifdef USE_TRANSMISSION
 #endif`;
 const VIEW0 = {yaw:-.35,pitch:0,roll:0};
 const R = 256;
-let renderer=null, scene, cam, envTex, speckle, ground, keyL, WEBP=false;
+let renderer=null, scene, cam, envTex, speckle, keyL, WEBP=false;
 try{
   renderer = new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
   renderer.setPixelRatio(1); renderer.setSize(R,R);
-  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
   scene = new THREE.Scene();
   const pm = new THREE.PMREMGenerator(renderer);
   envTex = pm.fromScene(new RoomEnvironment(),0.04).texture;
   scene.environment = envTex;
   const key = new THREE.DirectionalLight(0xffffff,1.6); key.position.set(1.2,5,2); scene.add(key); keyL=key;
-  key.castShadow=true; key.shadow.mapSize.set(1024,1024); key.shadow.radius=6; key.shadow.blurSamples=16; key.shadow.bias=-.0015;
-  Object.assign(key.shadow.camera,{left:-2,right:2,top:2,bottom:-2,near:.5,far:12});
   const fill = new THREE.DirectionalLight(0xdfe6ff,.5); fill.position.set(-3,1.5,-2); scene.add(fill);
-  ground = new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.ShadowMaterial({opacity:.16})); ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+  /* no ground shadow: tokens sit on cards and piles as they are (the kit rule: 그림자 없음) */
   try{WEBP=document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp')}catch(_){}
   scene.add(new THREE.HemisphereLight(0xffffff,0xb8bccc,.7));
   cam = new THREE.PerspectiveCamera(28,1,.1,50); cam.position.set(2.6,2.0,4.2); cam.lookAt(0,0,0);
@@ -496,14 +492,13 @@ function shapeURL(o,kit,size){size=size>300?512:R;
     const box=new THREE.Box3();gs.forEach(g=>{g.computeBoundingBox();box.union(g.boundingBox)});
     const c=box.getCenter(new THREE.Vector3());const sz=box.getSize(new THREE.Vector3());const sc=1.85/Math.max(sz.x,sz.y,sz.z);
     const grp=new THREE.Group();const mat=material(kit,o.hex,{trans:o.trans,rough:o.rough==null||o.rough===''?NaN:+o.rough,grad,surf:o.surf});
-    for(const g of gs){const m=new THREE.Mesh(g,mat);m.position.copy(c).multiplyScalar(-sc);m.scale.setScalar(sc);m.renderOrder=1;m.castShadow=true;grp.add(m)}
+    for(const g of gs){const m=new THREE.Mesh(g,mat);m.position.copy(c).multiplyScalar(-sc);m.scale.setScalar(sc);m.renderOrder=1;grp.add(m)}
     const cfg=SHELL[o.surf],shells=[];if(cfg){const gr=o.grow==null||o.grow===''?.5:+o.grow,len=cfg.len*(.35+1.3*gr)/sc,dens=cfg.dens*sc;
       const sm=material(kit,o.hex,{rough:o.rough==null||o.rough===''?NaN:+o.rough,grad,surf:o.surf});
       for(let i=1;i<=cfg.n;i++){const m=shellMaterial(sm,cfg,i/cfg.n,len,dens);shells.push(m);for(const g of gs){const s=new THREE.Mesh(g,m);s.position.copy(c).multiplyScalar(-sc);s.scale.setScalar(sc);grp.add(s)}}sm.dispose()}
     let fur=null;if(o.surf==='fur'){fur=furMesh(grp.children.slice(),o.hex,grad?o.hex2:o.hex,o.grow==null||o.grow===''?.55:+o.grow,size);grp.add(fur)}
     const core=((+o.trans||0)>.15||SEE.includes(o.surf))&&o.core&&o.core!=='none'?coreMeshes(o.core,o.hex,o.hex2):[];core.forEach(m=>{m.scale.multiplyScalar(Math.min(1.4,sc*.9));grp.add(m)});
     const num=(v,d)=>v==null||v===''||!Number.isFinite(+v)?d:+v;grp.rotation.order='ZXY';grp.rotation.set(num(o.pitch,VIEW0.pitch),num(o.yaw,VIEW0.yaw),num(o.roll,VIEW0.roll));scene.add(grp);
-    grp.updateMatrixWorld(true);const wb=new THREE.Box3().setFromObject(grp);ground.position.y=wb.min.y-.005;grp.position.y=-(wb.min.y+wb.max.y)/2*.0;
     if(renderer.getSize(new THREE.Vector2()).x!==size)renderer.setSize(size,size);renderer.render(scene,cam);url=WEBP?renderer.domElement.toDataURL('image/webp',.92):renderer.domElement.toDataURL('image/png');scene.remove(grp);gs.forEach(g=>g.dispose());mat.dispose();shells.forEach(m=>m.dispose());if(fur){fur.geometry.dispose();fur.material.dispose()}core.forEach(m=>{m.geometry.dispose();m.material.dispose()});
   }
   cache.set(k,url);while(cache.size>260)cache.delete(cache.keys().next().value);return url;
@@ -869,7 +864,7 @@ function slider(cur){const MIN=5,MAX=120,pc=x=>(x-MIN)/(MAX-MIN)*100,free=S.stag
  return `<div class="tm" data-h="time"><b class="tmv">${v}</b>${D()?`<small class="tml">${free?'자유':`AI 범위 ${lo}–${hi}분`}</small>`:''}<div class="trk" id="trk" data-lo="${lo}" data-hi="${hi}" role="slider" aria-label="작업 시간" aria-valuemin="${lo}" aria-valuemax="${hi}" aria-valuenow="${v}">${free?'':`<i class="rng" style="left:${pc(lo)}%;width:${pc(hi)-pc(lo)}%"></i>`}<span class="th" style="left:${pc(v)}%"></span></div></div>`}
 function pileHTML(){let x=0,y=0,row=0;const W=360;
  const P=pile(),lg=OWN()&&P.length?`<div class="plegend">${S.axes.filter(a=>P.some(t=>t.axis===a)).map(a=>`<span><i style="background:${hsl(axOf(a).h)}"></i>${esc(axName(a))} ${P.filter(t=>t.axis===a).length}</span>`).join('')}</div>`:'';
- return `${lg}<div class="pile">${P.map((t,i)=>{const s=sizeOf(t.min);if(x+s>W){row++;x=18+row*10;y+=s*.58}const own=!!t.icon,an=own?' · '+axName(t.axis):'',h=`<button data-a="box" data-v="${t.id}" data-h="pile-${t.axis}" aria-label="${esc(t.name+an)}" title="${esc(t.name+an)}" style="left:${x}px;bottom:${y}px;z-index:${10-row}">${own?`<i class="plate" style="background:${hsl(axOf(t.axis).h)}"></i>`:''}${tok(t,s)}</button>`;x+=s*.82;return h}).join('')}</div>`}
+ return `${lg}<div class="pile">${P.map((t,i)=>{const s=sizeOf(t.min);if(x+s>W){row++;x=18+row*10;y+=s*.58}const own=!!t.icon,an=own?' · '+axName(t.axis):'',h=`<button data-a="box" data-v="${t.id}" data-h="pile-${t.axis}" aria-label="${esc(t.name+an)}" title="${esc(t.name+an)}" style="left:${x}px;bottom:${y}px;z-index:${10-row}">${tok(t,s)}</button>`;x+=s*.82;return h}).join('')}</div>`}
 const C=150,RAD=112;
 const baseAng=(i,n)=>-Math.PI/2+i/n*Math.PI*2,ptAt=a=>[C+Math.cos(a)*RAD,C+Math.sin(a)*RAD];
 function axPos(i,n){return ptAt(baseAng(i,n))}

@@ -6261,7 +6261,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
      - true alpha from two renders (white and black backdrop): alpha = 1 - (white - black). Soft edges and see-through
        materials keep their real transparency, no keying;
      - cropped by visible area (not bounding box) so a thin ring and a solid box carry the same weight;
-     - a faint contact shadow so the token sits on the surface instead of floating. */
+     - no contact shadow (removed 2026-11-27: the app shows tokens without anything under them). */
   async function makeChip(f){if(!f||!renderer||renderFailed)return'';
     const keep=snapshot(),q=renderer.quality,yaw=state.yaw,pitch=state.pitch,roll=state.roll;previewing=true;state.roll=0;
     try{
@@ -6278,9 +6278,7 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
       if(x1<x0)return'';
       const full=document.createElement('canvas');full.width=full.height=N;full.getContext('2d').putImageData(out,0,0);
       const T=256,c=document.createElement('canvas');c.width=c.height=T;const x=c.getContext('2d');
-      const s=Math.min(Math.sqrt(T*T*.3/area),T*.78/Math.max(x1-x0+1,y1-y0+1)),cx=(x0+x1)/2,cy=(y0+y1)/2,bot=T/2+(y1-cy)*s;
-      x.save();x.translate(T/2,Math.min(T*.94,bot+T*.025));x.scale(1,.22);const sh=x.createRadialGradient(0,0,0,0,0,(x1-x0)*s*.42);
-      sh.addColorStop(0,'rgba(30,24,48,.22)');sh.addColorStop(1,'rgba(30,24,48,0)');x.fillStyle=sh;x.beginPath();x.arc(0,0,(x1-x0)*s*.42,0,Math.PI*2);x.fill();x.restore();
+      const s=Math.min(Math.sqrt(T*T*.3/area),T*.78/Math.max(x1-x0+1,y1-y0+1)),cx=(x0+x1)/2,cy=(y0+y1)/2;
       x.imageSmoothingQuality='high';x.drawImage(full,T/2-cx*s,T/2-cy*s-T*.02,N*s,N*s);
       let url=c.toDataURL('image/webp',.9);if(!url.startsWith('data:image/webp'))url=c.toDataURL('image/png');return url;
     }catch{return'';}
@@ -6289,9 +6287,9 @@ destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.c
   function backfillChips(){if(chipJob||!renderer||renderFailed)return chipJob;chipJob=(async()=>{let n=0;
     /* chips drawn before the current pipeline (v3: app look at 아이콘화 .85 by default) are redrawn once per record and browser.
        The records API keeps no extra fields, so the redrawn ids are remembered here. */
-    let done=new Set();try{done=new Set(JSON.parse(localStorage.getItem('tm-chip-v4')||'[]'));}catch{}
+    let done=new Set();try{done=new Set(JSON.parse(localStorage.getItem('tm-chip-v5')||'[]'));}catch{}
     for(const r of RECORDS.slice(0,60)){if(r.chip&&done.has(r.id))continue;try{const c=await makeChip(r.final);if(c){r.chip=c;n++;pushRecord(r);done.add(r.id);}}catch{}await new Promise(z=>setTimeout(z,30));}
-    if(n){saveRecords();renderRecords();}try{localStorage.setItem('tm-chip-v4',JSON.stringify([...done].slice(-200)));}catch{}})().finally(()=>{chipJob=null;});return chipJob;}
+    if(n){saveRecords();renderRecords();}try{localStorage.setItem('tm-chip-v5',JSON.stringify([...done].slice(-200)));}catch{}})().finally(()=>{chipJob=null;});return chipJob;}
   async function sendToDemo(){
     /* Signed in with a database: the planner reads this same account directly, so just open it (same site, same sign-in). */
     if(ACCOUNT.user&&ACCOUNT.db){if(!RECORDS.length)return toast('먼저 ‘최종 저장’으로 기록을 남겨 주세요.');const w=window.open('/planner#demo','_blank');await backfillChips();if(!w)location.href='/planner#demo';return;}
