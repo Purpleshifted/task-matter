@@ -55,10 +55,10 @@ case 5:{let qx=Math.hypot(x,y)-.72,len=Math.hypot(qx,z),ch=Math.max(Math.abs(qx)
 case 6:{let e=(Math.sqrt(x*x/.62+y*y/1.15+z*z/.62)-1)*.8,hx=Math.max(Math.abs(x)*.866+Math.abs(z)*.5,Math.abs(z)),d=(hx+Math.abs(y)*.78-.92)*.8;return Pn(e,d,.55+.45*t)}
 case 7:{let r=Math.sqrt(x*x+y*y+z*z)+1e-9,ax=Math.abs(x)/r,ay=Math.abs(y)/r,az=Math.abs(z)/r,m=Math.max(ax,ay,az,(ax+ay+az)*.57735),k=5+20*t;return(r-(.6+.58*Math.pow(m,k)))*.55}
 }return 0}
-/* Task SDF. World-level: weight (settle/spread/flat seat). Shape-level: flip, stretch, taper, twist, fold symmetry, base primitive.
+/* Task SDF. World-level: weight (settle/spread/flat seat). Shape-level: flip, stretch, taper, twist, bend (bow sideways, used by the app's 휨), fold symmetry, base primitive.
    Then the original five axes, and cohesion fills from a shared core. Planar cuts (facet) are applied on the GPU, not here. */
 function ag(i){let t=Math.pow(fh(0,1,i.angularity),2),coh=i.cohesion||0,e=(1-i.regularity)*(1-.45*coh)*((i.prim|0)?.55:1),n=fh(0,1,i.entanglement),s=.235*Math.sqrt(i.porosity),r=Math.pow(i.texture,1.15)*(1-.6*coh),
-sag=fh(.35,1,i.weight||0),cut=-1.02+.34*sag,coreR=.22+.66*coh,pr=i.prim|0,pa=i.pa??.5,pb=i.pb??.5,fold=i.fold|0,flip=!!i.flip,st=Math.pow(2,((i.stretch??.5)-.5)*1.2),sq=Math.sqrt(st),tk=((i.taper??.5)-.5)*2,tw=(i.twist||0)*2.4;
+sag=fh(.35,1,i.weight||0),cut=-1.02+.34*sag,coreR=.22+.66*coh,pr=i.prim|0,pa=i.pa??.5,pb=i.pb??.5,fold=i.fold|0,flip=!!i.flip,st=Math.pow(2,((i.stretch??.5)-.5)*1.2),sq=Math.sqrt(st),tk=((i.taper??.5)-.5)*2,tw=(i.twist||0)*2.4,bd=i.bend||0;
 function tf(o,c,l){
 if(sag>1e-4){c=(c+.1*sag)*(1+.24*sag);let bl=fh(.5,-1.1,c),sp=1+.34*sag*bl;o/=sp;l/=sp}
 let gw=c;
@@ -66,6 +66,7 @@ if(flip)c=-c;
 if(st!==1){c/=st;o*=sq;l*=sq}
 if(Math.abs(tk)>1e-3){let f=1+1.5*Math.abs(tk)*Math.max(0,(tk>0?c:-c)+1)*.5;o*=f;l*=f}
 if(tw>1e-4){let a=tw*c,ca=Math.cos(a),sa=Math.sin(a),x=o*ca-l*sa;l=o*sa+l*ca;o=x}
+if(Math.abs(bd)>1e-4){let cc=Math.max(-1,Math.min(1,c));o-=bd*.55*(1-cc*cc)}
 if(fold>=2){let rr=Math.hypot(o,l),a=Math.atan2(l,o),sec=2*Math.PI/fold;a=Math.abs((a%sec+sec)%sec-sec/2);o=rr*Math.cos(a);l=rr*Math.sin(a)}
 return[o,c,l,gw]}
 function core(o,c,l){

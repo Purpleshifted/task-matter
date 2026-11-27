@@ -38,7 +38,7 @@ pigment=mTint;}pigment*=mix(1.,.6,uWeight*uWeight*uMoodTint);"""
 s = src
 # 1. SDF defaults + new SDF + resolution/primitive pass-through
 s = swap(s, 'uh=Object.freeze({angularity:.18,regularity:.7,entanglement:0,porosity:0,texture:.08})',
-         'uh=Object.freeze({angularity:.18,regularity:.7,entanglement:0,porosity:0,texture:.08,weight:0,cohesion:0,twist:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:0})')
+         'uh=Object.freeze({angularity:.18,regularity:.7,entanglement:0,porosity:0,texture:.08,weight:0,cohesion:0,twist:0,bend:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:0})')
 a = s.index('function ag(i){'); b = s.index('function ph(i={}){')
 s = s[:a] + read('sdf.js') + s[b:]
 s = swap(s, 'let b=new ke;return b.setAttribute("position",new he(l,3))', 'if(i.refine&&!(e.icon>.01))tmRefine(n,l,h,o);if(e.icon>.01)tmTaubin(l,h,u,Math.round(2+10*e.icon));if(e.facet>.03)({l,h,p,u}=tmCutMesh(l,h,p,u,e.facet));u=tmCullSpecks(l,u);let b=new ke;return b.setAttribute("position",new he(l,3))')
@@ -69,5 +69,13 @@ out.write_text(s)
 print('wrote', out, len(s))
 s = swap(s, 'e.prim=i.prim|0,e.fold=i.fold|0,e.flip=i.flip?1:0;let n=ag(e)', 'e.prim=i.prim|0,e.fold=i.fold|0,e.flip=i.flip?1:0;tmIconAxes(e);let n=ag(e)')
 s = swap(s, 'for(let I=0;I<s;I++)c[N+I]=n(I*o-Jn,y,A)}}let l=[]', 'for(let I=0;I<s;I++)c[N+I]=n(I*o-Jn,y,A)}}if(e.icon>.01)tmBlurGrid(c,s,e.icon);let l=[]')
+
+# 5. The renderer is one shared file: matter-core.js = the first script (three.js r187, mesher, SDF, materials, MatterRenderer).
+#    The lab loads it with <script src>, and /tasks + /planner draw their tokens with the same window.MatterRenderer.
+a = s.index('<script>(()=>{/**\n * @license'); b = s.index('</script>', a) + len('</script>')
+core = s[a + len('<script>'):b - len('</script>')]
+assert core.rstrip().endswith('window.MatterRenderer=rl;})();'), core[-80:]
+s = s[:a] + '<script src="/matter-core.js"></script>' + s[b:]
+(out.parent / 'matter-core.js').write_text(core)
 out.write_text(s)
-print('wrote', out, len(s))
+print('wrote', out, len(s), 'and matter-core.js', len(core))
