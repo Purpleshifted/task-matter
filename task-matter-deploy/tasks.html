@@ -337,22 +337,19 @@ const GLASS_FRAG=`#ifdef USE_TRANSMISSION
 #endif`;
 const VIEW0 = {yaw:-.35,pitch:0,roll:0};
 const R = 256;
-let renderer=null, scene, cam, envTex, speckle, ground, keyL, WEBP=false;
+let renderer=null, scene, cam, envTex, speckle, keyL, WEBP=false;
 try{
   renderer = new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
   renderer.setPixelRatio(1); renderer.setSize(R,R);
-  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
   scene = new THREE.Scene();
   const pm = new THREE.PMREMGenerator(renderer);
   envTex = pm.fromScene(new RoomEnvironment(),0.04).texture;
   scene.environment = envTex;
   const key = new THREE.DirectionalLight(0xffffff,1.6); key.position.set(1.2,5,2); scene.add(key); keyL=key;
-  key.castShadow=true; key.shadow.mapSize.set(1024,1024); key.shadow.radius=6; key.shadow.blurSamples=16; key.shadow.bias=-.0015;
-  Object.assign(key.shadow.camera,{left:-2,right:2,top:2,bottom:-2,near:.5,far:12});
   const fill = new THREE.DirectionalLight(0xdfe6ff,.5); fill.position.set(-3,1.5,-2); scene.add(fill);
-  ground = new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.ShadowMaterial({opacity:.16})); ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+  /* no ground shadow: tokens sit on cards and piles as they are (the kit rule: 그림자 없음) */
   try{WEBP=document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp')}catch(_){}
   scene.add(new THREE.HemisphereLight(0xffffff,0xb8bccc,.7));
   cam = new THREE.PerspectiveCamera(28,1,.1,50); cam.position.set(2.6,2.0,4.2); cam.lookAt(0,0,0);
@@ -469,14 +466,13 @@ function shapeURL(o,kit,size){size=size>300?512:R;
     const box=new THREE.Box3();gs.forEach(g=>{g.computeBoundingBox();box.union(g.boundingBox)});
     const c=box.getCenter(new THREE.Vector3());const sz=box.getSize(new THREE.Vector3());const sc=1.85/Math.max(sz.x,sz.y,sz.z);
     const grp=new THREE.Group();const mat=material(kit,o.hex,{trans:o.trans,rough:o.rough==null||o.rough===''?NaN:+o.rough,grad,surf:o.surf});
-    for(const g of gs){const m=new THREE.Mesh(g,mat);m.position.copy(c).multiplyScalar(-sc);m.scale.setScalar(sc);m.renderOrder=1;m.castShadow=true;grp.add(m)}
+    for(const g of gs){const m=new THREE.Mesh(g,mat);m.position.copy(c).multiplyScalar(-sc);m.scale.setScalar(sc);m.renderOrder=1;grp.add(m)}
     const cfg=SHELL[o.surf],shells=[];if(cfg){const gr=o.grow==null||o.grow===''?.5:+o.grow,len=cfg.len*(.35+1.3*gr)/sc,dens=cfg.dens*sc;
       const sm=material(kit,o.hex,{rough:o.rough==null||o.rough===''?NaN:+o.rough,grad,surf:o.surf});
       for(let i=1;i<=cfg.n;i++){const m=shellMaterial(sm,cfg,i/cfg.n,len,dens);shells.push(m);for(const g of gs){const s=new THREE.Mesh(g,m);s.position.copy(c).multiplyScalar(-sc);s.scale.setScalar(sc);grp.add(s)}}sm.dispose()}
     let fur=null;if(o.surf==='fur'){fur=furMesh(grp.children.slice(),o.hex,grad?o.hex2:o.hex,o.grow==null||o.grow===''?.55:+o.grow,size);grp.add(fur)}
     const core=((+o.trans||0)>.15||SEE.includes(o.surf))&&o.core&&o.core!=='none'?coreMeshes(o.core,o.hex,o.hex2):[];core.forEach(m=>{m.scale.multiplyScalar(Math.min(1.4,sc*.9));grp.add(m)});
     const num=(v,d)=>v==null||v===''||!Number.isFinite(+v)?d:+v;grp.rotation.order='ZXY';grp.rotation.set(num(o.pitch,VIEW0.pitch),num(o.yaw,VIEW0.yaw),num(o.roll,VIEW0.roll));scene.add(grp);
-    grp.updateMatrixWorld(true);const wb=new THREE.Box3().setFromObject(grp);ground.position.y=wb.min.y-.005;grp.position.y=-(wb.min.y+wb.max.y)/2*.0;
     if(renderer.getSize(new THREE.Vector2()).x!==size)renderer.setSize(size,size);renderer.render(scene,cam);url=WEBP?renderer.domElement.toDataURL('image/webp',.92):renderer.domElement.toDataURL('image/png');scene.remove(grp);gs.forEach(g=>g.dispose());mat.dispose();shells.forEach(m=>m.dispose());if(fur){fur.geometry.dispose();fur.material.dispose()}core.forEach(m=>{m.geometry.dispose();m.material.dispose()});
   }
   cache.set(k,url);while(cache.size>260)cache.delete(cache.keys().next().value);return url;
