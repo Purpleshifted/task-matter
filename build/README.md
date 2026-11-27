@@ -4,7 +4,7 @@
 
 ```
 python3 build/parts/build.py build/base.html /tmp/out.html
-cp /tmp/out.html task-matter-deploy/index.html
+cp /tmp/out.html task-matter-deploy/index.html && cp /tmp/matter-core.js task-matter-deploy/matter-core.js
 git commit … && git push origin main      # main = production deploy (Vercel root: task-matter-deploy)
 ```
 
@@ -15,6 +15,7 @@ The build is checked to reproduce the deployed page byte-for-byte (2026-11-25, c
 | `base.html` | The original single-file app (three.js r187 bundle, mesher `ph`, SDF `ag`, UI). `build.py` patches it with string swaps that must match exactly once. |
 | `parts/build.py` | The merge: swaps into `base.html`, inlines the parts below. Mesh pipeline hooks: `tmIconAxes` → grid sampling → `tmBlurGrid` (아이콘화) → marching tetrahedra → `tmRefine` (skipped when 아이콘화 > 0) → `tmTaubin` → `tmCutMesh` (면 깎기) → `tmCullSpecks`. |
 | `parts/sdf.js` | Base shapes (`tmBase`/`tmAsset`, 24 prims), planar cuts, refine, speck culling, 아이콘화 helpers. |
+| `matter-core.js` (generated) | The renderer as one shared file: three.js r187 + mesher + SDF + materials + `window.MatterRenderer`. The lab loads it with `<script src>`; `/tasks` and `/planner` draw their task tokens with it (shape kit `labURL` in project files `adhd-demo/parts/shapekit.js`). |
 | `parts/renderer.js` | Materials and shader patch (`tmPatch`, `TM_TRANSMISSION`), see-through and roughness, blur pass, shape descriptor. |
 | `parts/defaults.js` | Axis defaults `Fa`, geometry keys `TM_GEO`, material table. |
 | `parts/app.js` | All UI and logic: flow, taste learning, partial suggestions, family naming + `/api/classify`, records, account (Clerk), chips, planner kit, record touch-up panel. |

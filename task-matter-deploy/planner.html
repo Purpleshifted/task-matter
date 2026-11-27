@@ -228,6 +228,8 @@ body.m-app .guide{display:none}body.m-app .wrap{grid-template-columns:auto}
   </aside>
   <main class="stage"><p class="apphint">실제 앱처럼 동작해요. 판정 두 번마다 며칠이 지난 셈 치고, 예측이 맞으면 새 조작이 생겨요.</p><div class="frame" id="frame"><div class="phone" id="phone"><div class="status"><span>9:41</span><span><i></i><i></i></span></div><div class="view" id="view"></div></div></div></main>
 </div>
+<!-- the lab's renderer (same file the lab loads): tokens are drawn with it, see the shape kit -->
+<script defer src="/matter-core.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -363,7 +365,9 @@ const GLASS_FRAG=`#ifdef USE_TRANSMISSION
 #endif`;
 const VIEW0 = {yaw:-.35,pitch:0,roll:0};
 const R = 256;
-let renderer=null, scene, cam, envTex, speckle, keyL, WEBP=false;
+let renderer=null, scene, cam, envTex, speckle, keyL, WEBP=false, kitTried=false;
+/* the three.js kit renderer below is only the fallback now (no /matter-core.js, or the lab renderer failed): made on first need */
+function initKit(){if(kitTried)return;kitTried=true;
 try{
   renderer = new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
   renderer.setPixelRatio(1); renderer.setSize(R,R);
@@ -384,7 +388,7 @@ try{
   for(let i=0;i<900;i++){g.fillStyle=`rgba(40,30,30,${.15+rnd()*.5})`;g.beginPath();g.arc(rnd()*256,rnd()*256,.6+rnd()*1.8,0,7);g.fill();}
   for(let i=0;i<14;i++){g.fillStyle=`rgba(255,255,255,${.25*rnd()})`;g.beginPath();g.arc(rnd()*256,rnd()*256,6+rnd()*16,0,7);g.fill();}
   speckle=new THREE.CanvasTexture(c);speckle.wrapS=speckle.wrapT=THREE.RepeatWrapping;speckle.repeat.set(2,2);speckle.colorSpace=THREE.SRGBColorSpace;
-}catch(e){renderer=null;console.warn('WebGL unavailable',e)}
+}catch(e){renderer=null;console.warn('WebGL unavailable',e)}}
 
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
@@ -481,13 +485,72 @@ function coreMeshes(kind,hex,hex2){const out=[],c2=new THREE.Color(hex2||hex);
   else if(kind==='thread'){out.push(new THREE.Mesh(new THREE.TorusKnotGeometry(.2,.025,160,8,3,7),new THREE.MeshStandardMaterial({color:c2,roughness:.45,emissive:c2,emissiveIntensity:.3})))}
   return out}
 
+
+/* ===== Tokens are drawn by the lab's own renderer =====
+   /matter-core.js (built from build/parts, the same file the lab page loads) defines window.MatterRenderer: the lab's mesher
+   (SDF → grid → mesh → smoothing → real planar cuts), its materials, shader patch (3D colour patterns), lights and camera.
+   A task's values are translated into the lab's values here, so a token is what the lab would draw for that task:
+   - shape → the lab primitive of the same id; pa/pb, twist, taper(+tflip), ratio → stretch, facet → facet (real cuts), bend → bend;
+   - 마음 (0–4) → the lab's mood axes (0–1), which settle, melt and tint the shape as in the lab;
+   - kit + 겉 → the lab material, 비침 → see, 표면 거칠기 → rough, 속 → the lab cores, colours → the lab's custom colours;
+   - LAB_ICON tidies a little (the lab chip's .85 flattened every task to the same clean icon; .4 keeps the lab's organic feel).
+   Alpha comes from a white and a black render (as the lab chip does), then the token is cropped by visible area. */
+const LAB_PRIMS=['blob','pebble','box','pillar','cone','ring','crystal','star','capsule','arch','coil','knot','link','peanut','cluster','ribbed','gem','stack','twistbar','sparkle','burst','flower','frame','honeycomb'];
+const LAB_KIT={gloss:{material:'plastic',rough:.26},matte:{material:'ceramic',rough:.85},flock:{material:'flock'},ceramic:{material:'ceramic',rough:.42}};
+const LAB_CORE={ember:'glow',grains:'beads',thread:'knot'};
+const LAB_ICON=.4;
+let lab=null;
+function labRenderer(){if(lab!==null)return lab;
+  try{if(typeof window.MatterRenderer!=='function')return lab=false;const c=document.createElement('canvas');lab=new window.MatterRenderer(c,{onError:e=>{console.warn('lab renderer lost',e);lab=false}});lab.setMotion(false);lab.setTime(0);lab.quality=64;return lab}
+  catch(e){console.warn('lab renderer unavailable',e);return lab=false}}
+function labPatch(o,kit){const num=(v,d)=>v==null||v===''||!Number.isFinite(+v)?d:+v,m=o.mind||{},q=k=>Math.max(0,Math.min(1,num(m[k],2)/4));
+  const prim=Math.max(0,LAB_PRIMS.indexOf(o.shape)),pa=num(o.pa,.5),pb=num(o.pb,.5);
+  /* same split as deform(): old saves had one 'bend' doing both */
+  const twist=o.twist==null?num(o.bend,0):num(o.twist,0),bend=o.twist==null?num(o.bend,0)*.35:num(o.bend,0),taper=num(o.taper,0);
+  let ang=.18;if(o.shape==='box')ang=.15+.7*(1-pb);else if(o.shape==='cone'&&pb>.5)ang=.5+.4*pb;else if(o.shape==='gem')ang=.55;
+  const axes={angularity:ang,regularity:.62,entanglement:0,porosity:0,texture:.05,
+    weight:q('w'),pull:q('a'),tension:q('t'),urgency:q('u'),cohesion:q('o')*.7,
+    prim,fold:0,flip:0,twist:Math.min(1,twist*.6),bend:bend*1.1,taper:o.tflip?.5-taper/2:.5+taper/2,stretch:num(o.ratio,.5),facet:kit==='matte'?Math.max(.3,num(o.facet,0)):num(o.facet,0),pa,pb,icon:LAB_ICON};  /* 무광 기하 = 면이 보이는 무광: a few real cuts */
+  const K=LAB_KIT[kit]||LAB_KIT.gloss,surf=o.surf&&o.surf!=='none'?o.surf:null,trans=num(o.trans,0),rough=o.rough==null||o.rough===''?(surf?null:K.rough??null):num(o.rough,null);
+  const two=!!(o.hex2&&o.hex2!==o.hex);
+  const appearance={material:surf||K.material,pattern:'gradient',palette:'material',color:o.hex||'#8FA2E8',color2:two?o.hex2:'',background:'white',shadow:false,blur:0,contrast:two?1:.8,
+    core:(trans>.15||SEE.includes(surf))&&LAB_CORE[o.core]?LAB_CORE[o.core]:'none',see:trans>0?trans:null,rough,furLength:num(o.grow,.55),cut:false};
+  /* the kit camera looked from up-right (2.6, 2, 4.2); the lab camera looks straight on, so the same saved angle is turned by that much */
+  return {axes,appearance,yaw:num(o.yaw,VIEW0.yaw)-.55,pitch:num(o.pitch,VIEW0.pitch)+.38,roll:num(o.roll,VIEW0.roll)}}
+let labBlack=null,labWhite=null;
+function labURL(o,kit,size){const L=labRenderer();if(!L)return null;
+  try{const P=labPatch(o,kit),N=size;if(L.width!==N||L.height!==N)L.setSize(N,N,1);
+    L.setAxes(P.axes);L.setAppearance(P.appearance);L.setRotation(P.yaw,P.pitch,P.roll);
+    const gl=L.renderer,exp=gl.toneMappingExposure,cv=L.canvas,g=document.createElement('canvas');g.width=g.height=N;const gx=g.getContext('2d',{willReadFrequently:true});
+    const grab=()=>{gx.clearRect(0,0,N,N);gx.drawImage(cv,0,0,N,N);return gx.getImageData(0,0,N,N).data};
+    /* a little darker than the lab stage so pastel colours keep their hue on a light page; the white backdrop is pushed
+       far past 1 so it still tone-maps to pure white and drops out of the alpha */
+    const bg=L.scene.background;labWhite=labWhite||bg.clone().setRGB(24,24,24);labBlack=labBlack||bg.clone().setRGB(0,0,0);
+    gl.toneMappingExposure=.45;L.scene.background=labWhite;L.render();const A=grab();
+    L.scene.background=labBlack;L.render();const B=grab();L.scene.background=bg;gl.toneMappingExposure=exp;
+    const out=gx.createImageData(N,N),d=out.data;let x0=N,y0=N,x1=-1,y1=-1,area=0;
+    for(let i=0;i<N*N;i++){const j=i*4,a=1-Math.max(A[j]-B[j],A[j+1]-B[j+1],A[j+2]-B[j+2])/255;if(a<.02)continue;
+      d[j]=Math.min(255,B[j]/a);d[j+1]=Math.min(255,B[j+1]/a);d[j+2]=Math.min(255,B[j+2]/a);d[j+3]=Math.round(255*a);
+      if(a>.5){area++;const u=i%N,v=(i/N)|0;if(u<x0)x0=u;if(u>x1)x1=u;if(v<y0)y0=v;if(v>y1)y1=v}}
+    if(x1<x0)return null;
+    gx.putImageData(out,0,0);const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');
+    const s=Math.min(Math.sqrt(N*N*.34/area),N*.86/Math.max(x1-x0+1,y1-y0+1)),cx=(x0+x1)/2,cy=(y0+y1)/2;
+    x.imageSmoothingQuality='high';x.drawImage(g,N/2-cx*s,N/2-cy*s,N*s,N*s);
+    let url=c.toDataURL('image/webp',.9);if(!url.startsWith('data:image/webp'))url=c.toDataURL('image/png');return url}
+  catch(e){console.warn('lab token failed',e);return null}}
+/* drawn tokens survive a reload (the lab mesher is heavier than the kit): small ones only, newest 90 */
+const STORE='tm-tok-v1|';
+function stored(k){try{return localStorage.getItem(STORE+k)}catch(_){return null}}
+function store(k,u){if(u.length>60000)return;try{localStorage.setItem(STORE+k,u);const L=JSON.parse(localStorage.getItem(STORE+'#')||'[]').filter(x=>x!==k);L.push(k);
+  while(L.length>90)localStorage.removeItem(STORE+L.shift());localStorage.setItem(STORE+'#',JSON.stringify(L))}catch(_){}}
+
 const cache=new Map();
 const f2=v=>v==null||v===''?'-':(+v).toFixed(2);
-function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch),f2(o.roll)].join('|')}
+function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch),f2(o.roll),['w','a','t','u','o'].map(k=>o.mind?.[k]??'-').join('')].join('|')}
 function shapeURL(o,kit,size){size=size>300?512:R;
   const k=keyOf(o,kit)+'|'+size; if(cache.has(k)){const u=cache.get(k);cache.delete(k);cache.set(k,u);return u}
-  let url;
-  if(!renderer){url=fallbackSVG(o)}else{
+  let url=stored(k)||labURL(o,kit,size);if(url){if(size<=R)store(k,url)}
+  else if(initKit(),!renderer){url=fallbackSVG(o)}else{
     let gs=geoms(o.shape,o.pa,o.pb);deform(gs,o);gs=smoothNormals(gs);gs=facetize(gs,+o.facet||0);const grad=!!(o.hex2&&o.hex2!==o.hex);if(grad)paint(gs,o.hex,o.hex2);
     const box=new THREE.Box3();gs.forEach(g=>{g.computeBoundingBox();box.union(g.boundingBox)});
     const c=box.getCenter(new THREE.Vector3());const sz=box.getSize(new THREE.Vector3());const sc=1.85/Math.max(sz.x,sz.y,sz.z);
@@ -505,7 +568,7 @@ function shapeURL(o,kit,size){size=size>300?512:R;
 }
 function fallbackSVG(o){return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="${o.hex}"/></svg>`)}
 
-return {SHAPES,SH,FAMS,PAL,MIND,KITS,CORES,SURFS,SURF_P,SEE,VIEW0,url:(o,kit,size)=>shapeURL(o,kit||'gloss',size),ok:()=>!!renderer};
+return {SHAPES,SH,FAMS,PAL,MIND,KITS,CORES,SURFS,SURF_P,SEE,VIEW0,url:(o,kit,size)=>shapeURL(o,kit||'gloss',size),ok:()=>!!labRenderer()||(initKit(),!!renderer)};
 })();
 /* ===== end shape kit ===== */
 /* ---------- model: axis = shape, project = hue inside the axis band, minutes = size, burden = material ---------- */

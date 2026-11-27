@@ -1,4 +1,4 @@
-var Fa={angularity:.18,regularity:.35,entanglement:0,porosity:0,texture:.08,weight:.3,cohesion:.3,pull:.5,tension:.1,urgency:.3,prim:0,fold:0,flip:0,twist:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:0},TM_GEO=["icon","angularity","regularity","entanglement","porosity","texture","weight","cohesion","prim","fold","flip","twist","taper","stretch","facet","pa","pb"],TM_INT=["prim","fold","flip"],
+var Fa={angularity:.18,regularity:.35,entanglement:0,porosity:0,texture:.08,weight:.3,cohesion:.3,pull:.5,tension:.1,urgency:.3,prim:0,fold:0,flip:0,twist:0,bend:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:0},TM_GEO=["icon","angularity","regularity","entanglement","porosity","texture","weight","cohesion","prim","fold","flip","twist","bend","taper","stretch","facet","pa","pb"],TM_INT=["prim","fold","flip"],
 TM_PALETTES={dawn:["#a8c0ff","#f7c6d9","#c9b6ff"],sunset:["#ff8a5b","#ffc15e","#c34a7a"],forest:["#3f7d58","#a3c86b","#e8d9a0"],ocean:["#0f5c8c","#4fc1c9","#c8f0ee"],candy:["#ff7eb6","#7ee0ff","#fff07a"],ink:["#1d1d22","#6b6b78","#d8d8de"]},
 TM_PATTERNS={solid:0,gradient:1,patches:2,stripes:3,dots:4,grid:5,fractal:6},
 sl={
