@@ -814,7 +814,7 @@ THE SOFTWARE.
   }
   function restore(){if(IS_QA)return;for(const key of [STORAGE_KEY,...LEGACY_KEYS]){try{const saved=JSON.parse(localStorage.getItem(key));if(saved){applyConfiguration(saved);return;}}catch{/* An unreadable save must never block the controls; try the next one. */}}}
   function serialise(){return {version:5,task:state.task,mood:{...state.mood},geo:{...state.geo},axes:{...state.axes},appearance:{...state.appearance},motion:state.motion,yaw:state.yaw,pitch:state.pitch,roll:state.roll||0};}
-  function persist(){if(IS_QA)return;clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(serialise()));if(!ACCOUNT.user)$('save-status').textContent='이 브라우저에 자동 저장';}catch{$('save-status').textContent='설정 내보내기로 보관하세요';}},200);}
+  function persist(){if(IS_QA)return;clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(serialise()));}catch{$('save-status').textContent='설정 내보내기로 보관하세요';}},200);}
   function toast(message,ms=3300){clearTimeout(toastTimer);$('toast').textContent=message;$('toast').hidden=false;toastTimer=setTimeout(()=>{$('toast').hidden=true;},ms);}
   const changed=()=>{if(STEP===2||STEP===4||STEP===5)setStep(3);state.preset=null;syncPresets();invalidate();persist();scheduleLibrary();};
   let libTimer=null;const scheduleLibrary=()=>{clearTimeout(libTimer);libTimer=setTimeout(()=>renderLibrary(),120);};
@@ -1127,7 +1127,7 @@ THE SOFTWARE.
      colours  → OKLab average of near records' colours. The same neighbours go to the LLM as few-shot examples. */
   const REC_KEY='task-matter:records:v1',REC_MAX=200;
   /* Task type (the demo planner's axes). Each record carries one, so the demo can put this person's own chunk in that type's place. */
-  const KINDS={project:'프로젝트',weekly:'주간',chores:'집안일',classes:'수업'},DEMO_URL='https://task-matter-demo.vercel.app/';
+  const KINDS={project:'프로젝트',weekly:'주간',chores:'집안일',classes:'수업'};
   const KIND_RX=[['classes',/수업|강의|과제|레포트|리포트|시험|퀴즈|읽기\s*자료|lecture|homework/i],['chores',/빨래|청소|설거지|장보기|분리수거|쓰레기|세탁|요리|화분|이불|욕실|냉장고|필터|집\s*정리/],['weekly',/주간|회고|이메일|메일|답장|정산|미팅|회의|보고|일정|계획|가계부|예약|연락/]];
   const guessKind=t=>{for(const[k,rx]of KIND_RX)if(rx.test(t))return k;return'project';};
   const kindOf=r=>KINDS[r&&r.kind]?r.kind:guessKind((r&&r.task)||'');
@@ -1450,46 +1450,12 @@ THE SOFTWARE.
     el.dataset.band=f.band;el.querySelector('.fam-name').textContent=f.name;el.querySelector('.fam-p').textContent=(f.near?f.near+' ':'')+Math.round(f.p*100)+'%';
     el.title='어느 기본 도형으로 보이는지: '+f.probs.map(([k,p])=>primLabel(k)+' '+Math.round(p*100)+'%').join(' · ');},260);}
 
-  /* ---------- Account + cloud records (Clerk sign-in, Neon Postgres) ----------
-     The page asks /api/config what is connected. When sign-in is available, Clerk's browser SDK loads from the instance's own
-     Frontend API; once signed in, records live in the account (Postgres) and the browser copy becomes a cache. Signed out,
-     everything keeps working in this browser only. */
-  const ACCOUNT={ready:false,auth:false,db:false,clerk:null,user:null,syncing:false};
-  const authHeader=async()=>{const t=await ACCOUNT.clerk?.session?.getToken?.();return t?{Authorization:'Bearer '+t}:{};};
-  function paintAccount(){
-    const box=$('account');if(!box)return;box.replaceChildren();
-    if(!ACCOUNT.auth){box.hidden=true;return;}box.hidden=false;
-    if(ACCOUNT.user){const m=document.createElement('span');m.className='account-mount';box.appendChild(m);try{ACCOUNT.clerk.mountUserButton(m);}catch{}$('save-status').textContent=ACCOUNT.syncing?'계정과 맞추는 중…':'계정에 저장 · '+(ACCOUNT.user.primaryEmailAddress?.emailAddress||'로그인됨');}
-    else{const b=document.createElement('button');b.type='button';b.className='button secondary';b.textContent='로그인';b.addEventListener('click',()=>ACCOUNT.clerk.openSignIn({}));box.appendChild(b);$('save-status').textContent='이 브라우저에 자동 저장 · 로그인하면 계정에 보관';}
-  }
-  async function pullRecords(){
-    if(!ACCOUNT.user||!ACCOUNT.db)return;ACCOUNT.syncing=true;paintAccount();
-    try{
-      const res=await fetch('/api/records',{headers:await authHeader()});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||res.status);
-      const server=(data.records||[]).filter(validRecord),byId=new Map(server.map(r=>[r.id,r])),byTask=new Map(server.map(r=>[r.task,r])),push=[];
-      for(const r of RECORDS){const s=byId.get(r.id)||byTask.get(r.task);if(!s){push.push(r);server.push(r);}else if((r.at||0)>(s.at||0)){push.push({...r,id:s.id});Object.assign(s,r,{id:s.id});}}
-      if(push.length){for(let i=0;i<push.length;i+=50){await fetch('/api/records',{method:'POST',headers:{'Content-Type':'application/json',...await authHeader()},body:JSON.stringify({records:push.slice(i,i+50)})});}}
-      RECORDS=server.sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,REC_MAX);saveRecords();renderRecords();setTimeout(()=>Promise.resolve(backfillChips()).then(()=>backfillChips()),1500);
-      if(push.length)toast('이 브라우저의 기록 '+push.length+'개를 계정으로 옮겼어요.');
-    }catch(e){toast('계정 기록을 불러오지 못했어요: '+e.message);}
-    finally{ACCOUNT.syncing=false;paintAccount();}
-  }
-  async function pushRecord(r){if(!ACCOUNT.user||!ACCOUNT.db)return;try{const res=await fetch('/api/records',{method:'POST',headers:{'Content-Type':'application/json',...await authHeader()},body:JSON.stringify({record:r})});if(!res.ok)throw new Error((await res.json().catch(()=>({}))).error||res.status);}catch(e){toast('계정에 저장하지 못했어요(이 브라우저에는 남아 있어요): '+e.message);}}
-  async function dropRecord(id){if(!ACCOUNT.user||!ACCOUNT.db)return;try{await fetch('/api/records?id='+encodeURIComponent(id),{method:'DELETE',headers:await authHeader()});}catch{}}
-  function loadScript(src,attrs={}){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.async=true;s.crossOrigin='anonymous';for(const[k,v]of Object.entries(attrs))s.setAttribute(k,v);s.onload=ok;s.onerror=no;document.head.appendChild(s);});}
-  async function initAccount(){
-    if(location.protocol==='file:'||IS_QA)return;
-    try{const cfg=await (await fetch('/api/config')).json().catch(()=>({}));ACCOUNT.auth=!!cfg.auth;ACCOUNT.db=!!cfg.db;
-      if(!ACCOUNT.auth||!cfg.clerkPublishableKey){paintAccount();return;}
-      const pk=cfg.clerkPublishableKey,host=atob(pk.split('_')[2]||'').replace(/\$$/,'');if(!/^[a-z0-9.-]+$/i.test(host))throw new Error('Clerk 주소를 읽지 못했어요');
-      // Clerk Core 3: the UI bundle (@clerk/ui@1) loads first, then the SDK (@clerk/clerk-js@6), and load() is handed the UI constructor.
-      await loadScript('https://'+host+'/npm/@clerk/ui@1/dist/ui.browser.js');
-      await loadScript('https://'+host+'/npm/@clerk/clerk-js@6/dist/clerk.browser.js',{'data-clerk-publishable-key':pk});
-      const C=window.Clerk;if(!C)throw new Error('Clerk를 불러오지 못했어요');await C.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});ACCOUNT.clerk=C;ACCOUNT.user=C.user||null;ACCOUNT.ready=true;paintAccount();
-      if(ACCOUNT.user)pullRecords();
-      C.addListener(({user})=>{const was=ACCOUNT.user?.id,now=user?.id;ACCOUNT.user=user||null;paintAccount();if(now&&now!==was)pullRecords();});
-    }catch(e){console.info('account:',e.message);ACCOUNT.auth=false;paintAccount();}
-  }
+  /* ---------- Storage: the lab is the demo, so it keeps everything in this browser ----------
+     Records, chips and settings live in localStorage only; nothing is sent to an account or a database, signed in or not.
+     The planner's demo (/planner#demo, same site) reads these records straight from localStorage for its chunks.
+     Account saving belongs to the app pages (/tasks and /planner#app, signed in). */
+  function paintAccount(){const st=$('save-status');if(st)st.textContent='이 브라우저에만 저장 · 랩은 데모라 계정에 저장하지 않아요';}
+  function initAccount(){paintAccount();}
 
   /* ---------- Final save: record (data) / image / JSON ---------- */
   function baseFor(text){if(AUTO.base&&AUTO.base.task===text)return AUTO.base.form;const keep=snapshot(),h=heuristicForm(text);state.appearance={...state.appearance,color:'',color2:''};state.mood=h.mood;state.geo={...BASE_GEO,prim:h.prim};suggestFromMood(true);suggestLook(true);state.appearance.blur=h.blur;const b=snapshot();Object.assign(state,keep);return b;}
@@ -1498,7 +1464,7 @@ THE SOFTWARE.
   function confirmSave(){
     const text=state.task.trim()||'이름 없는 과업',done=[];
     if($('save-record').checked){const rec={id:(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,''),task:text,kind:SAVE_KIND,at:Date.now(),base:JSON.parse(JSON.stringify(baseFor(text))),final:snapshot(),thumb:grabThumb(128),family:(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:null;})()};
-      const i=RECORDS.findIndex(r=>r.task===text);if(i>=0){rec.id=RECORDS[i].id;RECORDS.splice(i,1);}RECORDS.unshift(rec);pushRecord(rec);makeChip(rec.final).then(c=>{if(c){rec.chip=c;saveRecords();pushRecord(rec);renderRecords();}}).catch(()=>{});if(RECORDS.length>REC_MAX)RECORDS.length=REC_MAX;if(saveRecords())done.push('내 기록');renderRecords();}
+      const i=RECORDS.findIndex(r=>r.task===text);if(i>=0){rec.id=RECORDS[i].id;RECORDS.splice(i,1);}RECORDS.unshift(rec);makeChip(rec.final).then(c=>{if(c){rec.chip=c;saveRecords();renderRecords();}}).catch(()=>{});if(RECORDS.length>REC_MAX)RECORDS.length=REC_MAX;if(saveRecords())done.push('내 기록');renderRecords();}
     if($('save-image').checked){exportPNG();done.push('이미지');}
     if($('save-json').checked){downloadBlob(new Blob([JSON.stringify({...serialise(),base:baseFor(text),savedAt:new Date().toISOString()},null,2)],{type:'application/json'}),filename()+'.json');done.push('데이터 파일');}
     closeSave();if(done.length){setStep(5);toast('저장했어요: '+done.join(' · ')+'.'+(done.includes('내 기록')?' 기록 '+RECORDS.length+'개 — 다음 제안부터 이 취향을 따라가요.':''),4200);}
@@ -1507,7 +1473,7 @@ THE SOFTWARE.
     const ul=$('records-grid');ul.replaceChildren();
     for(const r of RECORDS){const li=document.createElement('li');li.className='record'+(r.id===REC_EDIT?' editing':'');li.dataset.id=r.id;const b=document.createElement('button');b.type='button';b.className='rec-open';const img=document.createElement('img');img.alt='';if(r.chip||r.thumb)img.src=r.chip||r.thumb;if(r.chip)img.className='is-chip';const s=document.createElement('span');s.textContent=r.task;const kd=document.createElement('i');kd.className='rec-kind';kd.textContent=KINDS[kindOf(r)];b.append(img,kd,s);if(r.family&&r.family.name){const fm=document.createElement('small');fm.className='rec-family';fm.textContent=r.family.name;b.appendChild(fm);}
       b.addEventListener('click',()=>{try{AUTO.undo=snapshot();state.mood=cleanMood(r.final.mood);state.axes=cleanAxes(r.final.axes);state.geo=cleanGeo(r.final.geo);state.appearance=cleanAppearance(r.final.appearance);state.task=r.task;AUTO.last=r.task;AUTO.base={task:r.task,form:r.base};state.preset=null;syncUI();invalidate();persist();setStep(3);setAutoStatus('기록 ‘'+r.task+'’을 불러왔어요.',true);openRecEdit(r);}catch(e){toast('이 기록을 불러오지 못했어요.');}});
-      const del=document.createElement('button');del.type='button';del.className='rec-del';del.textContent='×';del.setAttribute('aria-label',r.task+' 기록 지우기');del.addEventListener('click',()=>{RECORDS=RECORDS.filter(x=>x!==r);dropRecord(r.id);saveRecords();renderRecords();toast('기록을 지웠어요. 다음 제안에서 빠져요.');});
+      const del=document.createElement('button');del.type='button';del.className='rec-del';del.textContent='×';del.setAttribute('aria-label',r.task+' 기록 지우기');del.addEventListener('click',()=>{RECORDS=RECORDS.filter(x=>x!==r);saveRecords();renderRecords();toast('기록을 지웠어요. 다음 제안에서 빠져요.');});
       li.append(b,del);ul.appendChild(li);}
     const n=RECORDS.length;$('record-count').textContent=n?'내 기록 '+n+'개가 제안에 반영돼요':'저장한 기록이 쌓이면 제안이 내 취향을 따라가요';
     $('records-note').textContent=n?'기록 '+n+'개 · 비슷한 일을 입력하면 이 기록들의 형태·색·재질 취향을 따라가요.':'최종 저장한 덩어리가 쌓이고, 다음 제안이 이 취향을 따라가요.';
@@ -1568,28 +1534,14 @@ THE SOFTWARE.
   let chipJob=null;
   function backfillChips(){if(chipJob||!renderer||renderFailed)return chipJob;chipJob=(async()=>{let n=0;
     /* chips drawn before the current pipeline (v3: app look at 아이콘화 .85 by default) are redrawn once per record and browser.
-       The records API keeps no extra fields, so the redrawn ids are remembered here. */
+       The redrawn ids are remembered here. */
     let done=new Set();try{done=new Set(JSON.parse(localStorage.getItem('tm-chip-v5')||'[]'));}catch{}
-    for(const r of RECORDS.slice(0,60)){if(r.chip&&done.has(r.id))continue;try{const c=await makeChip(r.final);if(c){r.chip=c;n++;pushRecord(r);done.add(r.id);}}catch{}await new Promise(z=>setTimeout(z,30));}
+    for(const r of RECORDS.slice(0,60)){if(r.chip&&done.has(r.id))continue;try{const c=await makeChip(r.final);if(c){r.chip=c;n++;done.add(r.id);}}catch{}await new Promise(z=>setTimeout(z,30));}
     if(n){saveRecords();renderRecords();}try{localStorage.setItem('tm-chip-v5',JSON.stringify([...done].slice(-200)));}catch{}})().finally(()=>{chipJob=null;});return chipJob;}
-  async function sendToDemo(){
-    /* Signed in with a database: the planner reads this same account directly, so just open it (same site, same sign-in). */
-    if(ACCOUNT.user&&ACCOUNT.db){if(!RECORDS.length)return toast('먼저 ‘최종 저장’으로 기록을 남겨 주세요.');const w=window.open('/planner#demo','_blank');await backfillChips();if(!w)location.href='/planner#demo';return;}
+  function sendToDemo(){
+    /* The planner demo is on this same site and reads this browser's records (chips update there as they are redrawn here). */
     if(!RECORDS.length)return toast('먼저 ‘최종 저장’으로 기록을 남겨 주세요.');
-    const btn=$('records-demo'),label=btn.textContent;btn.disabled=true;btn.textContent='덩어리 굽는 중…';
-    const win=window.open('','_blank');
-    try{
-      const groups={};for(const r of RECORDS){const k=kindOf(r);(groups[k]||=[]);if(groups[k].length<6)groups[k].push(r);}
-      const kinds={};
-      for(const[k,list]of Object.entries(groups)){kinds[k]=[];for(const r of list){
-        const thumb=r.chip||(await makeChip(r.final))||r.thumb||'';
-        if(thumb)kinds[k].push({task:r.task,thumb,family:(r.family&&r.family.name)||null,at:r.at});}}
-      const res=await fetch('/api/kit',{method:'POST',headers:{'Content-Type':'application/json',...await authHeader()},body:JSON.stringify({kinds})});
-      const d=await res.json().catch(()=>({}));if(!res.ok||!d.id)throw new Error(d.error||('응답 '+res.status));
-      const url=DEMO_URL+'?kit='+d.id+'#demo';if(win&&!win.closed)win.location.href=url;else window.open(url,'_blank');
-      toast('데모에 보냈어요: '+Object.entries(kinds).filter(([,l])=>l.length).map(([k,l])=>KINDS[k]+' '+l.length).join(' · ')+'.',4200);
-    }catch(e){if(win&&!win.closed)win.close();toast('데모로 보내지 못했어요: '+e.message,4200);}
-    finally{btn.disabled=false;btn.textContent=label;}
+    const w=window.open('/planner#demo','_blank');backfillChips();if(!w)location.href='/planner#demo';
   }
   /* Record card → "이 기록 다듬기": the record is loaded on the stage and its 아이콘화 slider sits here, with one button to
      write the tidier version back into the same record (values, thumbnail and planner chip). */
@@ -1600,7 +1552,7 @@ THE SOFTWARE.
   function closeRecEdit(){REC_EDIT=null;$('rec-edit').hidden=true;document.querySelectorAll('.record.editing').forEach(li=>li.classList.remove('editing'));}
   async function applyRecEdit(){const r=RECORDS.find(x=>x.id===REC_EDIT);if(!r)return closeRecEdit();
     renderNow();r.final=snapshot();r.thumb=grabThumb(128);r.at=Date.now();r.family=(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:r.family;})();
-    r.chip=(await makeChip(r.final))||r.chip;saveRecords();pushRecord(r);renderRecords();openRecEdit(r);toast('기록 ‘'+r.task+'’을 다듬은 모습으로 바꿨어요. 플래너에도 이 모습으로 보여요.',3600);}
+    r.chip=(await makeChip(r.final))||r.chip;saveRecords();renderRecords();openRecEdit(r);toast('기록 ‘'+r.task+'’을 다듬은 모습으로 바꿨어요. 플래너에도 이 모습으로 보여요.',3600);}
   function createFlow(){
     loadRecords();renderRecords();setStep(1);setTimeout(backfillChips,1800);
     $('rec-icon').addEventListener('input',e=>{state.geo.icon=clamp(Number(e.target.value)/100,0,1);paintRecEdit();syncUI();invalidate();persist();});
@@ -1611,7 +1563,7 @@ THE SOFTWARE.
     $('final-save').addEventListener('click',openSave);$('save-cancel').addEventListener('click',closeSave);$('save-confirm').addEventListener('click',confirmSave);
     $('records-export').addEventListener('click',()=>{if(!RECORDS.length)return toast('내보낼 기록이 없어요.');downloadBlob(new Blob([JSON.stringify({kind:'task-matter-records',version:1,records:RECORDS},null,2)],{type:'application/json'}),'task-matter-기록.json');});
     $('records-import').addEventListener('click',()=>$('records-file').click());
-    $('records-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>8e6)throw new Error('파일이 너무 커요');const d=JSON.parse(await f.text()),list=(Array.isArray(d)?d:d.records||[]).filter(validRecord);let added=0;for(const r of list){if(RECORDS.some(x=>x.task===r.task))continue;RECORDS.push({id:r.id||Date.now().toString(36)+added,task:r.task.slice(0,80),at:r.at||Date.now(),base:r.base||r.final,final:r.final,thumb:typeof r.thumb==='string'&&r.thumb.startsWith('data:image/')?r.thumb:''});added++;}RECORDS=RECORDS.slice(0,REC_MAX);saveRecords();renderRecords();if(ACCOUNT.user)pullRecords();toast('기록 '+added+'개를 가져왔어요.');}catch(err){toast('가져오기 실패: '+err.message);}finally{e.target.value='';}});
+    $('records-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>8e6)throw new Error('파일이 너무 커요');const d=JSON.parse(await f.text()),list=(Array.isArray(d)?d:d.records||[]).filter(validRecord);let added=0;for(const r of list){if(RECORDS.some(x=>x.task===r.task))continue;RECORDS.push({id:r.id||Date.now().toString(36)+added,task:r.task.slice(0,80),at:r.at||Date.now(),base:r.base||r.final,final:r.final,thumb:typeof r.thumb==='string'&&r.thumb.startsWith('data:image/')?r.thumb:''});added++;}RECORDS=RECORDS.slice(0,REC_MAX);saveRecords();renderRecords();toast('기록 '+added+'개를 가져왔어요.');}catch(err){toast('가져오기 실패: '+err.message);}finally{e.target.value='';}});
     $('task-name').addEventListener('input',()=>{if(STEP!==1)setStep(1);});
   }
 

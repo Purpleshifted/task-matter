@@ -1,8 +1,9 @@
 /* Task Matter planner kit — loaded by the demo planner (task-matter-demo.vercel.app, also served as /planner on the lab).
  *
  * Puts the person's own chunks from the lab in place of the planner's placeholder renders, by task type.
- *   1. Signed in (same Clerk account as the lab): reads the account's saved records live (/api/kit?me=1).
- *   2. Otherwise a published kit: ?kit=<12-char id> (remembered in localStorage), ?kit=off to go back.
+ *   1. The lab's records in this browser (localStorage, same site): the lab is the demo and never writes to an account.
+ *   2. Otherwise an older published kit: ?kit=<12-char id> (read only, remembered in localStorage), ?kit=off to go back.
+ * It also carries the sign-in chip: signed in, the planner's App mode (#app) and /tasks save to the account; #demo never does.
  * Inside one type, each planner task takes the chunk whose task text is closest (character bigrams).
  *
  * The planner only needs three hooks, all optional (it works unchanged without this script):
@@ -36,16 +37,25 @@
     const r = await fetch(LAB + '/api/kit?id=' + encodeURIComponent(id)); if (!r.ok) throw new Error(r.status);
     const k = await r.json(); if (!k || !k.kinds) throw new Error('empty'); return k;
   }
-  async function loadMine() {
-    const token = await K.clerk?.session?.getToken?.(); if (!token) return null;
-    const r = await fetch(LAB + '/api/kit?me=1', { headers: { Authorization: 'Bearer ' + token } }); if (!r.ok) return null;
-    const k = await r.json(); return k && k.kinds && Object.keys(k.kinds).length ? k : null;
+  /* The lab's records in this browser (same origin only): newest six per task type, the transparent chip when there is one. */
+  const REC_KEY = 'task-matter:records:v1';
+  const KIND_RX = [['classes', /수업|강의|과제|레포트|리포트|시험|퀴즈|읽기\s*자료|lecture|homework/i], ['chores', /빨래|청소|설거지|장보기|분리수거|쓰레기|세탁|요리|화분|이불|욕실|냉장고|필터|집\s*정리/], ['weekly', /주간|회고|이메일|메일|답장|정산|미팅|회의|보고|일정|계획|가계부|예약|연락/]];
+  const guessKind = t => { for (const [k, rx] of KIND_RX) if (rx.test(t || '')) return k; return 'project'; };
+  function loadLocal() {
+    let list = []; try { list = JSON.parse(store.get(REC_KEY) || '[]'); } catch {} if (!Array.isArray(list)) return null;
+    const kinds = {};
+    for (const r of list.slice().sort((a, b) => (b.at || 0) - (a.at || 0))) {
+      const thumb = r && typeof r.task === 'string' && (r.chip || r.thumb); if (!thumb || !/^data:image\//.test(thumb)) continue;
+      const k = ['project', 'weekly', 'chores', 'classes'].includes(r.kind) ? r.kind : guessKind(r.task);
+      (kinds[k] ||= []); if (kinds[k].length < 6) kinds[k].push({ task: r.task, thumb, family: r.family?.name || null, at: r.at || null });
+    }
+    return Object.keys(kinds).length ? { v: 1, kinds } : null;
   }
   async function refresh() {
     const q = new URLSearchParams(location.search).get('kit');
     if (q === 'off') store.set('tm-kit-id', null);
     let kit = null, source = null;
-    if (K.user && q !== 'off') { try { kit = await loadMine(); if (kit) source = 'account'; } catch {} }
+    if (q !== 'off') { kit = loadLocal(); if (kit) source = 'local'; }
     if (!kit && q !== 'off') {
       const id = (q && /^[A-Za-z0-9]{12}$/.test(q)) ? q : store.get('tm-kit-id');
       if (id) { try { kit = await loadPublished(id); source = 'published'; store.set('tm-kit-id', id); } catch { if (q) store.set('tm-kit-id', null); } }
@@ -68,7 +78,7 @@
       const C = window.Clerk; if (!C) return;
       if (!C.loaded) await C.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
       K.clerk = C; K.user = C.user || null; paint();
-      C.addListener(({ user }) => { const was = K.user?.id; K.user = user || null; if ((user?.id || null) !== (was || null)) refresh(); else paint(); });
+      C.addListener(({ user }) => { K.user = user || null; paint(); });
     } catch (e) { console.info('planner account:', e && e.message); }
   }
 
@@ -94,18 +104,23 @@
     const chip = ensureUI(); if (!chip) return;
     const kinds = K.kit ? Object.entries(K.kit.kinds).filter(([, l]) => l.length).map(([k]) => ({ project: '프로젝트', weekly: '주간', chores: '집안일', classes: '수업' }[k] || k)) : [];
     chip.replaceChildren();
+    const demo = location.hash === '#demo';
     if (K.clerk && !K.user) {
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = '로그인하면 내 덩어리로'; b.title = '실험실(Task Matter)과 같은 계정이에요';
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = demo ? '데모 · 이 브라우저에만' : '로그인하면 계정에 저장';
+      b.title = '데모는 로그인해도 계정에 저장하지 않아요. 앱 모드와 형태 만들기만 계정에 저장해요.';
       b.onclick = () => K.clerk.openSignIn({}); chip.append(b);
     } else if (K.user) {
-      const s = document.createElement('span'); s.innerHTML = '<i class="dot"></i> '; s.append(K.source === 'account' ? `내 덩어리 ${K.count}개` : '계정 연결됨 · 아직 저장한 덩어리 없음');
+      const s = document.createElement('span'); s.innerHTML = '<i class="dot"></i> '; s.append(demo ? '데모 · 계정에 저장하지 않음' : '로그인됨 · 계정에 저장');
       const out = document.createElement('a'); out.href = '#'; out.textContent = '로그아웃'; out.onclick = e => { e.preventDefault(); K.clerk.signOut(); };
       chip.append(s, out);
     }
     const note = document.getElementById('tm-kitnote');
-    if (note) note.innerHTML = K.kit ? `지금은 ${K.source === 'account' ? '내 계정에' : '보내 온 키트에'} 저장된 덩어리가 ${kinds.join('·')} 자리에 들어가 있어요. 그 유형 안에서 할 일 이름이 가장 비슷한 덩어리를 골라요(색·재질은 실험실에서 정한 그대로). <a href="?kit=off${location.hash}">임시 렌더로 보기</a>` : '';
+    if (note) note.innerHTML = K.kit ? `지금은 ${K.source === 'local' ? '이 브라우저의 랩 기록에' : '보내 온 키트에'} 저장된 덩어리가 ${kinds.join('·')} 자리에 들어가 있어요. 그 유형 안에서 할 일 이름이 가장 비슷한 덩어리를 골라요(색·재질은 실험실에서 정한 그대로). <a href="?kit=off${location.hash}">임시 렌더로 보기</a>` : '';
   }
 
-  const start = async () => { paint(); await refresh(); await initAccount(); if (K.user) await refresh(); };
+  // the lab (another tab) saving or redrawing a record updates the chunks here; the chip follows App/Demo
+  addEventListener('storage', e => { if (e.key === REC_KEY) refresh(); });
+  addEventListener('hashchange', paint);
+  const start = async () => { paint(); await refresh(); await initAccount(); };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', start) : start();
 })();

@@ -40,12 +40,8 @@ export async function userIdFrom(req) {
 export const sameOrigin = req => { const o = req.headers.origin; if (!o) return true; try { return new URL(o).host === req.headers.host; } catch { return false; } };
 export const fail = (res, e) => res.status(e.status || 500).json({ error: e.status ? e.message : '저장소 오류가 났어요.' + (process.env.VERCEL_ENV !== 'production' ? ' ' + String(e.message).slice(0, 200) : '') });
 
-export const KINDS = ['project', 'weekly', 'chores', 'classes'];
-/* Signed-in user id when a valid token is sent, otherwise null (for endpoints that also work signed out). */
-export async function optionalUser(req) { try { return await userIdFrom(req); } catch (e) { if (e.status === 401 && !(req.headers.authorization || '').startsWith('Bearer ')) return null; throw e; } }
-
-/* The demo planner lives on its own domain; it may read this site's public config and the signed-in person's own kit. */
-export const DEMO_ORIGINS = ['https://task-matter-demo.vercel.app'];
+/* Other origins allowed to call these APIs with CORS. The separate demo domain was deleted (the planner is /planner here), so none. */
+export const DEMO_ORIGINS = [];
 export function demoCors(req, res, methods = 'GET') {
   const o = req.headers.origin;
   if (o && DEMO_ORIGINS.includes(o)) {
@@ -55,6 +51,3 @@ export function demoCors(req, res, methods = 'GET') {
   }
   return req.method === 'OPTIONS';
 }
-const KIND_RX = [['classes', /수업|강의|과제|레포트|리포트|시험|퀴즈|읽기\s*자료|lecture|homework/i], ['chores', /빨래|청소|설거지|장보기|분리수거|쓰레기|세탁|요리|화분|이불|욕실|냉장고|필터|집\s*정리/], ['weekly', /주간|회고|이메일|메일|답장|정산|미팅|회의|보고|일정|계획|가계부|예약|연락/]];
-export const guessKind = t => { for (const [k, rx] of KIND_RX) if (rx.test(t || '')) return k; return 'project'; };
-export const okImage = (v, max) => typeof v === 'string' && v.length <= max && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
