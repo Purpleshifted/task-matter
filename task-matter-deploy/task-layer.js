@@ -3,7 +3,7 @@
 // tasks per shape in PRIM_TASKS and the person's own records) and how strongly its five felt values should bend it.
 // /api/classify asks Jev/Clef the same questions (task_shape, mood_strength, fit); use this when it can't answer.
 //   import { localTaskLayer, fitOf, taskLine } from '/task-layer.js';
-//   localTaskLayer({ text, kind, mood: { weight, pull, tension, urgency, cohesion }, records: [{ task, prim }], choices: ['knot', …] })
+//   localTaskLayer({ text, kind, mood: { weight, pull, tension, urgency, cohesion }, va: { valence, arousal } | null, records: [{ task, prim }], choices: ['knot', …] })
 //   colourFor(mood, task.strength, jevColourOrNull) → { hex, hex2, name, H, L, C, source }
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 export const PRIM_AFF={blob:[0,0,-.2,-.2,-.6],pebble:[.8,-.4,0,-.3,.2],box:[.3,-.1,0,0,.7],pillar:[.4,0,0,0,.6],cone:[.1,-.1,.4,.6,.6],ring:[-.5,.3,-.5,-.2,.6],crystal:[.2,.2,.3,.3,.8],star:[0,.1,.5,.4,-.4],
@@ -50,21 +50,27 @@ export function embedText(text){
   vecCache.set(text,v);return v;
 }
 export const sim=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s;};
+/* The task's own valence / arousal (asked in /tasks 형태 만들기, not in the lab): which shapes a pleasant or dreaded, calm or
+   wired task leans to, as [valence, arousal] preference in -1…1 (Russell's circumplex read through TASK_MEANING). */
+export const PRIM_VA={blob:[0,-.4],pebble:[-.2,-.6],box:[.1,-.3],pillar:[.1,-.2],cone:[-.1,.6],ring:[.3,-.4],crystal:[.4,.2],star:[.4,.5],capsule:[.2,0],arch:[.3,0],coil:[0,.3],
+  knot:[-.8,.4],link:[.3,0],peanut:[.1,-.1],cluster:[-.1,.3],ribbed:[0,-.2],gem:[.3,.1],stack:[-.1,-.3],twistbar:[-.7,.6],sparkle:[.9,.6],burst:[-.6,.9],flower:[.8,-.3],frame:[0,-.1],honeycomb:[0,.1]};
+export const vaScore=(va,id)=>{if(!va)return 0;const p=PRIM_VA[id]||[0,0];return (typeof va.valence==='number'?p[0]*(va.valence-.5):0)+(typeof va.arousal==='number'?p[1]*(va.arousal-.5):0);};
 export const primScore=(m,id)=>{const a=PRIM_AFF[id]||[0,0,0,0,0];return a[0]*(m.weight-.5)+a[1]*(m.pull-.5)+a[2]*(m.tension-.5)+a[3]*(m.urgency-.5)+a[4]*(m.cohesion-.5);};
 /* Same arithmetic as localTaskLayer in app.js. kind: project|weekly|chores|classes, anything else is guessed from the text.
    records: the person's saved tasks with the shape they ended up as ({task, prim}); choices: shape ids the caller can draw. */
-export function localTaskLayer({text='',kind=null,mood={},records=[],choices=null}={}){
+export function localTaskLayer({text='',kind=null,mood={},va=null,records=[],choices=null}={}){
   text=String(text).trim();kind=KIND_AFF[kind]?kind:guessKind(text);
   const m=Object.fromEntries(MOOD_KEYS.map(k=>[k,typeof mood[k]==='number'?Math.min(1,Math.max(0,mood[k])):.5]));
   const ids=(Array.isArray(choices)&&choices.length?choices:Object.keys(PRIM_AFF)).filter(k=>k in PRIM_AFF);
   const q=text?embedText(text):null,own={};
   if(q)records.map(r=>({r,s:sim(q,embedText(String(r.task||'')))})).filter(x=>x.s>.22).sort((a,b)=>b.s-a.s).slice(0,5).forEach(({r,s})=>{own[r.prim]=(own[r.prim]||0)+s;});
-  const z=ids.map(id=>{let s=1.4*primScore(m,id)+((KIND_AFF[kind]||{})[id]||0);
+  const z=ids.map(id=>{let s=1.4*primScore(m,id)+1.4*vaScore(va,id)+((KIND_AFF[kind]||{})[id]||0);
     if(q){let best=0;for(const t of PRIM_TASKS[id]||[])best=Math.max(best,sim(q,embedText(t)));s+=2.2*best;}
     return[id,s+1.5*(own[id]||0)];});
   const mx=Math.max(...z.map(x=>x[1]));let tot=0;const e=z.map(([k,s])=>{const v=Math.exp((s-mx)/.35);tot+=v;return[k,v];});
   const all=e.map(([k,v])=>[k,v/tot]).sort((a,b)=>b[1]-a[1]);
-  const dev=MOOD_KEYS.reduce((a,k)=>a+Math.abs(m[k]-.5)*2,0)/MOOD_KEYS.length,arousal=Math.max(m.tension,m.urgency,m.weight,1-m.pull);
+  const vv=va&&typeof va.valence==='number'?va.valence:null,va2=va&&typeof va.arousal==='number'?va.arousal:null;
+  const dev=MOOD_KEYS.reduce((a,k)=>a+Math.abs(m[k]-.5)*2,0)/MOOD_KEYS.length,arousal=Math.max(m.tension,m.urgency,m.weight,1-m.pull,va2??0,vv===null?0:1-vv);
   return{choice:all[0][0],p:all[0][1],probs:all.slice(0,3),all,strength:STRENGTHS[Math.min(3,Math.floor((.55*dev+.45*arousal)*4))],kind,source:'local'};
 }
 /* fit of a shape to a task layer: agreement = its probability relative to the task's first pick; level as in the lab */
