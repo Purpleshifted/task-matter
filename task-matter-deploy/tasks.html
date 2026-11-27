@@ -679,7 +679,7 @@ const FEELS=['미루고 싶음','금방 끝남','긴장됨','막막함','설렘'
 const back=to=>`<button class="back" data-act="go" data-v="${to}" aria-label="뒤로">‹</button>`;
 const axChips=(cur,act)=>`<div class="chips">${axList().map(a=>`<button class="chip" data-act="${act}" data-v="${a.id}" aria-pressed="${cur===a.id}"><span class="dot" style="background:${hexOfHue(a.h)}"></span>${esc(a.ko)}</button>`).join('')}</div>`;
 const minChips=(cur,act)=>`<div class="chips">${[10,25,45,90].map(m=>`<button class="chip" data-act="${act}" data-v="${m}" aria-pressed="${cur===m}">${m}분</button>`).join('')}</div>`;
-function acctLine(){return S.acct==='in'?`계정에 저장됨 · ${S.tasks.length}개`:S.acct==='out'?'로그인하면 계정에 저장되고 하루 보내기 더미에 올라가요':'계정 확인 중…'}
+function acctLine(){return S.acct==='in'?`계정에 저장됨 · ${S.tasks.length}개`:S.acct==='out'?'로그인 전이라 이 브라우저에만 저장돼요 · 로그인하면 계정에 따로 저장돼요':'계정 확인 중…'}
 function sList(){const ax=axList(),closed=S.tasks.filter(t=>t.status&&t.status!=='open'),T=S.tasks.filter(t=>!closed.includes(t)),groups=ax.map(a=>({a,ts:T.filter(t=>t.axis===a.id)})),lost=T.filter(t=>!ax.some(a=>a.id===t.axis));
  if(lost.length)groups.push({a:{id:'',ko:'지운 축',h:0,gone:true},ts:lost});
  const row=t=>`<button class="row" data-act="open" data-v="${t.id}">${iconOf(t,42)}<div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="mt">${t.status&&t.status!=='open'?`${t.status==='done'?'끝냄':'버림'}${t.doneAt?' · '+new Date(t.doneAt).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'}):''}`:`${t.mins}분`}${t.starts?` · ${t.starts}번 시작`:''} · <span class="jev">${esc(jevText(t))}</span></div></div></button>`;
@@ -772,7 +772,8 @@ const scr=document.getElementById('scr');
 function draw(){const sc=scr.querySelector('.scroll'),top=sc&&scr.dataset.v===S.scr?sc.scrollTop:0;scr.innerHTML=(VIEWS[S.scr]||sList)();scr.dataset.v=S.scr;const s2=scr.querySelector('.scroll');if(s2)s2.scrollTop=top}
 function go(v){S.scr=v;draw();const s=scr.querySelector('.scroll');if(s)s.scrollTop=0}
 
-/* ---------- saving: signed in, every change goes to the account; signed out, it stays in this tab ---------- */
+/* ---------- saving: signed in, every change goes to the account; signed out (guest/demo), it stays in this browser ----------
+   Guest tasks live in localStorage (tm-guest-tasks) and are never copied into an account when someone signs in. */
 const PLANNER=location.pathname.startsWith('/tasks')?'/planner#app':'https://task-matter-psi.vercel.app/planner#app';
 const PAPI=(location.hostname.endsWith('task-matter-psi.vercel.app')||location.pathname.startsWith('/tasks')?'':'https://task-matter-psi.vercel.app')+'/api/planner';
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -780,16 +781,18 @@ async function api(method,body){let tk=null;try{tk=await window.Clerk?.session?.
  try{const r=await fetch(PAPI,{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}
 const pack=t=>({id:t.id,at:t.at,name:t.name,axis:t.axis,mins:t.mins,shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend||0,...(t.twist!=null?{twist:t.twist}:{}),taper:t.taper||0,tflip:!!t.tflip,ratio:t.ratio??.5,facet:t.facet||0,trans:t.trans||0,rough:t.rough??null,core:t.core||'none',surf:t.surf||'none',grow:t.grow??.5,...(Number.isFinite(t.yaw)?{yaw:t.yaw}:{}),...(Number.isFinite(t.pitch)?{pitch:t.pitch}:{}),...(Number.isFinite(t.roll)?{roll:t.roll}:{}),...(t.hex?{hex:t.hex}:{}),...(t.hex2?{hex2:t.hex2}:{}),col:t.col,mind:{...t.mind},fix:{bend:t.fix?.bend||0},status:t.status||'open',doneAt:t.doneAt??null,starts:t.starts||0,last:t.last||null});
 let toastT=0;function toast(m){S.toast=m;clearTimeout(toastT);toastT=setTimeout(()=>{S.toast=null;if(S.scr==='list')draw()},2600)}
-async function persist(list){if(S.acct!=='in')return true;const r=await api('POST',list.length===1?{task:pack(list[0])}:{tasks:list.map(pack)});if(!r){toast('저장하지 못했어요. 잠시 뒤 다시 해 주세요.');if(S.scr==='list')draw()}return !!r}
+const GUEST='tm-guest-tasks';
+function loadGuest(){try{const g=JSON.parse(localStorage.getItem(GUEST)||'null');if(g&&Array.isArray(g.tasks)){S.tasks=g.tasks.filter(t=>t&&t.id&&t.name);if(g.kit)S.kit=g.kit;if(g.pal)S.pal=g.pal}else S.tasks=[]}catch(_){S.tasks=[]}}
+function saveGuest(){if(S.acct==='in')return;try{localStorage.setItem(GUEST,JSON.stringify({tasks:S.tasks.map(pack),kit:S.kit,pal:S.pal}))}catch(_){toast('이 브라우저에 저장할 공간이 모자라요.')}}
+async function persist(list){if(S.acct!=='in'){saveGuest();return true}const r=await api('POST',list.length===1?{task:pack(list[0])}:{tasks:list.map(pack)});if(!r){toast('저장하지 못했어요. 잠시 뒤 다시 해 주세요.');if(S.scr==='list')draw()}return !!r}
 let uid;
 async function onAccount(){const id=window.Clerk?.user?.id||null;if(id===uid)return;uid=id;
- if(!id){S.acct='out';S.plan=null;draw();return}
- const j=await api('GET');if(uid!==id)return;if(!j){S.acct='out';draw();return}
- const local=S.tasks.filter(t=>t.local);S.acct='in';S.plan=j.state||null;S.kit=j.prefs?.kit||S.kit;S.pal=j.prefs?.pal||S.pal;
- S.tasks=[...(j.tasks||[]).map(t=>({...t})),...local.map(t=>({...t,local:false}))].sort((a,b)=>b.at-a.at);
- if(local.length)await persist(local);
+ if(!id){S.acct='out';S.plan=null;loadGuest();draw();return}
+ const j=await api('GET');if(uid!==id)return;if(!j){S.acct='out';loadGuest();draw();return}
+ S.acct='in';S.plan=j.state||null;S.kit=j.prefs?.kit||S.kit;S.pal=j.prefs?.pal||S.pal;
+ S.tasks=(j.tasks||[]).map(t=>({...t})).sort((a,b)=>b.at-a.at);
  if(S.draft&&!axList().some(a=>a.id===S.draft.axis))S.draft.axis=axList()[0].id;draw()}
-function waitClerk(n=0){const C=window.Clerk;if(C&&C.loaded){C.addListener(()=>onAccount());onAccount();return}if(n<60)setTimeout(()=>waitClerk(n+1),500);else{S.acct='out';draw()}}
+function waitClerk(n=0){const C=window.Clerk;if(C&&C.loaded){C.addListener(()=>onAccount());onAccount();return}if(n<60)setTimeout(()=>waitClerk(n+1),500);else{S.acct='out';loadGuest();draw()}}
 
 /* ---------- interactions ---------- */
 let raf=0;
@@ -831,19 +834,19 @@ scr.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');
  case'reopen':{const e=curEdit();e.status='open';e.doneAt=null;}
  case'save':{const e=curEdit();if(!String(e.name||'').trim())return;const old=S.editing?S.tasks.find(x=>x.id===S.editing):null;
   const from=old?null:S.recs[S.pick];
-  const t={...pack({...e,name:e.name.trim(),id:old?old.id:rid(),at:old?old.at:Date.now(),fix:old?old.fix:{bend:(e.bend||0)-(from.bend||0)}}),local:S.acct!=='in'};
+  const t={...pack({...e,name:e.name.trim(),id:old?old.id:rid(),at:old?old.at:Date.now(),fix:old?old.fix:{bend:(e.bend||0)-(from.bend||0)}})};
   S.tasks=old?S.tasks.map(x=>x.id===t.id?t:x):[t,...S.tasks];
   S.saved={...t,from};S.editing=null;S.edit=null;
   const fam=SH[t.shape].fam;S.align=neighbours(t.name,6,t.id).filter(n=>n.s>.25&&SH[n.r.shape].fam!==fam).slice(0,3).map(n=>({...n,on:true}));S.alignDone=null;
   go('saved');persist([t]);break}
- case'del':{const id=S.editing;if(!id)return;S.tasks=S.tasks.filter(x=>x.id!==id);S.editing=null;S.edit=null;go('list');toast('지웠어요.');draw();if(S.acct==='in'&&!(await api('POST',{deleteTask:id}))){toast('계정에서 지우지 못했어요.');draw()}break}
+ case'del':{const id=S.editing;if(!id)return;S.tasks=S.tasks.filter(x=>x.id!==id);S.editing=null;S.edit=null;go('list');toast('지웠어요.');draw();saveGuest();if(S.acct==='in'&&!(await api('POST',{deleteTask:id}))){toast('계정에서 지우지 못했어요.');draw()}break}
  case'alignApply':{const e=S.saved,on=S.align.filter(x=>x.on),ch=[];
   S.tasks=S.tasks.map(t=>{if(!on.some(x=>x.r.id===t.id))return t;const n={...t,shape:e.shape,pa:e.pa,pb:e.pb};ch.push(n);return n});
   S.alignDone=`${ch.length}개를 ${SH[e.shape].ko}(으)로 맞췄어요.`;draw();if(ch.length)persist(ch);break}
  case'alignSkip':S.alignDone='그대로 뒀어요.';draw();break;
  case'dexfam':S.dexFam=v;draw();break;
- case'kit':S.kit=v;draw();if(S.acct==='in')api('POST',{prefs:{kit:S.kit,pal:S.pal}});break;
- case'pal':{const from=S.pal;S.pal=v;draw();if(S.acct==='in')api('POST',{prefs:{kit:S.kit,pal:S.pal}});break}
+ case'kit':S.kit=v;draw();saveGuest();if(S.acct==='in')api('POST',{prefs:{kit:S.kit,pal:S.pal}});break;
+ case'pal':{const from=S.pal;S.pal=v;draw();saveGuest();if(S.acct==='in')api('POST',{prefs:{kit:S.kit,pal:S.pal}});break}
  }});
 
 /* drag the preview to set the view angle (saved with the task; the planner draws it from the same angle) */
@@ -868,7 +871,7 @@ scr.addEventListener('pointerup',endDrag);scr.addEventListener('pointercancel',e
 function fit(){const f=document.getElementById('frame'),p=document.getElementById('phone'),top=f.getBoundingClientRect().top+scrollY,w=Math.min(390,innerWidth-32),h=innerWidth>600?innerHeight-top-24:1e9;
  const s=Math.min(1,w/390,h/844);p.style.transform=`scale(${s})`;f.style.width=390*s+'px';f.style.height=844*s+'px'}
 addEventListener('resize',fit);fit();
-S.acct='wait';draw();setTimeout(waitClerk,0);window.__ready=true;
+S.acct='wait';loadGuest();draw();setTimeout(waitClerk,0);window.__ready=true;
 </script>
 <!-- shared account (Clerk) with the lab and the planner -->
 <script src="https://task-matter-psi.vercel.app/planner-kit.js" defer></script>

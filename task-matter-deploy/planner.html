@@ -1146,12 +1146,16 @@ document.getElementById('view').addEventListener('click',ev=>{if(suppressClick)r
    Sign-in comes from planner-kit.js (same Clerk account as the Task Matter lab). Signed in, the App resumes the account's
    saved state and keeps it saved; each finished check-in is logged (items asked, answers, a-f indices, text-derived
    indices, cues, risk). Typed sentences themselves are stored only while the person turns "원문 저장" on; turning it
-   off also clears the ones already stored. Signed out, or in Demo mode, nothing leaves the browser. */
+   off also clears the ones already stored. Signed out, or in Demo mode, nothing leaves the browser: Demo never writes to the
+   account even when signed in, and a signed-out App pile uses the guest tasks /tasks keeps in this browser (tm-guest-tasks). */
 const LAB='https://task-matter-psi.vercel.app',PAPI=(location.pathname.startsWith('/planner')?'':LAB)+'/api/planner';
 const SYNC={on:false,keepText:false,saved:null,uid:null,hold:false,tasks:[],kit:'gloss',pal:'vivid'};
-/* App mode, signed in, with tasks saved on /tasks: the pile is made of those; otherwise the sample tasks */
+/* App mode with tasks saved on /tasks (the account's when signed in, this browser's guest ones when not): the pile is made
+   of those; otherwise, and always in Demo, the sample tasks */
+function guestTasks(){try{const g=JSON.parse(localStorage.getItem('tm-guest-tasks')||'null');if(!g||!Array.isArray(g.tasks))return [];
+ if(g.kit)SYNC.kit=g.kit;if(g.pal)SYNC.pal=g.pal;return g.tasks.filter(t=>t&&t.id&&t.name&&t.shape)}catch(_){return []}}
 const asPlanner=t=>({id:'m_'+t.id,name:t.name,axis:t.axis,min:t.mins,burden:(t.mind?.w??2)/4,icon:t});
-function useTasks(){const mine=MODE==='app'&&SYNC.on&&SYNC.tasks.length?SYNC.tasks.map(asPlanner):null;TASKS.splice(0,TASKS.length,...(mine||FIXTURES))}
+function useTasks(){const own=MODE!=='app'?[]:SYNC.on?SYNC.tasks:guestTasks(),mine=own.length?own.map(asPlanner):null;TASKS.splice(0,TASKS.length,...(mine||FIXTURES))}
 const TRANSIENT=['draft','pending','toast','sheet','el'];
 async function papi(method,body,q=''){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}if(!tk)return null;
  try{const r=await fetch(PAPI+q,{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}

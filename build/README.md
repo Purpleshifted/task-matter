@@ -18,7 +18,7 @@ The build is checked to reproduce the deployed page byte-for-byte (2026-11-25, c
 | `matter-core.js` (generated) | The renderer as one shared file: three.js r187 + mesher + SDF + materials + `window.MatterRenderer`. The lab loads it with `<script src>`; `/tasks` and `/planner` draw their task tokens with it (shape kit `labURL` in project files `adhd-demo/parts/shapekit.js`). |
 | `parts/renderer.js` | Materials and shader patch (`tmPatch`, `TM_TRANSMISSION`), see-through and roughness, blur pass, shape descriptor. |
 | `parts/defaults.js` | Axis defaults `Fa`, geometry keys `TM_GEO`, material table. |
-| `parts/app.js` | All UI and logic: flow, taste learning, partial suggestions, family naming + `/api/classify`, records, account (Clerk), chips, planner kit, record touch-up panel. |
+| `parts/app.js` | All UI and logic: flow, taste learning, partial suggestions, family naming + `/api/classify`, records (kept in the browser only: the lab is the demo and never writes to an account), chips, record touch-up panel. |
 | `parts/body.html`, `parts/extra.css` | Markup and styles added on top of the base app. |
 | `parts/task_layer.mjs` | Writes `task-matter-deploy/task-layer.js` (the lab's local task layer as an ES module for other pages) from `app.js`. Re-run after changing `PRIM_AFF`, `KIND_AFF`, `PRIM_TASKS`, `CONCEPTS` or the task-layer words. |
 | `parts/library.js`, `parts/protos*.json` | Task library; shape prototypes for local family naming. |
