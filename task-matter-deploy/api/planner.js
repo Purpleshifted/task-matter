@@ -21,6 +21,25 @@ const unit = v => Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
 const step = (v, hi) => Number.isInteger(v) ? Math.max(0, Math.min(hi, v)) : 0;
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const SURFS = ['plastic', 'flock', 'pearl', 'cobalt', 'chrome', 'obsidian', 'ceramic', 'glass', 'frost', 'jelly', 'velvet', 'fur', 'moss', 'thorn'];
+/* A shape brought over from the lab (/tasks 랩에서 만든 모양): the record's final values, kept so the app draws it exactly.
+   Four flat groups of numbers / short tokens / booleans; anything else is dropped. */
+const LAB_KEY = /^[a-z][A-Za-z0-9]{0,23}$/, LAB_TOK = /^[#A-Za-z0-9_-]{0,24}$/;
+function cleanGroup(g, strings) {
+  if (!isObj(g)) return {}; const o = {};
+  for (const [k, v] of Object.entries(g).slice(0, 48)) {
+    if (!LAB_KEY.test(k)) continue;
+    if (typeof v === 'number' && Number.isFinite(v)) o[k] = Math.max(-4, Math.min(4, Math.round(v * 1e4) / 1e4));
+    else if (typeof v === 'boolean') o[k] = v;
+    else if (v === null) o[k] = null;
+    else if (strings && typeof v === 'string' && LAB_TOK.test(v)) o[k] = v;
+  }
+  return o;
+}
+function cleanLab(l) {
+  if (!isObj(l) || !isObj(l.geo) || typeof l.geo.prim !== 'string' || !/^[a-z]{2,16}$/.test(l.geo.prim)) return null;
+  return { mood: cleanGroup(l.mood, false), axes: cleanGroup(l.axes, false), geo: cleanGroup(l.geo, true), appearance: cleanGroup(l.appearance, true) };
+}
+const vaStep = v => Number.isInteger(v) && v >= 0 && v <= 4 ? v : null;
 function cleanTask(t) {
   if (!isObj(t) || typeof t.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(t.id) || typeof t.name !== 'string' || !t.name.trim()) return null;
   if (typeof t.axis !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]{0,30}$/.test(t.axis) || !SHAPE_IDS.includes(t.shape)) return null;
@@ -39,7 +58,10 @@ function cleanTask(t) {
     surf: SURFS.includes(t.surf) ? t.surf : 'none', grow: Number.isFinite(t.grow) ? unit(t.grow) : .5,
     ...(Number.isFinite(t.yaw) ? { yaw: Math.max(-Math.PI, Math.min(Math.PI, t.yaw)) } : {}), ...(Number.isFinite(t.pitch) ? { pitch: Math.max(-.6, Math.min(.9, t.pitch)) } : {}), ...(Number.isFinite(t.roll) ? { roll: Math.max(-.8, Math.min(.8, t.roll)) } : {}),
     ...(HEX.test(t.hex || '') ? { hex: t.hex.toLowerCase() } : {}), ...(HEX.test(t.hex2 || '') ? { hex2: t.hex2.toLowerCase() } : {}),
-    starts: Number.isInteger(t.starts) ? Math.max(0, Math.min(9999, t.starts)) : 0, last: ['Done', 'Doing', 'Discarded'].includes(t.last) ? t.last : null } };
+    starts: Number.isInteger(t.starts) ? Math.max(0, Math.min(9999, t.starts)) : 0, last: ['Done', 'Doing', 'Discarded'].includes(t.last) ? t.last : null,
+    // 랩에서 가져온 모양 (its values + the lab record it came from) and the task's own 쾌/불쾌·각성 (0-4, asked in 형태 만들기 only)
+    ...(cleanLab(t.lab) ? { lab: cleanLab(t.lab) } : {}), ...(typeof t.from === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(t.from) ? { from: t.from } : {}),
+    ...(isObj(t.va) && (vaStep(t.va.v) !== null || vaStep(t.va.a) !== null) ? { va: { v: vaStep(t.va.v), a: vaStep(t.va.a) } } : {}) } };
 }
 function cleanPrefs(p) {
   if (!isObj(p)) return null; const o = {};

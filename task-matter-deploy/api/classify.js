@@ -21,8 +21,8 @@ const MODEL = 'typesafe-ai/jev';
 const CF_MODELS = ['typesafe/jev', '@cf/cloudflare/clef-flash'];
 const FAMILY_Q = 'Shape layer. Using only state.object (the geometry summary, the shape it was built from, what was moved, and the nearest-prototype probabilities), which base shape does this object now read as? Ignore the task here.';
 const VARIATION_Q = 'Shape layer. Using only state.object, how far has this object moved away from the plain base shape it was built from?';
-const TASK_SHAPE_Q = 'Task layer. Using only state.task (the task text, its type, the five felt values and the local guess), which base shape would carry this task best as a small object? Read each option as what kind of action it stands for. Ignore how the object looks now.';
-const STRENGTH_Q = 'Task layer. Using only state.task, how strongly should the felt values bend the object away from a clean, calm base shape? Values near 0.5 are neutral; far from 0.5 in any direction, and especially high weight, tension or urgency or low pull or cohesion, call for more bending.';
+const TASK_SHAPE_Q = 'Task layer. Using only state.task (the task text, its type, the five felt values, the task\'s own valence and arousal when given, and the local guess), which base shape would carry this task best as a small object? Read each option as what kind of action it stands for; an unpleasant, high-arousal task leans to prickly, strained or tangled shapes, a pleasant calm one to soft, warm or settled ones. Ignore how the object looks now.';
+const STRENGTH_Q = 'Task layer. Using only state.task, how strongly should the felt values bend the object away from a clean, calm base shape? Values near 0.5 are neutral; far from 0.5 in any direction, and especially high weight, tension or urgency or low pull or cohesion, call for more bending. When the task\'s own valence and arousal are given, low valence and high arousal call for more bending too.';
 const FIT_Q = 'Both layers together. Given what the task calls for (state.task) and what the object now is (state.object), how well does the object as it looks now carry this task and its felt mood?';
 
 const SHAPES = {
@@ -148,7 +148,7 @@ function buildTask(t) {
   const local = Object.fromEntries(Object.entries(t.local || {}).filter(([k]) => SHAPES[k]).map(([k, v]) => [k, num(v)]).filter(([, v]) => v !== null).slice(0, 5));
   return {
     text: text || null,
-    type: KINDS[t.kind] || null,
+    type: KINDS[t.kind] || (typeof t.kindLabel === 'string' && t.kindLabel.trim() ? `${t.kindLabel.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 12)} (the person's own category)` : null),
     felt_values_0_to_1: felt,
     felt_value_meaning: {
       weight: '무게 — how heavy it feels (0 feather … 1 boulder)',
@@ -158,8 +158,16 @@ function buildTask(t) {
       cohesion: '하나됨 — how clearly it is one defined action (0 raw … 1 one finished action)',
     },
     local_task_shape_guess: local,
+    ...feltVA(t.va),
     ...affectOf(t.affect),
   };
+}
+/* The task's own valence / arousal, as the person rated it in 형태 만들기 (0-1 each, either may be missing). */
+function feltVA(v) {
+  if (!v || typeof v !== 'object') return {};
+  const o = {}, a = num(v.valence), b = num(v.arousal);
+  if (a !== null) o.valence = a; if (b !== null) o.arousal = b;
+  return Object.keys(o).length ? { task_valence_arousal_0_to_1: o, task_valence_arousal_meaning: { valence: 'how the task itself feels: unpleasant, dreaded (0) … pleasant, welcome (1)', arousal: 'how activating it is: drained, flat (0) … wired, on edge (1)' } } : {};
 }
 /* Planner check-in affect (six indices 0-100, see api/affect.js), only when sent. */
 function affectOf(a) {
