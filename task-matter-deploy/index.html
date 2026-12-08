@@ -968,7 +968,7 @@ THE SOFTWARE.
     for(const b of $('look-paper').querySelectorAll('button'))b.addEventListener('click',()=>{const c=L.get();if(c.look!=='lab')L.set({p:{[c.look]:{bg:+b.dataset.bg}}})});
     L.on(()=>{syncLook();renderNow()});
     /* language: one site-wide setting (TMLang); the lab's own copy is Korean for now, the parts below follow it */
-    const lb=$('tm-lang');if(window.TMLang){lb&&lb.addEventListener('click',()=>TMLang.set(TMLang.get()==='en'?'ko':'en'));TMLang.on(()=>{lookShown='';syncLook();syncLangBits()});document.documentElement.lang=TMLang.get();syncLangBits()}else if(lb)lb.hidden=true;
+    const lb=$('tm-lang');if(window.TMLang){lb&&lb.addEventListener('click',()=>TMLang.set(TMLang.get()==='en'?'ko':'en'));TMLang.on(()=>{lookShown='';syncLook();syncLangBits()});document.documentElement.lang=TMLang.get()||'ko';syncLangBits()}else if(lb)lb.hidden=true;
     syncLook()}
   function syncLangBits(){const en=window.TMLang&&TMLang.get()==='en';for(const el of document.querySelectorAll('[data-ko][data-en]'))el.textContent=en?el.dataset.en:el.dataset.ko}
   let lookShown='';
