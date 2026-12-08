@@ -4518,7 +4518,170 @@ thorn:{roughness:.55,metalness:0,clearcoat:.4,clearcoatRoughness:.3,palette:["#7
 void main(){gl_FragColor=vec4(texture2D(sourceMap,vUv).rgb,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
-}`;function gh(i){let t=document.createElement("canvas");t.width=1024,t.height=1024;let e=t.getContext("2d"),n=e.createRadialGradient(500,450,40,512,512,700);n.addColorStop(0,i?"#f5f4fb":"#292535"),n.addColorStop(1,i?"#e9edf5":"#10131d"),e.fillStyle=n,e.fillRect(0,0,1024,1024);for(let[r,a,o,c]of[[260,550,380,i?"rgba(83,117,242,.22)":"rgba(31,78,160,.22)"],[790,280,320,i?"rgba(255,185,212,.23)":"rgba(119,53,108,.19)"]]){let l=e.createRadialGradient(r,a,0,r,a,o);l.addColorStop(0,c),l.addColorStop(1,"rgba(0,0,0,0)"),e.fillStyle=l,e.fillRect(0,0,1024,1024)}let s=new gs(t);return s.colorSpace=Re,s}const TM_NDIR=(()=>{const n=96,o=[],g=Math.PI*(3-Math.sqrt(5));for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),t=g*i;o.push(Math.cos(t)*r,y,Math.sin(t)*r)}return o})();
+}`;function gh(i){let t=document.createElement("canvas");t.width=1024,t.height=1024;let e=t.getContext("2d"),n=e.createRadialGradient(500,450,40,512,512,700);n.addColorStop(0,i?"#f5f4fb":"#292535"),n.addColorStop(1,i?"#e9edf5":"#10131d"),e.fillStyle=n,e.fillRect(0,0,1024,1024);for(let[r,a,o,c]of[[260,550,380,i?"rgba(83,117,242,.22)":"rgba(31,78,160,.22)"],[790,280,320,i?"rgba(255,185,212,.23)":"rgba(119,53,108,.19)"]]){let l=e.createRadialGradient(r,a,0,r,a,o);l.addColorStop(0,c),l.addColorStop(1,"rgba(0,0,0,0)"),e.fillStyle=l,e.fillRect(0,0,1024,1024)}let s=new gs(t);return s.colorSpace=Re,s}/* ===== Looks: one setting shared by every page (lab, app, device) =====
+   A look is how a task's blob is drawn. "lab" is the lab as it always was (nothing below runs for it). The other three keep the same
+   mechanism (shell = the task's shape, inside = the kind of burden, the five values act on it) and change only the picture:
+     sphere   구 속 덩어리   the blob floats in a thin glass sphere; 무게 sinks it, the five values act on the inside
+     gradient 그라데이션     the blob becomes a grainy colour blur on paper; 무게 lets the colour sag, 끌림 widens the haze
+     chroma   크로마토그래피 the blob is an ink mark whose colours separate into bands as they bleed; 무게 = drip, 끌림 = wider bleed
+   The setting lives in localStorage (tm-look-v1), so every page on the site reads the same one, and a change on one page reaches
+   the others (storage event). window.TMLook.get/set/on; ?look=sphere|gradient|chroma|lab in a page's URL sets it on load.
+   A renderer can still be told one look for itself with appearance.look (e.g. to compare two side by side). */
+var TM_LOOKS=["lab","sphere","gradient","chroma"],
+TM_LOOK_DEF={sphere:{size:.5,frost:.25,film:.5,bg:0},gradient:{spread:.5,grain:.45,sat:.55,form:.15,bg:0},chroma:{spread:.5,bands:.5,ink:.6,fiber:.5,bg:0}},
+TM_LOOK_KEY="tm-look-v1",
+TMLook=(()=>{const W=typeof window!=="undefined"?window:null,copy=o=>JSON.parse(JSON.stringify(o));let fns=[],cur;
+  const clean=o=>{const c={look:TM_LOOKS.includes(o&&o.look)?o.look:"lab",p:{}};for(const k in TM_LOOK_DEF){c.p[k]={};for(const j in TM_LOOK_DEF[k]){const v=o&&o.p&&o.p[k]?o.p[k][j]:null;c.p[k][j]=v!=null&&v!==""&&Number.isFinite(+v)?Math.min(1,Math.max(0,+v)):TM_LOOK_DEF[k][j]}}return c};
+  const load=()=>{try{cur=clean(JSON.parse(W.localStorage.getItem(TM_LOOK_KEY)||"null"))}catch(_){cur=clean(null)}};load();
+  const save=()=>{try{W.localStorage.setItem(TM_LOOK_KEY,JSON.stringify(cur))}catch(_){}},tell=()=>{for(const f of fns)try{f(cur)}catch(e){console.warn(e)}};
+  const api={looks:TM_LOOKS,defaults:copy(TM_LOOK_DEF),get:()=>cur,
+    set(patch){const n={look:patch&&patch.look||cur.look,p:copy(cur.p)};if(patch&&patch.p)for(const k in patch.p)n.p[k]={...(n.p[k]||{}),...patch.p[k]};cur=clean(n);save();tell();return cur},
+    reset(look){const n=copy(cur);n.p[look]=copy(TM_LOOK_DEF[look]);cur=clean(n);save();tell();return cur},
+    on(f){fns.push(f);return()=>{fns=fns.filter(x=>x!==f)}},
+    /* short text that changes whenever the picture would: pages use it in their image caches */
+    sig(o){const c=o||cur;return c.look==="lab"?"lab":c.look+":"+Object.values(c.p[c.look]).map(v=>(+v).toFixed(2)).join(",")}};
+  if(W){W.addEventListener("storage",e=>{if(e.key===TM_LOOK_KEY){load();tell()}});
+    try{const q=new URLSearchParams(W.location.search).get("look");if(q&&TM_LOOKS.includes(q)&&q!==cur.look){cur={...cur,look:q};save()}}catch(_){}
+    W.TMLook=api}
+  return api})(),
+/* Language: one setting for the whole site, like the look. localStorage tm-lang = "ko" | "en" (default ko); TMLang.get/set/on,
+   and a document event "tm-lang" on every change (also when another page changes it); ?lang=en|ko in a URL sets it on load. */
+TMLang=(()=>{const W=typeof window!=="undefined"?window:null,K="tm-lang";let fns=[],cur="ko";
+  const read=()=>{try{const v=W.localStorage.getItem(K);cur=v==="en"?"en":"ko"}catch(_){cur="ko"}},tell=()=>{try{W.document.documentElement.lang=cur}catch(_){}for(const f of fns)try{f(cur)}catch(e){console.warn(e)}try{W.document.dispatchEvent(new Event("tm-lang"))}catch(_){}};
+  const api={get:()=>cur,set(l){cur=l==="en"?"en":"ko";try{W.localStorage.setItem(K,cur)}catch(_){}tell();return cur},on(f){fns.push(f);return()=>{fns=fns.filter(x=>x!==f)}},t:(ko,en)=>cur==="en"?en:ko};
+  if(W){read();try{const q=new URLSearchParams(W.location.search).get("lang");if(q==="en"||q==="ko"){cur=q;W.localStorage.setItem(K,q)}}catch(_){}
+    W.addEventListener("storage",e=>{if(e.key===K){read();tell()}});W.TMLang=api}
+  return api})(),
+/* fragment shader for the three looks. Works in display space: tm2d() tone-maps the lab's linear HDR render the way the lab's
+   own last pass does, and the paper is mixed in after that, so a look's paper is exactly the colour asked for. */
+TM_LOOK_FRAG=`precision highp float;varying vec2 vUv;
+uniform sampler2D srcMap;uniform sampler2D midMap;uniform sampler2D bigMap;
+uniform float uMode;uniform vec4 uP;uniform vec3 uPaper;uniform float uNight;uniform vec3 cA;uniform vec3 cB;uniform vec3 cC;
+uniform float uMix;uniform vec4 uV;uniform float uCoh;uniform float uT;uniform float uBeat;uniform vec2 uRes;uniform vec3 uDisc;uniform float uAspect;
+float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n2(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+vec3 tm2d(vec3 c){
+#if defined( TONE_MAPPING )
+c=toneMapping(c);
+#endif
+return linearToOutputTexel(vec4(c,1.)).rgb;}
+vec3 sg(vec3 c){return linearToOutputTexel(vec4(clamp(c,0.,1.),1.)).rgb;}
+vec3 sat(vec3 c,float k){float l=dot(c,vec3(.299,.587,.114));return max(mix(vec3(l),c,k),0.);}
+void main(){vec2 uv=vUv;float grain=h2(gl_FragCoord.xy+fract(uT*7.1)*vec2(31.,17.))-.5;vec3 o;
+if(uMode<1.5){
+  /* sphere: the scene already holds the glass and its paper; 서리 blurs what is seen inside the sphere */
+  vec2 d=(uv-uDisc.xy)*vec2(uAspect,1.);float r=length(d),inside=1.-smoothstep(uDisc.z*.86,uDisc.z*.98,r);
+  vec3 s=texture2D(srcMap,uv).rgb,m=texture2D(midMap,uv).rgb;o=tm2d(mix(s,m,clamp(uP.y*1.6,0.,1.)*inside));o+=grain*.035;
+  /* a token: outside the sphere is the token paper, so the token comes out as a round marble */
+  if(uMix>.5)o=mix(uPaper,o,1.-smoothstep(uDisc.z*.995,uDisc.z*1.02,r));
+}else if(uMode<2.5){
+  /* gradient: colour of the blob, blurred wide, sprayed on paper with grain. 무게 sags it, 끌림 widens it, 긴장 shivers the edge,
+     급함 pulses it, 뭉침 tightens the edge */
+  vec2 j=uV.z*.006*vec2(n2(uv*40.+uT*3.)-.5,n2(uv*40.-uT*2.7+5.)-.5);float drip=.16*uV.x*uV.x;vec4 F=vec4(0.);
+  for(int k=0;k<5;k++){float t=float(k)/4.;vec4 q=texture2D(bigMap,uv+j+vec2(0.,drip*t));F=max(F,q*(1.-.35*t*t));}
+  vec3 col=F.rgb/max(F.a,1e-3);float a=F.a*(1.+.22*uBeat*uV.w);
+  float lo=mix(.01,.12,uCoh),hi=mix(.6,.28,uCoh)*mix(1.,.7,uP.x);float cov=smoothstep(lo,hi,a);
+  float drift=fb(uv*3.+vec2(uT*.05,0.));vec3 tint=mix(cA,cC,smoothstep(.25,.75,drift+(.5-uv.y)*.4));
+  float lum=dot(col,vec3(.299,.587,.114));vec3 pal=mix(tint,cB,.35*smoothstep(.5,1.,a));col=sat(mix(col,pal*(.55+.9*min(lum,1.2)),.62),1.+2.2*uP.z)*(.8+.5*smoothstep(.2,1.,a))*(uNight>.5?1.:.62);
+  vec3 ink=tm2d(col);vec4 s=texture2D(srcMap,uv);vec3 form=tm2d(s.rgb/max(s.a,1e-3));ink=mix(ink,form,uP.w*.85*smoothstep(.3,.9,s.a));
+  float g=grain*(.025+.2*uP.y)*(.4+.6*cov);
+  o=uNight>.5?uPaper+ink*cov*1.15+g*cov:mix(uPaper,ink,cov*.97)+g;
+}else{
+  /* chromatography: dark ink where the blob is; its colours travel out and separate into bands with a tide line at each front.
+     무게 = the bleed runs down, 끌림 = wider bleed, 긴장 = the fronts waver, 급함 = the bleed breathes, 뭉침 = crisper bands */
+  float drip=.2*uV.x*uV.x;float A=0.;vec2 w=uV.z*.012*vec2(n2(uv*22.+uT)-.5,n2(uv*22.+7.-uT)-.5);
+  for(int k=0;k<6;k++){float t=float(k)/5.;A=max(A,texture2D(bigMap,uv+w+vec2(0.,drip*t)).a*(1.-.5*t*t));}
+  float core=texture2D(midMap,uv).a;
+  float reach=mix(.75,.25,uP.x)*(1.-.25*uV.y)*(1.-.08*uBeat*uV.w);
+  float fib=fb(vec2(uv.x*48.,uv.y*9.)+vec2(0.,uv.x*3.))-.5;
+  float d0=clamp((.6-A)/(.6-.6*reach*.9),0.,1.),d=d0+fib*uP.w*.22*(1.-smoothstep(.8,1.,d0));
+  float N=2.+floor(uP.y*3.+.5),x=clamp(d,0.,1.)*N,fr=fract(x),idx=floor(x)/max(N-1.,1.);
+  vec3 band=idx<.5?mix(cA,cB,idx*2.):mix(cB,cC,idx*2.-1.);band=sat(band,1.35);
+  float soft=mix(.5,.06,uCoh);float dens=mix(.38,.92,smoothstep(1.-soft-.25,1.,fr))*(1.-.45*d);
+  float tide=smoothstep(.9,.985,fr)*(1.-smoothstep(.985,1.,fr))*.7;float alive=(1.-smoothstep(.93,1.,d))*(1.-step(.999,d0));
+  vec3 pc=sg(band*.85);vec3 inkC=sg(mix(cA*.3,cB*.18,.4));
+  float k=uP.z*1.15;
+  if(uNight>.5){o=uPaper+pc*alive*(dens*.75+tide)*k;o=mix(o,sg(cA*.6),smoothstep(.45,.85,core)*k*.8);}
+  else{float al=clamp(alive*(dens*k+tide*k*.6),0.,1.);vec3 P=pc*(1.-tide*.45);o=mix(uPaper,P,al);
+    o=mix(o,inkC,smoothstep(.45,.85,core)*clamp(k,0.,1.)*.92);}
+  o+=grain*.05*(1.+uP.w);
+}
+gl_FragColor=vec4(clamp(o,0.,1.),1.);}`;
+/* paper colours (display space) for each look: light and night */
+var TM_LOOK_PAPER={sphere:["#e8e5ef","#09090c"],gradient:["#ebe9e4","#0c0c0f"],chroma:["#f3f1ea","#0d0d10"]};
+/* scene background that tone-maps to a given display colour (so the sphere's paper matches page colour exactly) */
+function tmUnTone(hex,exp){const c=new Ct(hex),t=[c.r,c.g,c.b],fit=v=>(v*(v+.0245786)-.000090537)/(v*(.983729*v+.432951)+.238081),
+  f=x=>{const k=exp/.6,r=x[0]*k,g=x[1]*k,b=x[2]*k,R=fit(.59719*r+.35458*g+.04823*b),G=fit(.076*r+.90834*g+.01566*b),B=fit(.0284*r+.13383*g+.83777*b);
+    return[1.60475*R-.53108*G-.07367*B,-.10208*R+1.10813*G-.00605*B,-.00327*R-.07276*G+1.07602*B].map(v=>Math.min(1,Math.max(0,v)))};
+  let x=t.map(v=>v*.9+.001);for(let i=0;i<60;i++){const y=f(x);for(let k=0;k<3;k++){x[k]=Math.max(0,x[k]+(t[k]-y[k])*(1+x[k]*2))}}
+  return new Ct(x[0],x[1],x[2])}
+/* the glass sphere: additive reflections only (colour black), so whatever sits inside stays visible; thin film = 무지개빛 */
+function tmSphere(){const W=72,H=48,P=[],I=[];for(let y=0;y<=H;y++){const v=y/H*Math.PI,sy=Math.sin(v),cy=Math.cos(v);for(let x=0;x<=W;x++){const u=x/W*2*Math.PI;P.push(Math.cos(u)*sy,cy,Math.sin(u)*sy)}}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=y*(W+1)+x,b=a+W+1;I.push(a,a+1,b,b,a+1,b+1)}
+  const g=new ke;g.setAttribute("position",new he(P,3));g.setAttribute("normal",new he(P.slice(),3));g.setIndex(I);
+  const m=new oi({color:0,roughness:.05,metalness:0,clearcoat:1,clearcoatRoughness:.02,iridescence:.5,iridescenceIOR:1.3,iridescenceThicknessMinimum:120,iridescenceThicknessMaximum:520,envMapIntensity:2.2,transparent:!0,depthWrite:!1,blending:2});
+  const o=new ee(g,m);o.renderOrder=10;o.visible=!1;o.name="Task Matter / look sphere";
+  /* a faint inner edge so the sphere reads on light paper */
+  const e=new ee(g,new Je({vertexShader:"varying vec3 vN;varying vec3 vV;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-p.xyz);gl_Position=projectionMatrix*p;}",
+    fragmentShader:"uniform float uA;uniform vec3 uC;varying vec3 vN;varying vec3 vV;void main(){float f=1.-abs(dot(normalize(vN),normalize(vV)));gl_FragColor=vec4(uC,uA*pow(f,5.));}",
+    uniforms:{uA:{value:.35},uC:{value:new Ct(.25,.22,.38)}},transparent:!0,depthWrite:!1}));e.renderOrder=9;o.add(e);o.userData.edge=e;
+  return o}
+/* ===== One translation from a task to the renderer's values, shared by the app (/planner, /tasks) and the device =====
+   window.TMBlob.fromTask(task, kit) → {axes, appearance, yaw, pitch, roll} for MatterRenderer. Before this, the app's shape kit and the
+   device each kept their own copy. The rules (Figma core deck + Hesse 2026-12-08):
+   - shape (axis) → the lab primitive of the same id, with its handles (pa/pb, twist, taper, ratio, facet, bend): the shell's silhouette
+   - colours (project hue + second hue) → the lab's custom colours
+   - burden (0..1, felt load) → the KIND of inside, light to heavy: frost, smoke, thread, grains, marble, crystal (coreOf); a task that
+     names its inside (task.core) keeps it
+   - minutes → size (sizeOf, the deck's curve: grows fast at first, then levels off); pages scale the token by it
+   - the five values (task.mind 0..4: w weight, a pull, t tension, u urgency, o cohesion) → the lab's mood axes. In every look but
+     "lab" the renderer sends weight, pull and cohesion to the inside (see renderer: autoInner); task.inner asks for that in the
+     lab look too. Check-in mood never comes here.
+   - a shape made in the lab (task.lab = the record's final values) is drawn with the lab's own values (fromLab). */
+var TMBlob=(()=>{
+  const PRIMS=['blob','pebble','box','pillar','cone','ring','crystal','star','capsule','arch','coil','knot','link','peanut','cluster','ribbed','gem','stack','twistbar','sparkle','burst','flower','frame','honeycomb'];
+  const KIT={gloss:{material:'plastic',rough:.26},matte:{material:'ceramic',rough:.85},flock:{material:'flock'},ceramic:{material:'ceramic',rough:.42}};
+  /* the app's names for the insides → the renderer's */
+  const CORE={ember:'glow',grains:'beads',thread:'knot',smoke:'smoke',marble:'marble',frost:'frost',crystal:'crystal',glow:'glow',beads:'beads',knot:'knot'};
+  const KINDS=['frost','smoke','thread','grains','marble','crystal'];
+  const SEE=['glass','frost','jelly'],VIEW0={yaw:-.35,pitch:0,roll:0},ICON=.4;
+  const num=(v,d)=>v==null||v===''||!Number.isFinite(+v)?d:+v;
+  const coreOf=b=>KINDS[Math.min(5,Math.floor(Math.max(0,+b||0)*6))];
+  const sizeOf=mins=>(150+170*(1-Math.exp(-Math.max(1,num(mins,25))/40)))/320;
+  const look=()=>typeof TMLook!=='undefined'?TMLook.get().look:'lab';
+  function inner(o,axes,ap){if(!o.inner){ap.inner=null;return}ap.inner={weight:axes.weight,pull:axes.pull,cohesion:axes.cohesion};axes.weight=.3;axes.cohesion=.2}
+  function fromTask(o,kit){const m=o.mind||{},q=k=>Math.max(0,Math.min(1,num(m[k],2)/4));
+    const prim=Math.max(0,PRIMS.indexOf(o.shape)),pa=num(o.pa,.5),pb=num(o.pb,.5);
+    const twist=o.twist==null?num(o.bend,0):num(o.twist,0),bend=o.twist==null?num(o.bend,0)*.35:num(o.bend,0),taper=num(o.taper,0);
+    let ang=.18;if(o.shape==='box')ang=.15+.7*(1-pb);else if(o.shape==='cone'&&pb>.5)ang=.5+.4*pb;else if(o.shape==='gem')ang=.55;
+    const axes={angularity:ang,regularity:.62,entanglement:0,porosity:0,texture:.05,
+      weight:q('w'),pull:q('a'),tension:q('t'),urgency:q('u'),cohesion:q('o')*.7,
+      prim,fold:0,flip:0,twist:Math.min(1,twist*.6),bend:bend*1.1,taper:o.tflip?.5-taper/2:.5+taper/2,stretch:num(o.ratio,.5),facet:kit==='matte'?Math.max(.3,num(o.facet,0)):num(o.facet,0),pa,pb,icon:ICON};
+    const K=KIT[kit]||KIT.gloss,surf=o.surf&&o.surf!=='none'?o.surf:null,trans=num(o.trans,0),rough=o.rough==null||o.rough===''?(surf?null:K.rough??null):num(o.rough,null);
+    const two=!!(o.hex2&&o.hex2!==o.hex);
+    /* the inside: the task's own pick, else its burden; in the lab look it shows only through a see-through shell (as before),
+       in the new looks always (their shell is clear glass) */
+    const kind=o.core&&o.core!=='none'?o.core:o.burden!=null?coreOf(o.burden):null,lk=look();
+    const showCore=kind&&CORE[kind]&&(lk!=='lab'||trans>.15||SEE.includes(surf)||o.burden!=null);
+    const appearance={material:surf||K.material,pattern:'gradient',palette:'material',color:o.hex||'#8FA2E8',color2:two?o.hex2:'',background:'white',shadow:false,blur:0,contrast:two?1:.8,
+      core:showCore?CORE[kind]:'none',see:trans>0?trans:null,rough,furLength:num(o.grow,.55),cut:false,
+      /* a task that carries a burden is a new-model blob: its inside is always the rich one */coreRich:o.burden!=null?true:null};
+    inner(o,axes,appearance);
+    /* the kit camera looked from up-right (2.6, 2, 4.2); the lab camera looks straight on, so the same saved angle is turned by that much */
+    return {axes,appearance,yaw:num(o.yaw,VIEW0.yaw)-.55,pitch:num(o.pitch,VIEW0.pitch)+.38,roll:num(o.roll,VIEW0.roll),size:sizeOf(o.mins)}}
+  function fromLab(o){const L=o.lab,g=L.geo||{},m={...(L.mood||{})};
+    if(o.mind)for(const[k,n]of[['w','weight'],['a','pull'],['t','tension'],['u','urgency'],['o','cohesion']])if(Number.isFinite(o.mind[k]))m[n]=o.mind[k]/4;
+    const prim=Math.max(0,PRIMS.indexOf(g.prim));
+    const axes={...(L.axes||{}),...m,prim,fold:num(g.fold,0),flip:g.flip?1:0,twist:num(g.twist,0),bend:num(g.bend,0),taper:num(g.taper,.5),stretch:num(g.stretch,.5),facet:num(g.facet,0),pa:num(g.pa,.5),pb:num(g.pb,.5),icon:Math.max(num(g.icon,0),ICON)};
+    const ap={...(L.appearance||{}),background:'white',shadow:false,blur:0};
+    if(o.hex){ap.color=o.hex;ap.color2=o.hex2&&o.hex2!==o.hex?o.hex2:''}
+    if(o.core&&o.core!=='none'&&CORE[o.core])ap.core=CORE[o.core];else if(o.burden!=null)ap.core=CORE[coreOf(o.burden)];
+    ap.coreRich=o.burden!=null?true:null;inner(o,axes,ap);
+    return {axes,appearance:ap,yaw:num(o.yaw,VIEW0.yaw)-.55,pitch:num(o.pitch,VIEW0.pitch)+.38,roll:num(o.roll,VIEW0.roll),size:sizeOf(o.mins)}}
+  const api={PRIMS,KIT,CORE,KINDS,SEE,VIEW0,coreOf,sizeOf,fromTask,fromLab,of:(o,kit)=>o&&o.lab?fromLab(o):fromTask(o,kit||'gloss')};
+  if(typeof window!=='undefined')window.TMBlob=api;return api})();
+const TM_NDIR=(()=>{const n=96,o=[],g=Math.PI*(3-Math.sqrt(5));for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),t=g*i;o.push(Math.cos(t)*r,y,Math.sin(t)*r)}return o})();
 /* Shape descriptor for family naming: invariant to rotation, position and size, so "is this a variant of an arch?" depends on form only.
    D2 = distribution of distances between random surface points (Osada et al. 2002); PCA spread ratios; holes and parts from the welded
    mesh topology (Euler characteristic); compactness (area^1.5 / volume); radial spread from the centroid. */
@@ -4749,7 +4912,7 @@ this.fur=new Ua,this.fur.uniforms.uPull=this.shared.pull,this.fur.uniforms.uWeig
 this.buildSurface();
 this.shadowMaterial=new Je({vertexShader:"varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:"varying vec2 vUv;uniform float uOpacity;uniform vec3 uColor;uniform float uSoft;uniform float uGlow;uniform vec3 uGlowColor;void main(){float d=length(vUv-.5)*2.;float core=pow(1.-smoothstep(mix(.4,.05,uSoft),1.,d),1.4)*uOpacity;float pool=(1.-smoothstep(.15,1.,d))*uGlow;gl_FragColor=vec4(mix(uGlowColor,uColor,core/(core+pool+1e-4)),max(core,pool));}",uniforms:{uOpacity:{value:.5},uColor:{value:new Ct(0,0,0)},uSoft:{value:0},uGlow:{value:0},uGlowColor:{value:new Ct(.55,.48,.78)}},transparent:!0,depthWrite:!1,toneMapped:!1}),
 this.shadow=new ee(new ri(1,1),this.shadowMaterial),this.shadow.rotation.x=-Math.PI/2,this.shadow.renderOrder=-1,this.scene.add(this.shadow),
-this.targets={};for(let k of["source","mask","colorX","colorY","maskX","maskY"])this.targets[k]=new Ne(1,1,{type:Ve,depthBuffer:k==="source"||k==="mask",samples:k==="source"||k==="mask"?4:0});this.sourceTarget=this.targets.source,this.passScene=new kn,this.passCamera=new li(-1,1,1,-1,0,1),this.maskMaterial=new Tr({color:16777215,side:Fe}),this.maskMaterial.clippingPlanes=[this.clipPlane],this.blurMaterial=new Je({vertexShader:pg,fragmentShader:TM_BLUR_FRAG,uniforms:{inputMap:{value:null},direction:{value:new Ot}},depthTest:!1,depthWrite:!1,toneMapped:!1}),this.finalMaterial=new Je({vertexShader:pg,fragmentShader:TM_FINAL_FRAG,uniforms:{sourceMap:{value:this.targets.source.texture},softMap:{value:this.targets.colorY.texture},maskMap:{value:this.targets.mask.texture},haloMap:{value:this.targets.maskY.texture},amount:{value:0},lightBackground:{value:0},tintA:{value:new Ct(.21,.65,1)},tintB:{value:new Ct(1,.22,.54)}},depthTest:!1,depthWrite:!1}),this.quad=new ee(new ri(2,2),this.finalMaterial),this.passScene.add(this.quad),
+this.targets={};for(let k of["source","mask","colorX","colorY","maskX","maskY","bigX","bigY"])this.targets[k]=new Ne(1,1,{type:Ve,depthBuffer:k==="source"||k==="mask",samples:k==="source"||k==="mask"?4:0});this.sourceTarget=this.targets.source,this.passScene=new kn,this.passCamera=new li(-1,1,1,-1,0,1),this.maskMaterial=new Tr({color:16777215,side:Fe}),this.maskMaterial.clippingPlanes=[this.clipPlane],this.blurMaterial=new Je({vertexShader:pg,fragmentShader:TM_BLUR_FRAG,uniforms:{inputMap:{value:null},direction:{value:new Ot}},depthTest:!1,depthWrite:!1,toneMapped:!1}),this.finalMaterial=new Je({vertexShader:pg,fragmentShader:TM_FINAL_FRAG,uniforms:{sourceMap:{value:this.targets.source.texture},softMap:{value:this.targets.colorY.texture},maskMap:{value:this.targets.mask.texture},haloMap:{value:this.targets.maskY.texture},amount:{value:0},lightBackground:{value:0},tintA:{value:new Ct(.21,.65,1)},tintB:{value:new Ct(1,.22,.54)}},depthTest:!1,depthWrite:!1}),this.quad=new ee(new ri(2,2),this.finalMaterial),this.passScene.add(this.quad),this.lookMat=new Je({vertexShader:pg,fragmentShader:TM_LOOK_FRAG,uniforms:{srcMap:{value:null},midMap:{value:null},bigMap:{value:null},uMode:{value:0},uP:{value:[0,0,0,0]},uPaper:{value:new Ct},uNight:{value:0},cA:{value:new Ct},cB:{value:new Ct},cC:{value:new Ct},uV:{value:[0,0,0,0]},uCoh:{value:0},uT:{value:0},uBeat:{value:0},uRes:{value:new Ot},uDisc:{value:new G(.5,.5,.3)},uAspect:{value:1},uMix:{value:0}},depthTest:!1,depthWrite:!1}),
 this.onLost=a=>{a.preventDefault(),this.lost=!0,this.environmentTarget?.dispose(),this.environmentTarget=null,e.onError?.(new Error("WebGL context lost"))},this.onRestored=()=>{try{this.regenerateEnvironment(),this.lost=!1,this.geometryKey="",e.onRestored?.()}catch(a){this.lost=!0,e.onError?.(a)}},t.addEventListener("webglcontextlost",this.onLost),t.addEventListener("webglcontextrestored",this.onRestored)}
 regenerateEnvironment(){this.environmentTarget?.dispose();let t=new Da,e=new Yi(this.renderer);this.environmentTarget=e.fromScene(t,.04),this.scene.environment=this.environmentTarget.texture,t.dispose(),e.dispose()}
 makeMaterial(Mat,params,shell,k,under){let m=new Mat({color:16777215,side:Fe,...params}),sh=this.shared;m.clippingPlanes=[this.clipPlane];m.onBeforeCompile=r=>tmPatch(r,sh,shell,k,under);m.customProgramCacheKey=()=>shell?"matter-v6-shell":"matter-v6";return m}
@@ -4778,8 +4941,8 @@ this.shared.clear.value=0;this.fitCore();
 if(kind==="glow"){let m=new ee(tmCoreGeometry("sphere"),new ai({color:"#fff2dc",emissive:"#ffb15a",emissiveIntensity:2.2,roughness:.4}));m.scale.setScalar(.3),this.coreGroup.add(m),this.glow=m}
 else if(kind==="beads")for(let[x,y,z,c]of TM_BEADS){let m=new ee(tmCoreGeometry("sphere"),new oi({color:c,roughness:.16,clearcoat:1,clearcoatRoughness:.08}));m.scale.setScalar(.115),m.position.set(x,y,z),this.coreGroup.add(m)}
 else if(kind==="knot"){let m=new ee(tmCoreGeometry("knot"),new oi({color:"#ef6f86",roughness:.38,clearcoat:.6,clearcoatRoughness:.2}));m.scale.setScalar(.4),m.rotation.set(.5,.3,0),this.coreGroup.add(m)}}
-setAppearance(t){let a={...this.appearance,...t},e=sl[a.material]?a.material:"pearl",n=TM_PATTERNS[a.pattern]!==void 0?a.pattern:"gradient",s=this.backgrounds[a.background]?a.background:"dark",c=TM_CORES.includes(a.core)?a.core:"none",rich=a.coreRich==null?typeof window!=="undefined"&&!!window.TM_RICH_CORES:!!a.coreRich,pal=TM_PALETTES[a.palette]||a.palette==="mood"?a.palette:"material",old=this.appearance;
-this.appearance={...a,material:e,pattern:n,background:s,core:c,palette:pal,cut:!!a.cut,furLength:mh(a.furLength,$n.furLength),furDensity:mh(a.furDensity,$n.furDensity),contrast:mh(a.contrast,.8),blur:mh(a.blur,0),color:typeof a.color==="string"?a.color:"",color2:typeof a.color2==="string"?a.color2:"",see:typeof a.see==="number"?pi.clamp(a.see,0,1):null,rough:typeof a.rough==="number"?pi.clamp(a.rough,0,1):null,shadow:a.shadow!==!1,coreRich:rich};this.shadow&&(this.shadow.visible=this.appearance.shadow);this.renderer.toneMappingExposure=this.appearance.background==="white"?.8:1;this.shared.contrast.value=this.appearance.contrast;
+setAppearance(t){let a={...this.appearance,...t},e=sl[a.material]?a.material:"pearl",n=TM_PATTERNS[a.pattern]!==void 0?a.pattern:"gradient",s=this.backgrounds[a.background]?a.background:"dark",c=TM_CORES.includes(a.core)?a.core:"none",ask=Object.prototype.hasOwnProperty.call(t||{},"coreRich")?t.coreRich:this.appearance.coreRichAsk,rich=ask==null?typeof window!=="undefined"&&!!window.TM_RICH_CORES||this.lookName(a)!=="lab":!!ask,pal=TM_PALETTES[a.palette]||a.palette==="mood"?a.palette:"material",old=this.appearance;
+this.appearance={...a,material:e,pattern:n,background:s,core:c,palette:pal,cut:!!a.cut,furLength:mh(a.furLength,$n.furLength),furDensity:mh(a.furDensity,$n.furDensity),contrast:mh(a.contrast,.8),blur:mh(a.blur,0),color:typeof a.color==="string"?a.color:"",color2:typeof a.color2==="string"?a.color2:"",see:typeof a.see==="number"?pi.clamp(a.see,0,1):null,rough:typeof a.rough==="number"?pi.clamp(a.rough,0,1):null,shadow:a.shadow!==!1,coreRich:rich,coreRichAsk:ask==null?null:!!ask};this.shadow&&(this.shadow.visible=this.appearance.shadow);this.renderer.toneMappingExposure=this.appearance.background==="white"?.8:1;this.shared.contrast.value=this.appearance.contrast;
 if(e!==old.material||!this.surfaceBuilt)this.buildSurface(),this.surfaceBuilt=!0;let ck=c+"|"+rich+"|"+this.appearance.color+"|"+this.appearance.color2+"|"+this.appearance.palette+"|"+e;if(ck!==this.coreKey||!this.coreBuilt)this.buildCore(),this.coreBuilt=!0,this.coreKey=ck;
 this.applySee(),this.fur.setAppearance(this.appearance),this.fur.uniforms.furPattern.value=TM_PATTERNS[n],this.furBase=this.fur.uniforms.furLength.value,this.applyPalette();
 this.shared.pattern.value=TM_PATTERNS[n],this.clipPlane.constant=this.appearance.cut?0:50,this.scene.background=this.backgrounds[s]}
@@ -4806,7 +4969,7 @@ this.appearance.palette==="mood"&&this.applyPalette(),this.shared.time.value=t*m
 this.fur.uniforms.furLength.value=Math.min(1,this.furBase*(1+.35*a.tension));
 this.rim.color.copy(this.rimCalm).lerp(this.rimHot,Math.pow(ur,1.4)),this.rim.intensity=1.4+2.6*ur*ur*(mo?.75+.25*Math.max(beat,0):1);
 if(this.glow){let gm=this.glow.material,pulse=mo?.5+.5*Math.pow(Math.max(beat,0),3):.6;gm.emissiveIntensity=1.2+1.2*a.pull+1.6*ur*pulse,gm.emissive.setRGB(1,.45+.3*(1-a.pull),.2+.55*(1-a.pull)),this.glow.scale.setScalar(.27+.05*pulse*ur)}
-if(this.rich){let ph=t*mo*.5,pulse=mo?.5+.5*Math.pow(Math.max(beat,0),3):.6,iv=this.appearance.inner,f=this.coreFit;this.coreGroup.rotation.set(.1*Math.sin(2*ph),.42*Math.sin(ph),0);this.rich.tick&&this.rich.tick(t*mo,a,pulse,iv);
+if(this.rich){let ph=t*mo*.5,pulse=mo?.5+.5*Math.pow(Math.max(beat,0),3):.6,iv=this.appearance.inner||this.autoInner,f=this.coreFit;this.coreGroup.rotation.set(.1*Math.sin(2*ph),.42*Math.sin(ph),0);this.rich.tick&&this.rich.tick(t*mo,a,pulse,iv);
 /* appearance.inner = {weight, pull, cohesion} (0..1): the task's values act on the inside instead of the shell. 무게: the inside fills up and settles;
    뭉침: its pieces gather or drift apart; 끌림: a light comes on inside. Without it the inside sits as fitted. */
 if(iv&&f){this.innerOn=!0;let w=pi.clamp(+iv.weight||0,0,1),co=pi.clamp(+iv.cohesion||0,0,1),pu=pi.clamp(+iv.pull||0,0,1),k=1.3-.5*co,s=f.s*(1-.36*Math.pow(1-w,1.5))/Math.max(k,1),slack=f.s-s;
@@ -4815,12 +4978,48 @@ if(k!==this.spreadK){this.spreadK=k;for(let c of this.coreGroup.children)c.userD
 let gn=Math.max(0,pu-.3)/.7,g=this.richGlow;if(g){g.visible=gn>.01;g.material.uniforms.gain.value=.9*gn*(.8+.2*pulse)}this.lightInside(gn)}
 else if(f&&this.innerOn){this.innerOn=!1;this.spreadK=1;for(let c of this.coreGroup.children)c.userData.p0&&c.position.copy(c.userData.p0);this.coreGroup.scale.setScalar(f.s);this.coreGroup.position.set(f.x,f.y,f.z);this.richGlow&&(this.richGlow.visible=!1);this.lightInside(0)}}}
 lightInside(gn){if(gn===this.litG||!this.richLit)return;this.litG=gn;for(let m of this.richLit){if(m.isMeshStandardMaterial)m.emissiveIntensity=(m.userData.lit?.28:.6)*gn;else if(m.uniforms.uL)m.uniforms.uL.value=1+.9*gn;else m.uniforms.gain.value=m.userData.g0*(1+.8*gn)}}
-setSize(t,e,n=1){this.width=t,this.height=e,this.renderer.setPixelRatio(Math.min(n,1.5)),this.renderer.setSize(t,e,!1),this.camera.aspect=t/e,this.camera.position.z=this.camera.aspect<1?6.1/this.camera.aspect:6.1,this.camera.updateProjectionMatrix();let s=this.renderer.getDrawingBufferSize(new Ot);for(let[k,g]of Object.entries(this.targets)){let f=k==="source"||k==="mask"?1:.5;g.setSize(Math.max(1,Math.round(s.x*f)),Math.max(1,Math.round(s.y*f)))}}
-render(){if(this.lost)return;let Q=this.quality||54,key=TM_GEO.map(r=>(+this.axes[r]).toFixed(3)).join("|")+"|"+Q;
+/* ----- looks (see look.js). The lab look runs the lab's own path untouched. ----- */
+lookName(a){a=a||this.appearance;return TM_LOOKS.includes(a&&a.look)?a.look:TMLook.get().look}
+lookParams(n){return{...TM_LOOK_DEF[n],...(TMLook.get().p[n]||{}),...(this.appearance.lookP||{})}}
+render(){if(this.lost)return;let n=this.lookName(),ask=this.appearance.coreRichAsk,want=ask==null?typeof window!=="undefined"&&!!window.TM_RICH_CORES||n!=="lab":!!ask;
+if(want!==this.appearance.coreRich)this.setAppearance({});
+if(n==="lab"){this.autoInner=null;this.lookOn&&this.lookOff();return this.renderLab()}
+let A0=this.axes;this.autoInner=this.appearance.inner?null:{weight:A0.weight,pull:A0.pull,cohesion:A0.cohesion};if(this.autoInner)this.axes={...A0,weight:.3,cohesion:.2};
+try{this.renderLook(n,A0)}finally{this.axes=A0}}
+lookOff(){this.lookOn=!1;this.lookSphere&&(this.lookSphere.visible=!1);this.shadow.visible=this.appearance.shadow}
+renderLook(n,A0){this.lookOn=!0;this.ensureGeometry();this.fur.mesh.visible&&this.fur.bindSurface(this.mesh.geometry);this.updatePose();
+let P=this.lookParams(n),own=TM_LOOK_PAPER[n][P.bg>=.5?1:0],hex=/^#[0-9a-f]{6}$/i.test(this.lookPaper||"")?this.lookPaper:own,rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),night=.299*rgb[0]+.587*rgb[1]+.114*rgb[2]<.35,
+e=this.renderer,T=this.targets,U=this.lookMat.uniforms,t=this.time*this.motion,ur=A0.urgency,beat=this.motion?Math.pow(Math.max(Math.sin(t*(1.1+5.6*ur*ur)),0),3):0,
+sp=this.lookSphere||(this.lookSphere=tmSphere(),this.scene.add(this.lookSphere),this.lookSphere),bg0=this.scene.background,exp0=e.toneMappingExposure,cc=e.getClearColor(new Ct),ca=e.getClearAlpha(),
+bb=this.mesh.geometry.boundingBox,br=bb?Math.max(bb.max.x-bb.min.x,bb.max.y-bb.min.y,bb.max.z-bb.min.z)/2:1,cy=bb?(bb.min.y+bb.max.y)/2:0,f=this.floater;
+e.toneMappingExposure=1;this.shadow.visible=!1;
+if(n==="sphere"){const R=1.34,w=A0.weight,fr=.4+.5*P.size,s=fr*R/Math.max(br,.3);sp.visible=!0;sp.scale.setScalar(R);sp.material.iridescence=.1+.9*P.film;
+  let eu=sp.userData.edge.material.uniforms;eu.uA.value=night?.16:.4;eu.uC.value.set(night?"#c9ccff":"#3d3858");
+  /* 무게: the blob sinks to the bottom of the sphere; light ones float a little above the middle */
+  let room=R*.93-fr*R,sink=room*pi.clamp((w-.32)/.6,-.45,1);f.scale.multiplyScalar(s);f.position.set(f.position.x*.4,-sink-cy*f.scale.y+this.motion*.025*Math.sin(t*1.2)*(1-w),0);
+  let sh=this.lookMix?own:hex;if(this.paperHex!==sh)this.paperBg=tmUnTone(sh,1),this.paperHex=sh;this.scene.background=this.paperBg;
+  e.setRenderTarget(T.source),e.render(this.scene,this.camera);
+  let r=.5+P.frost*3.2;this.blur(T.source.texture,T.colorX,r/T.colorX.width,0),this.blur(T.colorX.texture,T.colorY,0,r/T.colorY.height);
+  let v=new G(0,0,0).project(this.camera),d=this.camera.position.z,ang=Math.asin(Math.min(.99,R/d)),rad=Math.tan(ang)/Math.tan(pi.degToRad(this.camera.fov/2))*.5;U.uDisc.value.set(v.x*.5+.5,v.y*.5+.5,rad);U.uMode.value=1}
+else{sp.visible=!1;f.scale.multiplyScalar(this.lookMix?.6:.78);f.position.set(f.position.x,-cy*f.scale.y+(this.motion?.02*Math.sin(t*1.2):0),0);this.scene.background=null;e.setClearColor(0,0);
+  e.setRenderTarget(T.source),e.render(this.scene,this.camera);e.setClearColor(cc,ca);
+  this.blur(T.source.texture,T.colorX,.8/T.colorX.width,0),this.blur(T.colorX.texture,T.colorY,0,.8/T.colorY.height);
+  /* wide blur twice at quarter size: 끌림 widens it */
+  let frac=(n==="gradient"?.03+.11*P.spread:.035+.09*P.spread)*(1+.7*A0.pull)*(this.lookMix?.6:1),r=Math.max(.5,frac*T.bigY.height/4.5);
+  this.blur(T.source.texture,T.bigX,r/T.bigX.width,0),this.blur(T.bigX.texture,T.bigY,0,r/T.bigY.height),this.blur(T.bigY.texture,T.bigX,r/T.bigX.width,0),this.blur(T.bigX.texture,T.bigY,0,r/T.bigY.height);
+  U.uMode.value=n==="gradient"?2:3}
+let pv=Object.keys(TM_LOOK_DEF[n]).filter(k=>k!=="bg").map(k=>+P[k]);while(pv.length<4)pv.push(0);
+U.srcMap.value=T.source.texture,U.midMap.value=T.colorY.texture,U.bigMap.value=T.bigY.texture,U.uP.value=pv,U.uPaper.value.setRGB(rgb[0],rgb[1],rgb[2]),U.uNight.value=night&&!this.lookMix?1:0,U.uMix.value=this.lookMix?1:0,
+U.cA.value.copy(this.shared.colA.value),U.cB.value.copy(this.shared.colB.value),U.cC.value.copy(this.shared.colC.value),U.uV.value=[A0.weight,A0.pull,A0.tension,A0.urgency],U.uCoh.value=A0.cohesion,U.uT.value=t,U.uBeat.value=beat,
+U.uRes.value.set(this.width||1,this.height||1),U.uAspect.value=(this.width||1)/(this.height||1);
+this.quad.material=this.lookMat,e.setRenderTarget(null),e.render(this.passScene,this.passCamera);
+this.scene.background=bg0;e.toneMappingExposure=exp0}
+setSize(t,e,n=1){this.width=t,this.height=e,this.renderer.setPixelRatio(Math.min(n,1.5)),this.renderer.setSize(t,e,!1),this.camera.aspect=t/e,this.camera.position.z=this.camera.aspect<1?6.1/this.camera.aspect:6.1,this.camera.updateProjectionMatrix();let s=this.renderer.getDrawingBufferSize(new Ot);for(let[k,g]of Object.entries(this.targets)){let f=k==="source"||k==="mask"?1:k.startsWith("big")?.25:.5;g.setSize(Math.max(1,Math.round(s.x*f)),Math.max(1,Math.round(s.y*f)))}}
+ensureGeometry(){let Q=this.quality||54,key=TM_GEO.map(r=>(+this.axes[r]).toFixed(3)).join("|")+"|"+Q;
 if(key!==this.geometryKey){let r=performance.now(),C=this.geoCache||(this.geoCache=new Map),a=C.get(key);if(a)C.delete(key);else a=ph({...this.axes,res:Q,refine:Q>54});C.set(key,a);
 /* keep a few recent geometries so previews and undo don't rebuild */for(let[k,g]of C){if(C.size<=6)break;if(g!==a&&g!==this.mesh.geometry){g.dispose();C.delete(k)}else break}
-this.mesh.geometry=a;for(let s of this.shells)s.geometry=a;this.geometryKey=key,this.lastGeometryMs=performance.now()-r;let bb=a.boundingBox;if(bb&&Number.isFinite(bb.min.y))this.bottom=bb.min.y,this.footprint=(bb.max.x-bb.min.x+bb.max.z-bb.min.z)/2;this.fitCore()}
-this.fur.mesh.visible&&this.fur.bindSurface(this.mesh.geometry);
+this.mesh.geometry=a;for(let s of this.shells)s.geometry=a;this.geometryKey=key,this.lastGeometryMs=performance.now()-r;let bb=a.boundingBox;if(bb&&Number.isFinite(bb.min.y))this.bottom=bb.min.y,this.footprint=(bb.max.x-bb.min.x+bb.max.z-bb.min.z)/2;this.fitCore()}}
+renderLab(){this.ensureGeometry();this.fur.mesh.visible&&this.fur.bindSurface(this.mesh.geometry);
 this.updatePose();
 let e=this.renderer,T=this.targets,amt=this.appearance.blur||0;e.setRenderTarget(T.source),e.render(this.scene,this.camera);
 if(amt>.005){let bg=this.scene.background,hide=[this.shadow,this.fur.mesh,this.coreGroup,...this.shells].filter(o=>o&&o.visible);hide.forEach(o=>o.visible=!1);this.scene.background=null,this.scene.overrideMaterial=this.maskMaterial;let cc=e.getClearColor(new Ct),ca=e.getClearAlpha();e.setClearColor(0,0),e.setRenderTarget(T.mask),e.render(this.scene,this.camera),e.setClearColor(cc,ca),this.scene.overrideMaterial=null,this.scene.background=bg,hide.forEach(o=>o.visible=!0);
@@ -4829,4 +5028,4 @@ let F=this.finalMaterial.uniforms;F.amount.value=amt,F.lightBackground.value=thi
 blur(t,e,n,s){this.quad.material=this.blurMaterial,this.blurMaterial.uniforms.inputMap.value=t,this.blurMaterial.uniforms.direction.value.set(n,s),this.renderer.setRenderTarget(e),this.renderer.render(this.passScene,this.passCamera)}
 shapeDescriptor(){let g=this.mesh.geometry;if(!g||!g.attributes.position||!g.attributes.position.count)return null;if(this.descKey!==this.geometryKey){this.desc=tmDescriptor(g);this.descKey=this.geometryKey}return this.desc}
 getDiagnostics(){return{engine:"Three.js",revision:"187",webgl2:!0,material:this.appearance.material,core:this.appearance.core,palette:this.appearance.palette,shells:this.shells.length,physicalMaterial:this.mesh.material.isMeshPhysicalMaterial,vertices:this.mesh.geometry.attributes.position?.count||0,triangles:this.mesh.geometry.index?this.mesh.geometry.index.count/3:(this.mesh.geometry.attributes.position?.count||0)/3,geometryMs:Math.round(this.lastGeometryMs||0),axisCount:5,fur:this.fur.getDiagnostics(),lost:this.lost}}
-destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.canvas.removeEventListener("webglcontextrestored",this.onRestored),this.mesh.geometry.dispose(),this.mesh.material.dispose();for(let s of this.shells)s.material.dispose();for(let c of this.coreGroup.children)c.material.dispose();this.fur.dispose(),this.shadow.geometry.dispose(),this.shadowMaterial.dispose(),this.environmentTarget?.dispose(),Object.values(this.backgrounds).forEach(t=>t.dispose&&t.dispose()),Object.values(this.targets).forEach(t=>t.dispose()),this.maskMaterial.dispose(),this.blurMaterial.dispose(),this.finalMaterial.dispose(),this.quad.geometry.dispose(),this.renderer.dispose()}};window.MatterRenderer=rl;})();
+destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.canvas.removeEventListener("webglcontextrestored",this.onRestored),this.mesh.geometry.dispose(),this.mesh.material.dispose();for(let s of this.shells)s.material.dispose();for(let c of this.coreGroup.children)c.material.dispose();this.fur.dispose(),this.shadow.geometry.dispose(),this.shadowMaterial.dispose(),this.environmentTarget?.dispose(),Object.values(this.backgrounds).forEach(t=>t.dispose&&t.dispose()),Object.values(this.targets).forEach(t=>t.dispose()),this.maskMaterial.dispose(),this.blurMaterial.dispose(),this.finalMaterial.dispose(),this.lookMat.dispose(),this.quad.geometry.dispose(),this.renderer.dispose()}};window.MatterRenderer=rl;})();

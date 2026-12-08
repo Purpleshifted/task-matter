@@ -54,7 +54,7 @@ s = swap(s, 'uniform float furPattern;', 'uniform float furPattern;uniform float
 a = s.index('var Fa={'); b = s.index('pg="varying', a)
 s = s[:a] + read('defaults.js') + s[b:]
 a = s.index('var rl=class{'); b = s.index('window.MatterRenderer=rl;})();')
-r = read('renderer.js').replace('__PIG_MAIN__', pigment('matterPattern', 'matterColorA', 'matterColorB', 'matterColorC', 'vMatterPosition').replace('`', '')).replace('__MOOD_PIGMENT__', MOOD)
+r = read('look.js') + read('task-blob.js') + read('renderer.js').replace('__PIG_MAIN__', pigment('matterPattern', 'matterColorA', 'matterColorB', 'matterColorC', 'vMatterPosition').replace('`', '')).replace('__MOOD_PIGMENT__', MOOD)
 s = s[:a] + r + s[b:]
 
 # 4. CSS, markup, app
