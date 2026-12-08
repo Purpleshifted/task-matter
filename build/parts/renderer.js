@@ -80,7 +80,9 @@ const TM_TRANSMISSION=`#ifdef USE_TRANSMISSION
 	tmSeen += uClear * pow( 1.0 - abs( dot( n, v ) ), 2.8 ) * mix( vec3( 1.0 ), mix( matterColorB, matterColorA, 0.5 + 0.5 * n.y ), 0.8 ) * 0.5;
 	/* gel: the body takes colour, thin in the middle and deep toward the edge, and tints what is seen through it */
 	vec3 tmGelC = mix( matterColorB, matterColorA, 0.5 + 0.5 * n.y );
-	tmSeen = tmSeen * mix( vec3( 1.0 ), mix( vec3( 1.0 ), tmGelC, 0.55 ), uGel ) + uGel * tmGelC * ( 0.07 + 0.5 * pow( 1.0 - abs( dot( n, v ) ), 1.35 ) ) * ( 0.75 + 0.25 * n.y );
+	tmGelC /= max( max( tmGelC.r, tmGelC.g ), max( tmGelC.b, 0.001 ) );
+	/* gel: the body colour gathers toward the edge at full strength. A low setting is a thin bright line, a high one a wide band; it never goes dim, because dim colour on black turns to mud */
+	tmSeen = tmSeen * mix( vec3( 1.0 ), mix( vec3( 1.0 ), tmGelC, 0.3 ), uGel ) + smoothstep( 0.0, 0.12, uGel ) * tmGelC * pow( 1.0 - abs( dot( n, v ) ), mix( 5.0, 1.3, uGel ) ) * ( 0.8 + 0.2 * n.y ) * 0.9;
 	material.transmissionAlpha = mix( material.transmissionAlpha, transmitted.a, material.transmission );
 	totalDiffuse = mix( totalDiffuse, tmSeen, material.transmission );
 	if ( ! gl_FrontFacing ) totalSpecular *= 1.0 - 0.75 * uClear;
@@ -193,8 +195,8 @@ function tmMixPile(X){const key=[X.n,X.size,X.vary,X.gather,X.wall,X.ball,X.pear
   for(let i=0;i<n;i++){let u=rnd()*tot,k=u<X.ball?0:u<X.ball+X.pearl?1:u<X.ball+X.pearl+X.crystal?2:3,v=rnd(),r=(.05+.27*X.size)*(1+X.vary*(1.9*v*v*v-.45));
     if(k===1)r*=.42;else if(k===3)r*=.3+.7*rnd()*rnd();const w=rnd()<(k===1?Math.min(1,X.wall*2.2+.1):k===3?X.wall*.8+.12:X.wall)?1:0,
     a=rnd()*2-1,b=rnd()*6.2831853,q=Math.sqrt(1-a*a),d=.85*Math.cbrt(rnd());P.push({k,r:Math.max(.018,r),w,x:q*Math.cos(b)*d,y:a*d,z:q*Math.sin(b)*d})}
-  let vol=0;for(const p of P)vol+=p.r*p.r*p.r;const lim=.36*R*R*R;if(vol>lim){const f=Math.cbrt(lim/vol);for(const p of P)p.r=Math.max(.016,p.r*f)}
-  for(let it=0;it<240;it++){for(let i=0;i<n;i++){const p=P[i];for(let j=i+1;j<n;j++){const o=P[j],dx=p.x-o.x,dy=p.y-o.y,dz=p.z-o.z,rr=p.r+o.r;if(Math.abs(dx)>rr||Math.abs(dy)>rr||Math.abs(dz)>rr)continue;
+  let vol=0;for(const p of P)vol+=p.r*p.r*p.r;const lim=.5*R*R*R;if(vol>lim){const f=Math.cbrt(lim/vol);for(const p of P)p.r=Math.max(.016,p.r*f)}
+  for(let it=0;it<420;it++){for(let i=0;i<n;i++){const p=P[i];for(let j=i+1;j<n;j++){const o=P[j],dx=p.x-o.x,dy=p.y-o.y,dz=p.z-o.z,rr=p.r+o.r;if(Math.abs(dx)>rr||Math.abs(dy)>rr||Math.abs(dz)>rr)continue;
         const d=Math.hypot(dx,dy,dz)+1e-9,ov=rr-d;if(ov>0){const m=ov*.3/d;p.x+=dx*m;p.y+=dy*m;p.z+=dz*m;o.x-=dx*m;o.y-=dy*m;o.z-=dz*m}}}
     for(const p of P){const L=Math.hypot(p.x,p.y,p.z)+1e-9,lim=R-p.r;if(p.w){const m=(lim-L)*.25/L;p.x+=p.x*m;p.y+=p.y*m;p.z+=p.z*m}
       else{const g=1-.02*X.gather*(p.k===3?.3:1);p.x*=g;p.y*=g;p.z*=g;const L2=L*g;if(L2>lim){const m=lim/L2;p.x*=m;p.y*=m;p.z*=m}}}}
@@ -222,12 +224,15 @@ function tmBuildRich(group,kind,A,B,recipe){const add=(g,m,s,x,y,z)=>{const o=ne
     for(let i=0;i<22;i++){const u=rnd()*2-1,w=rnd()*6.283,q=Math.sqrt(1-u*u),d=new G(q*Math.cos(w),u,q*Math.sin(w)),L=i?.34+.34*rnd():.66,o=add(sh,gm(i%3===0?mix(B,W,.3):i%3===1?mix(A,W,.4):new Ct(.92,.94,1)),[.13+.1*rnd(),L,.13+.1*rnd()],d.x*L*.45,d.y*L*.45,d.z*L*.45);o.quaternion.setFromUnitVectors(new G(0,1,0),d)}
     add(ball,tmGlowMat(W,B,mix(B,K,.3),3,0),.15)}
   else if(kind==="mix"){const X=tmMixRecipe(recipe),rnd=tmRand(31+X.seed*104729),sh=tmShard(),up=new G(0,1,0);
-    for(const p of tmMixPile(X)){const v=rnd(),c0=rnd()<X.two?B:A,c=v<.5?mix(c0,W,(.5-v)*.5):mix(c0,K,(v-.5)*.6);
-      if(p.k===0){if(rnd()<X.lit)add(ball,tmGlowMat(mix(c,W,.6),c,mix(c,K,.55),1.25,0),p.r,p.x,p.y,p.z);
-        else{const m=new oi({color:c,roughness:.26+.2*rnd(),clearcoat:.55,clearcoatRoughness:.08,sheen:.15,sheenColor:c});m.envMapIntensity=.32;add(ball,m,p.r,p.x,p.y,p.z)}}
-      else if(p.k===1){const pc=mix(pearl,c0,.12+.2*rnd()),m=new oi({color:pc,roughness:.3,clearcoat:.4,sheen:.7,sheenColor:mix(pc,W,.5)});m.envMapIntensity=.6;add(ball,m,p.r,p.x,p.y,p.z)}
-      else if(p.k===2){const a=rnd()*2-1,b=rnd()*6.2831853,q=Math.sqrt(1-a*a),m=new oi({color:rnd()<.4?new Ct(.92,.94,1):mix(c0,W,.35),roughness:.04,metalness:.82,clearcoat:1,clearcoatRoughness:.02,iridescence:1,iridescenceIOR:1.5,flatShading:!0}),
-        o=add(sh,m,[p.r*.75,p.r*1.35,p.r*.75],p.x,p.y,p.z);o.quaternion.setFromUnitVectors(up,new G(q*Math.cos(b),a,q*Math.sin(b)))}
+    /* balls take the bead pile's materials (full-strength colour, a lighter and a darker one, a glossy second colour, a little metal) and sit in each other's shade toward the middle;
+       that contrast is what makes the pile read. "lit" balls keep their own light (userData.e0). */
+    const Al=mix(A,W,.45),Ad=mix(A,K,.45),cl=v=>Math.min(1,Math.max(0,v));
+    for(const p of tmMixPile(X)){const u=rnd(),second=rnd()<X.two,c0=second?B:A,depth=Math.hypot(p.x,p.y,p.z)/.93,shade=.5+.5*cl((depth-.2)/.55)*(.82+.18*cl(p.y+.6));
+      if(p.k===0){const par=second?{color:B,roughness:.1,clearcoat:.9,clearcoatRoughness:.04}:u<.58?{color:A,roughness:.24,clearcoat:.55,clearcoatRoughness:.05,sheen:.1,sheenColor:A}:u<.72?{color:Al,roughness:.38,clearcoat:.2,sheen:.4,sheenColor:Al}:u<.93?{color:Ad,roughness:.22,clearcoat:.6,clearcoatRoughness:.05}:{color:mix(A,W,.3),roughness:.06,metalness:.85,clearcoat:1},
+        glow=rnd()<X.lit,m=new oi({...par,color:par.color.clone().multiplyScalar(glow?1:shade)});if(par.sheenColor)m.sheenColor=par.sheenColor.clone().multiplyScalar(shade);m.envMapIntensity=.18+.42*shade;if(glow)m.userData.e0=.5,m.userData.lit=par.color.clone();add(ball,m,p.r,p.x,p.y,p.z)}
+      else if(p.k===1){const pc=mix(pearl,c0,.1+.15*rnd()).multiplyScalar(.6+.4*shade),m=new oi({color:pc,roughness:.32,clearcoat:.3,sheen:.6,sheenColor:pc});m.envMapIntensity=.3+.4*shade;add(ball,m,p.r,p.x,p.y,p.z)}
+      else if(p.k===2){const a=rnd()*2-1,b=rnd()*6.2831853,q=Math.sqrt(1-a*a),cc=u<.15?mix(c0,W,.6):u<.6?c0.clone():mix(c0,K,.25),m=new oi({color:cc,roughness:.14,metalness:.9,clearcoat:1,clearcoatRoughness:.03,iridescence:.6,iridescenceIOR:1.5,flatShading:!0}),
+        o=add(sh,m,[p.r*.8,p.r*1.5,p.r*.8],p.x,p.y,p.z);m.envMapIntensity=.9;m.userData.lit=cc.clone();o.quaternion.setFromUnitVectors(up,new G(q*Math.cos(b),a,q*Math.sin(b)))}
       else add(ball,tmBubbleMat(mix(c0,W,.75),1.1),p.r,p.x,p.y,p.z)}
     if(X.thread>.02){const sm=(c,ro)=>new oi({color:c,roughness:ro,clearcoat:.5,clearcoatRoughness:.15,sheen:.5,sheenColor:c});
       add(tmStrand("m1",11,7,.56,.4,.022),sm(mix(A,W,.25),.3),1);if(X.thread>.4)add(tmStrand("m2",7,11,.42,1.7,.02),sm(B,.2),1);if(X.thread>.75)add(tmStrand("m3",5,8,.7,2.6,.016),sm(mix(B,W,.4),.3),1)}}
@@ -259,7 +264,7 @@ m.transmission=tr;m.metalness=(d.metalness||0)*(1-tr);m.roughness=(d.roughness??
 /* a rich inside wants a thin clear shell: one reflection layer and a calmer room, so the contents are what you see */
 let rc=this.rich&&tr>0,cc=rc?0:(d.clearcoat||0);if((m.clearcoat>0)!==(cc>0))m.needsUpdate=!0;m.clearcoat=cc;m.envMapIntensity=rc?.34:(d.envMapIntensity??1);if(rc){m.roughness=Math.min(m.roughness,.05);m.thickness=Math.min(m.thickness,.28);
 /* appearance.gel (0..1) turns the clear shell into tinted gel: more of the body colour, a softer surface. appearance.film (0..1) adds a soap-film sheen. Unset, the shell is as before. */
-let gel=pi.clamp(+this.appearance.gel||0,0,1),film=pi.clamp(+this.appearance.film||0,0,1);this.shared.clear.value=.8;this.shared.gel.value=gel;if(gel>0){m.roughness+=.12*gel*gel;m.thickness+=.18*gel}
+let gel=pi.clamp(+this.appearance.gel||0,0,1),film=pi.clamp(+this.appearance.film||0,0,1);this.shared.clear.value=.8;this.shared.gel.value=gel;if(gel>0)m.thickness+=.18*gel;
 /* loose grains read badly through a strong lens (a round shell smears them sideways), so the mix inside is seen through a weaker one */
 if(this.appearance.core==="mix")m.ior=1.16;
 if(film>0||m.iridescence>0){if((m.iridescence>0)!==(film>0))m.needsUpdate=!0;m.iridescence=film;m.iridescenceIOR=1.32;m.iridescenceThicknessRange=[140,520]}}
@@ -274,7 +279,7 @@ buildCore(){for(let c of[...this.coreGroup.children])this.coreGroup.remove(c),c.
 if(kind!=="none"&&(this.appearance.coreRich||TM_CORES.indexOf(kind)>3)){let p=this.palette();this.rich=tmBuildRich(this.coreGroup,kind,new Ct(p[0]),new Ct(p[1]),this.appearance.mix);for(let c of this.coreGroup.children)c.userData.p0=c.position.clone();
 /* the inner light (끌림), dark until appearance.inner asks for it: the pieces themselves can give off their colour, and behind solid piles sits a soft
    coloured light (drawn on the far side of a ball, so the pieces stand in front of it) */
-this.richLit=[];for(let c of this.coreGroup.children){let m=c.material;if(m.isMeshStandardMaterial){m.emissive.copy(m.userData.lit||m.color);m.emissiveIntensity=0;this.richLit.push(m)}else if(m.uniforms&&(m.uniforms.uL||(m.uniforms.gain&&kind!=="glow")))this.richLit.push(m),m.userData.g0=m.uniforms.gain?m.uniforms.gain.value:1}
+this.richLit=[];for(let c of this.coreGroup.children){let m=c.material;if(m.isMeshStandardMaterial){m.emissive.copy(m.userData.lit||m.color);m.emissiveIntensity=m.userData.e0||0;this.richLit.push(m)}else if(m.uniforms&&(m.uniforms.uL||(m.uniforms.gain&&kind!=="glow")))this.richLit.push(m),m.userData.g0=m.uniforms.gain?m.uniforms.gain.value:1}
 if(kind!=="smoke"&&kind!=="frost"&&kind!=="glow"){let A=new Ct(p[0]),B=new Ct(p[1]),gl=new ee(tmBall(),tmGlowMat(A.clone().lerp(new Ct(1,1,1),.35),A.clone().lerp(B,.5),new Ct(0,0,0),0,1.5));gl.material.side=1;gl.material.uniforms.face.value=-1;gl.visible=!1;this.coreGroup.add(gl);this.richGlow=gl}
 this.shared.clear.value=.8;this.fitCore();return}
 this.shared.clear.value=0;this.shared.gel.value=0;this.fitCore();
@@ -326,7 +331,7 @@ this.coreGroup.scale.setScalar(s);this.coreGroup.position.set(f.x,f.y+slack*pi.c
 this.spreadCore(k);
 let gn=Math.max(0,pu-.3)/.7,g=this.richGlow;if(g){g.visible=gn>.01;g.material.uniforms.gain.value=.9*gn*(.8+.2*pulse)}this.lightInside(gn)}
 else if(f&&this.innerOn){this.innerOn=!1;this.spreadCore(1);this.coreGroup.scale.setScalar(f.s);this.coreGroup.position.set(f.x,f.y,f.z);this.richGlow&&(this.richGlow.visible=!1);this.lightInside(0)}}}
-lightInside(gn){if(gn===this.litG||!this.richLit)return;this.litG=gn;for(let m of this.richLit){if(m.isMeshStandardMaterial)m.emissiveIntensity=(m.userData.lit?.28:.6)*gn;else if(m.uniforms.uL)m.uniforms.uL.value=1+.9*gn;else m.uniforms.gain.value=m.userData.g0*(1+.8*gn)}}
+lightInside(gn){if(gn===this.litG||!this.richLit)return;this.litG=gn;for(let m of this.richLit){if(m.isMeshStandardMaterial)m.emissiveIntensity=(m.userData.e0||0)+(m.userData.lit?.28:.6)*gn;else if(m.uniforms.uL)m.uniforms.uL.value=1+.9*gn;else m.uniforms.gain.value=m.userData.g0*(1+.8*gn)}}
 setSize(t,e,n=1){this.width=t,this.height=e,this.renderer.setPixelRatio(Math.min(n,1.5)),this.renderer.setSize(t,e,!1),this.camera.aspect=t/e,this.camera.position.z=this.camera.aspect<1?6.1/this.camera.aspect:6.1,this.camera.updateProjectionMatrix();let s=this.renderer.getDrawingBufferSize(new Ot);for(let[k,g]of Object.entries(this.targets)){let f=k==="source"||k==="mask"?1:.5;g.setSize(Math.max(1,Math.round(s.x*f)),Math.max(1,Math.round(s.y*f)))}}
 render(){if(this.lost)return;let Q=this.quality||54,key=TM_GEO.map(r=>(+this.axes[r]).toFixed(3)).join("|")+"|"+Q;
 if(key!==this.geometryKey){let r=performance.now(),C=this.geoCache||(this.geoCache=new Map),a=C.get(key);if(a)C.delete(key);else a=ph({...this.axes,res:Q,refine:Q>54});C.set(key,a);

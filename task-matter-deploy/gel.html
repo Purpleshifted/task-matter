@@ -59,30 +59,31 @@ const L=(en,ko)=>LANG==='ko'?ko:en;
 
 /* ---------- what can be set ---------- */
 const SHAPES=[[0,'Blob','덩어리'],[1,'Pebble','조약돌'],[2,'Box','상자'],[3,'Pillar','기둥'],[4,'Cone','뿔'],[6,'Crystal','결정'],[8,'Capsule','알약'],[13,'Peanut','땅콩'],[15,'Ribbed ball','주름구'],[16,'Gem','다면체']];
-const PAIRS=[['#7ddc5a','#d8f5a0'],['#5a55ff','#ffffff'],['#ff4f7a','#ffffff'],['#4aa8ff','#bfe4ff'],['#dfe8ff','#ffffff'],['#ff7a3c','#b45cff'],['#ffd23c','#ff8a5c'],['#19d3c5','#3c6bff'],['#ff5ac8','#ffd36b'],['#b9ff4f','#18b6a0']];
+const PAIRS=[['#ff3b2f','#2b3bff'],['#5fd21a','#d9f23a'],['#3a2bff','#ff7ad9'],['#ff2e7e','#ffffff'],['#2f7bff','#9fd0ff'],['#dfe8ff','#ffffff'],['#ff7a1a','#7a2bff'],['#19d3c5','#3c2bff'],['#ffd23c','#ff2e7e'],['#b9ff4f','#0fa58c']];
 const MIX=[
  ['n','Count','개수',.45],['size','Size','크기',.45],['vary','Size variety','크기 차이',.5],['gather','Gather to centre','가운데로 모임',.3],['wall','Cling to the wall','벽에 붙음',.1],
  ['ball','Balls','구슬',1],['pearl','Pearls','진주',.25],['crystal','Crystals','결정',0],['bubble','Bubbles','방울',.2],['thread','Threads','실',0],
  ['lit','Lit share','빛나는 알 비율',.25],['two','Second colour share','두 번째 색 비율',.3]];
-const VALS=[['weight','Weight','무게',.6,'fills the inside and lets it settle','속이 차오르고 가라앉아요'],['pull','Pull','끌림',.2,'a light comes on inside','속에 빛이 켜져요'],['tension','Tension','긴장',.1,'the shell trembles','껍질이 떨려요'],['urgency','Urgency','급함',.3,'the blob beats faster','덩어리가 빨리 뛰어요'],['cohesion','Cohesion','뭉침',.5,'pieces gather or drift apart','알갱이가 모이거나 흩어져요']];
+const VALS=[['weight','Weight','무게',.85,'fills the inside and lets it settle','속이 차오르고 가라앉아요'],['pull','Pull','끌림',.2,'a light comes on inside','속에 빛이 켜져요'],['tension','Tension','긴장',.1,'the shell trembles','껍질이 떨려요'],['urgency','Urgency','급함',.3,'the blob beats faster','덩어리가 빨리 뛰어요'],['cohesion','Cohesion','뭉침',.6,'pieces gather or drift apart','알갱이가 모이거나 흩어져요']];
 const mixOf=o=>Object.assign({n:.45,size:.45,vary:.5,gather:.3,wall:.1,ball:1,pearl:.25,crystal:0,bubble:.2,thread:0,lit:.25,two:.3,seed:1},o);
 const PRESETS=[
- {en:'One colour, big soft balls',ko:'한 색 큰 알',prim:0,c1:'#7ddc5a',c2:'#d8f5a0',gel:.5,film:0,mix:mixOf({n:.4,size:.8,vary:.5,gather:0,wall:.7,ball:1,pearl:0,bubble:0,lit:0,two:.3})},
- {en:'Cluster and pearls',ko:'큰 뭉치와 진주',prim:1,c1:'#5a55ff',c2:'#ffffff',gel:.15,film:.8,mix:mixOf({n:.45,size:.8,vary:.6,gather:.8,wall:0,ball:1,pearl:.6,bubble:0,lit:.2,two:.2})},
- {en:'Small beads and crystals',ko:'잔 구슬과 결정',prim:2,c1:'#ff4f7a',c2:'#ffffff',gel:.3,film:0,mix:mixOf({n:.8,size:.25,vary:.6,gather:.2,wall:.2,ball:1,pearl:.5,crystal:.5,bubble:0,lit:0,two:.3})},
- {en:'Glowing cluster',ko:'빛나는 알 뭉치',prim:8,c1:'#4aa8ff',c2:'#bfe4ff',gel:.45,film:0,mix:mixOf({n:.45,size:.55,vary:.3,gather:.9,wall:0,ball:1,pearl:0,bubble:0,lit:1,two:.3})},
- {en:'Clear gel, bubbles',ko:'맑은 젤과 방울',prim:4,c1:'#dfe8ff',c2:'#ffffff',gel:.5,film:.2,mix:mixOf({n:.5,size:.5,vary:.9,gather:0,wall:.3,ball:0,pearl:0,bubble:1,lit:0})},
- {en:'Everything mixed',ko:'다 섞기',prim:13,c1:'#ff7a3c',c2:'#b45cff',gel:.8,film:0,mix:mixOf({n:.6,size:.45,vary:.7,gather:.3,wall:.3,ball:1,pearl:.4,crystal:.2,bubble:.4,thread:.6,lit:.3,two:.5})}];
+ {en:'Two colours, packed',ko:'두 색 구슬 가득',prim:0,c1:'#ff3b2f',c2:'#2b3bff',gel:.15,film:0,mix:mixOf({n:.85,size:.6,vary:.8,gather:.2,wall:.1,ball:1,pearl:.25,bubble:0,lit:0,two:.35})},
+ {en:'One colour, big soft balls',ko:'한 색 큰 알',prim:0,c1:'#5fd21a',c2:'#d9f23a',gel:.5,film:0,mix:mixOf({n:.5,size:.9,vary:.5,gather:0,wall:.6,ball:1,pearl:0,bubble:0,lit:0,two:.3})},
+ {en:'Cluster and pearls',ko:'큰 뭉치와 진주',prim:0,c1:'#3a2bff',c2:'#ff7ad9',gel:0,film:.9,mix:mixOf({n:.6,size:.8,vary:.7,gather:.7,wall:0,ball:1,pearl:.7,bubble:0,lit:.1,two:.1})},
+ {en:'Small beads and crystals',ko:'잔 구슬과 결정',prim:0,c1:'#ff2e7e',c2:'#ffb3d1',gel:.1,film:.3,mix:mixOf({n:1,size:.28,vary:.5,gather:.1,wall:.3,ball:1,pearl:.35,crystal:.45,bubble:0,lit:0,two:.3})},
+ {en:'Glowing cluster',ko:'빛나는 알 뭉치',prim:0,c1:'#2f7bff',c2:'#9fd0ff',gel:.6,film:0,mix:mixOf({n:.6,size:.55,vary:.4,gather:.5,wall:0,ball:1,pearl:0,bubble:.3,lit:.7,two:.3})},
+ {en:'Clear gel, bubbles',ko:'맑은 젤과 방울',prim:0,c1:'#dfe8ff',c2:'#ffffff',gel:.3,film:.5,mix:mixOf({n:.6,size:.5,vary:.9,gather:0,wall:.4,ball:0,pearl:.1,bubble:1,lit:0})},
+ {en:'Everything mixed',ko:'다 섞기',prim:8,c1:'#ff7a1a',c2:'#7a2bff',gel:.25,film:.3,mix:mixOf({n:.9,size:.5,vary:.7,gather:.2,wall:.2,ball:1,pearl:.35,crystal:.2,bubble:.25,thread:.4,lit:.2,two:.45})}];
 
 /* ---------- state (kept in the address after #, so a setting can be sent as a link) ---------- */
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,+v||0));
-const fresh=()=>({prim:0,c1:'#4aa8ff',c2:'#bfe4ff',gel:.45,film:0,burden:.5,move:1,mix:mixOf({}),v:Object.fromEntries(VALS.map(a=>[a[0],a[3]]))});
+const fresh=()=>({prim:0,smooth:1,c1:'#ff3b2f',c2:'#2b3bff',gel:.15,film:0,burden:.5,move:1,mix:mixOf({}),v:Object.fromEntries(VALS.map(a=>[a[0],a[3]]))});
 let S=fresh(),preset=-1;
 function take(o){if(!o||typeof o!=='object')return;const d=fresh(),hex=s=>/^#[0-9a-f]{6}$/i.test(s);
- S={prim:SHAPES.some(s=>s[0]===+o.prim)?+o.prim:d.prim,c1:hex(o.c1)?o.c1:d.c1,c2:hex(o.c2)?o.c2:d.c2,gel:clamp(o.gel),film:clamp(o.film),burden:clamp(o.burden??.5),move:o.move===0?0:1,
+ S={prim:SHAPES.some(s=>s[0]===+o.prim)?+o.prim:d.prim,c1:hex(o.c1)?o.c1:d.c1,c2:hex(o.c2)?o.c2:d.c2,smooth:clamp(o.smooth??1),gel:clamp(o.gel),film:clamp(o.film),burden:clamp(o.burden??.5),move:o.move===0?0:1,
   mix:mixOf(Object.fromEntries(Object.keys(d.mix).map(k=>[k,k==='seed'?Math.max(1,Math.round(+(o.mix||{}).seed||1)):clamp((o.mix||{})[k]??d.mix[k])]))),
   v:Object.fromEntries(VALS.map(a=>[a[0],clamp((o.v||{})[a[0]]??a[3])]))}}
-try{if(location.hash.length>2)take(JSON.parse(decodeURIComponent(location.hash.slice(1))));else take(PRESETS[3]),preset=3}catch(e){take(PRESETS[3]);preset=3}
+try{if(location.hash.length>2)take(JSON.parse(decodeURIComponent(location.hash.slice(1))));else take(PRESETS[0]),preset=0}catch(e){take(PRESETS[0]);preset=0}
 const keep=()=>{try{history.replaceState(null,'','#'+encodeURIComponent(JSON.stringify(S)))}catch(e){}};
 
 /* Proposal: one 부담 value fills the whole recipe, light to heavy in the order already agreed for the kinds of inside
@@ -96,18 +97,18 @@ const cv=document.getElementById('c'),disc=document.getElementById('disc');let R
 try{if(typeof window.MatterRenderer!=='function')throw new Error('no renderer');R=new window.MatterRenderer(cv,{onError:e=>{console.warn(e);fail()}});R.quality=72}catch(e){console.warn(e);fail()}
 function fail(){R=null;const n=document.getElementById('nogl');n.style.display='flex';n.textContent=L('This browser could not start the 3D drawing.','이 브라우저에서 3D 그리기를 시작하지 못했어요.')}
 /* the blob is framed like on the device: its projected bounding box is centred in the disc and takes about 62% of it, whatever the shell */
-let framed=-1;
+let framed='';
 function boxFit(){const bb=R.mesh&&R.mesh.geometry&&R.mesh.geometry.boundingBox;if(!bb)return null;let x0=9,x1=-9,y0=9,y1=-9;const v=bb.min.clone();
  for(let i=0;i<8;i++){v.set(i&1?bb.max.x:bb.min.x,i&2?bb.max.y:bb.min.y,i&4?bb.max.z:bb.min.z);R.mesh.localToWorld(v);v.project(R.camera);x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y)}
  const ext=Math.max(x1-x0,y1-y0)/2;return ext>.05&&ext<2?{cx:.5+(x0+x1)/4,cy:.5-(y0+y1)/4,ext}:null}
 function frame(){if(!R||!size)return;R.setSize(size,size,1);R.camera.position.z=4.7;R.setMotion(false);R.setTime(0);R.render();const f=boxFit()||{cx:.5,cy:.52,ext:.5},D=Math.min(2.2,Math.max(.7,.74/f.ext)),st=cv.style;
- st.width=st.height=D*100+'%';st.left=(50-f.cx*D*100)+'%';st.top=(50-f.cy*D*100)+'%';const px=Math.round(size*D);R.setSize(px,px,Math.min(window.devicePixelRatio||1,1.5,1700/px));R.camera.position.z=4.7;R.setMotion(!!S.move);framed=S.prim;dirty=true}
+ st.width=st.height=D*100+'%';st.left=(50-f.cx*D*100)+'%';st.top=(50-f.cy*D*100)+'%';const px=Math.round(size*D);R.setSize(px,px,Math.min(window.devicePixelRatio||1,1.5,1700/px));R.camera.position.z=4.7;R.setMotion(!!S.move);framed=S.prim+'|'+S.smooth;dirty=true}
 function fit(){if(!R)return;const px=Math.round(disc.clientWidth);if(!px||px===size)return;size=px;frame()}
 function apply(){if(!R)return;const v=S.v;
- R.setAxes({angularity:.18,regularity:.62,entanglement:0,porosity:0,texture:.05,weight:.3,pull:v.pull,tension:v.tension,urgency:v.urgency,cohesion:.2,prim:S.prim,fold:0,flip:0,twist:0,bend:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:0});
+ R.setAxes({angularity:.18*(1-S.smooth),regularity:.62+.38*S.smooth,entanglement:0,porosity:0,texture:.05,weight:.3,pull:v.pull,tension:v.tension,urgency:v.urgency,cohesion:.2,prim:S.prim,fold:0,flip:0,twist:0,bend:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:0});
  R.setAppearance({material:'glass',pattern:'gradient',palette:'material',color:S.c1,color2:S.c2,background:'dark',shadow:false,blur:0,core:'mix',mix:S.mix,gel:S.gel,film:S.film,inner:{weight:v.weight,pull:v.pull,cohesion:v.cohesion}});
  const w=R.backgrounds&&R.backgrounds.white;if(w&&w.isColor)R.scene.background=w.clone().setRGB(0,0,0);
- R.setRotation(yaw,pitch,0);R.setMotion(!!S.move);dirty=true;if(framed!==S.prim)frame()}
+ R.setRotation(yaw,pitch,0);R.setMotion(!!S.move);dirty=true;if(framed!==S.prim+'|'+S.smooth)frame()}
 let last=0;function loop(ts){if(R&&!document.hidden&&(S.move?ts-last>=30:dirty)){last=ts;dirty=false;R.setTime(ts/1000);try{R.render()}catch(e){console.warn(e);fail()}}requestAnimationFrame(loop)}
 let drag=null;disc.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch};disc.setPointerCapture(e.pointerId)});
 disc.addEventListener('pointermove',e=>{if(!drag||!R)return;yaw=drag.yaw+(e.clientX-drag.x)*.008;pitch=clamp(drag.pitch+(e.clientY-drag.y)*.006,-.9,.9);R.setRotation(yaw,pitch,0);dirty=true});
@@ -124,10 +125,10 @@ function draw(){P.innerHTML='';const shows=[];
  for(const l of['ko','en']){const b=E('button',{type:'button','aria-pressed':String(LANG===l)},l==='ko'?'한국어':'English');b.onclick=()=>{LANG=l;try{window.TMLang&&window.TMLang.set?window.TMLang.set(l):localStorage.setItem('tm-lang',l)}catch(e){}document.documentElement.lang=l;draw()};lg.append(b)}top.append(lg);P.append(top);
  P.append(E('h1',null,L('Grains in gel','젤 속 알갱이 시험')),E('p',{class:'lead'},L('A clear gel shell in the task’s shape, with grains of several kinds mixed in. Move the sliders and see which settings come close to the references.','할 일 모양의 맑은 젤 껍질 속에 여러 종류의 알갱이를 섞어 넣어요. 슬라이더를 움직여 보면서 레퍼런스에 가까운 값을 찾아보세요.')));
  /* presets */
- P.append(E('h2',null,L('Start from','여기서 시작')));const pc=E('div',{class:'chips'});PRESETS.forEach((p,i)=>{const b=E('button',{type:'button','aria-pressed':String(preset===i)},L(p.en,p.ko));b.onclick=()=>{const keepV=S.v,mv=S.move;take(p);S.v=keepV;S.move=mv;preset=i;apply();keep();draw()};pc.append(b)});P.append(pc);
+ P.append(E('h2',null,L('Start from','여기서 시작')));const pc=E('div',{class:'chips'});PRESETS.forEach((p,i)=>{const b=E('button',{type:'button','aria-pressed':String(preset===i)},L(p.en,p.ko));b.onclick=()=>{const keepV=S.v,mv=S.move,sm0=S.smooth;take(p);S.v=keepV;S.move=mv;S.smooth=sm0;preset=i;apply();keep();draw()};pc.append(b)});P.append(pc);
  /* shell */
  P.append(E('h2',null,L('Shell','껍질')));const sc=E('div',{class:'chips'});SHAPES.forEach(s=>{const b=E('button',{type:'button','aria-pressed':String(S.prim===s[0])},L(s[1],s[2]));b.onclick=()=>{S.prim=s[0];changed();sc.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))};sc.append(b)});P.append(sc);
- const sh=E('div');P.append(sh);slider(sh,L('Gel','젤 농도'),()=>S.gel,v=>S.gel=v);slider(sh,L('Rainbow film','무지개 막'),()=>S.film,v=>S.film=v);
+ const sh=E('div');P.append(sh);slider(sh,L('Smooth','매끈하게'),()=>S.smooth,v=>S.smooth=v);slider(sh,L('Gel','젤 농도'),()=>S.gel,v=>S.gel=v);slider(sh,L('Rainbow film','무지개 막'),()=>S.film,v=>S.film=v);
  /* colour */
  P.append(E('h2',null,L('Colour','색')));const pr=E('div',{class:'pairs'});PAIRS.forEach(p=>{const b=E('button',{type:'button',title:p.join(' '),style:`background:linear-gradient(135deg,${p[0]} 50%,${p[1]} 50%)`});b.onclick=()=>{S.c1=p[0];S.c2=p[1];c1.value=p[0];c2.value=p[1];changed()};pr.append(b)});P.append(pr);
  const cr=E('div',{class:'row'}),sw=E('div',{class:'sw'}),c1=E('input',{type:'color',value:S.c1,'aria-label':L('First colour','첫 번째 색')}),c2=E('input',{type:'color',value:S.c2,'aria-label':L('Second colour','두 번째 색')});
