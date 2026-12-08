@@ -6,7 +6,7 @@
 <title>Task Matter 원형 기기</title>
 <!-- Source: build/device/device.src.html. Build: python3 build/device/build.py (copies the shape kit and check-in bank from planner.html). -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0f1014;--ink:#eceef2;--mute:#9aa0ad;--line:#262931;--ac:#b3a9ff;--acd:#5b4fa8}
 *{box-sizing:border-box;min-width:0}
@@ -16,7 +16,7 @@ body{background:#0f1014 radial-gradient(120% 90% at 30% 20%,#1b1d24 0,#0f1014 60
 .stagebox{display:grid;place-items:center;align-content:center;gap:14px}
 .dev{width:min(100%,calc(100svh - 80px),700px);aspect-ratio:1;border-radius:50%;padding:3.2%;background:conic-gradient(from 210deg,#3a3d45,#1c1e23,#4a4d56,#202227,#3a3d45);box-shadow:0 30px 60px -20px #000,inset 0 1px 1px #ffffff22}
 .dev.real{width:calc(86.4mm * 1.064)}
-#scr{width:100%;height:100%;display:block;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;outline:none;background:#0b0c10}
+#scr{width:100%;height:100%;display:block;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;outline:none;background:#000}
 #scr:focus-visible{box-shadow:0 0 0 3px var(--ac)}
 #scr text{font-family:"IBM Plex Sans KR",system-ui,sans-serif;pointer-events:none}
 #scr image{pointer-events:none}
@@ -61,11 +61,14 @@ a{color:var(--ac)}
 <div class="dev" id="dev">
 <div class="scrw">
 <svg id="scr" viewBox="0 0 800 800" tabindex="0" role="application" aria-label="원형 기기 화면. 화살표로 더미 넘기기, Enter로 가운데 누르기, Esc로 뒤로">
-<defs><clipPath id="cl"><circle cx="400" cy="400" r="400"/></clipPath></defs>
+<defs><clipPath id="cl"><circle cx="400" cy="400" r="400"/></clipPath>
+<filter id="bl" filterUnits="userSpaceOnUse" x="-100" y="-100" width="1000" height="1000"><feGaussianBlur stdDeviation="16"/></filter>
+<linearGradient id="gh" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#3d55e0"/><stop offset=".35" stop-color="#8b5cf0"/><stop offset=".65" stop-color="#f06aa0"/><stop offset="1" stop-color="#ffa64d"/></linearGradient>
+<linearGradient id="gv" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#05060f" stop-opacity="0"/><stop offset="1" stop-color="#05060f" stop-opacity=".8"/></linearGradient></defs>
 <g clip-path="url(#cl)"><g id="g"></g>
 <circle id="dim" cx="400" cy="400" r="400" fill="#000" opacity="0" pointer-events="none"/>
-<circle id="lp" cx="400" cy="400" r="250" fill="none" stroke="#b3a9ff" stroke-width="8" stroke-linecap="round" stroke-dasharray="1571" stroke-dashoffset="1571" transform="rotate(-90 400 400)" pointer-events="none"/>
-<g id="toast" opacity="0" pointer-events="none"><rect id="tr" x="150" y="84" width="500" height="58" rx="29" fill="#b3a9ff"/><text id="tt" x="400" y="122" font-size="25" font-weight="700" fill="#121318" text-anchor="middle"></text></g>
+<circle id="lp" cx="400" cy="400" r="352" fill="none" stroke="#b3a9ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="2212" stroke-dashoffset="2212" transform="rotate(-90 400 400)" pointer-events="none"/>
+<g id="toast" opacity="0" pointer-events="none"><rect id="tr" x="150" y="84" width="500" height="54" rx="27" fill="#07080c" stroke="#b3a9ff" stroke-width="1.5"/><text id="tt" x="400" y="119" font-size="23" font-weight="500" fill="#d9d4ff" text-anchor="middle"></text></g>
 </g>
 </svg>
 <canvas id="live" width="384" height="384" aria-hidden="true"></canvas>
@@ -88,7 +91,7 @@ a{color:var(--ac)}
 <dt>가운데 탭</dt><dd>그 화면의 주 동작 (홈에서는 하루 보내기)</dd>
 <dt>테두리 밀기</dt><dd>테두리를 따라 손가락으로 밀어 더미 넘기기</dd>
 <dt>테두리 조각 탭</dt><dd>호로 나뉜 선택지 (홈의 오늘, 체크인 답, 판정)</dd>
-<dt>가운데 길게</dt><dd>일찍 끝내기, 하루 마무리, 하루 닫기</dd>
+<dt>가운데 길게</dt><dd>일찍 끝내기, 하루 마무리, 하루 닫기 (테두리 안쪽에 고리가 차올라요)</dd>
 <dt>위에서 아래로</dt><dd>뒤로(홈으로), 체크인 건너뛰기</dd>
 <dt>두 번 탭</dt><dd>원판에서 축 안으로 (단계 5)</dd>
 </dl>
@@ -208,9 +211,30 @@ const T=(x,y,s,t,col='#e8eaf0',w=500,ex='')=>`<text x="${f1(x)}" y="${f1(y)}" fo
 const im=(t,cx,cy,sz,size=256,ex='')=>{const u=img(t,size);return u?`<image href="${u}" x="${f1(cx-sz/2)}" y="${f1(cy-sz/2)}" width="${sz}" height="${sz}" ${ex}/>`:`<circle cx="${cx}" cy="${cy}" r="${sz*.35}" fill="${iconOf(t).hex||'#888'}"/>`};
 function wrap(s,n){const L=[];let cur='';for(const w of String(s).split(' ')){if(cur&&(cur+' '+w).length>n){L.push(cur);cur=w}else cur=cur?cur+' '+w:w}if(cur)L.push(cur);return L}
 const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),m=Math.floor(s/60);return `${m}:${String(s%60).padStart(2,'0')}`};
-/* chips on the lower arc, first item at the left */
-function chips(labels,sel,act,from=112,to=248,r=335,w=96){const n=labels.length,sp=(to-from)/n;return labels.map((l,i)=>{const p=n-1-i,a0=from+p*sp+1.2,a1=from+(p+1)*sp-1.2,m=(a0+a1)/2,[x,y]=P(m,r),on=i===sel;
- HITS.push({seg:1,r0:r-w/2-24,r1:400,a0,a1,act:()=>act(i)});return seg(r,a0,a1,on?AC:'#242832',w)+T(x,y+9,l.length>3?22:28,l,on?'#121318':'#e8eaf0',600)}).join('')}
+/* ---------- drawing vocabulary ---------- */
+const INK='#eef0f5',DIMT='#7d8290',FAINT='#5b606d';
+const hexOf=t=>iconOf(t).hex||AC;
+/* hairline ticks every 3 degrees, a longer one every 30; a0..a1 clockwise from the top */
+const tickD=(a0,a1)=>{let s='';for(let a=Math.ceil(a0/3-1e-6)*3;a<=a1+1e-6;a+=3){const[x0,y0]=P(a,388),[x1,y1]=P(a,a%30===0?366:377);s+=`M${f1(x0)} ${f1(y0)}L${f1(x1)} ${f1(y1)}`}return s||'M0 0'};
+const RING=tickD(0,357);
+const ring=(op=.2)=>`<path d="${RING}" stroke="#fff" stroke-width="1.5" opacity="${op}" fill="none"/>`;
+const lit=(a0,a1,col,id='')=>`<path ${id?`id="${id}" `:''}d="${tickD(a0,a1)}" stroke="${col}" stroke-width="2.6" stroke-linecap="round" fill="none"/>`;
+/* light in one place: a blurred arc behind the lit ticks */
+const bloom=(r,a0,a1,col,w=30,op=.6,id='')=>`<path ${id?`id="${id}" `:''}d="${arcD(r,a0,a1)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" opacity="${op}" filter="url(#bl)"/>`;
+const cap=(x,y,t,col=DIMT,sz=17)=>T(x,y,sz,t,col,500,'letter-spacing="3"');
+/* words written along the rim, upright at the bottom as well as at the top */
+let TP=0;
+function arcText(txt,aMid,r,size,col,w=500){const id='tp'+(TP++),h=80,low=aMid>90&&aMid<270,[x0,y0]=P(low?aMid+h:aMid-h,r),[x1,y1]=P(low?aMid-h:aMid+h,r);
+ return `<path id="${id}" d="M${f1(x0)} ${f1(y0)}A${r} ${r} 0 0 ${low?0:1} ${f1(x1)} ${f1(y1)}" fill="none"/><text font-size="${size}" fill="${col}" font-weight="${w}"><textPath href="#${id}" startOffset="50%" text-anchor="middle">${esc(txt)}</textPath></text>`}
+/* choices on the lower arc as slim round-capped arcs, first item at the left */
+function chips(labels,sel,act,from=112,to=248,col=AC){const n=labels.length,sp=(to-from)/n;return labels.map((l,i)=>{const p=n-1-i,a0=from+p*sp+2.5,a1=from+(p+1)*sp-2.5,m=(a0+a1)/2,on=i===sel,[x,y]=P(m,322);
+ HITS.push({seg:1,r0:262,r1:400,a0:a0-2.5,a1:a1+2.5,act:()=>act(i)});
+ return (on?bloom(358,a0+2,a1-2,col,22,.75):'')+`<path d="${arcD(358,a0,a1)}" fill="none" stroke="${on?col:'#565c6b'}" stroke-width="${on?5:3}" stroke-linecap="round"/>`
+  +(/^\d$/.test(l)?T(x,y+11,32,l,on?'#ffffff':'#c9ccd4',300):arcText(l,m,334,l.length>4?19:23,on?'#ffffff':'#c9ccd4',500))}).join('')}
+/* mood colour: valence runs blue, violet, pink, orange; arousal lifts or deepens it. The check-in field and the evening orbs share it. */
+const STOPS=[[0,[61,85,224]],[.35,[139,92,240]],[.65,[240,106,160]],[1,[255,166,77]]];
+function moodCol(m){const t=Math.max(0,Math.min(1,(m[0]+1)/2));let i=0;while(i<STOPS.length-2&&t>STOPS[i+1][0])i++;const[a,ca]=STOPS[i],[b,cb]=STOPS[i+1],k=(t-a)/(b-a),l=.72+.4*m[1];
+ return 'rgb('+ca.map((v,j)=>Math.round(Math.min(255,Math.max(0,(v+(cb[j]-v)*k)*l)))).join(',')+')'}
 
 /* ---------- balance (stage 3+) ---------- */
 const AX=Object.keys(AXES);
@@ -239,69 +263,78 @@ const minOfAng=a=>{let d=span(300,a);if(d>240)d=d-360;return 5+d/120*115};
 const range=t=>S.stage>=4?[5,120]:[Math.max(5,Math.round(t.min*.7/5)*5),Math.min(120,Math.round(t.min*1.3/5)*5)];
 const STAGE_MSG={2:'새 조작: 작업 시간 (위쪽 호)',3:'새 조작: 균형 원판 (아래 점)',4:'축과 시간을 자유롭게 옮겨요',5:'축 두 번 탭: 안쪽 원판'};
 
-/* ---------- screens ---------- */
+/* ---------- screens ----------
+   The look follows the UI references (round-device-ui/references): a true black ground with light in one place (27, 24, 55, 03),
+   one hairline tick ring whose lit ticks carry time and progress (20, 21, 68), one thin big number with a small caption (02, 62, 96),
+   choices as slim round-capped arcs with their words written along the rim (18, 62, 118), and mood as a colour field and blurred orbs (04, 16, 23). */
 const SCR={
-home:{where:'홈: 시각과 다음 덩어리. 가운데를 누르면 하루 보내기(체크인을 아직 안 했으면 거기부터), 아래 조각은 오늘(체크인과 오늘 돌아보기). 모양 만들기는 기기에 없고 폰과 웹에서 해요. 한동안 안 만지면 시계와 덩어리만 남는 대기 화면으로 어두워지고, 아무 데나 누르면 깨어나요.',
- draw(){const d=new Date(),due=!S.ck[S.phase],nx=pile()[0],pm=S.phase==='pm';
-  return seg(372,0,0,'#1a1d24',14)+(due?`<circle class="glow" cx="400" cy="400" r="372" fill="none" stroke="${AC}" stroke-width="14"/>`:'')
-  +T(400,150,46,`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`,'#9aa0ad',500)
-  +(nx?big(nx,400,345,Math.min(290,szOf(nx)+20),'class="float" opacity=".85"')+T(400,532,30,'다음 · '+short(nx.name),'#c9ccd4'):T(400,380,30,'오늘 더미가 비었어요','#c9ccd4'))
-  +`<g id="chrome" opacity="${asleep?0:1}">`+T(400,574,21,due?(pm?'가운데를 누르면 저녁 체크인':'가운데를 누르면 아침 체크인부터'):(pm?'가운데를 누르면 오늘 돌아보기':'가운데를 누르면 하루 보내기'),'#6b7080')
-  +chips(['오늘'],due?0:-1,()=>go(S.ck[S.phase]?'eve':'grid'),146,214)+`</g>`},
+home:{where:'홈: 검정 바탕에 시각과 다음 덩어리. 테두리의 빛 한 조각이 지금 시각의 자리예요. 가운데를 누르면 하루 보내기(체크인을 아직 안 했으면 거기부터), 아래 "오늘"은 체크인과 오늘 돌아보기. 모양 만들기는 기기에 없고 폰과 웹에서 해요. 한동안 안 만지면 시계와 덩어리만 남고, 아무 데나 누르면 깨어나요.',
+ draw(){const d=new Date(),due=!S.ck[S.phase],nx=pile()[0],pm=S.phase==='pm',col=nx?hexOf(nx):AC,ha=(d.getHours()%12)*30+d.getMinutes()/2;
+  HITS.push({seg:1,r0:290,r1:400,a0:150,a1:210,act:()=>go(S.ck[S.phase]?'eve':'grid')});
+  return ring(.2)+bloom(380,ha-9,ha+9,col,34,.8)+lit(ha-9,ha+9,col)
+  +T(400,178,66,`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`,INK,300)
+  +(nx?big(nx,400,362,Math.min(290,szOf(nx)+20),'class="float"')+cap(400,530,'다음')+T(400,568,30,short(nx.name),INK,500):T(400,390,30,'오늘 더미가 비었어요','#c9ccd4',300))
+  +`<g id="chrome" opacity="${asleep?0:1}">`+T(400,606,19,due?(pm?'가운데를 누르면 저녁 체크인':'가운데를 누르면 아침 체크인부터'):(pm?'가운데를 누르면 오늘 돌아보기':'가운데를 누르면 하루 보내기'),FAINT)
+  +(due?bloom(374,166,194,AC,30,.75):'')+lit(165,195,due?AC:'#9aa0ad')+arcText('오늘',180,354,24,due?'#ffffff':'#c9ccd4',500)+`</g>`},
  center(){go(S.ck[S.phase]?(S.phase==='pm'?'eve':'pick'):'grid')}},
-grid:{where:'체크인 1단계: 정동 격자. 원 전체가 격자예요. 지금 기분 자리를 한 번 눌러요. 위에서 아래로 쓸면 건너뛰기.',
+grid:{where:'체크인 1단계: 정동 격자. 원 전체가 색 면이에요. 왼쪽은 불쾌, 오른쪽은 쾌, 위는 활성, 아래는 차분. 지금 기분 자리를 한 번 눌러요. 위에서 아래로 쓸면 건너뛰기.',
  draw(){const m=S.mood[S.phase];HITS.push({pad:1,r:330,act:(x,y)=>{S.mood[S.phase]=[+((x-C)/330).toFixed(2),+((C-y)/330).toFixed(2)];log('checkin.grid',`${S.phase} v=${S.mood[S.phase][0]} a=${S.mood[S.phase][1]}`);render();setTimeout(()=>{if(S.scr==='grid')go('ask')},380)}});
-  return `<circle cx="400" cy="400" r="330" fill="#12151b" stroke="#2a2e38" stroke-width="2"/><line x1="400" y1="70" x2="400" y2="730" stroke="#2f3440" stroke-width="2"/><line x1="70" y1="400" x2="730" y2="400" stroke="#2f3440" stroke-width="2"/><circle cx="400" cy="400" r="165" fill="none" stroke="#232731" stroke-width="2"/>`
-  +T(400,58,24,S.phase==='am'?'아침 · 지금 기분 자리':'저녁 · 지금 기분 자리','#c9ccd4',600)+T(400,118,24,'활성','#8a8f9c')+T(400,700,24,'차분','#8a8f9c')+T(118,392,24,'불쾌','#8a8f9c')+T(684,392,24,'쾌','#8a8f9c')
-  +(m?`<circle cx="${C+m[0]*330}" cy="${C-m[1]*330}" r="34" fill="${AC}" opacity=".25"/><circle cx="${C+m[0]*330}" cy="${C-m[1]*330}" r="15" fill="${AC}"/>`:'')},
+  const e='letter-spacing="3"',w='#ffffff';
+  return `<circle cx="400" cy="400" r="326" fill="url(#gh)"/><circle cx="400" cy="400" r="326" fill="url(#gv)"/>`
+  +arcText(S.phase==='am'?'아침 · 지금 기분 자리를 한 번 눌러요':'저녁 · 지금 기분 자리를 한 번 눌러요',0,344,20,'#c9ccd4',500)
+  +T(400,116,19,'활성',w,500,e+' opacity=".8"')+T(400,704,19,'차분',w,500,e+' opacity=".7"')+T(116,407,19,'불쾌',w,500,e+' opacity=".8"')+T(686,407,19,'쾌',w,500,e+' opacity=".8"')
+  +(m?`<circle cx="${C+m[0]*330}" cy="${C-m[1]*330}" r="46" fill="#fff" opacity=".6" filter="url(#bl)"/><circle cx="${C+m[0]*330}" cy="${C-m[1]*330}" r="13" fill="#fff"/>`:'')
+  +arcText('위에서 아래로 쓸면 건너뛰기',180,374,16,FAINT)},
  back(){skipCheckin()}},
-ask:{where:'체크인 2단계: 질문 여섯 개. 질문 하나에 화면 하나, 아래 호 조각을 눌러 답해요. 글로 답하고 싶은 날은 폰에서.',
- draw(){const ord=[0,1,2,3,4,5].map(i=>(i+S.day+(S.phase==='pm'?3:0))%6),k=KEYS[ord[S.qi]],q=POOL[k][S.phase==='am'?0:1],lines=wrap(q.q,12).slice(0,4),y0=330-(lines.length-1)*24;
+ask:{where:'체크인 2단계: 질문 여섯 개. 질문 하나에 화면 하나, 아래 호 조각을 눌러 답해요. 지나온 질문만큼 테두리 눈금이 켜져요. 글로 답하고 싶은 날은 폰에서.',
+ draw(){const ord=[0,1,2,3,4,5].map(i=>(i+S.day+(S.phase==='pm'?3:0))%6),k=KEYS[ord[S.qi]],q=POOL[k][S.phase==='am'?0:1],lines=wrap(q.q,12).slice(0,4),y0=318-(lines.length-1)*24;
   const labels=q.n5?['1','2','3','4','5']:q.opts;
-  return T(400,150,24,`${S.qi+1} / 6`,'#8a8f9c')+lines.map((l,i)=>T(400,y0+i*48,38,l,'#ffffff',600)).join('')
-  +(q.n5?T(...P(232,232),20,q.n5[0],'#8a8f9c')+T(...P(128,232),20,q.n5[1],'#8a8f9c'):'')
-  +T(400,y0+lines.length*48+4,20,'위에서 아래로 쓸면 오늘은 건너뛰기','#5f6472')
+  return ring(.18)+(S.qi?lit(0,S.qi*60-3,AC):'')+cap(400,150,`${S.qi+1} / 6`)+lines.map((l,i)=>T(400,y0+i*48,37,l,'#ffffff',500)).join('')
+  +(q.n5?T(196,566,18,q.n5[0],DIMT)+T(604,566,18,q.n5[1],DIMT):'')
+  +T(400,y0+lines.length*48+6,18,'위에서 아래로 쓸면 오늘은 건너뛰기',FAINT)
   +chips(labels,-1,i=>{log('checkin.answer',`${S.phase} ${k}=${i+1}/${labels.length}`);S.qi++;if(S.qi>=6){S.ck[S.phase]='done';toast('고마워요, 40초쯤 걸렸어요');go(S.phase==='am'?'pick':'eve')}else render()})},
  back(){skipCheckin()}},
-pick:{where:'고르기: 테두리를 손가락으로 밀면 더미 덩어리가 위쪽 자리로 와요. 가운데를 누르면 상자에 넣기 = 바로 시작. 가운데를 길게 누르면 하루 마무리.',
- draw(){const L=pile(),n=L.length;if(!n)return T(400,380,32,'오늘 더미가 비었어요','#c9ccd4')+T(400,430,22,'가운데를 길게 누르면 하루 마무리','#6b7080');
-  const step=n<=8?360/n:40,sel=((Math.round(S.off)%n)+n)%n,t=L[sel];let s=seg(330,-step/2+3,step/2-3,AC,108,'opacity=".18"');
-  L.forEach((it,i)=>{let rel=((i-S.off)%n+n)%n;if(rel>n/2)rel-=n;const a=rel*step;if(n>8&&Math.abs(a)>165)return;const[x,y]=P(a,330);
-   s+=im(it,x,y,i===sel?96:84,256,i===sel?'':'opacity=".9"');HITS.push({c:1,x,y,r:52,act:()=>{S.off+=rel;render()}})});
-  const sz=szOf(t);
-  s+=big(t,400,375,sz,'class="float"')+T(400,560,30,t.name.length>14?t.name.slice(0,13)+'…':t.name,'#ffffff',600)+T(400,598,22,`${t.min}분 · ${AXES[t.axis].ko}${t.mine?' · 내 형태':''}`,'#8a8f9c');
-  if(S.stage>=3){s+=`<circle cx="400" cy="648" r="20" fill="${AC}"/><circle cx="400" cy="648" r="31" fill="none" stroke="${AC}" opacity=".35" stroke-width="2"/>`;HITS.unshift({c:1,x:400,y:648,r:40,act:()=>go('disc')})}
+pick:{where:'고르기: 더미가 테두리 고리에 둘러앉아요. 테두리를 손가락으로 밀면 덩어리가 위쪽 빛 자리로 와요. 가운데를 누르면 상자에 넣기 = 바로 시작. 가운데를 길게 누르면 하루 마무리.',
+ draw(){const L=pile(),n=L.length;if(!n)return ring(.2)+T(400,380,32,'오늘 더미가 비었어요','#c9ccd4',300)+T(400,430,20,'가운데를 길게 누르면 하루 마무리',FAINT);
+  const step=n<=8?360/n:40,sel=((Math.round(S.off)%n)+n)%n,t=L[sel],col=hexOf(t);let s=ring(.18)+bloom(376,-13,13,col,40,.85)+lit(-15,15,col);
+  L.forEach((it,i)=>{let rel=((i-S.off)%n+n)%n;if(rel>n/2)rel-=n;const a=rel*step;if(n>8&&Math.abs(a)>165)return;const[x,y]=P(a,312);
+   s+=im(it,x,y,i===sel?92:78,256,i===sel?'':'opacity=".8"');HITS.push({c:1,x,y,r:52,act:()=>{S.off+=rel;render()}})});
+  s+=big(t,400,372,szOf(t),'class="float"')+T(400,564,30,short(t.name),INK,500)+cap(400,600,`${t.min}분 · ${AXES[t.axis].ko}${t.mine?' · 내 형태':''}`);
+  if(S.stage>=3){s+=`<circle cx="400" cy="652" r="26" fill="${AC}" opacity=".55" filter="url(#bl)"/><circle cx="400" cy="652" r="9" fill="${AC}"/>`;HITS.unshift({c:1,x:400,y:652,r:40,act:()=>go('disc')})}
   return s},
  rotate(d,ph){const n=pile().length||1,step=n<=8?360/n:40;if(ph==='end'){S.off=Math.round(S.off);save();render();return}S.off-=d/step;render()},
  center(){const L=pile();if(!L.length)return;const n=L.length,t=L[((Math.round(S.off)%n)+n)%n];S.box=t.id;S.el=0;S.mins=t.min;S.motiv=null;S.off=Math.round(S.off);log('box.start',`${t.name} · ${t.min}분`);go('start')},
  long(){S.phase='pm';log('day.evening','하루 마무리');go(S.ck.pm?'eve':'grid')},
  back(){go('home')}},
-start:{where:'시작 직후: 넣는 순간 시계가 돌아요. 아래 호에서 동기 하나. 단계 2부터 위쪽 호를 끌어 작업 시간을 정해요(보라 = AI가 허용한 구간).',
- draw(){const t=box();if(!t)return '';const m=dispMins??S.mins;let s=seg(388,0,0,'#1c1f26',10)+`<path id="prog" d="${arcD(388,0,Math.max(.5,360*S.el/(S.mins*60000)))}" fill="none" stroke="${BLUE}" stroke-width="10"/>`;
-  if(S.stage>=2){const[lo,hi]=range(t),[kx,ky]=P(angOfMin(m),335);s+=seg(335,300,60,'#1d2029',96)+seg(335,angOfMin(lo),angOfMin(hi),ACD,96,'opacity=".55"')+T(400,232,20,'작업 시간','#8a8f9c')+`<circle cx="${f1(kx)}" cy="${f1(ky)}" r="40" fill="${AC}"/>`+T(kx,ky+10,28,String(Math.round(m/5)*5),'#121318',700)}
-  return s+big(t,400,335,170)+T(400,480,64,fmt(leftMs()),'#ffffff',700,'id="clk"')+T(400,540,22,'동기는 어느 정도?','#8a8f9c')
+start:{where:'시작 직후: 넣는 순간 시계가 돌고 테두리 눈금이 켜지기 시작해요. 아래 호에서 동기 하나. 단계 2부터 위쪽 호를 끌어 작업 시간을 정해요(밝은 구간 = AI가 허용한 범위).',
+ draw(){const t=box();if(!t)return '';const m=dispMins??S.mins,col=hexOf(t);let s=ring(.18)+lit(0,Math.max(.5,360*S.el/(S.mins*60000)),col,'prog');
+  if(S.stage>=2){const[lo,hi]=range(t),[kx,ky]=P(angOfMin(m),340);s+=`<path d="${arcD(340,300,60)}" fill="none" stroke="#2a2e38" stroke-width="3" stroke-linecap="round"/><path d="${arcD(340,angOfMin(lo),angOfMin(hi))}" fill="none" stroke="${AC}" stroke-width="5" stroke-linecap="round" opacity=".85"/>`
+   +cap(400,226,'작업 시간')+`<circle cx="${f1(kx)}" cy="${f1(ky)}" r="34" fill="#000" stroke="${AC}" stroke-width="2.5"/>`+T(kx,ky+10,28,String(Math.round(m/5)*5),'#ffffff',300)}
+  return s+big(t,400,345,180)+T(400,496,60,fmt(leftMs()),INK,300,'id="clk"')+cap(400,542,'동기는 어느 정도?')
   +chips(['1','2','3','4','5'],-1,i=>{S.motiv=i+1;log('box.motiv',`${i+1}/5`);go('work')})},
  dragStart(x,y,r,a){return S.stage>=2&&r>=270&&(a>=292||a<=68)?'time':null},
  drag(mode,x,y,r,a,ph){const t=box();if(!t)return;const[lo,hi]=range(t);let raw=Math.min(125,Math.max(0,minOfAng(a)));
   if(ph==='end'){S.mins=Math.round(Math.min(hi,Math.max(lo,raw))/5)*5;dispMins=null;log('box.mins',`${S.mins}분 (허용 ${lo}–${hi})`);save();render();return}
   dispMins=raw<lo?lo-(lo-raw)*.25:raw>hi?hi+(raw-hi)*.25:raw;render()}},
-work:{where:'일하는 중: 링이 남은 시간. 화면은 어두워지고 덩어리만 천천히 움직여요. 가운데를 길게 누르면 일찍 끝내고 판정으로.',
- draw(){const t=box();if(!t)return '';return seg(368,0,0,'#1c1f26',26)+`<path id="prog" d="${arcD(368,0,Math.max(.5,360*Math.max(0,leftMs())/(S.mins*60000)))}" fill="none" stroke="${BLUE}" stroke-width="26"/>`
-  +big(t,400,270,170,'class="float"')+T(400,470,112,fmt(leftMs()),'#ffffff',700,'id="clk"')+T(400,540,28,t.name,'#a3a8b4')+T(400,586,21,`동기 ${S.motiv||'-'}/5 · 길게 누르면 끝내기`,'#5f6472')},
+work:{where:'일하는 중: 덩어리와 테두리의 남은 시간만 있어요. 켜진 눈금이 남은 시간이고 그 끝에 빛이 맺혀요. 화면을 누르면 이름과 남은 시간이 잠깐 보였다 사라져요. 가운데를 길게 누르면 일찍 끝내고 판정으로.',
+ draw(){const t=box();if(!t)return '';const col=hexOf(t),rem=Math.max(.5,360*Math.max(0,leftMs())/(S.mins*60000));
+  return ring(.14)+bloom(380,rem-10,rem,col,30,.9,'head')+lit(0,rem,col,'prog')+big(t,400,388,300,'class="float"')
+  +`<g id="chrome" opacity="${asleep?0:1}">`+T(400,612,24,short(t.name,16),'#c9ccd4',500)+T(400,648,22,fmt(leftMs()),DIMT,300,'id="clk"')+cap(400,684,'길게 누르면 끝내기',FAINT,15)+`</g>`},
  long(){log('box.end','일찍 끝냄');go('verdict')}},
-verdict:{where:'판정: 링이 세 조각으로 갈라져요. Done, Doing, Discarded. Discarded도 정상 결과라 같은 크기예요.',
- draw(){const t=box();if(!t)return '';const c=[[302,58,BLUE,'Done'],[62,178,'#e0a43a','Doing'],[182,298,'#4a4f5c','Discarded']];
-  return c.map(([a0,a1,col,l])=>{HITS.push({seg:1,r0:260,r1:400,a0,a1,act:()=>verdict(l)});const[x,y]=P(a0+span(a0,a1)/2,330);return seg(330,a0,a1,col,110)+T(x,y+11,32,l,'#ffffff',700)}).join('')
-  +big(t,400,385,200)+T(400,530,24,t.name.length>14?t.name.slice(0,13)+'…':t.name,'#c9ccd4')}},
+verdict:{where:'판정: 테두리가 둥근 호 세 개로 바뀌어요. Done, Doing, Discarded. Discarded도 정상 결과라 같은 크기예요. 누르면 홈으로 돌아가요.',
+ draw(){const t=box();if(!t)return '';const c=[[304,56,BLUE,'Done',0],[64,176,'#f0a63a','Doing',120],[184,296,'#6f7585','Discarded',240]];
+  return c.map(([a0,a1,col,l,m])=>{HITS.push({seg:1,r0:250,r1:400,a0:a0-4,a1:a1+4,act:()=>verdict(l)});
+   return bloom(352,a0,a1,col,26,.5)+`<path d="${arcD(352,a0,a1)}" fill="none" stroke="${col}" stroke-width="18" stroke-linecap="round"/>`+arcText(l,m,m?326:302,26,'#ffffff',500)}).join('')
+  +big(t,400,385,210)+T(400,540,24,short(t.name),'#c9ccd4',500)}},
 disc:{where:'균형 원판 (단계 3+): 점을 끌면 더미의 섞임이 바뀌어요. 단계 3은 점선 원 안에서만, 4부터 축 덩어리도 옮겨요, 5에선 축을 두 번 눌러 안으로. 위에서 아래로 쓸면 닫기.',
- draw(){const a=S.inner;let s=`<circle cx="400" cy="400" r="318" fill="#141821" stroke="#323745" stroke-width="3"/>`;
+ draw(){const a=S.inner;let s=ring(.14)+`<circle cx="400" cy="400" r="318" fill="#06070b" stroke="#262a34" stroke-width="1.5"/>`;
+  const dot=kp=>`<circle cx="${f1(kp[0])}" cy="${f1(kp[1])}" r="40" fill="${AC}" opacity=".5" filter="url(#bl)"/><circle cx="${f1(kp[0])}" cy="${f1(kp[1])}" r="16" fill="${AC}"/>`;
   if(a){const iw=innerW(a)||norm(Object.fromEntries(SUBS[a].map(p=>[p.id,1]))),kp=S.ipos[a]||[C,C];
-   SUBS[a].forEach((p,i)=>{const[x,y]=subPos(a,i);s+=im({axis:a,proj:p.id,burden:.45},x,y,104)+T(x,y+(y<C?-66:82),24,`${p.ko} ${Math.round(iw[p.id]*100)}%`,'#c9ccd4',600)});
-   s+=T(400,58,24,`${AXES[a].ko} 안쪽`,'#c9ccd4',600)+`<circle cx="${f1(kp[0])}" cy="${f1(kp[1])}" r="40" fill="${AC}" opacity=".25"/><circle cx="${f1(kp[0])}" cy="${f1(kp[1])}" r="20" fill="${AC}"/>`;return s+T(400,762,19,'위에서 아래로 쓸면 바깥 원판','#5f6472')}
-  const w=weights(),kp=knob();if(S.stage===3){const[ax,ay]=aiPoint();s+=`<circle cx="${f1(ax)}" cy="${f1(ay)}" r="80" fill="#1e1a33" stroke="${AC}" stroke-width="3" stroke-dasharray="10 9"/>`}
-  AX.forEach(k=>{const[x,y]=axPos(k),rep=openTasks().find(t=>t.axis===k&&!t.mine)||{axis:k,proj:null,burden:.5};s+=im(rep,x,y,108)+T(x,y+(y<C-20?-66:84),24,`${AXES[k].ko} ${Math.round(w[k]*100)}%`,'#c9ccd4',600)});
-  return s+T(400,58,24,'유형 간 균형','#c9ccd4',600)+`<circle cx="${f1(kp[0])}" cy="${f1(kp[1])}" r="40" fill="${AC}" opacity=".25"/><circle cx="${f1(kp[0])}" cy="${f1(kp[1])}" r="20" fill="${AC}"/>`
-  +T(400,762,19,S.stage>=5?'축 두 번 탭: 안쪽 · 아래로 쓸면 닫기':'위에서 아래로 쓸면 닫기','#5f6472')},
+   SUBS[a].forEach((p,i)=>{const[x,y]=subPos(a,i);s+=im({axis:a,proj:p.id,burden:.45},x,y,104)+T(x,y+(y<C?-66:82),22,`${p.ko} ${Math.round(iw[p.id]*100)}%`,'#c9ccd4',500)});
+   return s+cap(400,62,`${AXES[a].ko} 안쪽`)+dot(kp)+arcText('위에서 아래로 쓸면 바깥 원판',180,374,16,FAINT)}
+  const w=weights(),kp=knob();if(S.stage===3){const[ax,ay]=aiPoint();s+=`<circle cx="${f1(ax)}" cy="${f1(ay)}" r="80" fill="none" stroke="${AC}" stroke-width="2" stroke-dasharray="3 9" stroke-linecap="round"/>`}
+  AX.forEach(k=>{const[x,y]=axPos(k),rep=openTasks().find(t=>t.axis===k&&!t.mine)||{axis:k,proj:null,burden:.5};s+=im(rep,x,y,108)+T(x,y+(y<C-20?-66:84),22,`${AXES[k].ko} ${Math.round(w[k]*100)}%`,'#c9ccd4',500)});
+  return s+cap(400,62,'유형 간 균형')+dot(kp)+arcText(S.stage>=5?'축 두 번 탭: 안쪽 · 아래로 쓸면 닫기':'위에서 아래로 쓸면 닫기',180,374,16,FAINT)},
  dragStart(x,y){const a=S.inner,kp=a?(S.ipos[a]||[C,C]):knob();if(Math.hypot(x-kp[0],y-kp[1])<70)return 'knob';
   if(!a&&S.stage>=4){const k=AX.find(k=>{const[p,q]=axPos(k);return Math.hypot(x-p,y-q)<66});if(k)return 'ax:'+k}
   if(a&&S.stage>=5){const i=SUBS[a].findIndex((p,i)=>{const[u,v]=subPos(a,i);return Math.hypot(x-u,y-v)<66});if(i>=0)return 'in:'+i}return null},
@@ -313,14 +346,15 @@ disc:{where:'균형 원판 (단계 3+): 점을 끌면 더미의 섞임이 바뀌
   if(ph==='end'){const w=a?innerW(a):weights();log(a?'balance.inner':'balance',Object.entries(w).map(([k,v])=>`${k}:${Math.round(v*100)}`).join(' '));save()}render()},
  dbl(x,y){if(S.stage<5||S.inner)return;const k=AX.find(k=>{const[p,q]=axPos(k);return Math.hypot(x-p,y-q)<70});if(k){S.inner=k;render()}},
  back(){if(S.inner){S.inner=null;render()}else go('pick')}},
-eve:{where:'저녁 고리: 오늘 판정이 시계 자리에 둘러앉아요. 아침과 저녁 기분은 아래 점 두 개. 나란히 비교는 폰에서. 가운데를 길게 누르면 하루 닫기.',
- draw(){const V=S.verdicts;let s=seg(330,0,0,'#1a1d24',110);const pos=V.map(v=>{const d=new Date(v.at);return ((d.getHours()%12)+d.getMinutes()/60)*30});
+eve:{where:'오늘 돌아보기: 오늘 판정한 덩어리가 그 시각의 눈금 자리에 둘러앉아요. 아침과 저녁 기분은 아래 번진 구슬 두 개. 나란히 비교는 폰에서. 가운데를 길게 누르면 하루 마무리, 저녁에는 하루 닫기.',
+ draw(){const V=S.verdicts;let s=ring(.2);const pos=V.map(v=>{const d=new Date(v.at);return ((d.getHours()%12)+d.getMinutes()/60)*30});
   for(let i=1;i<pos.length;i++)if(pos[i]-pos[i-1]<24)pos[i]=pos[i-1]+24;
-  V.forEach((v,i)=>{const t=byId(v.id);if(!t)return;const[x,y]=P(pos[i],330);s+=`<g opacity="${v.v==='Discarded'?.35:1}">${im(t,x,y,84)}</g>`+(v.v==='Doing'?`<circle cx="${f1(x)}" cy="${f1(y)}" r="46" fill="none" stroke="#e0a43a" stroke-width="4"/>`:'')});
-  const c=k=>V.filter(v=>v.v===k).length,dot=(m,x)=>m?`<circle cx="${x}" cy="512" r="15" fill="hsl(${Math.round(220-m[0]*170)} 70% ${Math.round(58+m[1]*12)}%)"/>`:`<circle cx="${x}" cy="512" r="14" fill="none" stroke="#4a4f5c" stroke-width="3"/>`;
-  return s+T(400,320,26,`오늘 ${V.length}개`,'#a3a8b4')+T(400,400,68,`${c('Done')} · ${c('Doing')} · ${c('Discarded')}`,'#ffffff',700)+T(400,446,22,'끝냄 · 하는 중 · 버림','#8a8f9c')
-  +`<line x1="368" y1="512" x2="432" y2="512" stroke="#4a4f5c" stroke-width="3"/>`+dot(S.mood.am,350)+dot(S.mood.pm,450)+T(350,556,18,'아침','#8a8f9c')+T(450,556,18,'저녁','#8a8f9c')
-  +T(400,606,21,S.phase==='am'?'길게 누르면 하루 마무리 · 아래로 쓸면 홈':'길게 누르면 하루 닫기 · 비교는 폰에서','#5f6472')},
+  V.forEach((v,i)=>{const t=byId(v.id);if(!t)return;const[x,y]=P(pos[i],312),col=v.v==='Done'?BLUE:v.v==='Doing'?'#f0a63a':'#6f7585';
+   s+=lit(pos[i]-6,pos[i]+6,col)+`<g opacity="${v.v==='Discarded'?.4:1}">${im(t,x,y,80)}</g>`});
+  const c=k=>V.filter(v=>v.v===k).length,orb=(m,x)=>m?`<circle cx="${x}" cy="520" r="30" fill="${moodCol(m)}" opacity=".75" filter="url(#bl)"/><circle cx="${x}" cy="520" r="12" fill="${moodCol(m)}"/>`:`<circle cx="${x}" cy="520" r="11" fill="none" stroke="#4a4f5c" stroke-width="2"/>`;
+  return s+cap(400,316,`오늘 ${V.length}개`)+T(400,414,84,`${c('Done')} · ${c('Doing')} · ${c('Discarded')}`,INK,300)+cap(400,456,'끝냄 · 하는 중 · 버림')
+  +orb(S.mood.am,356)+orb(S.mood.pm,444)+T(356,574,17,'아침',DIMT)+T(444,574,17,'저녁',DIMT)
+  +arcText(S.phase==='am'?'길게 누르면 하루 마무리 · 아래로 쓸면 홈':'길게 누르면 하루 닫기 · 비교는 폰에서',180,374,16,FAINT)},
  long(){if(S.phase==='am'){S.phase='pm';log('day.evening','하루 마무리');go(S.ck.pm?'eve':'grid');return}
   log('day.close',`${S.day}일차 판정 ${S.verdicts.length}개`);S.day++;S.verdicts=[];S.ck={am:null,pm:null};S.mood={am:null,pm:null};S.phase='am';S.off=0;toast(`${S.day}일차로 넘어갔어요`);go('home')},
  back(){go('home')}},
@@ -332,7 +366,7 @@ function go(n){S.scr=n;if(n==='ask')S.qi=0;if(n!=='disc')S.inner=null;dispMins=n
 
 /* ---------- render ---------- */
 const g=document.getElementById('g'),svg=document.getElementById('scr');
-function render(){if(!SCR[S.scr]||((S.scr==='start'||S.scr==='work'||S.scr==='verdict')&&!box()))S.scr=box()?'work':'home';HITS=[];liveReq=null;g.innerHTML=SCR[S.scr].draw();syncLive();side()}
+function render(){if(!SCR[S.scr]||((S.scr==='start'||S.scr==='work'||S.scr==='verdict')&&!box()))S.scr=box()?'work':'home';HITS=[];TP=0;liveReq=null;g.innerHTML=SCR[S.scr].draw();syncLive();side()}
 function side(){document.getElementById('where').textContent=SCR[S.scr].where;
  document.getElementById('stages').innerHTML=[1,2,3,4,5].map(i=>`<button data-s="${i}" class="${i===S.stage?'on':''}" aria-pressed="${i===S.stage}">${i}</button>`).join('');
  document.getElementById('log').innerHTML=S.log.length?S.log.map(([t,k,v])=>`<li>${esc(t)} <b>${esc(k)}</b> ${esc(v)}</li>`).join(''):'<li>아직 없음</li>'}
@@ -342,7 +376,7 @@ const lpEl=document.getElementById('lp');const lpStart=()=>{lpEl.classList.remov
 /* ---------- gestures: center tap, ring rotate, ring segment tap, long press, swipe down, double tap ---------- */
 const pt=e=>{const r=svg.getBoundingClientRect();return [(e.clientX-r.left)/r.width*800,(e.clientY-r.top)/r.height*800]};
 let G=null,lastTap=null;
-svg.addEventListener('pointerdown',e=>{const was=asleep;wake();if(was)return;const[x,y]=pt(e),[r,a]=polar(x,y);if(r>400)return;try{svg.setPointerCapture(e.pointerId)}catch(_){}
+svg.addEventListener('pointerdown',e=>{const was=asleep;wake();if(was&&S.scr==='home')return;const[x,y]=pt(e),[r,a]=polar(x,y);if(r>400)return;try{svg.setPointerCapture(e.pointerId)}catch(_){}
  const sc=SCR[S.scr];G={x0:x,y0:y,r0:r,a,moved:false,mode:sc.dragStart?sc.dragStart(x,y,r,a):null};
  if(!G.mode&&sc.long&&r<230){G.lp=setTimeout(()=>{if(G){G.lpFired=true;lpReset();sc.long()}},650);lpStart()}});
 svg.addEventListener('pointermove',e=>{if(!G)return;const[x,y]=pt(e),[r,a]=polar(x,y),sc=SCR[S.scr],dx=x-G.x0,dy=y-G.y0;
@@ -356,7 +390,7 @@ svg.addEventListener('pointerup',e=>{if(!G)return;const g0=G;G=null;clearTimeout
  for(const h of HITS){if(h.c&&Math.hypot(x-h.x,y-h.y)<h.r){h.act(x,y);save();return}if(h.seg&&r>=h.r0&&r<=h.r1&&angIn(a,h.a0,h.a1)){h.act();save();return}if(h.pad&&r<h.r){h.act(x,y);save();return}}
  if(r<230&&sc.center)sc.center()});
 svg.addEventListener('pointercancel',()=>{if(G){clearTimeout(G.lp);lpReset();G=null}});
-svg.addEventListener('keydown',e=>{const sc=SCR[S.scr],was=asleep;wake();if(was){e.preventDefault();return}
+svg.addEventListener('keydown',e=>{const sc=SCR[S.scr],was=asleep;wake();if(was&&S.scr==='home'){e.preventDefault();return}
  if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&sc.rotate){const n=pile().length||1,step=n<=8?360/n:40;sc.rotate(e.key==='ArrowRight'?-step:step,'move');sc.rotate(0,'end');e.preventDefault()}
  else if(e.key==='Enter'||e.key===' '){if(sc.center)sc.center();e.preventDefault()}
  else if(e.key==='Escape'&&sc.back)sc.back();
@@ -372,12 +406,11 @@ document.getElementById('reset').addEventListener('click',()=>{S=fresh();save();
 /* ---------- clock ---------- */
 let prev=performance.now(),idleMin=-1;
 setInterval(()=>{const now=performance.now(),dt=now-prev;prev=now;
- if((S.scr==='start'||S.scr==='work')&&box()){S.el+=dt*(fast?60:1);const L=leftMs(),c=document.getElementById('clk'),p=document.getElementById('prog');if(c)c.textContent=fmt(L);
-  if(p)p.setAttribute('d',S.scr==='work'?arcD(368,0,Math.max(.5,360*Math.max(0,L)/(S.mins*60000))):arcD(388,0,Math.max(.5,360*S.el/(S.mins*60000))));
+ if((S.scr==='start'||S.scr==='work')&&box()){S.el+=dt*(fast?60:1);const L=leftMs(),c=document.getElementById('clk'),p=document.getElementById('prog'),h=document.getElementById('head');if(c)c.textContent=fmt(L);
+  const rem=Math.max(.5,360*Math.max(0,L)/(S.mins*60000));if(p)p.setAttribute('d',S.scr==='work'?tickD(0,rem):tickD(0,Math.max(.5,360*S.el/(S.mins*60000))));if(h)h.setAttribute('d',arcD(380,rem-10,rem));
   if(L<=0){log('box.timeup',box().name);wake();go('verdict')}}
- if(S.scr==='work'&&now-lastAct>8000){document.getElementById('dim').setAttribute('opacity','.55');liveC.style.opacity='.6'}
- /* the home left alone becomes the idle face: clock and blob only */
- if(S.scr==='home'&&!asleep&&now-lastAct>12000){asleep=true;const c=document.getElementById('chrome');if(c)c.setAttribute('opacity','0');document.getElementById('dim').setAttribute('opacity','.3');liveC.style.opacity='.75'}
+ /* left alone, the home becomes the idle face (clock and blob) and the work screen keeps only the blob and the rim */
+ const idle=now-lastAct;if(!asleep&&((S.scr==='home'&&idle>12000)||(S.scr==='work'&&idle>6000))){asleep=true;const c=document.getElementById('chrome'),hm=S.scr==='home';if(c)c.setAttribute('opacity','0');document.getElementById('dim').setAttribute('opacity',hm?'.3':'0');liveC.style.opacity=hm?'.75':'1'}
  const m=new Date().getMinutes();if(S.scr==='home'&&m!==idleMin){idleMin=m;render()}
  if(Math.random()<.05)save()},200);
 render();
