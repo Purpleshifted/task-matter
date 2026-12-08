@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Task Matter 원형 기기</title>
-<!-- Source: build/device/device.src.html. Build: python3 build/device/build.py (copies the shape kit and check-in bank from planner.html). -->
+<title>Task Matter round device</title>
+<!-- Source: build/device/device.src.html. Build: python3 build/device/build.py (copies the shape kit from planner.html). -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -60,7 +60,7 @@ a{color:var(--ac)}
 <main class="stagebox">
 <div class="dev" id="dev">
 <div class="scrw">
-<svg id="scr" viewBox="0 0 800 800" tabindex="0" role="application" aria-label="원형 기기 화면. 화살표로 더미 넘기기, Enter로 가운데 누르기, Esc로 뒤로">
+<svg id="scr" viewBox="0 0 800 800" tabindex="0" role="application" aria-label="Round device screen. Arrow keys move the pile, Enter taps the centre, Esc goes back">
 <defs><clipPath id="cl"><circle cx="400" cy="400" r="400"/></clipPath>
 <filter id="bl" filterUnits="userSpaceOnUse" x="-100" y="-100" width="1000" height="1000"><feGaussianBlur stdDeviation="16"/></filter>
 <linearGradient id="gh" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#3d55e0"/><stop offset=".35" stop-color="#8b5cf0"/><stop offset=".65" stop-color="#f06aa0"/><stop offset="1" stop-color="#ffa64d"/></linearGradient>
@@ -74,31 +74,31 @@ a{color:var(--ac)}
 <canvas id="live" width="384" height="384" aria-hidden="true"></canvas>
 </div>
 </div>
-<p class="cap">3.4인치 800×800 원형 터치 화면 가정. 가운데 덩어리는 랩 렌더러가 실시간으로 그려요. 기록은 이 브라우저에만 남아요.</p>
+<p class="cap">Assumes a 3.4-inch 800×800 round touch screen. The centre blob is drawn live by the lab renderer. Records stay in this browser only.</p>
 </main>
 <aside>
-<h1>원형 기기 프로토타입</h1>
-<p>책상 위 원형 화면에서 하루를 한 바퀴 보내 보는 시험판이에요. 터치만 써요. 화면 안을 손가락이나 마우스로 조작해요.</p>
-<h2>지금 화면</h2>
+<h1>Round device prototype</h1>
+<p>A trial of spending one day on a round desk display. Touch only: use a finger or the mouse inside the screen.</p>
+<h2>Current screen</h2>
 <p id="where"></p>
-<h2>통제권 단계 (판정 두 번마다 저절로 올라가요)</h2>
+<h2>Handover stage (goes up by itself every two verdicts)</h2>
 <div class="stages" id="stages"></div>
-<label class="tg"><input type="checkbox" id="fast" checked> 빨리 감기 (1분 = 1초)</label>
-<label class="tg"><input type="checkbox" id="real"> 실제 크기에 가깝게 (지름 약 86mm)</label>
-<button class="btn" id="reset">처음부터</button>
-<h2>손동작</h2>
+<label class="tg"><input type="checkbox" id="fast" checked> Fast forward (1 min = 1 s)</label>
+<label class="tg"><input type="checkbox" id="real"> Near real size (about 86 mm across)</label>
+<button class="btn" id="reset">Start over</button>
+<h2>Gestures</h2>
 <dl class="gest">
-<dt>가운데 탭</dt><dd>그 화면의 주 동작 (홈에서는 하루 보내기)</dd>
-<dt>테두리 밀기</dt><dd>테두리를 따라 손가락으로 밀어 더미 넘기기</dd>
-<dt>테두리 조각 탭</dt><dd>호로 나뉜 선택지 (홈의 오늘, 체크인 답, 판정)</dd>
-<dt>가운데 길게</dt><dd>일찍 끝내기, 하루 마무리, 하루 닫기 (테두리 안쪽에 고리가 차올라요)</dd>
-<dt>위에서 아래로</dt><dd>뒤로(홈으로), 체크인 건너뛰기</dd>
-<dt>두 번 탭</dt><dd>원판에서 축 안으로 (단계 5)</dd>
+<dt>Tap the centre</dt><dd>The main action of that screen (on home: start the day)</dd>
+<dt>Slide along the rim</dt><dd>Slide a finger along the rim to move through the pile</dd>
+<dt>Tap a rim piece</dt><dd>Choices laid out as arcs (Today on home, check-in answers, verdict)</dd>
+<dt>Hold the centre</dt><dd>End early, wrap up the day, close the day (a ring fills inside the rim)</dd>
+<dt>Swipe down</dt><dd>Back (to home), skip the check-in</dd>
+<dt>Double tap</dt><dd>Into an axis on the disc (stage 5)</dd>
 </dl>
-<h2>서버로 보낼 것 (폰과 맞추는 값)</h2>
+<h2>To be sent to the server (values synced with the phone)</h2>
 <ol id="log"></ol>
-<p class="note" style="margin-top:12px">가운데 큰 덩어리는 랩 렌더러(matter-core.js)가 실시간으로 그리고, 테두리의 작은 덩어리는 같은 렌더러로 한 번 그린 그림이에요. 껍질 모양은 축, 색은 프로젝트, 크기는 예상 시간이에요. 속의 종류는 부담에 따라 서리, 연기, 실타래, 알갱이, 마블, 수정 순으로 정해지고, 할 일의 다섯 모양 값은 속의 상태와 움직임으로 보여요(무게는 속이 차오르는 정도, 끌림은 속의 빛, 긴장은 껍질 떨림, 급함은 박동, 뭉침은 속이 뭉치는 정도). 체크인 기분은 덩어리를 바꾸지 않아요. 모양 만들기는 기기에서 하지 않고 폰과 웹에서 해요. 형태 만들기에서 로그인 없이 저장한 할 일이 있으면 더미에 같이 올라와요.</p>
-<p class="note"><a href="/">홈</a> · <a href="/planner">플래너</a> · <a href="/tasks">형태 만들기</a></p>
+<p class="note" style="margin-top:12px">The big centre blob is drawn live by the lab renderer (matter-core.js); the small ones on the rim are stills drawn once by the same renderer. The shell shape is the axis, the colour is the project, the size is the estimated time. The kind of inside follows the felt burden, from light to heavy: frost, smoke, thread, grains, marble, crystal. The task's five shape values show as the state and motion of the inside (weight: how full it is, pull: its inner light, tension: the shell trembling, urgency: the pulse, cohesion: how tightly it gathers). The check-in mood never changes a blob. Shapes are not made on the device; that happens on the phone and the web. Tasks saved in the shape maker without signing in join the pile.</p>
+<p class="note"><a href="/">Home</a> · <a href="/planner">Planner</a> · <a href="/tasks">Shape maker</a></p>
 </aside>
 </div>
 
@@ -111,12 +111,54 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
-/* the seven rich insides (속): the lab renderer draws them only where this switch is on, so the lab and planner stay as they were */
+/* the seven rich insides: the lab renderer draws them only where this switch is on, so the lab and planner stay as they were */
 window.TM_RICH_CORES=true;
 /* ===== copied from planner.html by build.py: shape kit ===== */
 /*@@SK@@*/
-/* ===== copied from planner.html by build.py: check-in sentence bank ===== */
-/*@@POOL@@*/
+/* ===== check-in sentence bank, in English. Same order, answer kinds and reversals as POOL in planner.html (build.py checks that) ===== */
+const POOL={
+ a:[{q:'If today had a temperature, is it warm or cold right now?',n5:['Cold','Warm']},
+    {q:'What is the weather in your mind right now?',opts:['Rain','Overcast','Some clouds','Clear']},
+    {q:'If you coloured your mood right now, is it light or dark?',n5:['Dark','Light']},
+    {q:'Right at this moment, are you mostly okay?',opts:['Not really','So-so','Okay']},
+    {q:'Is your mind smoothed out or scrunched up right now?',opts:['Smooth','A bit smooth','A bit tight','Scrunched'],rev:1},
+    {q:'If your mood were a taste right now?',opts:['Bitter','Bland','Sweet']},
+    {q:'Is your face smiling or stiff right now?',opts:['Stiff','Neutral','A small smile']}],
+ b:[{q:'The engine in your body: what gear is it in right now?',n5:['Off','Full power']},
+    {q:'How many bars of battery do you have left?',n5:['Empty','Full']},
+    {q:'Does your body feel heavy or light right now?',opts:['Heavy','Normal','Light']},
+    {q:'How heavy are your eyelids right now?',opts:['Wide open','Normal','A bit heavy','Closing'],rev:1},
+    {q:'If you got up and walked now, how fast?',opts:['Slow','Normal','Striding']},
+    {q:'How loud is the volume in your head right now?',n5:['Quiet','Pounding']},
+    {q:'If you had to run right now, could you?',n5:['No way','Right now']}],
+ c:[{q:'Even something tiny: has anything sparkled today?',opts:['Not yet','A little','Yes']},
+    {q:'Is there something you are looking forward to?',opts:['Nothing','One thing','A few']},
+    {q:'Have you chuckled lately?',opts:['Not sure','Once or so','Several times']},
+    {q:'How much is the ember inside you burning right now?',n5:['Out','Blazing']},
+    {q:'Was there an “oh, nice” moment lately?',opts:['Not yet','Once','A few']},
+    {q:'How much sun is reaching your mind right now?',n5:['Shade','Sunny']},
+    {q:'Can you think of one thing you are thankful for?',opts:['Not yet','One','Several']}],
+ d:[{q:'Is there a knot in your stomach?',opts:['None','A little','Quite','Tight']},
+    {q:'Is something still sitting on your shoulders?',opts:['None','A little','Quite','A lot']},
+    {q:'How light does your mind feel right now?',n5:['Heavy','Light'],rev:1},
+    {q:'Is something nagging and circling in your head?',opts:['No','Sometimes','Constantly']},
+    {q:'Is your chest feeling tight right now?',n5:['Not at all','Very']},
+    {q:'Is there thunder in your inner weather?',opts:['Clear','Far away','Close','Overhead']},
+    {q:'How much irritation has built up right now?',n5:['None','Full']}],
+ e:[{q:'If tasks were marbles, how many could your hand hold right now?',opts:['None','One','A few','Plenty']},
+    {q:'Do you have plenty of time, or feel chased?',n5:['Chased','Plenty']},
+    {q:'Do you feel out of breath facing what you have to do?',opts:['A lot','A little','No']},
+    {q:'Is there free space on the desk in your head?',opts:['Full','A little','Wide open']},
+    {q:'If someone asked one more favour right now?',opts:['Too much','Maybe one','Fine']},
+    {q:'Which load are you carrying right now?',opts:['Feather','Bag','Backpack','Moving boxes'],rev:1},
+    {q:'Does the rest of the day fit in your palm?',opts:['Overflowing','Tight','It fits']}],
+ f:[{q:'Do you want to reach for something, or stay under the covers?',opts:['Covers','Half and half','Reach out']},
+    {q:'Is there something you want to open again right now?',opts:['Nothing','One','A few']},
+    {q:'If you were asked to try one new thing?',n5:['No thanks','I would try']},
+    {q:'One step out the door right now: how about it?',opts:['Not yet','Thinking','I will go']},
+    {q:'If someone asked you to join them right now?',opts:['Alone, please','We will see','Sure']},
+    {q:'The task in front of you: avoid it or grab it?',n5:['Avoid','Grab']},
+    {q:'If you got curious now, would you look it up right away?',opts:['Later','Probably','Right away']}]};
 
 /* ===== device prototype ===== */
 const C=400,AC='#b3a9ff',ACD='#5b4fa8',BLUE='#5b8cff';
@@ -125,33 +167,33 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const f1=n=>(+n).toFixed(1);
 const hsl2hex=(h,s,l)=>{s/=100;l/=100;const a=s*Math.min(l,1-l),k=n=>(n+h/30)%12,f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return '#'+[f(0),f(8),f(4)].map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('')};
 
-/* model: axis = shell shape, project = hue, minutes = size, felt burden = the KIND of inside (light 서리 ... heavy 수정; Jev sets it from the record).
-   mind = the task's own five shape values (무게 w, 끌림 a, 긴장 t, 급함 u, 뭉침 o, each 0..4). They act on the inside's state and motion,
+/* model: axis = shell shape, project = hue, minutes = size, felt burden = the KIND of inside (light frost ... heavy crystal; Jev sets it from the record).
+   mind = the task's own five shape values (weight w, pull a, tension t, urgency u, cohesion o, each 0..4). They act on the inside's state and motion,
    not on the shell. The day's check-in mood never touches a blob. */
-const AXES={project:{ko:'프로젝트',shape:'peanut',h:224},weekly:{ko:'주간',shape:'cone',h:28},chores:{ko:'집안일',shape:'box',h:162},classes:{ko:'수업',shape:'sparkle',h:322}};
-const SUBS={project:[{id:'thesis',ko:'논문',h:222},{id:'port',ko:'포트폴리오',h:194},{id:'side',ko:'사이드 앱',h:258}],
- weekly:[{id:'review',ko:'회고',h:14},{id:'mail',ko:'연락',h:34},{id:'plan',ko:'계획',h:52}],
- chores:[{id:'laundry',ko:'빨래',h:142},{id:'clean',ko:'청소',h:166},{id:'shop',ko:'장보기',h:188}],
- classes:[{id:'read',ko:'읽기',h:300},{id:'assign',ko:'과제',h:324},{id:'exam',ko:'시험',h:346}]};
+const AXES={project:{label:'Project',shape:'peanut',h:224},weekly:{label:'Weekly',shape:'cone',h:28},chores:{label:'Chores',shape:'box',h:162},classes:{label:'Classes',shape:'sparkle',h:322}};
+const SUBS={project:[{id:'thesis',label:'Thesis',h:222},{id:'port',label:'Portfolio',h:194},{id:'side',label:'Side app',h:258}],
+ weekly:[{id:'review',label:'Review',h:14},{id:'mail',label:'Mail',h:34},{id:'plan',label:'Plan',h:52}],
+ chores:[{id:'laundry',label:'Laundry',h:142},{id:'clean',label:'Cleaning',h:166},{id:'shop',label:'Shopping',h:188}],
+ classes:[{id:'read',label:'Reading',h:300},{id:'assign',label:'Assignment',h:324},{id:'exam',label:'Exam',h:346}]};
 const SAMPLE=[
- {id:'a1',name:'논문 3장 초안',axis:'project',proj:'thesis',min:90,burden:.88,h2:36,mind:{w:4,u:1,o:3}},
- {id:'a2',name:'포트폴리오 사진 고르기',axis:'project',proj:'port',min:45,burden:.42,h2:330,mind:{a:4,w:1}},
- {id:'a3',name:'사이드 앱 버그 하나',axis:'project',proj:'side',min:30,burden:.58,h2:190,mind:{t:3,o:1}},
- {id:'b1',name:'주간 회고 쓰기',axis:'weekly',proj:'review',min:25,burden:.3,h2:262,mind:{w:1}},
- {id:'b2',name:'이메일 답장 3개',axis:'weekly',proj:'mail',min:20,burden:.72,h2:48,mind:{u:4,t:3}},
- {id:'c1',name:'빨래 개기',axis:'chores',proj:'laundry',min:15,burden:.06,h2:200,mind:{w:0,a:3}},
- {id:'c2',name:'세탁기 필터 청소',axis:'chores',proj:'clean',min:10,burden:.22,h2:228},
- {id:'d1',name:'수업 읽기 자료',axis:'classes',proj:'read',min:40,burden:.62,h2:262,mind:{o:0}},
- {id:'d3',name:'중간고사 복습',axis:'classes',proj:'exam',min:50,burden:.8,h2:20,mind:{w:4,u:3}},
+ {id:'a1',name:'Thesis ch. 3 draft',axis:'project',proj:'thesis',min:90,burden:.88,h2:36,mind:{w:4,u:1,o:3}},
+ {id:'a2',name:'Pick portfolio photos',axis:'project',proj:'port',min:45,burden:.42,h2:330,mind:{a:4,w:1}},
+ {id:'a3',name:'One side-app bug',axis:'project',proj:'side',min:30,burden:.58,h2:190,mind:{t:3,o:1}},
+ {id:'b1',name:'Weekly review',axis:'weekly',proj:'review',min:25,burden:.3,h2:262,mind:{w:1}},
+ {id:'b2',name:'Reply to 3 emails',axis:'weekly',proj:'mail',min:20,burden:.72,h2:48,mind:{u:4,t:3}},
+ {id:'c1',name:'Fold the laundry',axis:'chores',proj:'laundry',min:15,burden:.06,h2:200,mind:{w:0,a:3}},
+ {id:'c2',name:'Clean washer filter',axis:'chores',proj:'clean',min:10,burden:.22,h2:228},
+ {id:'d1',name:'Class reading',axis:'classes',proj:'read',min:40,burden:.62,h2:262,mind:{o:0}},
+ {id:'d3',name:'Midterm review',axis:'classes',proj:'exam',min:50,burden:.8,h2:20,mind:{w:4,u:3}},
 ];
 /* felt burden picks the kind of inside, light to heavy */
-const KINDS=['frost','smoke','thread','grains','marble','crystal'];   /* 서리, 연기, 실타래, 알갱이, 마블, 수정 */
+const KINDS=['frost','smoke','thread','grains','marble','crystal'];
 const coreOf=b=>KINDS[Math.min(5,Math.floor(Math.max(0,+b||0)*6))];
 /* size follows the estimated minutes on the deck's curve (quick to grow at first, then levels off) */
 const szOf=t=>150+170*(1-Math.exp(-t.min/40));
-const short=(s,n=14)=>s.length>n?s.slice(0,n-1)+'…':s;
+const short=(s,n=22)=>s.length>n?s.slice(0,n-1)+'…':s;
 function guestTasks(){try{const g=JSON.parse(localStorage.getItem('tm-guest-tasks')||'null');if(!g||!Array.isArray(g.tasks))return [];
- return g.tasks.filter(t=>t&&SK.SH[t.shape]&&(!t.status||t.status==='open')).slice(0,8).map((t,i)=>({id:'g'+(t.id||i),name:String(t.name||'할 일'),axis:AXES[t.axis]?t.axis:'project',proj:null,min:Math.max(5,+t.mins||25),burden:.5,mine:true,
+ return g.tasks.filter(t=>t&&SK.SH[t.shape]&&(!t.status||t.status==='open')).slice(0,8).map((t,i)=>({id:'g'+(t.id||i),name:String(t.name||'Task'),axis:AXES[t.axis]?t.axis:'project',proj:null,min:Math.max(5,+t.mins||25),burden:.5,mine:true,
   icon:{shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||(t.lab?null:SK.PAL.vivid[t.col|0]||SK.PAL.vivid[0]),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch,roll:t.roll,lab:t.lab||null}}))}catch(e){return []}}
 const TASKS=[...guestTasks(),...SAMPLE];
 const byId=id=>TASKS.find(t=>t.id===id);
@@ -193,7 +235,7 @@ function syncLive(){const q=liveReq;liveReq=null;if(!q||!LV){liveC.style.display
 function liveLoop(ts){if(!liveOn||!LV)return;if(ts-liveT>=30&&!document.hidden){liveT=ts;LV.setTime(ts/1000);LV.render()}requestAnimationFrame(liveLoop)}
 
 /* ---------- state: browser only, like the demo ---------- */
-const KEY='tm-device-proto:v1';
+const KEY='tm-device-proto:v2';
 const fresh=()=>({scr:'home',stage:1,day:1,phase:'am',ck:{am:null,pm:null},mood:{am:null,pm:null},qi:0,off:0,box:null,el:0,mins:25,motiv:null,verdicts:[],nV:0,knob:null,ang:{},inner:null,ipos:{},log:[]});
 let S;try{S={...fresh(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){S=fresh()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -230,7 +272,7 @@ function arcText(txt,aMid,r,size,col,w=500){const id='tp'+(TP++),h=80,low=aMid>9
 function chips(labels,sel,act,from=112,to=248,col=AC){const n=labels.length,sp=(to-from)/n;return labels.map((l,i)=>{const p=n-1-i,a0=from+p*sp+2.5,a1=from+(p+1)*sp-2.5,m=(a0+a1)/2,on=i===sel,[x,y]=P(m,322);
  HITS.push({seg:1,r0:262,r1:400,a0:a0-2.5,a1:a1+2.5,act:()=>act(i)});
  return (on?bloom(358,a0+2,a1-2,col,22,.75):'')+`<path d="${arcD(358,a0,a1)}" fill="none" stroke="${on?col:'#565c6b'}" stroke-width="${on?5:3}" stroke-linecap="round"/>`
-  +(/^\d$/.test(l)?T(x,y+11,32,l,on?'#ffffff':'#c9ccd4',300):arcText(l,m,334,l.length>4?19:23,on?'#ffffff':'#c9ccd4',500))}).join('')}
+  +(/^\d$/.test(l)?T(x,y+11,32,l,on?'#ffffff':'#c9ccd4',300):arcText(l,m,334,l.length>12?17:l.length>7?19:23,on?'#ffffff':'#c9ccd4',500))}).join('')}
 /* mood colour: valence runs blue, violet, pink, orange; arousal lifts or deepens it. The check-in field and the evening orbs share it. */
 const STOPS=[[0,[61,85,224]],[.35,[139,92,240]],[.65,[240,106,160]],[1,[255,166,77]]];
 function moodCol(m){const t=Math.max(0,Math.min(1,(m[0]+1)/2));let i=0;while(i<STOPS.length-2&&t>STOPS[i+1][0])i++;const[a,ca]=STOPS[i],[b,cb]=STOPS[i+1],k=(t-a)/(b-a),l=.72+.4*m[1];
@@ -261,80 +303,80 @@ const leftMs=()=>S.mins*60000-S.el;
 const angOfMin=m=>(300+(m-5)/115*120)%360;
 const minOfAng=a=>{let d=span(300,a);if(d>240)d=d-360;return 5+d/120*115};
 const range=t=>S.stage>=4?[5,120]:[Math.max(5,Math.round(t.min*.7/5)*5),Math.min(120,Math.round(t.min*1.3/5)*5)];
-const STAGE_MSG={2:'새 조작: 작업 시간 (위쪽 호)',3:'새 조작: 균형 원판 (아래 점)',4:'축과 시간을 자유롭게 옮겨요',5:'축 두 번 탭: 안쪽 원판'};
+const STAGE_MSG={2:'New control: work time (upper arc)',3:'New control: balance disc (lower dot)',4:'Axes and time now move freely',5:'Double-tap an axis: inner disc'};
 
 /* ---------- screens ----------
    The look follows the UI references (round-device-ui/references): a true black ground with light in one place (27, 24, 55, 03),
    one hairline tick ring whose lit ticks carry time and progress (20, 21, 68), one thin big number with a small caption (02, 62, 96),
    choices as slim round-capped arcs with their words written along the rim (18, 62, 118), and mood as a colour field and blurred orbs (04, 16, 23). */
 const SCR={
-home:{where:'홈: 검정 바탕에 시각과 다음 덩어리. 테두리의 빛 한 조각이 지금 시각의 자리예요. 가운데를 누르면 하루 보내기(체크인을 아직 안 했으면 거기부터), 아래 "오늘"은 체크인과 오늘 돌아보기. 모양 만들기는 기기에 없고 폰과 웹에서 해요. 한동안 안 만지면 시계와 덩어리만 남고, 아무 데나 누르면 깨어나요.',
+home:{where:'Home: the time and the next blob on black. The one lit piece of the rim marks the current time. Tap the centre to start the day (the check-in comes first if it is still due); "Today" at the bottom opens the check-in and today\'s review. Shapes are not made on the device, only on the phone and the web. Left alone, only the clock and the blob stay; tap anywhere to wake it.',
  draw(){const d=new Date(),due=!S.ck[S.phase],nx=pile()[0],pm=S.phase==='pm',col=nx?hexOf(nx):AC,ha=(d.getHours()%12)*30+d.getMinutes()/2;
   HITS.push({seg:1,r0:290,r1:400,a0:150,a1:210,act:()=>go(S.ck[S.phase]?'eve':'grid')});
   return ring(.2)+bloom(380,ha-9,ha+9,col,34,.8)+lit(ha-9,ha+9,col)
   +T(400,178,66,`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`,INK,300)
-  +(nx?big(nx,400,362,Math.min(290,szOf(nx)+20),'class="float"')+cap(400,530,'다음')+T(400,568,30,short(nx.name),INK,500):T(400,390,30,'오늘 더미가 비었어요','#c9ccd4',300))
-  +`<g id="chrome" opacity="${asleep?0:1}">`+T(400,606,19,due?(pm?'가운데를 누르면 저녁 체크인':'가운데를 누르면 아침 체크인부터'):(pm?'가운데를 누르면 오늘 돌아보기':'가운데를 누르면 하루 보내기'),FAINT)
-  +(due?bloom(374,166,194,AC,30,.75):'')+lit(165,195,due?AC:'#9aa0ad')+arcText('오늘',180,354,24,due?'#ffffff':'#c9ccd4',500)+`</g>`},
+  +(nx?big(nx,400,362,Math.min(290,szOf(nx)+20),'class="float"')+cap(400,530,'NEXT')+T(400,568,30,short(nx.name),INK,500):T(400,390,30,'Today\'s pile is empty','#c9ccd4',300))
+  +`<g id="chrome" opacity="${asleep?0:1}">`+T(400,606,19,due?(pm?'Tap the centre for the evening check-in':'Tap the centre: morning check-in first'):(pm?'Tap the centre for today\'s review':'Tap the centre to start the day'),FAINT)
+  +(due?bloom(374,166,194,AC,30,.75):'')+lit(165,195,due?AC:'#9aa0ad')+arcText('TODAY',180,354,22,due?'#ffffff':'#c9ccd4',500)+`</g>`},
  center(){go(S.ck[S.phase]?(S.phase==='pm'?'eve':'pick'):'grid')}},
-grid:{where:'체크인 1단계: 정동 격자. 원 전체가 색 면이에요. 왼쪽은 불쾌, 오른쪽은 쾌, 위는 활성, 아래는 차분. 지금 기분 자리를 한 번 눌러요. 위에서 아래로 쓸면 건너뛰기.',
+grid:{where:'Check-in step 1: the affect grid. The whole circle is a colour field. Left is unpleasant, right is pleasant, up is active, down is calm. Tap once where your mood is now. Swipe down to skip.',
  draw(){const m=S.mood[S.phase];HITS.push({pad:1,r:330,act:(x,y)=>{S.mood[S.phase]=[+((x-C)/330).toFixed(2),+((C-y)/330).toFixed(2)];log('checkin.grid',`${S.phase} v=${S.mood[S.phase][0]} a=${S.mood[S.phase][1]}`);render();setTimeout(()=>{if(S.scr==='grid')go('ask')},380)}});
   const e='letter-spacing="3"',w='#ffffff';
   return `<circle cx="400" cy="400" r="326" fill="url(#gh)"/><circle cx="400" cy="400" r="326" fill="url(#gv)"/>`
-  +arcText(S.phase==='am'?'아침 · 지금 기분 자리를 한 번 눌러요':'저녁 · 지금 기분 자리를 한 번 눌러요',0,344,20,'#c9ccd4',500)
-  +T(400,116,19,'활성',w,500,e+' opacity=".8"')+T(400,704,19,'차분',w,500,e+' opacity=".7"')+T(116,407,19,'불쾌',w,500,e+' opacity=".8"')+T(686,407,19,'쾌',w,500,e+' opacity=".8"')
+  +arcText(S.phase==='am'?'MORNING · TAP WHERE YOUR MOOD IS NOW':'EVENING · TAP WHERE YOUR MOOD IS NOW',0,344,20,'#c9ccd4',500)
+  +T(400,116,17,'ACTIVE',w,500,e+' opacity=".8"')+T(400,704,17,'CALM',w,500,e+' opacity=".7"')+T(166,406,17,'UNPLEASANT',w,500,e+' opacity=".8"')+T(650,406,17,'PLEASANT',w,500,e+' opacity=".8"')
   +(m?`<circle cx="${C+m[0]*330}" cy="${C-m[1]*330}" r="46" fill="#fff" opacity=".6" filter="url(#bl)"/><circle cx="${C+m[0]*330}" cy="${C-m[1]*330}" r="13" fill="#fff"/>`:'')
-  +arcText('위에서 아래로 쓸면 건너뛰기',180,374,16,FAINT)},
+  +arcText('SWIPE DOWN TO SKIP',180,374,15,FAINT)},
  back(){skipCheckin()}},
-ask:{where:'체크인 2단계: 질문 여섯 개. 질문 하나에 화면 하나, 아래 호 조각을 눌러 답해요. 지나온 질문만큼 테두리 눈금이 켜져요. 글로 답하고 싶은 날은 폰에서.',
- draw(){const ord=[0,1,2,3,4,5].map(i=>(i+S.day+(S.phase==='pm'?3:0))%6),k=KEYS[ord[S.qi]],q=POOL[k][S.phase==='am'?0:1],lines=wrap(q.q,12).slice(0,4),y0=318-(lines.length-1)*24;
+ask:{where:'Check-in step 2: six questions. One question per screen; tap a piece of the lower arc to answer. The rim ticks light up for the questions already passed. On a day you want to answer in words, use the phone.',
+ draw(){const ord=[0,1,2,3,4,5].map(i=>(i+S.day+(S.phase==='pm'?3:0))%6),k=KEYS[ord[S.qi]],q=POOL[k][S.phase==='am'?0:1],lines=wrap(q.q,24).slice(0,4),y0=326-(lines.length-1)*22;
   const labels=q.n5?['1','2','3','4','5']:q.opts;
-  return ring(.18)+(S.qi?lit(0,S.qi*60-3,AC):'')+cap(400,150,`${S.qi+1} / 6`)+lines.map((l,i)=>T(400,y0+i*48,37,l,'#ffffff',500)).join('')
+  return ring(.18)+(S.qi?lit(0,S.qi*60-3,AC):'')+cap(400,150,`${S.qi+1} / 6`)+lines.map((l,i)=>T(400,y0+i*44,33,l,'#ffffff',500)).join('')
   +(q.n5?T(196,566,18,q.n5[0],DIMT)+T(604,566,18,q.n5[1],DIMT):'')
-  +T(400,y0+lines.length*48+6,18,'위에서 아래로 쓸면 오늘은 건너뛰기',FAINT)
-  +chips(labels,-1,i=>{log('checkin.answer',`${S.phase} ${k}=${i+1}/${labels.length}`);S.qi++;if(S.qi>=6){S.ck[S.phase]='done';toast('고마워요, 40초쯤 걸렸어요');go(S.phase==='am'?'pick':'eve')}else render()})},
+  +T(400,y0+lines.length*44+8,17,'Swipe down to skip for today',FAINT)
+  +chips(labels,-1,i=>{log('checkin.answer',`${S.phase} ${k}=${i+1}/${labels.length}`);S.qi++;if(S.qi>=6){S.ck[S.phase]='done';toast('Thanks, that took about 40 seconds');go(S.phase==='am'?'pick':'eve')}else render()})},
  back(){skipCheckin()}},
-pick:{where:'고르기: 더미가 테두리 고리에 둘러앉아요. 테두리를 손가락으로 밀면 덩어리가 위쪽 빛 자리로 와요. 가운데를 누르면 상자에 넣기 = 바로 시작. 가운데를 길게 누르면 하루 마무리.',
- draw(){const L=pile(),n=L.length;if(!n)return ring(.2)+T(400,380,32,'오늘 더미가 비었어요','#c9ccd4',300)+T(400,430,20,'가운데를 길게 누르면 하루 마무리',FAINT);
+pick:{where:'Pick: the pile sits around the rim. Slide a finger along the rim and a blob comes to the lit place at the top. Tap the centre to put it in the box, which starts it at once. Hold the centre to wrap up the day.',
+ draw(){const L=pile(),n=L.length;if(!n)return ring(.2)+T(400,380,32,'Today\'s pile is empty','#c9ccd4',300)+T(400,430,20,'Hold the centre to wrap up the day',FAINT);
   const step=n<=8?360/n:40,sel=((Math.round(S.off)%n)+n)%n,t=L[sel],col=hexOf(t);let s=ring(.18)+bloom(376,-13,13,col,40,.85)+lit(-15,15,col);
   L.forEach((it,i)=>{let rel=((i-S.off)%n+n)%n;if(rel>n/2)rel-=n;const a=rel*step;if(n>8&&Math.abs(a)>165)return;const[x,y]=P(a,312);
    s+=im(it,x,y,i===sel?92:78,256,i===sel?'':'opacity=".8"');HITS.push({c:1,x,y,r:52,act:()=>{S.off+=rel;render()}})});
-  s+=big(t,400,372,szOf(t),'class="float"')+T(400,564,30,short(t.name),INK,500)+cap(400,600,`${t.min}분 · ${AXES[t.axis].ko}${t.mine?' · 내 형태':''}`);
+  s+=big(t,400,372,szOf(t),'class="float"')+T(400,564,30,short(t.name),INK,500)+cap(400,600,`${t.min} MIN · ${AXES[t.axis].label}${t.mine?' · MY SHAPE':''}`.toUpperCase());
   if(S.stage>=3){s+=`<circle cx="400" cy="652" r="26" fill="${AC}" opacity=".55" filter="url(#bl)"/><circle cx="400" cy="652" r="9" fill="${AC}"/>`;HITS.unshift({c:1,x:400,y:652,r:40,act:()=>go('disc')})}
   return s},
  rotate(d,ph){const n=pile().length||1,step=n<=8?360/n:40;if(ph==='end'){S.off=Math.round(S.off);save();render();return}S.off-=d/step;render()},
- center(){const L=pile();if(!L.length)return;const n=L.length,t=L[((Math.round(S.off)%n)+n)%n];S.box=t.id;S.el=0;S.mins=t.min;S.motiv=null;S.off=Math.round(S.off);log('box.start',`${t.name} · ${t.min}분`);go('start')},
- long(){S.phase='pm';log('day.evening','하루 마무리');go(S.ck.pm?'eve':'grid')},
+ center(){const L=pile();if(!L.length)return;const n=L.length,t=L[((Math.round(S.off)%n)+n)%n];S.box=t.id;S.el=0;S.mins=t.min;S.motiv=null;S.off=Math.round(S.off);log('box.start',`${t.name} · ${t.min} min`);go('start')},
+ long(){S.phase='pm';log('day.evening','wrap up the day');go(S.ck.pm?'eve':'grid')},
  back(){go('home')}},
-start:{where:'시작 직후: 넣는 순간 시계가 돌고 테두리 눈금이 켜지기 시작해요. 아래 호에서 동기 하나. 단계 2부터 위쪽 호를 끌어 작업 시간을 정해요(밝은 구간 = AI가 허용한 범위).',
+start:{where:'Just started: the clock runs from the moment the blob goes in, and the rim ticks begin to light. One motivation rating on the lower arc. From stage 2, drag along the upper arc to set the work time (the bright stretch is the range the AI allows).',
  draw(){const t=box();if(!t)return '';const m=dispMins??S.mins,col=hexOf(t);let s=ring(.18)+lit(0,Math.max(.5,360*S.el/(S.mins*60000)),col,'prog');
   if(S.stage>=2){const[lo,hi]=range(t),[kx,ky]=P(angOfMin(m),340);s+=`<path d="${arcD(340,300,60)}" fill="none" stroke="#2a2e38" stroke-width="3" stroke-linecap="round"/><path d="${arcD(340,angOfMin(lo),angOfMin(hi))}" fill="none" stroke="${AC}" stroke-width="5" stroke-linecap="round" opacity=".85"/>`
-   +cap(400,226,'작업 시간')+`<circle cx="${f1(kx)}" cy="${f1(ky)}" r="34" fill="#000" stroke="${AC}" stroke-width="2.5"/>`+T(kx,ky+10,28,String(Math.round(m/5)*5),'#ffffff',300)}
-  return s+big(t,400,345,180)+T(400,496,60,fmt(leftMs()),INK,300,'id="clk"')+cap(400,542,'동기는 어느 정도?')
+   +cap(400,226,'WORK TIME')+`<circle cx="${f1(kx)}" cy="${f1(ky)}" r="34" fill="#000" stroke="${AC}" stroke-width="2.5"/>`+T(kx,ky+10,28,String(Math.round(m/5)*5),'#ffffff',300)}
+  return s+big(t,400,345,180)+T(400,496,60,fmt(leftMs()),INK,300,'id="clk"')+cap(400,542,'HOW MOTIVATED?')
   +chips(['1','2','3','4','5'],-1,i=>{S.motiv=i+1;log('box.motiv',`${i+1}/5`);go('work')})},
  dragStart(x,y,r,a){return S.stage>=2&&r>=270&&(a>=292||a<=68)?'time':null},
  drag(mode,x,y,r,a,ph){const t=box();if(!t)return;const[lo,hi]=range(t);let raw=Math.min(125,Math.max(0,minOfAng(a)));
-  if(ph==='end'){S.mins=Math.round(Math.min(hi,Math.max(lo,raw))/5)*5;dispMins=null;log('box.mins',`${S.mins}분 (허용 ${lo}–${hi})`);save();render();return}
+  if(ph==='end'){S.mins=Math.round(Math.min(hi,Math.max(lo,raw))/5)*5;dispMins=null;log('box.mins',`${S.mins} min (allowed ${lo}–${hi})`);save();render();return}
   dispMins=raw<lo?lo-(lo-raw)*.25:raw>hi?hi+(raw-hi)*.25:raw;render()}},
-work:{where:'일하는 중: 덩어리와 테두리의 남은 시간만 있어요. 켜진 눈금이 남은 시간이고 그 끝에 빛이 맺혀요. 화면을 누르면 이름과 남은 시간이 잠깐 보였다 사라져요. 가운데를 길게 누르면 일찍 끝내고 판정으로.',
+work:{where:'Working: only the blob and the time left on the rim. The lit ticks are the time left, with a light at their end. Tap the screen and the name and time left show for a moment. Hold the centre to end early and go to the verdict.',
  draw(){const t=box();if(!t)return '';const col=hexOf(t),rem=Math.max(.5,360*Math.max(0,leftMs())/(S.mins*60000));
   return ring(.14)+bloom(380,rem-10,rem,col,30,.9,'head')+lit(0,rem,col,'prog')+big(t,400,388,300,'class="float"')
-  +`<g id="chrome" opacity="${asleep?0:1}">`+T(400,612,24,short(t.name,16),'#c9ccd4',500)+T(400,648,22,fmt(leftMs()),DIMT,300,'id="clk"')+cap(400,684,'길게 누르면 끝내기',FAINT,15)+`</g>`},
- long(){log('box.end','일찍 끝냄');go('verdict')}},
-verdict:{where:'판정: 테두리가 둥근 호 세 개로 바뀌어요. Done, Doing, Discarded. Discarded도 정상 결과라 같은 크기예요. 누르면 홈으로 돌아가요.',
+  +`<g id="chrome" opacity="${asleep?0:1}">`+T(400,612,24,short(t.name,26),'#c9ccd4',500)+T(400,648,22,fmt(leftMs()),DIMT,300,'id="clk"')+cap(400,684,'HOLD TO END',FAINT,15)+`</g>`},
+ long(){log('box.end','ended early');go('verdict')}},
+verdict:{where:'Verdict: the rim turns into three round arcs. Done, Doing, Discarded. Discarded is a normal outcome too, so it is the same size. Tapping one returns home.',
  draw(){const t=box();if(!t)return '';const c=[[304,56,BLUE,'Done',0],[64,176,'#f0a63a','Doing',120],[184,296,'#6f7585','Discarded',240]];
   return c.map(([a0,a1,col,l,m])=>{HITS.push({seg:1,r0:250,r1:400,a0:a0-4,a1:a1+4,act:()=>verdict(l)});
    return bloom(352,a0,a1,col,26,.5)+`<path d="${arcD(352,a0,a1)}" fill="none" stroke="${col}" stroke-width="18" stroke-linecap="round"/>`+arcText(l,m,m?326:302,26,'#ffffff',500)}).join('')
   +big(t,400,385,210)+T(400,540,24,short(t.name),'#c9ccd4',500)}},
-disc:{where:'균형 원판 (단계 3+): 점을 끌면 더미의 섞임이 바뀌어요. 단계 3은 점선 원 안에서만, 4부터 축 덩어리도 옮겨요, 5에선 축을 두 번 눌러 안으로. 위에서 아래로 쓸면 닫기.',
+disc:{where:'Balance disc (stage 3+): drag the dot and the mix of the pile shifts. In stage 3 only inside the dotted circle; from 4 the axis blobs move too; in 5 double-tap an axis to go inside. Swipe down to close.',
  draw(){const a=S.inner;let s=ring(.14)+`<circle cx="400" cy="400" r="318" fill="#06070b" stroke="#262a34" stroke-width="1.5"/>`;
   const dot=kp=>`<circle cx="${f1(kp[0])}" cy="${f1(kp[1])}" r="40" fill="${AC}" opacity=".5" filter="url(#bl)"/><circle cx="${f1(kp[0])}" cy="${f1(kp[1])}" r="16" fill="${AC}"/>`;
   if(a){const iw=innerW(a)||norm(Object.fromEntries(SUBS[a].map(p=>[p.id,1]))),kp=S.ipos[a]||[C,C];
-   SUBS[a].forEach((p,i)=>{const[x,y]=subPos(a,i);s+=im({axis:a,proj:p.id,burden:.45},x,y,104)+T(x,y+(y<C?-66:82),22,`${p.ko} ${Math.round(iw[p.id]*100)}%`,'#c9ccd4',500)});
-   return s+cap(400,62,`${AXES[a].ko} 안쪽`)+dot(kp)+arcText('위에서 아래로 쓸면 바깥 원판',180,374,16,FAINT)}
+   SUBS[a].forEach((p,i)=>{const[x,y]=subPos(a,i);s+=im({axis:a,proj:p.id,burden:.45},x,y,104)+T(x,y+(y<C?-66:82),22,`${p.label} ${Math.round(iw[p.id]*100)}%`,'#c9ccd4',500)});
+   return s+cap(400,62,`INSIDE ${AXES[a].label}`.toUpperCase())+dot(kp)+arcText('SWIPE DOWN FOR THE OUTER DISC',180,374,15,FAINT)}
   const w=weights(),kp=knob();if(S.stage===3){const[ax,ay]=aiPoint();s+=`<circle cx="${f1(ax)}" cy="${f1(ay)}" r="80" fill="none" stroke="${AC}" stroke-width="2" stroke-dasharray="3 9" stroke-linecap="round"/>`}
-  AX.forEach(k=>{const[x,y]=axPos(k),rep=openTasks().find(t=>t.axis===k&&!t.mine)||{axis:k,proj:null,burden:.5};s+=im(rep,x,y,108)+T(x,y+(y<C-20?-66:84),22,`${AXES[k].ko} ${Math.round(w[k]*100)}%`,'#c9ccd4',500)});
-  return s+cap(400,62,'유형 간 균형')+dot(kp)+arcText(S.stage>=5?'축 두 번 탭: 안쪽 · 아래로 쓸면 닫기':'위에서 아래로 쓸면 닫기',180,374,16,FAINT)},
+  AX.forEach(k=>{const[x,y]=axPos(k),rep=openTasks().find(t=>t.axis===k&&!t.mine)||{axis:k,proj:null,burden:.5};s+=im(rep,x,y,108)+T(x,y+(y<C-20?-66:84),22,`${AXES[k].label} ${Math.round(w[k]*100)}%`,'#c9ccd4',500)});
+  return s+cap(400,62,'BALANCE BETWEEN TYPES')+dot(kp)+arcText(S.stage>=5?'DOUBLE-TAP AN AXIS: INSIDE · SWIPE DOWN TO CLOSE':'SWIPE DOWN TO CLOSE',180,374,15,FAINT)},
  dragStart(x,y){const a=S.inner,kp=a?(S.ipos[a]||[C,C]):knob();if(Math.hypot(x-kp[0],y-kp[1])<70)return 'knob';
   if(!a&&S.stage>=4){const k=AX.find(k=>{const[p,q]=axPos(k);return Math.hypot(x-p,y-q)<66});if(k)return 'ax:'+k}
   if(a&&S.stage>=5){const i=SUBS[a].findIndex((p,i)=>{const[u,v]=subPos(a,i);return Math.hypot(x-u,y-v)<66});if(i>=0)return 'in:'+i}return null},
@@ -346,22 +388,22 @@ disc:{where:'균형 원판 (단계 3+): 점을 끌면 더미의 섞임이 바뀌
   if(ph==='end'){const w=a?innerW(a):weights();log(a?'balance.inner':'balance',Object.entries(w).map(([k,v])=>`${k}:${Math.round(v*100)}`).join(' '));save()}render()},
  dbl(x,y){if(S.stage<5||S.inner)return;const k=AX.find(k=>{const[p,q]=axPos(k);return Math.hypot(x-p,y-q)<70});if(k){S.inner=k;render()}},
  back(){if(S.inner){S.inner=null;render()}else go('pick')}},
-eve:{where:'오늘 돌아보기: 오늘 판정한 덩어리가 그 시각의 눈금 자리에 둘러앉아요. 아침과 저녁 기분은 아래 번진 구슬 두 개. 나란히 비교는 폰에서. 가운데를 길게 누르면 하루 마무리, 저녁에는 하루 닫기.',
+eve:{where:'Today\'s review: the blobs judged today sit at the rim ticks of the time they were judged. Morning and evening mood are the two blurred orbs below. Side-by-side comparison is on the phone. Hold the centre to wrap up the day; in the evening, to close it.',
  draw(){const V=S.verdicts;let s=ring(.2);const pos=V.map(v=>{const d=new Date(v.at);return ((d.getHours()%12)+d.getMinutes()/60)*30});
   for(let i=1;i<pos.length;i++)if(pos[i]-pos[i-1]<24)pos[i]=pos[i-1]+24;
   V.forEach((v,i)=>{const t=byId(v.id);if(!t)return;const[x,y]=P(pos[i],312),col=v.v==='Done'?BLUE:v.v==='Doing'?'#f0a63a':'#6f7585';
    s+=lit(pos[i]-6,pos[i]+6,col)+`<g opacity="${v.v==='Discarded'?.4:1}">${im(t,x,y,80)}</g>`});
   const c=k=>V.filter(v=>v.v===k).length,orb=(m,x)=>m?`<circle cx="${x}" cy="520" r="30" fill="${moodCol(m)}" opacity=".75" filter="url(#bl)"/><circle cx="${x}" cy="520" r="12" fill="${moodCol(m)}"/>`:`<circle cx="${x}" cy="520" r="11" fill="none" stroke="#4a4f5c" stroke-width="2"/>`;
-  return s+cap(400,316,`오늘 ${V.length}개`)+T(400,414,84,`${c('Done')} · ${c('Doing')} · ${c('Discarded')}`,INK,300)+cap(400,456,'끝냄 · 하는 중 · 버림')
-  +orb(S.mood.am,356)+orb(S.mood.pm,444)+T(356,574,17,'아침',DIMT)+T(444,574,17,'저녁',DIMT)
-  +arcText(S.phase==='am'?'길게 누르면 하루 마무리 · 아래로 쓸면 홈':'길게 누르면 하루 닫기 · 비교는 폰에서',180,374,16,FAINT)},
- long(){if(S.phase==='am'){S.phase='pm';log('day.evening','하루 마무리');go(S.ck.pm?'eve':'grid');return}
-  log('day.close',`${S.day}일차 판정 ${S.verdicts.length}개`);S.day++;S.verdicts=[];S.ck={am:null,pm:null};S.mood={am:null,pm:null};S.phase='am';S.off=0;toast(`${S.day}일차로 넘어갔어요`);go('home')},
+  return s+cap(400,316,`TODAY · ${V.length}`)+T(400,414,84,`${c('Done')} · ${c('Doing')} · ${c('Discarded')}`,INK,300)+cap(400,456,'DONE · DOING · DISCARDED')
+  +orb(S.mood.am,356)+orb(S.mood.pm,444)+T(356,574,15,'AM',DIMT,500,'letter-spacing="2"')+T(444,574,15,'PM',DIMT,500,'letter-spacing="2"')
+  +arcText(S.phase==='am'?'HOLD TO WRAP UP THE DAY · SWIPE DOWN FOR HOME':'HOLD TO CLOSE THE DAY · COMPARE ON THE PHONE',180,374,15,FAINT)},
+ long(){if(S.phase==='am'){S.phase='pm';log('day.evening','wrap up the day');go(S.ck.pm?'eve':'grid');return}
+  log('day.close',`day ${S.day}, ${S.verdicts.length} verdicts`);S.day++;S.verdicts=[];S.ck={am:null,pm:null};S.mood={am:null,pm:null};S.phase='am';S.off=0;toast(`Now on day ${S.day}`);go('home')},
  back(){go('home')}},
 };
-function skipCheckin(){S.ck[S.phase]='skip';log('checkin.skip',S.phase);toast('괜찮아요, 오늘은 여기까지만');go(S.phase==='am'?'pick':'eve')}
+function skipCheckin(){S.ck[S.phase]='skip';log('checkin.skip',S.phase);toast('That is fine, enough for today');go(S.phase==='am'?'pick':'eve')}
 function verdict(v){const t=box();if(!t)return;S.verdicts.push({id:t.id,v,at:Date.now(),mins:S.mins,motiv:S.motiv});log('box.verdict',`${t.name} · ${v}`);S.box=null;S.el=0;S.nV++;
- if(S.nV%2===0&&S.stage<5){S.stage++;log('stage.up',`단계 ${S.stage}`);toast(STAGE_MSG[S.stage])}go('home')}
+ if(S.nV%2===0&&S.stage<5){S.stage++;log('stage.up',`stage ${S.stage}`);toast(STAGE_MSG[S.stage])}go('home')}
 function go(n){S.scr=n;if(n==='ask')S.qi=0;if(n!=='disc')S.inner=null;dispMins=null;save();render()}
 
 /* ---------- render ---------- */
@@ -369,7 +411,7 @@ const g=document.getElementById('g'),svg=document.getElementById('scr');
 function render(){if(!SCR[S.scr]||((S.scr==='start'||S.scr==='work'||S.scr==='verdict')&&!box()))S.scr=box()?'work':'home';HITS=[];TP=0;liveReq=null;g.innerHTML=SCR[S.scr].draw();syncLive();side()}
 function side(){document.getElementById('where').textContent=SCR[S.scr].where;
  document.getElementById('stages').innerHTML=[1,2,3,4,5].map(i=>`<button data-s="${i}" class="${i===S.stage?'on':''}" aria-pressed="${i===S.stage}">${i}</button>`).join('');
- document.getElementById('log').innerHTML=S.log.length?S.log.map(([t,k,v])=>`<li>${esc(t)} <b>${esc(k)}</b> ${esc(v)}</li>`).join(''):'<li>아직 없음</li>'}
+ document.getElementById('log').innerHTML=S.log.length?S.log.map(([t,k,v])=>`<li>${esc(t)} <b>${esc(k)}</b> ${esc(v)}</li>`).join(''):'<li>Nothing yet</li>'}
 let toastT=0;function toast(m){document.getElementById('tt').textContent=m;const w=Math.min(600,m.length*25+70);const r=document.getElementById('tr');r.setAttribute('width',w);r.setAttribute('x',400-w/2);document.getElementById('toast').setAttribute('opacity','1');clearTimeout(toastT);toastT=setTimeout(()=>document.getElementById('toast').setAttribute('opacity','0'),2600)}
 const lpEl=document.getElementById('lp');const lpStart=()=>{lpEl.classList.remove('on');void lpEl.getBoundingClientRect();lpEl.classList.add('on')};const lpReset=()=>lpEl.classList.remove('on');
 
@@ -398,10 +440,10 @@ svg.addEventListener('keydown',e=>{const sc=SCR[S.scr],was=asleep;wake();if(was&
 function wake(){lastAct=performance.now();asleep=false;document.getElementById('dim').setAttribute('opacity','0');liveC.style.opacity='1';const c=document.getElementById('chrome');if(c)c.setAttribute('opacity','1')}
 
 /* ---------- side panel ---------- */
-document.getElementById('stages').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;S.stage=+b.dataset.s;S.inner=null;if(S.stage<3&&S.scr==='disc')S.scr='pick';log('stage.set',`단계 ${S.stage}`);save();render()});
+document.getElementById('stages').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;S.stage=+b.dataset.s;S.inner=null;if(S.stage<3&&S.scr==='disc')S.scr='pick';log('stage.set',`stage ${S.stage}`);save();render()});
 document.getElementById('fast').addEventListener('change',e=>{fast=e.target.checked});
 document.getElementById('real').addEventListener('change',e=>{document.getElementById('dev').classList.toggle('real',e.target.checked)});
-document.getElementById('reset').addEventListener('click',()=>{S=fresh();save();toast('처음부터');render()});
+document.getElementById('reset').addEventListener('click',()=>{S=fresh();save();toast('Starting over');render()});
 
 /* ---------- clock ---------- */
 let prev=performance.now(),idleMin=-1;

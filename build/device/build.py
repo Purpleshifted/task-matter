@@ -1,7 +1,8 @@
 """Assemble task-matter-deploy/device.html (the round desk-device prototype at /device).
 
-The shape kit (SK) and the check-in sentence bank (POOL) are copied out of planner.html at build time,
-so the device draws blobs with exactly the planner's renderer and asks the same sentences.
+The shape kit (SK) is copied out of planner.html at build time, so the device draws blobs with exactly the
+planner's renderer. The device's text is English, so its check-in sentence bank (POOL) lives in device.src.html;
+the build checks that it keeps the planner bank's order, answer kinds and reversals.
 Run after changing device.src.html or the planner:  python3 build/device/build.py
 """
 import pathlib, re, sys
@@ -37,8 +38,21 @@ sk = swap(sk, "  /* the kit camera looked from up-right (2.6, 2, 4.2);",
 sk = swap(sk, "L.setAxes(P.axes);L.setAppearance(P.appearance);", "L.setAxes(P.axes);L.setAppearance({inner:null,...P.appearance});")
 # and the device asks the kit for the lab values of a task, to drive its own live renderer.
 sk = swap(sk, "url:(o,kit,size)=>shapeURL(o,kit||'gloss',size),", "url:(o,kit,size)=>shapeURL(o,kit||'gloss',size),lab:(o,kit)=>o.lab?labDirect(o):labPatch(o,kit||'gloss'),")
-pool = cut(planner, 'const POOL={', 'const ANCHOR=')
-out = src.replace('/*@@SK@@*/', sk).replace('/*@@POOL@@*/', pool)
+# The device speaks English, so it carries its own check-in sentence bank. It must keep the planner bank's shape:
+# same six indices, same number of sentences, same answer kind (two end labels or N options) and same reversals.
+def shape(text):
+    body = cut(text, 'const POOL={', '}]};') + '}'
+    rows, key = [], None
+    for m in re.finditer(r"\b([a-f]):\[|\{q:'[^']*',(n5|opts):\[([^\]]*)\](,rev:1)?\}", body):
+        if m.group(1):
+            key = m.group(1)
+        else:
+            rows.append((key, 'n5' if m.group(2) == 'n5' else m.group(3).count("'") // 2, bool(m.group(4))))
+    return rows
+want, have = shape(planner), shape(src)
+if len(want) != 42 or want != have:
+    sys.exit(f'check-in bank in device.src.html no longer matches planner.html ({len(have)} vs {len(want)} sentences)')
+out = src.replace('/*@@SK@@*/', sk)
 if '/*@@' in out:
     sys.exit('placeholder left in device.src.html')
 (root / 'task-matter-deploy/device.html').write_text(out, encoding='utf-8')
