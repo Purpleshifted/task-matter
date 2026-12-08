@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f1f0f5">
-  <meta name="description" content="할 일에 형태를 입히는 랩, 그리고 그 형태로 하루를 꾸리는 ADHD 플래너.">
+  <meta name="description" content="할 일에 형태를 입히는 랩, 그 형태로 하루를 꾸리는 ADHD 플래너, 그리고 책상 위 원형 기기 화면.">
   <title>Task Matter</title>
   <style>
     :root{color-scheme:light;--ink:#262633;--muted:#747481;--purple:#7661bb;--line:#e5e3eb;--card:#fff;--bg:#f1f0f5;
       --font:Inter,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-family:var(--font);color:var(--ink);background:var(--bg)}
     *{box-sizing:border-box}
     body{margin:0;min-height:100vh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
-    main{width:100%;max-width:760px;margin:0 auto;padding:clamp(40px,10vh,96px) 16px 48px;flex:1}
+    main{width:100%;max-width:920px;margin:0 auto;padding:clamp(40px,10vh,96px) 16px 48px;flex:1}
     .wordmark{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--purple);font-weight:600}
     h1{margin:10px 0 0;font-size:clamp(26px,5vw,34px);line-height:1.25;letter-spacing:-.5px;text-wrap:balance}
     .lede{margin:10px 0 0;color:var(--muted);font-size:15px;line-height:1.6;max-width:520px}
-    .doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:32px}
+    .doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:32px}
     .door{display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;text-decoration:none;color:var(--ink);
       transition:border-color .15s,box-shadow .15s,transform .15s}
     .door:hover{border-color:#bcacd1;box-shadow:0 10px 28px -16px rgba(80,60,140,.45);transform:translateY(-2px)}
@@ -27,14 +27,14 @@
     .door.main{background:var(--ink);border-color:var(--ink);color:#fff}
     .door.main .tag{color:#c9bdf0}.door.main p{color:#b9b8c8}
     .door.main:hover{border-color:var(--ink)}
-    footer{max-width:760px;margin:0 auto;padding:0 16px 28px;width:100%;color:#a3a1b0;font-size:12px}
+    footer{max-width:920px;margin:0 auto;padding:0 16px 28px;width:100%;color:#a3a1b0;font-size:12px}
   </style>
 </head>
 <body>
   <main>
     <div class="wordmark">Task Matter</div>
     <h1>할 일 하나에 형태를 입히고, 그 형태로 하루를 꾸려요</h1>
-    <p class="lede">웹 버전 랩과 폰 화면 앱이 따로 있어요. 둘은 같은 계정을 써요.</p>
+    <p class="lede">웹 버전 랩, 폰 화면 앱, 책상 위 원형 기기 화면이 따로 있어요. 랩과 앱은 같은 계정을 써요.</p>
     <div class="doors">
       <a class="door" href="/lab">
         <span class="tag">웹</span>
@@ -47,6 +47,12 @@
         <h2>앱</h2>
         <p>앱 안에 <b>형태 만들기</b>와 <b>하루 보내기</b>가 있어요. 로그인하면 만든 형태와 하루 기록이 계정에 저장돼요.</p>
         <span class="go">앱 열기 →</span>
+      </a>
+      <a class="door" href="/device">
+        <span class="tag">기기</span>
+        <h2>디바이스</h2>
+        <p>책상 위 원형 화면 시험판이에요. 홈에서 <b>하루 보내기</b>와 <b>만들기</b>를 터치로 해 볼 수 있어요. 기록은 아직 이 브라우저에만 남아요.</p>
+        <span class="go">디바이스 열기 →</span>
       </a>
     </div>
   </main>
