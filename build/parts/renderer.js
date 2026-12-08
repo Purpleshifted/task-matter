@@ -289,11 +289,11 @@ let A0=this.axes;this.autoInner=this.appearance.inner?null:{weight:A0.weight,pul
 try{this.renderLook(n,A0)}finally{this.axes=A0}}
 lookOff(){this.lookOn=!1;this.lookSphere&&(this.lookSphere.visible=!1);this.shadow.visible=this.appearance.shadow}
 /* gradient: nothing of the 3D scene is rendered; the picture is a few discs worked out from the task (tmGradLayers in look.js) */
-renderGradient(A0){this.lookOn=!0;const n="gradient",P=this.lookParams(n),night0=P.bg>=.5,own=TM_LOOK_PAPER[n][night0?1:P.ground>=.5?2:0],hex=/^#[0-9a-f]{6}$/i.test(this.lookPaper||"")?this.lookPaper:own,rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),night=.299*rgb[0]+.587*rgb[1]+.114*rgb[2]<.35,
-e=this.renderer,U=this.lookMat.uniforms,t=this.time*this.motion,ur=A0.urgency,beat=this.motion?Math.pow(Math.max(Math.sin(t*(1.1+5.6*ur*ur)),0),3):0,S=this.shared,d3=c=>{const k=c.clone().convertLinearToSRGB();return[k.r,k.g,k.b]},core=this.appearance.core,
-L=tmGradLayers({A:A0,P,prim:A0.prim,c1:d3(S.colA.value),c2:d3(S.colC.value),c3:d3(S.colB.value),b:this.appearance.burden!=null?+this.appearance.burden:TM_GRAD_BURDEN[core]??.4,t,beat,motion:this.motion});
+renderGradient(A0){this.lookOn=!0;const n="gradient",P=this.lookParams(n),night0=P.bg>=.5,own=TM_LOOK_PAPER[n][night0?1:0],hex=/^#[0-9a-f]{6}$/i.test(this.lookPaper||"")?this.lookPaper:own,rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),night=.299*rgb[0]+.587*rgb[1]+.114*rgb[2]<.35,
+e=this.renderer,U=this.lookMat.uniforms,t=this.time*this.motion,ur=A0.urgency,beat=this.motion?Math.pow(Math.max(Math.sin(t*(1.1+5.6*ur*ur)),0),3):0,S=this.shared,d3=c=>{const k=c.clone().convertLinearToSRGB();return[k.r,k.g,k.b]},ap=this.appearance,
+L=tmGradLayers({A:A0,P,read:ap.lookJ&&ap.lookJ.gradient,c1:d3(S.colA.value),c2:d3(S.colC.value),c3:d3(S.colB.value),b:ap.burden!=null?+ap.burden:.4,t,beat,motion:this.motion});this.gradInfo=L;
 this.lookSphere&&(this.lookSphere.visible=!1);
-U.uG.value=L.g;U.uDisc.value.set(.5,.5+(this.motion?.006*Math.sin(t*1.2):0),this.lookMix?.3:.17+.17*P.size);U.uMode.value=2;U.uP.value=[P.glow,P.spark,P.grain,0];U.uQ.value=[L.spark[0],L.spark[1],0,0];
+U.uG.value=L.g;U.uDisc.value.set(.5,.5+(this.motion?.006*Math.sin(t*1.2):0),this.lookMix?.3:.17+.17*P.size);U.uMode.value=2;U.uP.value=[0,0,P.grain,0];U.uQ.value=[L.dir[0],L.dir[1],L.dot,P.wob||0];
 U.uPaper.value.setRGB(rgb[0],rgb[1],rgb[2]),U.uNight.value=night&&!this.lookMix?1:0,U.uMix.value=this.lookMix?1:0,U.uV.value=[A0.weight,A0.pull,A0.tension,A0.urgency],U.uCoh.value=A0.cohesion,U.uT.value=t,U.uBeat.value=beat,U.uRes.value.set(this.width||1,this.height||1),U.uAspect.value=(this.width||1)/(this.height||1);
 let exp0=e.toneMappingExposure;e.toneMappingExposure=1;this.quad.material=this.lookMat,e.setRenderTarget(null),e.render(this.passScene,this.passCamera);e.toneMappingExposure=exp0}
 renderLook(n,A0){if(n==="gradient")return this.renderGradient(A0);this.lookOn=!0;this.ensureGeometry();this.fur.mesh.visible&&this.fur.bindSurface(this.mesh.geometry);this.updatePose();

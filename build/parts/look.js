@@ -8,7 +8,7 @@
    the others (storage event). window.TMLook.get/set/on; ?look=sphere|gradient|chroma|lab in a page's URL sets it on load.
    A renderer can still be told one look for itself with appearance.look (e.g. to compare two side by side). */
 var TM_LOOKS=["lab","sphere","gradient","chroma"],
-TM_LOOK_DEF={sphere:{size:.5,frost:.25,film:.5,rim:.5,sink:1,heat:.5,bg:0},gradient:{comp:0,depth:.5,offset:.6,angle:.5,drag:.2,edge:.5,pulse:.5,size:.5,contrast:.5,soft:.28,grain:.12,glow:0,spark:0,ground:0,bg:0},chroma:{spread:.5,bands:.5,ink:.6,fiber:.5,drip:.5,dir:0,texture:.3333,crisp:.3,layers:0,cut:0,bg:0}},
+TM_LOOK_DEF={sphere:{size:.5,frost:.25,film:.5,rim:.5,sink:1,heat:.5,bg:0},gradient:{comp:0,shape:0,count:0,apart:.25,wob:.15,depth:.5,offset:.6,angle:.5,drag:.2,edge:.5,pulse:.5,size:.5,hue:.5,order:0,sat:.5,contrast:.5,soft:.28,grain:.12,bg:0},chroma:{spread:.5,bands:.5,ink:.6,fiber:.5,drip:.5,dir:0,texture:.3333,crisp:.3,layers:0,cut:0,bg:0}},
 TM_LOOK_KEY="tm-look-v2",
 TMLook=(()=>{const W=typeof window!=="undefined"?window:null,copy=o=>JSON.parse(JSON.stringify(o));let fns=[],cur;
   const clean=o=>{const c={look:TM_LOOKS.includes(o&&o.look)?o.look:"lab",p:{}};for(const k in TM_LOOK_DEF){c.p[k]={};for(const j in TM_LOOK_DEF[k]){const v=o&&o.p&&o.p[k]?o.p[k][j]:null;c.p[k][j]=v!=null&&v!==""&&Number.isFinite(+v)?Math.min(1,Math.max(0,+v)):TM_LOOK_DEF[k][j]}}return c};
@@ -66,6 +66,14 @@ vec4 chromaAt(vec2 uv){
   vec3 pc=sg(band*.85);float k=uP.z*1.15;
   if(uNight>.5)return vec4(pc,alive*(dens*.75+tide)*k);
   return vec4(pc*(1.-tide*.45),clamp(alive*(dens*k+tide*k*.6),0.,1.));}
+float gDot(vec2 q,float r,float seed){float id=uQ.z,th=atan(q.y,q.x);
+  float rw=r*(1.+uQ.w*(.17*sin(3.*th+seed*2.1+uT*.35)+.1*sin(5.*th-seed*1.3-uT*.25)+.05*sin(8.*th+seed*4.)));
+  if(id<1.5)return length(q)-rw;
+  if(id<2.5)return length(vec2(q.x/1.42,q.y*1.14))-rw;
+  if(id<3.5){vec2 dn=normalize(uQ.xy+vec2(1e-5,0.));vec2 p=vec2(abs(dot(q,vec2(-dn.y,dn.x))),-dot(q,dn)+rw*.34);float r1=rw*.86,r2=rw*.1,h=rw*1.3,b=(r1-r2)/h,a=sqrt(1.-b*b),k=dot(p,vec2(-b,a));
+    return k<0.?length(p)-r1:(k>a*h?length(p-vec2(0.,h))-r2:dot(p,vec2(a,b))-r1);} // drop: round head, tip trailing behind
+  if(id<4.5){vec2 d=abs(q)-vec2(rw*.64);return length(max(d,0.))+min(max(d.x,d.y),0.)-rw*.3;}
+  float k=1.7320508,sc=rw*.74;vec2 t=q/sc;t.y+=.18;t.x=abs(t.x)-1.;t.y=t.y+1./k;if(t.x+k*t.y>0.)t=vec2(t.x-k*t.y,-k*t.x-t.y)/2.;t.x-=clamp(t.x,-2.,0.);return -length(t)*sign(t.y)*sc-rw*.26;}
 void main(){vec2 uv=vUv;float grain=h2(gl_FragCoord.xy+fract(uT*7.1)*vec2(31.,17.))-.5;vec3 o;
 if(uMode<1.5){
   /* sphere: the scene already holds the glass and its paper; 서리 blurs what is seen inside the sphere */
@@ -74,26 +82,19 @@ if(uMode<1.5){
   /* a token: outside the sphere is the token paper, so the token comes out as a round marble */
   if(uMix>.5)o=mix(uPaper,o,1.-smoothstep(uDisc.z*.995,uDisc.z*1.02,r));
 }else if(uMode<2.5){
-  /* gradient, drawn from nothing but the task (no 3D render): a few soft discs stacked back to front, the way the reference
-     sheet "30 gradient blurs" (139) is built. A disc = centre, radius, edge blur, colour, and a pull vector: the edge stays crisp
-     on the side the vector points to and trails off on the other. With a fade number (last) the disc is instead swept back along
+  /* gradient, drawn from nothing but the task (no 3D render): a few soft ink dots stacked back to front, the way the reference
+     sheet "30 gradient blurs" (139) is built. A dot = centre, radius, edge blur, colour, and a pull vector: the edge stays crisp
+     on the side the vector points to and trails off on the other. With a fade number (last) the dot is instead swept back along
      the vector into a tail or a pill that fades by that much. The layers come from tmGradLayers() below (uG, 12 numbers each).
-     On grey paper the body can also carry a thin lit rim, a white haze around it and a spark (the "energy auras" sheet, 124). */
-  vec2 p=(uv-uDisc.xy)*vec2(uAspect,1.)/max(uDisc.z,1e-3);vec3 col=uPaper;float body=0.,x0=9.,th=0.,keep=1.;
+     uQ = offset direction (xy), the shape of one dot (z: 1 round, 2 oval, 3 drop, 4 soft square, 5 soft triangle), outline wobble (w). */
+  vec2 p=(uv-uDisc.xy)*vec2(uAspect,1.)/max(uDisc.z,1e-3);vec3 col=uPaper;
   for(int i=0;i<4;i++){vec4 a=vec4(uG[i*12],uG[i*12+1],uG[i*12+2],uG[i*12+3]),b=vec4(uG[i*12+4],uG[i*12+5],uG[i*12+6],uG[i*12+7]),c=vec4(uG[i*12+8],uG[i*12+9],uG[i*12+10],uG[i*12+11]);
     if(b.w<.002)continue;vec2 q=p-a.xy;q.x/=max(c.z,.2);
-    vec2 dv=c.xy;float dl=length(dv),d=length(q),cov;
-    if(c.w>.001){float h=dl>1e-4?clamp(dot(q,-dv)/(dl*dl),0.,1.):0.;d=length(q+dv*h);float ss=max(a.w*(1.+h*min(dl,.6)*4.*c.w),.004),kp=1.-c.w*pow(h,2.2);cov=(1.-smoothstep(a.z-ss,a.z+ss,d))*kp*b.w;if(i==0){x0=d/max(a.z,1e-3);vec2 qq=q+dv*h;th=atan(qq.y,qq.x);keep=kp;}}
-    else{float side=dl>1e-4?max(0.,dot(q/max(d,1e-4),-dv/dl)):0.,rr=a.z+side*side*dl*.8,ss=max(a.w+side*dl*.6,.004);cov=(1.-smoothstep(rr-ss,rr+ss,d))*(1.-side*side*min(dl,1.6)*.55)*b.w;if(i==0){x0=d/max(rr,1e-3);th=atan(q.y,q.x);keep=1.-side*side*min(dl,1.6)*.55;}}
-    col=uNight>.5&&i==0?mix(col,b.rgb,clamp(cov,0.,1.)*.92):mix(col,b.rgb,clamp(cov,0.,1.));if(i==0)body=clamp(cov,0.,1.);}
-  o=col;
-  if(uP.x>.002){vec3 film=.5+.5*cos(6.2832*(th/6.2832*2.+.1+vec3(0.,.33,.67)));
-    float rim=exp(-pow((x0-1.)/.02,2.))*keep,haze=exp(-max(x0-1.,0.)/.3)*(1.-body*.7)*keep;
-    o=mix(o,vec3(.97,.98,1.),clamp(haze*uP.x*.6,0.,1.));
-    o=mix(o,mix(o,film,.6),uP.x*.35*smoothstep(.55,1.,x0)*(1.-smoothstep(1.,1.04,x0))*(.5+.5*sin(th*2.+1.)));
-    o=mix(o,mix(vec3(1.),film,.4),clamp(rim*uP.x*.85,0.,1.));}
-  if(uP.y>.002){vec2 qs=p-uQ.xy;float tw=1.+.25*uBeat*uV.w;o+=vec3(1.,.99,.96)*uP.y*tw*(exp(-dot(qs,qs)/(.0045+.02*uP.y))+.25*exp(-dot(qs,qs)/.09));}
-  o+=grain*(.012+.16*uP.z);
+    vec2 dv=c.xy;float dl=length(dv),cov,sd=float(i);
+    if(c.w>.001){float h=dl>1e-4?clamp(dot(q,-dv)/(dl*dl),0.,1.):0.,d=gDot(q+dv*h,a.z,sd)+a.z,ss=max(a.w*(1.+h*min(dl,.6)*4.*c.w),.004);cov=(1.-smoothstep(a.z-ss,a.z+ss,d))*(1.-c.w*pow(h,2.2))*b.w;}
+    else{float d=gDot(q,a.z,sd)+a.z,side=dl>1e-4?max(0.,dot(q/max(length(q),1e-4),-dv/dl)):0.,rr=a.z+side*side*dl*.8,ss=max(a.w+side*dl*.6,.004);cov=(1.-smoothstep(rr-ss,rr+ss,d))*(1.-side*side*min(dl,1.6)*.55)*b.w;}
+    col=uNight>.5&&i==0?mix(col,b.rgb,clamp(cov,0.,1.)*.92):mix(col,b.rgb,clamp(cov,0.,1.));}
+  o=col+grain*(.012+.16*uP.z);
 }else{
   /* chromatography: dark ink where the blob is; its colours travel out and separate into bands with a tide line at each front.
      Variations from the references (sheet "크로마토그래피"): the bleed runs down (무게) or rises (번짐 방향, 끌림), its grain is smooth,
@@ -117,23 +118,32 @@ gl_FragColor=vec4(clamp(o,0.,1.),1.);}`;
 /* The gradient look's layers, from the task. Learned by copying reference 139 cell by cell: what changes a picture there is
    (1) the colours of the stacked discs and how far apart they are in value, (2) which way and how far the inner disc sits off
    the middle, (3) an edge that is crisp on one side only, (4) how far a disc is dragged (tail, capsule), (5) flatness.
-   So the task is put on those, and on nothing else:
-     축 (the base shape's family) → 짜임, how the discs are arranged: off-centre core, nested, tail, capsule, flat, two discs
-     프로젝트 색 → the discs' colours (second colour behind and pale, first colour in front)
-     느끼는 부담 → how deep and how large the front disc is       무게 → the inner discs sit lower and further out
+   So the task is put on those, and on nothing else (and on nothing of the old 3D model):
+     the task itself (Jev's reading of its text and felt values, o.read; else tmGradRead) → 짜임, how the dots are arranged, and 점 모양
+     프로젝트 색 → the dots' colours (second colour behind and pale, first colour in front)
+     느끼는 부담 → how deep and how large the front dot is         무게 → the inner dots sit lower and further out
      끌림 → the drag: the body trails off behind                    긴장 → edges go crisp (and tremble a little)
-     급함 → the front disc beats                                    하나됨 → the discs gather to one centre (low: they drift apart)
-   Returns {g: 4 layers x 12 numbers (cx cy r blur | r g b a | pullx pully aspect rotation), spark:[x,y]}. Colours are display sRGB. */
-var TM_GRAD_FAM=[1,5,4,4,3,2,1,3,4,2,2,6,6,6,6,2,1,2,4,3,3,1,2,2],TM_GRAD_BURDEN={none:.4,glow:.3,frost:0,smoke:.2,knot:.4,beads:.6,marble:.8,crystal:1};
-function tmGradLayers(o){const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mx=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),W=[1,1,1],
-  sat=(c,k)=>{const l=.299*c[0]+.587*c[1]+.114*c[2];return c.map(v=>cl(l+(v-l)*k))};
-  const A=o.A,P=o.P,w=A.weight||0,pl=A.pull||0,tn=A.tension||0,ur=A.urgency||0,co=A.cohesion||0,t=o.t||0,mo=o.motion?1:0;
-  let comp=Math.round((P.comp||0)*6);if(!comp)comp=TM_GRAD_FAM[o.prim|0]||1;
-  const b=cl(o.b+((P.depth??.5)-.5)*1.4),c1=sat(o.c1,1.15),c2=(c=>{const l=.299*c[0]+.587*c[1]+.114*c[2];return l>.86?c.map(v=>v*.86/l):c})(sat(o.c2,1.5)),c3=sat(o.c3||o.c1,1.15),light=mx(c2,W,.1),mid=mx(c1,c3,.35),
+     급함 → the front dot beats                                     하나됨 → the dots gather (low: they sit apart as separate drops)
+   Returns {g: 4 layers x 12 numbers (cx cy r blur | r g b a | pullx pully aspect fade), dir, comp, dot, sep}. Colours are display sRGB. */
+var TM_GRAD_COMPS=["core","nested","tail","pill","flat","two"],TM_GRAD_DOTS=["round","oval","drop","square","triangle"];
+/* What the task itself says about the picture when nobody (Jev or the person) has chosen: read straight from the five felt values.
+   Nothing here goes through the old 3D model (base shape, kind of inside). */
+function tmGradRead(A){const w=A.weight||0,pl=A.pull||0,tn=A.tension||0,ur=A.urgency||0,co=A.cohesion||0,
+  S={core:.5+.5*tn+.3*ur,nested:.62+.2*w,tail:.95*pl+.45*ur-.45*w,pill:.9*co+.3*(1-tn)-.35*w,flat:.85*w+.45*(1-pl)-.4*ur,two:1.05*(1-co)-.1};
+  return{comp:Object.keys(S).reduce((a,k)=>S[k]>S[a]?k:a,"core"),dot:tn>.7?"triangle":pl>.72?"drop":w>.72?"oval":co>.8&&tn<.35?"square":"round"}}
+function tmGradLayers(o){const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mx=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),W=[1,1,1],lum=c=>.299*c[0]+.587*c[1]+.114*c[2],
+  sat=(c,k)=>{const l=lum(c);return c.map(v=>cl(l+(v-l)*k))},
+  hsl=c=>{const M=Math.max(...c),m=Math.min(...c),l=(M+m)/2,d=M-m;if(d<1e-5)return[0,0,l];const s=d/(1-Math.abs(2*l-1)+1e-6);let h=M===c[0]?((c[1]-c[2])/d)%6:M===c[1]?(c[2]-c[0])/d+2:(c[0]-c[1])/d+4;return[(h*60+360)%360,cl(s),l]},
+  rgb=([h,s,l])=>{const C=(1-Math.abs(2*l-1))*s,x=C*(1-Math.abs((h/60)%2-1)),m=l-C/2,k=Math.floor(h/60)%6,t=[[C,x,0],[x,C,0],[0,C,x],[0,x,C],[x,0,C],[C,0,x]][k];return t.map(v=>cl(v+m))},
+  turn=(c,deg)=>{const q=hsl(c);q[0]=(q[0]+deg+720)%360;return rgb(q)};
+  const A=o.A,P=o.P,R=o.read||{},own=tmGradRead(A),w=A.weight||0,pl=A.pull||0,tn=A.tension||0,ur=A.urgency||0,co=A.cohesion||0,t=o.t||0,mo=o.motion?1:0;
+  let comp=Math.round((P.comp||0)*6);if(!comp)comp=TM_GRAD_COMPS.indexOf(R.comp||own.comp)+1||1;
+  let dot=Math.round((P.shape||0)*5);if(!dot)dot=TM_GRAD_DOTS.indexOf(R.dot||own.dot)+1||1;
+  const b=cl(o.b+((P.depth??.5)-.5)*1.4),c1=sat(o.c1,1.15),c2=(c=>{const l=lum(c);return l>.86?c.map(v=>v*.86/l):c})(sat(o.c2,1.5)),c3=sat(o.c3||o.c1,1.15),light=mx(c2,W,.1),mid=mx(c1,c3,.35),
     deep=mx(c1,[.11,.04,.2],cl((.22+.68*b)*(.5+(P.contrast??.5)))),bright=mx(c3,W,.25);
   let ang=-.6+((P.angle??.5)-.5)*6.2832;ang+=(-1.5708-ang)*w*.8+mo*.06*Math.sin(t*.7);const dx=Math.cos(ang),dy=Math.sin(ang);
-  const gl=cl(P.glow||0),off=(.16+.55*(P.offset??.6)+.25*w)*(1.3-.95*co)*(1-.75*gl)*(1+mo*.04*Math.sin(t*.9)),
-    sb=(.02+.26*(P.soft??.28))*(1.25-cl(tn*.9+((P.edge??.5)-.5)*1.2)),dg=(P.drag??.2)*1.2*(.25+1.3*pl)*(1-.85*gl),
+  const off=(.16+.55*(P.offset??.6)+.25*w)*(1.3-.95*co)*(1+mo*.04*Math.sin(t*.9)),
+    sb=(.02+.26*(P.soft??.28))*(1.25-cl(tn*.9+((P.edge??.5)-.5)*1.2)),dg=(P.drag??.2)*1.2*(.25+1.3*pl),
     pu=1+(.03+.2*(P.pulse??.5))*(o.beat||0)*ur,cr=(.36+.16*b)*pu,jit=i=>mo*tn*.012*Math.sin(t*(27+i*4)+i*2);
   const D=(k)=>[dx*dg*k,dy*dg*k];let L;
   if(comp===2)L=[{c:[0,0],r:1,s:sb*1.3,col:light,d:D(1)},{c:[dx*off*.3,dy*off*.3],r:.78,s:sb,col:mid,d:D(.5)},{c:[dx*off*.62,dy*off*.62],r:.56,s:sb*.8,col:deep,d:D(.3)},{c:[dx*off*.98,dy*off*.98],r:.29*pu,s:sb*.7,col:bright,d:D(.1)}];
@@ -142,10 +152,22 @@ function tmGradLayers(o){const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mx=(a,b
   else if(comp===5){const sx=dx<0?-1:1;L=[{c:[0,0],r:.6,s:sb*1.2,col:mx(c2,W,.35),d:[sx*dg*.8,0],a:1.75},{c:[sx*off*.55,-.02*w],r:.36,s:sb,col:mx(mid,W,.15),d:[sx*dg*.6,0],a:1.7},{c:[sx*off*.95,-.04*w],r:.2*pu,s:sb*.7,col:mx(c1,deep,.4+.5*b),d:[0,0],a:1.6}]}
   else if(comp===6)L=[{c:[0,0],r:1,s:sb*1.3,col:light,d:D(1)},{c:[dx*off*.2+dy*.26,dy*off*.2-dx*.26],r:.55,s:sb,col:bright,d:D(.4)},{c:[dx*off*.5-dy*.2,dy*off*.5+dx*.2],r:.5*pu,s:sb*.8,col:mx(c1,deep,.3+.6*b),d:D(.2)}];
   else L=[{c:[0,0],r:1,s:sb*1.3,col:light,d:D(1)},{c:[dx*off*.6,dy*off*.6],r:.68,s:sb,col:mid,d:D(.5)},{c:[dx*off,dy*off],r:cr,s:sb*.65,col:deep,d:D(.15)}];
-  const g=[],chalk=[.87,.89,.91];for(let i=0;i<4;i++){const l=L[i];if(l&&gl)l.col=mx(l.col,chalk,gl*(i===L.length-1?.12:.4));if(!l){g.push(0,0,0,0,0,0,0,0,0,0,1,0);continue}g.push(l.c[0]+(i?jit(i):0),l.c[1]+(i?jit(i+3):0),l.r,Math.max(.004,l.s),l.col[0],l.col[1],l.col[2],.96,l.d[0],l.d[1],l.a||1,l.f||0)}
-  const last=L[L.length-1];return{g,spark:[last.c[0],last.c[1]],comp}}
+  /* how many dots: as the arrangement has them, or 2, 3, 4 */
+  const want=[0,2,3,4][Math.round((P.count||0)*3)]||0;
+  if(want===2&&L.length>2)L=[L[0],L[L.length-1]];else if(want===3&&L.length>3)L.splice(1,1);
+  else if(want===4&&L.length<4){const z=L[L.length-1];L.push({c:[z.c[0]+dx*z.r*.3,z.c[1]+dy*z.r*.3],r:z.r*.42,s:z.s*.8,col:bright,d:[0,0],a:z.a})}
+  /* how far the dots sit apart: 0 nested (as composed), 1 separate drops side by side */
+  const n=L.length,sep=cl((R.apart!=null?R.apart:1-co)*(.2+1.6*(P.apart??.25)));
+  if(sep>.01){if(comp===3||comp===4){const v=L[0].d,vl=Math.hypot(v[0],v[1])||1;for(let i=1;i<n;i++){L[i].c=[L[i].c[0]-v[0]/vl*sep*i*.5,L[i].c[1]-v[1]/vl*sep*i*.5];L[i].r*=1-.3*sep;if(L[i].f)L[i].d=[L[i].d[0]*(1-sep),L[i].d[1]*(1-sep)]}}
+    else{const Rt=n===2?.52:n===3?.45:.39,rad=n===2?.5:.62;for(let i=0;i<n;i++){const a=ang+Math.PI+i*6.2832/n,T=[Math.cos(a)*rad,Math.sin(a)*rad*(L[i].a?.5:1)],l=L[i];l.c=[l.c[0]+(T[0]-l.c[0])*sep,l.c[1]+(T[1]-l.c[1])*sep];l.r+=(Rt*(i===n-1?.9:1)-l.r)*sep;l.d=[l.d[0]*(1-.6*sep),l.d[1]*(1-.6*sep)]}}}
+  /* colours: order (pale outside / deep outside), how far the hues spread from one family to contrasting, saturation */
+  let cols=L.map(l=>l.col);if((P.order||0)>=.5)cols.reverse();
+  const hue=cl((P.hue??.5)+(R.colours!=null?(R.colours-.5)*.6:0)),TURN=[-62,28,0,150],sk=.4+1.2*(P.sat??.5);
+  cols=cols.map((c,i)=>{let k=c;if(hue<.5){const q=hsl(c1),tint=rgb([q[0],Math.max(q[1],.35),cl(lum(c),.12,.92)]);k=mx(c,tint,(.5-hue)*2)}else if(hue>.5)k=turn(c,TURN[i===n-1&&n<4?2:i]*(hue-.5)*2);return sat(k,sk)});
+  const g=[];for(let i=0;i<4;i++){const l=L[i];if(!l){g.push(0,0,0,0,0,0,0,0,0,0,1,0);continue}const k=cols[i];g.push(l.c[0]+(i?jit(i):0),l.c[1]+(i?jit(i+3):0),l.r,Math.max(.004,l.s),k[0],k[1],k[2],.96,l.d[0],l.d[1],l.a||1,l.f||0)}
+  return{g,dir:[dx,dy],comp,dot,sep,read:own}}
 /* paper colours (display space) for each look: light and night */
-var TM_LOOK_PAPER={sphere:["#e8e5ef","#09090c"],gradient:["#f2f2f4","#0c0c0f","#a4a7ab"],chroma:["#f3f1ea","#0d0d10"]};
+var TM_LOOK_PAPER={sphere:["#e8e5ef","#09090c"],gradient:["#f2f2f4","#0c0c0f"],chroma:["#f3f1ea","#0d0d10"]};
 /* scene background that tone-maps to a given display colour (so the sphere's paper matches page colour exactly) */
 function tmUnTone(hex,exp){const c=new Ct(hex),t=[c.r,c.g,c.b],fit=v=>(v*(v+.0245786)-.000090537)/(v*(.983729*v+.432951)+.238081),
   f=x=>{const k=exp/.6,r=x[0]*k,g=x[1]*k,b=x[2]*k,R=fit(.59719*r+.35458*g+.04823*b),G=fit(.076*r+.90834*g+.01566*b),B=fit(.0284*r+.13383*g+.83777*b);
