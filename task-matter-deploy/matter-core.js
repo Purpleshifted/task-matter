@@ -4528,7 +4528,7 @@ void main(){gl_FragColor=vec4(texture2D(sourceMap,vUv).rgb,1.);
    the others (storage event). window.TMLook.get/set/on; ?look=sphere|gradient|chroma|lab in a page's URL sets it on load.
    A renderer can still be told one look for itself with appearance.look (e.g. to compare two side by side). */
 var TM_LOOKS=["lab","sphere","gradient","chroma"],
-TM_LOOK_DEF={sphere:{size:.5,frost:.25,film:.5,bg:0},gradient:{spread:.5,grain:.45,sat:.55,form:.15,bg:0},chroma:{spread:.5,bands:.5,ink:.6,fiber:.5,bg:0}},
+TM_LOOK_DEF={sphere:{size:.5,frost:.25,film:.5,rim:.5,bg:0},gradient:{spread:.5,grain:.45,sat:.55,form:.15,mix:.6,bg:0},chroma:{spread:.5,bands:.5,ink:.6,fiber:.5,drip:.5,bg:0}},
 TM_LOOK_KEY="tm-look-v1",
 TMLook=(()=>{const W=typeof window!=="undefined"?window:null,copy=o=>JSON.parse(JSON.stringify(o));let fns=[],cur;
   const clean=o=>{const c={look:TM_LOOKS.includes(o&&o.look)?o.look:"lab",p:{}};for(const k in TM_LOOK_DEF){c.p[k]={};for(const j in TM_LOOK_DEF[k]){const v=o&&o.p&&o.p[k]?o.p[k][j]:null;c.p[k][j]=v!=null&&v!==""&&Number.isFinite(+v)?Math.min(1,Math.max(0,+v)):TM_LOOK_DEF[k][j]}}return c};
@@ -4557,7 +4557,7 @@ TMLang=(()=>{const W=typeof window!=="undefined"?window:null,K="tm-lang";let fns
    own last pass does, and the paper is mixed in after that, so a look's paper is exactly the colour asked for. */
 TM_LOOK_FRAG=`precision highp float;varying vec2 vUv;
 uniform sampler2D srcMap;uniform sampler2D midMap;uniform sampler2D bigMap;
-uniform float uMode;uniform vec4 uP;uniform vec3 uPaper;uniform float uNight;uniform vec3 cA;uniform vec3 cB;uniform vec3 cC;
+uniform float uMode;uniform vec4 uP;uniform vec4 uQ;uniform vec3 uPaper;uniform float uNight;uniform vec3 cA;uniform vec3 cB;uniform vec3 cC;
 uniform float uMix;uniform vec4 uV;uniform float uCoh;uniform float uT;uniform float uBeat;uniform vec2 uRes;uniform vec3 uDisc;uniform float uAspect;
 float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
@@ -4584,14 +4584,14 @@ if(uMode<1.5){
   vec3 col=F.rgb/max(F.a,1e-3);float a=F.a*(1.+.22*uBeat*uV.w);
   float lo=mix(.01,.12,uCoh),hi=mix(.6,.28,uCoh)*mix(1.,.7,uP.x);float cov=smoothstep(lo,hi,a);
   float drift=fb(uv*3.+vec2(uT*.05,0.));vec3 tint=mix(cA,cC,smoothstep(.25,.75,drift+(.5-uv.y)*.4));
-  float lum=dot(col,vec3(.299,.587,.114));vec3 pal=mix(tint,cB,.35*smoothstep(.5,1.,a));col=sat(mix(col,pal*(.55+.9*min(lum,1.2)),.62),1.+2.2*uP.z)*(.8+.5*smoothstep(.2,1.,a))*(uNight>.5?1.:.62);
+  float lum=dot(col,vec3(.299,.587,.114));vec3 pal=mix(tint,cB,.35*smoothstep(.5,1.,a));col=sat(mix(col,pal*(.55+.9*min(lum,1.2)),uQ.x),1.+2.2*uP.z)*(.8+.5*smoothstep(.2,1.,a))*(uNight>.5?1.:.62);
   vec3 ink=tm2d(col);vec4 s=texture2D(srcMap,uv);vec3 form=tm2d(s.rgb/max(s.a,1e-3));ink=mix(ink,form,uP.w*.85*smoothstep(.3,.9,s.a));
   float g=grain*(.025+.2*uP.y)*(.4+.6*cov);
   o=uNight>.5?uPaper+ink*cov*1.15+g*cov:mix(uPaper,ink,cov*.97)+g;
 }else{
   /* chromatography: dark ink where the blob is; its colours travel out and separate into bands with a tide line at each front.
      무게 = the bleed runs down, 끌림 = wider bleed, 긴장 = the fronts waver, 급함 = the bleed breathes, 뭉침 = crisper bands */
-  float drip=.2*uV.x*uV.x;float A=0.;vec2 w=uV.z*.012*vec2(n2(uv*22.+uT)-.5,n2(uv*22.+7.-uT)-.5);
+  float drip=(.04+.36*uQ.x)*uV.x*uV.x;float A=0.;vec2 w=uV.z*.012*vec2(n2(uv*22.+uT)-.5,n2(uv*22.+7.-uT)-.5);
   for(int k=0;k<6;k++){float t=float(k)/5.;A=max(A,texture2D(bigMap,uv+w+vec2(0.,drip*t)).a*(1.-.5*t*t));}
   float core=texture2D(midMap,uv).a;
   float reach=mix(.75,.25,uP.x)*(1.-.25*uV.y)*(1.-.08*uBeat*uV.w);
@@ -4913,7 +4913,7 @@ this.fur=new Ua,this.fur.uniforms.uPull=this.shared.pull,this.fur.uniforms.uWeig
 this.buildSurface();
 this.shadowMaterial=new Je({vertexShader:"varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:"varying vec2 vUv;uniform float uOpacity;uniform vec3 uColor;uniform float uSoft;uniform float uGlow;uniform vec3 uGlowColor;void main(){float d=length(vUv-.5)*2.;float core=pow(1.-smoothstep(mix(.4,.05,uSoft),1.,d),1.4)*uOpacity;float pool=(1.-smoothstep(.15,1.,d))*uGlow;gl_FragColor=vec4(mix(uGlowColor,uColor,core/(core+pool+1e-4)),max(core,pool));}",uniforms:{uOpacity:{value:.5},uColor:{value:new Ct(0,0,0)},uSoft:{value:0},uGlow:{value:0},uGlowColor:{value:new Ct(.55,.48,.78)}},transparent:!0,depthWrite:!1,toneMapped:!1}),
 this.shadow=new ee(new ri(1,1),this.shadowMaterial),this.shadow.rotation.x=-Math.PI/2,this.shadow.renderOrder=-1,this.scene.add(this.shadow),
-this.targets={};for(let k of["source","mask","colorX","colorY","maskX","maskY","bigX","bigY"])this.targets[k]=new Ne(1,1,{type:Ve,depthBuffer:k==="source"||k==="mask",samples:k==="source"||k==="mask"?4:0});this.sourceTarget=this.targets.source,this.passScene=new kn,this.passCamera=new li(-1,1,1,-1,0,1),this.maskMaterial=new Tr({color:16777215,side:Fe}),this.maskMaterial.clippingPlanes=[this.clipPlane],this.blurMaterial=new Je({vertexShader:pg,fragmentShader:TM_BLUR_FRAG,uniforms:{inputMap:{value:null},direction:{value:new Ot}},depthTest:!1,depthWrite:!1,toneMapped:!1}),this.finalMaterial=new Je({vertexShader:pg,fragmentShader:TM_FINAL_FRAG,uniforms:{sourceMap:{value:this.targets.source.texture},softMap:{value:this.targets.colorY.texture},maskMap:{value:this.targets.mask.texture},haloMap:{value:this.targets.maskY.texture},amount:{value:0},lightBackground:{value:0},tintA:{value:new Ct(.21,.65,1)},tintB:{value:new Ct(1,.22,.54)}},depthTest:!1,depthWrite:!1}),this.quad=new ee(new ri(2,2),this.finalMaterial),this.passScene.add(this.quad),this.lookMat=new Je({vertexShader:pg,fragmentShader:TM_LOOK_FRAG,uniforms:{srcMap:{value:null},midMap:{value:null},bigMap:{value:null},uMode:{value:0},uP:{value:[0,0,0,0]},uPaper:{value:new Ct},uNight:{value:0},cA:{value:new Ct},cB:{value:new Ct},cC:{value:new Ct},uV:{value:[0,0,0,0]},uCoh:{value:0},uT:{value:0},uBeat:{value:0},uRes:{value:new Ot},uDisc:{value:new G(.5,.5,.3)},uAspect:{value:1},uMix:{value:0}},depthTest:!1,depthWrite:!1}),
+this.targets={};for(let k of["source","mask","colorX","colorY","maskX","maskY","bigX","bigY"])this.targets[k]=new Ne(1,1,{type:Ve,depthBuffer:k==="source"||k==="mask",samples:k==="source"||k==="mask"?4:0});this.sourceTarget=this.targets.source,this.passScene=new kn,this.passCamera=new li(-1,1,1,-1,0,1),this.maskMaterial=new Tr({color:16777215,side:Fe}),this.maskMaterial.clippingPlanes=[this.clipPlane],this.blurMaterial=new Je({vertexShader:pg,fragmentShader:TM_BLUR_FRAG,uniforms:{inputMap:{value:null},direction:{value:new Ot}},depthTest:!1,depthWrite:!1,toneMapped:!1}),this.finalMaterial=new Je({vertexShader:pg,fragmentShader:TM_FINAL_FRAG,uniforms:{sourceMap:{value:this.targets.source.texture},softMap:{value:this.targets.colorY.texture},maskMap:{value:this.targets.mask.texture},haloMap:{value:this.targets.maskY.texture},amount:{value:0},lightBackground:{value:0},tintA:{value:new Ct(.21,.65,1)},tintB:{value:new Ct(1,.22,.54)}},depthTest:!1,depthWrite:!1}),this.quad=new ee(new ri(2,2),this.finalMaterial),this.passScene.add(this.quad),this.lookMat=new Je({vertexShader:pg,fragmentShader:TM_LOOK_FRAG,uniforms:{srcMap:{value:null},midMap:{value:null},bigMap:{value:null},uMode:{value:0},uP:{value:[0,0,0,0]},uQ:{value:[0,0,0,0]},uPaper:{value:new Ct},uNight:{value:0},cA:{value:new Ct},cB:{value:new Ct},cC:{value:new Ct},uV:{value:[0,0,0,0]},uCoh:{value:0},uT:{value:0},uBeat:{value:0},uRes:{value:new Ot},uDisc:{value:new G(.5,.5,.3)},uAspect:{value:1},uMix:{value:0}},depthTest:!1,depthWrite:!1}),
 this.onLost=a=>{a.preventDefault(),this.lost=!0,this.environmentTarget?.dispose(),this.environmentTarget=null,e.onError?.(new Error("WebGL context lost"))},this.onRestored=()=>{try{this.regenerateEnvironment(),this.lost=!1,this.geometryKey="",e.onRestored?.()}catch(a){this.lost=!0,e.onError?.(a)}},t.addEventListener("webglcontextlost",this.onLost),t.addEventListener("webglcontextrestored",this.onRestored)}
 regenerateEnvironment(){this.environmentTarget?.dispose();let t=new Da,e=new Yi(this.renderer);this.environmentTarget=e.fromScene(t,.04),this.scene.environment=this.environmentTarget.texture,t.dispose(),e.dispose()}
 makeMaterial(Mat,params,shell,k,under){let m=new Mat({color:16777215,side:Fe,...params}),sh=this.shared;m.clippingPlanes=[this.clipPlane];m.onBeforeCompile=r=>tmPatch(r,sh,shell,k,under);m.customProgramCacheKey=()=>shell?"matter-v6-shell":"matter-v6";return m}
@@ -4995,7 +4995,7 @@ sp=this.lookSphere||(this.lookSphere=tmSphere(),this.scene.add(this.lookSphere),
 bb=this.mesh.geometry.boundingBox,br=bb?Math.max(bb.max.x-bb.min.x,bb.max.y-bb.min.y,bb.max.z-bb.min.z)/2:1,cy=bb?(bb.min.y+bb.max.y)/2:0,f=this.floater;
 e.toneMappingExposure=1;this.shadow.visible=!1;
 if(n==="sphere"){const R=1.34,w=A0.weight,fr=.4+.5*P.size,s=fr*R/Math.max(br,.3);sp.visible=!0;sp.scale.setScalar(R);sp.material.iridescence=.1+.9*P.film;
-  let eu=sp.userData.edge.material.uniforms;eu.uA.value=night?.16:.4;eu.uC.value.set(night?"#c9ccff":"#3d3858");
+  let eu=sp.userData.edge.material.uniforms;eu.uA.value=(night?.16:.4)*(.2+1.6*P.rim);sp.material.envMapIntensity=.8+2.8*P.rim;eu.uC.value.set(night?"#c9ccff":"#3d3858");
   /* 무게: the blob sinks to the bottom of the sphere; light ones float a little above the middle */
   let room=R*.93-fr*R,sink=room*pi.clamp((w-.32)/.6,-.45,1);f.scale.multiplyScalar(s);f.position.set(f.position.x*.4,-sink-cy*f.scale.y+this.motion*.025*Math.sin(t*1.2)*(1-w),0);
   let sh=this.lookMix?own:hex;if(this.paperHex!==sh)this.paperBg=tmUnTone(sh,1),this.paperHex=sh;this.scene.background=this.paperBg;
@@ -5009,8 +5009,8 @@ else{sp.visible=!1;f.scale.multiplyScalar(this.lookMix?.6:.78);f.position.set(f.
   let frac=(n==="gradient"?.03+.11*P.spread:.035+.09*P.spread)*(1+.7*A0.pull)*(this.lookMix?.6:1),r=Math.max(.5,frac*T.bigY.height/4.5);
   this.blur(T.source.texture,T.bigX,r/T.bigX.width,0),this.blur(T.bigX.texture,T.bigY,0,r/T.bigY.height),this.blur(T.bigY.texture,T.bigX,r/T.bigX.width,0),this.blur(T.bigX.texture,T.bigY,0,r/T.bigY.height);
   U.uMode.value=n==="gradient"?2:3}
-let pv=Object.keys(TM_LOOK_DEF[n]).filter(k=>k!=="bg").map(k=>+P[k]);while(pv.length<4)pv.push(0);
-U.srcMap.value=T.source.texture,U.midMap.value=T.colorY.texture,U.bigMap.value=T.bigY.texture,U.uP.value=pv,U.uPaper.value.setRGB(rgb[0],rgb[1],rgb[2]),U.uNight.value=night&&!this.lookMix?1:0,U.uMix.value=this.lookMix?1:0,
+let pv=Object.keys(TM_LOOK_DEF[n]).filter(k=>k!=="bg").map(k=>+P[k]);while(pv.length<8)pv.push(0);
+U.srcMap.value=T.source.texture,U.midMap.value=T.colorY.texture,U.bigMap.value=T.bigY.texture,U.uP.value=pv.slice(0,4),U.uQ.value=pv.slice(4,8),U.uPaper.value.setRGB(rgb[0],rgb[1],rgb[2]),U.uNight.value=night&&!this.lookMix?1:0,U.uMix.value=this.lookMix?1:0,
 U.cA.value.copy(this.shared.colA.value),U.cB.value.copy(this.shared.colB.value),U.cC.value.copy(this.shared.colC.value),U.uV.value=[A0.weight,A0.pull,A0.tension,A0.urgency],U.uCoh.value=A0.cohesion,U.uT.value=t,U.uBeat.value=beat,
 U.uRes.value.set(this.width||1,this.height||1),U.uAspect.value=(this.width||1)/(this.height||1);
 this.quad.material=this.lookMat,e.setRenderTarget(null),e.render(this.passScene,this.passCamera);

@@ -509,6 +509,12 @@
 .langbtn{display:inline-flex;align-items:center;height:32px;padding:2px;border:0;border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(27,30,37,.06),0 4px 14px -6px rgba(27,30,37,.12);cursor:pointer;flex:none;margin-left:6px;font:inherit}
 .langbtn span{display:inline-flex;align-items:center;height:28px;padding:0 9px;border-radius:8px;font-size:12px;font-weight:600;color:#8a8498}
 html[lang="ko"] .langbtn span[data-l="ko"],html[lang="en"] .langbtn span[data-l="en"]{background:#1B1E25;color:#fff}
+/* each look shows only the controls that act in it: the lab's surface controls are hidden in the other looks, which bring their own */
+body[data-look="sphere"] .lab-only,body[data-look="gradient"] .lab-only,body[data-look="chroma"] .lab-only{display:none!important}
+body[data-look="gradient"] .core-row,body[data-look="chroma"] .core-row{display:none!important}
+.look-panel{margin:4px 0 18px;padding:14px 14px 10px;border:1px solid #e3deec;border-radius:12px;background:#faf9fd}
+.look-panel h3{margin:0;font-size:.92rem}.look-panel>p{margin:4px 0 4px;font-size:.76rem;color:#787286;line-height:1.5}
+.look-panel .look-sliders{grid-template-columns:1fr;gap:2px}
 
 </style>
 <!-- Bundled dependency: Three.js 0.187.0
@@ -553,7 +559,7 @@ THE SOFTWARE.
       </div>
 
       <section class="look-card" id="look-card" aria-labelledby="look-heading"><div class="look-head"><div><h2 id="look-heading" data-ko="보는 방식" data-en="Look">보는 방식</h2><p data-ko="여기서 고른 방식이 랩·앱·기기에 똑같이 적용돼요. 덩어리의 모양과 다섯 값은 그대로이고, 그림만 바뀌어요." data-en="One setting for the lab, the app and the device. The blob's shape and its five values stay the same; only the picture changes.">여기서 고른 방식이 랩·앱·기기에 똑같이 적용돼요. 덩어리의 모양과 다섯 값은 그대로이고, 그림만 바뀌어요.</p></div><div class="look-paper" id="look-paper" role="group" aria-label="Ground"><button type="button" data-bg="0" data-ko="밝은 바탕" data-en="Light">밝은 바탕</button><button type="button" data-bg="1" data-ko="어두운 바탕" data-en="Dark">어두운 바탕</button></div></div>
-        <div class="look-options" id="look-options" role="group" aria-label="Look"></div><p class="look-desc" id="look-desc"></p><div class="look-sliders" id="look-sliders"></div></section>
+        <div class="look-options" id="look-options" role="group" aria-label="Look"></div><p class="look-desc" id="look-desc"></p></section>
       <section class="records" id="records" aria-labelledby="records-heading"><div class="records-head"><div><h2 id="records-heading">내 기록</h2><p id="records-note">최종 저장한 덩어리가 쌓이고, 다음 제안이 이 취향을 따라가요.</p></div><div class="records-actions"><button type="button" class="text-button demo-link" id="records-demo">플래너에서 보기 ↗</button><button type="button" class="text-button" id="records-export">기록 내보내기</button><button type="button" class="text-button" id="records-import">가져오기</button><input type="file" id="records-file" accept="application/json,.json" hidden></div></div><div class="rec-edit" id="rec-edit" hidden><div class="rec-edit-head"><b>이 기록 다듬기</b><span id="rec-edit-name"></span></div><div class="contrast-row see-row"><label for="rec-icon">아이콘화</label><input id="rec-icon" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="rec-icon-ends"><output id="rec-icon-value" for="rec-icon"></output></div><div class="axis-ends" id="rec-icon-ends"><span>날것 그대로</span><span>뭉글뭉글 깔끔</span></div><div class="rec-edit-actions"><button type="button" class="button secondary" id="rec-edit-close">닫기</button><button type="button" class="button primary" id="rec-edit-apply">이 기록에 반영</button></div></div><ul class="records-grid" id="records-grid"></ul></section>
 
       <div class="examples"><div class="examples-heading"><h2>이런 형태와 마음에서 시작해 보세요</h2><span>의미를 정답으로 고정하지 않는 탐색 예시</span></div><div class="preset-grid" id="presets"></div></div>
@@ -596,8 +602,9 @@ THE SOFTWARE.
 
       <section class="appearance-panel" aria-labelledby="appearance-heading">
         <div class="appearance-heading"><div><h2 id="appearance-heading">겉과 속</h2><p>같은 형태에 다른 겉면을 입히고, 안에 무엇이 들어 있는지 골라 보세요.</p></div><span class="appearance-tag">MATERIAL STUDY</span></div>
-        <div class="appearance-row material-row"><h3 id="material-label">겉 <small>표면의 촉감</small></h3><div class="appearance-options material-options" id="appearance-material" role="group" aria-labelledby="material-label"></div></div>
-        <fieldset class="fur-settings" id="fur-settings" hidden>
+        <div class="look-panel" id="look-panel" hidden><h3 id="look-panel-h"></h3><p id="look-panel-p"></p><div class="look-sliders" id="look-sliders"></div></div>
+        <div class="appearance-row material-row lab-only"><h3 id="material-label">겉 <small>표면의 촉감</small></h3><div class="appearance-options material-options" id="appearance-material" role="group" aria-labelledby="material-label"></div></div>
+        <fieldset class="fur-settings lab-only" id="fur-settings" hidden>
           <legend>보송보송한 결</legend>
           <p class="fur-intro">바탕의 모양 위에 자란 털을 조절해요. 긴장을 올리면 털이 조금 더 곤두서요.</p>
           <div class="fur-control"><div class="fur-control-top"><label for="fur-furLength">털 길이</label><div><input id="fur-number-furLength" class="fur-number" type="number" min="0" max="100" step="1" inputmode="numeric" aria-label="털 길이 수치"><span aria-hidden="true">/100</span></div></div><input id="fur-furLength" class="fur-range" type="range" min="0" max="100" step="1" aria-describedby="fur-length-ends"><div class="fur-ends" id="fur-length-ends"><span>짧은 솜털</span><span>긴 털</span></div></div>
@@ -605,9 +612,9 @@ THE SOFTWARE.
           <button class="text-button" id="reset-fur" type="button">털 설정 초기화</button>
         </fieldset>
         <div class="appearance-row core-row"><h3 id="core-label">속 <small>안에 담긴 것</small></h3><div class="appearance-options core-options" id="appearance-core" role="group" aria-labelledby="core-label"></div></div>
-        <div class="see-block"><div class="contrast-row see-row"><label for="see-through">비침 정도</label><input id="see-through" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="see-ends"><output id="see-value" for="see-through"></output></div><div class="axis-ends" id="see-ends"><span>속이 안 보이는</span><span>속이 훤히 비치는</span></div></div>
-        <div class="see-block rough-block"><div class="contrast-row see-row"><label for="rough">표면 거칠기</label><input id="rough" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="rough-ends"><output id="rough-value" for="rough"></output></div><div class="axis-ends" id="rough-ends"><span>매끈하고 반짝이는</span><span>거칠고 빛을 먹는</span></div></div>
-        <p class="material-hint" id="material-hint">곡면을 따라 은은하게 달라지는 진주빛을 살펴보세요.</p>
+        <div class="see-block lab-only"><div class="contrast-row see-row"><label for="see-through">비침 정도</label><input id="see-through" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="see-ends"><output id="see-value" for="see-through"></output></div><div class="axis-ends" id="see-ends"><span>속이 안 보이는</span><span>속이 훤히 비치는</span></div></div>
+        <div class="see-block rough-block lab-only"><div class="contrast-row see-row"><label for="rough">표면 거칠기</label><input id="rough" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="rough-ends"><output id="rough-value" for="rough"></output></div><div class="axis-ends" id="rough-ends"><span>매끈하고 반짝이는</span><span>거칠고 빛을 먹는</span></div></div>
+        <p class="material-hint lab-only" id="material-hint">곡면을 따라 은은하게 달라지는 진주빛을 살펴보세요.</p>
         <div class="appearance-row palette-row"><h3 id="palette-label">색 팔레트</h3><div class="appearance-options" id="appearance-palette" role="group" aria-labelledby="palette-label"></div></div>
         <div class="appearance-row colour-row" id="colour-row"><h3 id="colour-label">색 고르기 <small>할 일·마음·형태로 판별</small></h3>
           <div class="colour-pick"><span class="colour-swatch" id="colour-swatch" aria-hidden="true"></span><div class="colour-text"><b id="colour-name">…</b><small id="colour-why"></small></div><button type="button" class="text-button" id="colour-use">이 색 쓰기</button></div>
@@ -615,14 +622,14 @@ THE SOFTWARE.
           <div class="contrast-row"><label for="colour-l">밝기</label><input id="colour-l" class="axis-range colour-range" type="range" min="35" max="93" step="1"><output id="colour-l-value" for="colour-l"></output></div>
           <div class="contrast-row"><label for="colour-c">선명도</label><input id="colour-c" class="axis-range colour-range" type="range" min="0" max="100" step="1"><output id="colour-c-value" for="colour-c"></output></div>
         </div>
-        <div class="appearance-row pattern-row"><h3 id="pattern-label">색 분포 <small>무늬</small></h3><div class="appearance-options" id="appearance-pattern" role="group" aria-labelledby="pattern-label"></div>
+        <div class="appearance-row pattern-row lab-only"><h3 id="pattern-label">색 분포 <small>무늬</small></h3><div class="appearance-options" id="appearance-pattern" role="group" aria-labelledby="pattern-label"></div>
           <div class="contrast-row"><label for="pattern-contrast">무늬 대비</label><input id="pattern-contrast" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="contrast-ends"><output id="contrast-value" for="pattern-contrast"></output></div><div class="axis-ends" id="contrast-ends"><span>은은한</span><span>또렷한</span></div>
           <p class="pattern-note" id="pattern-note" hidden></p></div>
-        <div class="appearance-row blur-row"><h3 id="blur-label">윤곽 <small>번짐</small></h3>
+        <div class="appearance-row blur-row lab-only"><h3 id="blur-label">윤곽 <small>번짐</small></h3>
           <div class="contrast-row"><label for="edge-blur">경계 번짐</label><input id="edge-blur" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="blur-ends"><output id="blur-value" for="edge-blur"></output></div><div class="axis-ends" id="blur-ends"><span>또렷한 윤곽</span><span>외곽 색이 넓게 번지는</span></div>
           <p class="pattern-note">중심 형태는 남기고 윤곽과 바깥 색만 번져요. 아직 흐릿한 일, 손에 잡히지 않은 일에 어울려요.</p></div>
-        <button type="button" class="suggest-button" id="suggest-look"><span aria-hidden="true">✦</span> 이 마음에 맞춰 색·무늬·재질 제안받기</button>
-        <div class="appearance-secondary"><div class="appearance-row"><h3 id="background-label">배경</h3><div class="appearance-options" id="appearance-background" role="group" aria-labelledby="background-label"></div></div></div>
+        <button type="button" class="suggest-button lab-only" id="suggest-look"><span aria-hidden="true">✦</span> 이 마음에 맞춰 색·무늬·재질 제안받기</button>
+        <div class="appearance-secondary lab-only"><div class="appearance-row"><h3 id="background-label">배경</h3><div class="appearance-options" id="appearance-background" role="group" aria-labelledby="background-label"></div></div></div>
       </section>
       <div class="panel-note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg><p>과업 하나를 <b>하나의 단위</b>로 표현해요. <b>무게</b>는 내려앉는 정도, <b>끌림</b>은 색의 온도, <b>뾰족한 방향</b>은 형태가 솟는지 내리누르는지를 바꿔요.</p></div>
       <details class="rules-panel"><summary>각 기준은 무엇을 바꾸나요?</summary><div class="rules-intro">마음의 다섯 기준은 무게감·색·움직임을, 기하 요소는 바탕 형태와 대칭·변형을, 형태의 다섯 축은 큰 형태와 표면의 결을 바꿔요. 겉과 속을 바꿔도 이 기준은 같아요.</div><dl id="axis-rules"></dl><p class="rules-footnote">각 값은 물리적 측정치가 아닌 표현의 상대 강도예요. 같은 값이라도 사람마다 다르게 느껴도 괜찮아요.</p></details>
@@ -953,11 +960,14 @@ THE SOFTWARE.
   const LOOKS=[
     {id:'lab',name:['지금 랩','Lab'],sub:['원래 랩 그대로','the lab as it was'],desc:['지금까지의 랩 화면 그대로예요. 겉 재질과 속을 직접 골라 다듬어요.','The lab as it has always looked. Pick the shell material and the inside yourself.'],sliders:[]},
     {id:'sphere',name:['구 속 덩어리','Sphere'],sub:['유리 구 안의 덩어리','blob inside glass'],desc:['얇은 유리 구 안에 덩어리가 떠 있어요. 무거운 일은 바닥에 가라앉고, 다섯 값은 속(부담의 종류)에서 움직여요.','The blob floats in a thin glass sphere. Heavy tasks sink to the bottom; the five values move the inside (the kind of burden).'],
-      sliders:[['size',['덩어리 크기','Blob size'],['작게','small'],['크게','large']],['frost',['서리','Frost'],['맑게','clear'],['뿌옇게','misty']],['film',['무지개빛','Iridescence'],['없음','none'],['강하게','strong']]]},
+      panel:[['구와 속','Sphere and inside'],['유리 구와 그 안의 덩어리를 조절해요. 속의 종류는 아래 ‘속’에서 골라요. 겉 재질·무늬·번짐·배경은 이 방식에서 쓰이지 않아 숨겼어요.','Tune the glass sphere and the blob inside it. Pick the kind of inside under ‘속 (Inside)’ below. Shell material, pattern, edge blur and background do not act in this look, so they are hidden.']],
+      sliders:[['size',['덩어리 크기','Blob size'],['작게','small'],['크게','large']],['frost',['서리','Frost'],['맑게','clear'],['뿌옇게','misty']],['film',['무지개빛','Iridescence'],['없음','none'],['강하게','strong']],['rim',['유리 가장자리','Glass edge'],['희미하게','faint'],['또렷하게','crisp']]]},
     {id:'gradient',name:['그라데이션','Gradient'],sub:['입자가 보이는 색 번짐','grainy colour blur'],desc:['덩어리가 입자가 보이는 색 번짐이 돼요. 무거우면 색이 아래로 처지고, 끌릴수록 넓게 퍼져요. 긴장은 가장자리를 떨게, 급함은 번짐을 뛰게 해요.','The blob becomes a grainy blur of its colours. Weight makes the colour sag, pull spreads it wider, tension shivers the edge, urgency makes it pulse.'],
-      sliders:[['spread',['번짐','Spread'],['좁게','tight'],['넓게','wide']],['grain',['입자','Grain'],['곱게','fine'],['거칠게','coarse']],['sat',['채도','Saturation'],['차분하게','calm'],['선명하게','vivid']],['form',['형태 남기기','Keep form'],['다 번지게','all blur'],['모양 보이게','shape shows']]]},
+      panel:[['색 번짐','Colour blur'],['번짐의 넓이, 입자, 색을 조절해요. 겉 재질·속·무늬·배경은 이 방식에서 쓰이지 않아 숨겼어요. 색은 아래 ‘색 팔레트’에서 골라요.','Tune how wide the blur goes, its grain and its colours. Shell material, inside, pattern and background do not act in this look, so they are hidden. Colours come from the palette below.']],
+      sliders:[['spread',['번짐','Spread'],['좁게','tight'],['넓게','wide']],['grain',['입자','Grain'],['곱게','fine'],['거칠게','coarse']],['sat',['채도','Saturation'],['차분하게','calm'],['선명하게','vivid']],['form',['형태 남기기','Keep form'],['다 번지게','all blur'],['모양 보이게','shape shows']],['mix',['팔레트 색 섞기','Palette stops'],['덩어리 색 그대로','own colours'],['팔레트 색으로','palette colours']]]},
     {id:'chroma',name:['크로마토그래피','Chromatography'],sub:['잉크가 띠로 번짐','ink bleeding into bands'],desc:['덩어리 자리에 잉크가 앉고, 색이 번지면서 띠로 갈라져요. 무거우면 아래로 흘러내리고, 끌릴수록 멀리 번지고, 뭉칠수록 띠가 또렷해요.','Ink sits where the blob is and its colours separate into bands as they bleed. Weight makes it run down, pull bleeds it further, cohesion keeps the bands crisp.'],
-      sliders:[['spread',['번짐 거리','Bleed'],['가깝게','near'],['멀리','far']],['bands',['띠 수','Bands'],['두 줄','two'],['다섯 줄','five']],['ink',['잉크 진하기','Ink'],['옅게','pale'],['진하게','dense']],['fiber',['종이 결','Paper fibre'],['매끈','smooth'],['결이 보이게','visible']]]}];
+      panel:[['잉크와 띠','Ink and bands'],['번짐 거리, 띠, 잉크, 종이 결, 흘러내림을 조절해요. 겉 재질·속·무늬·배경은 이 방식에서 쓰이지 않아 숨겼어요. 띠 색은 아래 ‘색 팔레트’에서 와요.','Tune the bleed, the bands, the ink, the paper fibre and the drip. Shell material, inside, pattern and background do not act in this look, so they are hidden. Band colours come from the palette below.']],
+      sliders:[['spread',['번짐 거리','Bleed'],['가깝게','near'],['멀리','far']],['bands',['띠 수','Bands'],['두 줄','two'],['다섯 줄','five']],['ink',['잉크 진하기','Ink'],['옅게','pale'],['진하게','dense']],['fiber',['종이 결','Paper fibre'],['매끈','smooth'],['결이 보이게','visible']],['drip',['흘러내림 (무게)','Drip (weight)'],['조금','little'],['많이','long']]]}];
   const tx=a=>Array.isArray(a)?T(a[0],a[1]):a;
   function createLookControls(){
     const L=window.TMLook;if(!L){$('look-card').hidden=true;return}
@@ -979,6 +989,7 @@ THE SOFTWARE.
     $('look-desc').textContent=tx(o.desc);const pp=$('look-paper');pp.hidden=c.look==='lab';
     for(const b of pp.querySelectorAll('button'))b.setAttribute('aria-pressed',String((P.bg>=.5?1:0)===+b.dataset.bg));
     $('stage').classList.toggle('paper-light',c.look!=='lab'&&!(P.bg>=.5));
+    document.body.dataset.look=c.look;const lp=$('look-panel');lp.hidden=c.look==='lab';if(o.panel){$('look-panel-h').textContent=tx(o.panel[0]);$('look-panel-p').textContent=tx(o.panel[1])}
     const wrap=$('look-sliders');
     if(lookShown!==c.look){lookShown=c.look;wrap.textContent='';
       for(const [k,name,lo,hi] of o.sliders){const d=document.createElement('div');d.className='look-slider';

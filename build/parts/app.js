@@ -310,11 +310,14 @@
   const LOOKS=[
     {id:'lab',name:['지금 랩','Lab'],sub:['원래 랩 그대로','the lab as it was'],desc:['지금까지의 랩 화면 그대로예요. 겉 재질과 속을 직접 골라 다듬어요.','The lab as it has always looked. Pick the shell material and the inside yourself.'],sliders:[]},
     {id:'sphere',name:['구 속 덩어리','Sphere'],sub:['유리 구 안의 덩어리','blob inside glass'],desc:['얇은 유리 구 안에 덩어리가 떠 있어요. 무거운 일은 바닥에 가라앉고, 다섯 값은 속(부담의 종류)에서 움직여요.','The blob floats in a thin glass sphere. Heavy tasks sink to the bottom; the five values move the inside (the kind of burden).'],
-      sliders:[['size',['덩어리 크기','Blob size'],['작게','small'],['크게','large']],['frost',['서리','Frost'],['맑게','clear'],['뿌옇게','misty']],['film',['무지개빛','Iridescence'],['없음','none'],['강하게','strong']]]},
+      panel:[['구와 속','Sphere and inside'],['유리 구와 그 안의 덩어리를 조절해요. 속의 종류는 아래 ‘속’에서 골라요. 겉 재질·무늬·번짐·배경은 이 방식에서 쓰이지 않아 숨겼어요.','Tune the glass sphere and the blob inside it. Pick the kind of inside under ‘속 (Inside)’ below. Shell material, pattern, edge blur and background do not act in this look, so they are hidden.']],
+      sliders:[['size',['덩어리 크기','Blob size'],['작게','small'],['크게','large']],['frost',['서리','Frost'],['맑게','clear'],['뿌옇게','misty']],['film',['무지개빛','Iridescence'],['없음','none'],['강하게','strong']],['rim',['유리 가장자리','Glass edge'],['희미하게','faint'],['또렷하게','crisp']]]},
     {id:'gradient',name:['그라데이션','Gradient'],sub:['입자가 보이는 색 번짐','grainy colour blur'],desc:['덩어리가 입자가 보이는 색 번짐이 돼요. 무거우면 색이 아래로 처지고, 끌릴수록 넓게 퍼져요. 긴장은 가장자리를 떨게, 급함은 번짐을 뛰게 해요.','The blob becomes a grainy blur of its colours. Weight makes the colour sag, pull spreads it wider, tension shivers the edge, urgency makes it pulse.'],
-      sliders:[['spread',['번짐','Spread'],['좁게','tight'],['넓게','wide']],['grain',['입자','Grain'],['곱게','fine'],['거칠게','coarse']],['sat',['채도','Saturation'],['차분하게','calm'],['선명하게','vivid']],['form',['형태 남기기','Keep form'],['다 번지게','all blur'],['모양 보이게','shape shows']]]},
+      panel:[['색 번짐','Colour blur'],['번짐의 넓이, 입자, 색을 조절해요. 겉 재질·속·무늬·배경은 이 방식에서 쓰이지 않아 숨겼어요. 색은 아래 ‘색 팔레트’에서 골라요.','Tune how wide the blur goes, its grain and its colours. Shell material, inside, pattern and background do not act in this look, so they are hidden. Colours come from the palette below.']],
+      sliders:[['spread',['번짐','Spread'],['좁게','tight'],['넓게','wide']],['grain',['입자','Grain'],['곱게','fine'],['거칠게','coarse']],['sat',['채도','Saturation'],['차분하게','calm'],['선명하게','vivid']],['form',['형태 남기기','Keep form'],['다 번지게','all blur'],['모양 보이게','shape shows']],['mix',['팔레트 색 섞기','Palette stops'],['덩어리 색 그대로','own colours'],['팔레트 색으로','palette colours']]]},
     {id:'chroma',name:['크로마토그래피','Chromatography'],sub:['잉크가 띠로 번짐','ink bleeding into bands'],desc:['덩어리 자리에 잉크가 앉고, 색이 번지면서 띠로 갈라져요. 무거우면 아래로 흘러내리고, 끌릴수록 멀리 번지고, 뭉칠수록 띠가 또렷해요.','Ink sits where the blob is and its colours separate into bands as they bleed. Weight makes it run down, pull bleeds it further, cohesion keeps the bands crisp.'],
-      sliders:[['spread',['번짐 거리','Bleed'],['가깝게','near'],['멀리','far']],['bands',['띠 수','Bands'],['두 줄','two'],['다섯 줄','five']],['ink',['잉크 진하기','Ink'],['옅게','pale'],['진하게','dense']],['fiber',['종이 결','Paper fibre'],['매끈','smooth'],['결이 보이게','visible']]]}];
+      panel:[['잉크와 띠','Ink and bands'],['번짐 거리, 띠, 잉크, 종이 결, 흘러내림을 조절해요. 겉 재질·속·무늬·배경은 이 방식에서 쓰이지 않아 숨겼어요. 띠 색은 아래 ‘색 팔레트’에서 와요.','Tune the bleed, the bands, the ink, the paper fibre and the drip. Shell material, inside, pattern and background do not act in this look, so they are hidden. Band colours come from the palette below.']],
+      sliders:[['spread',['번짐 거리','Bleed'],['가깝게','near'],['멀리','far']],['bands',['띠 수','Bands'],['두 줄','two'],['다섯 줄','five']],['ink',['잉크 진하기','Ink'],['옅게','pale'],['진하게','dense']],['fiber',['종이 결','Paper fibre'],['매끈','smooth'],['결이 보이게','visible']],['drip',['흘러내림 (무게)','Drip (weight)'],['조금','little'],['많이','long']]]}];
   const tx=a=>Array.isArray(a)?T(a[0],a[1]):a;
   function createLookControls(){
     const L=window.TMLook;if(!L){$('look-card').hidden=true;return}
@@ -336,6 +339,7 @@
     $('look-desc').textContent=tx(o.desc);const pp=$('look-paper');pp.hidden=c.look==='lab';
     for(const b of pp.querySelectorAll('button'))b.setAttribute('aria-pressed',String((P.bg>=.5?1:0)===+b.dataset.bg));
     $('stage').classList.toggle('paper-light',c.look!=='lab'&&!(P.bg>=.5));
+    document.body.dataset.look=c.look;const lp=$('look-panel');lp.hidden=c.look==='lab';if(o.panel){$('look-panel-h').textContent=tx(o.panel[0]);$('look-panel-p').textContent=tx(o.panel[1])}
     const wrap=$('look-sliders');
     if(lookShown!==c.look){lookShown=c.look;wrap.textContent='';
       for(const [k,name,lo,hi] of o.sliders){const d=document.createElement('div');d.className='look-slider';

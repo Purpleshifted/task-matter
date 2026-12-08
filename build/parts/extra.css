@@ -379,3 +379,9 @@
 .langbtn{display:inline-flex;align-items:center;height:32px;padding:2px;border:0;border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(27,30,37,.06),0 4px 14px -6px rgba(27,30,37,.12);cursor:pointer;flex:none;margin-left:6px;font:inherit}
 .langbtn span{display:inline-flex;align-items:center;height:28px;padding:0 9px;border-radius:8px;font-size:12px;font-weight:600;color:#8a8498}
 html[lang="ko"] .langbtn span[data-l="ko"],html[lang="en"] .langbtn span[data-l="en"]{background:#1B1E25;color:#fff}
+/* each look shows only the controls that act in it: the lab's surface controls are hidden in the other looks, which bring their own */
+body[data-look="sphere"] .lab-only,body[data-look="gradient"] .lab-only,body[data-look="chroma"] .lab-only{display:none!important}
+body[data-look="gradient"] .core-row,body[data-look="chroma"] .core-row{display:none!important}
+.look-panel{margin:4px 0 18px;padding:14px 14px 10px;border:1px solid #e3deec;border-radius:12px;background:#faf9fd}
+.look-panel h3{margin:0;font-size:.92rem}.look-panel>p{margin:4px 0 4px;font-size:.76rem;color:#787286;line-height:1.5}
+.look-panel .look-sliders{grid-template-columns:1fr;gap:2px}
