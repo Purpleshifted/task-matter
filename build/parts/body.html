@@ -28,10 +28,11 @@
       <footer class="visual-footer"><span>모양은 과업의 평가가 아니라, 당신의 해석이에요.</span><span class="wordmark">MADE OF POSSIBILITIES</span></footer>
     </section>
     <aside class="control-panel" aria-label="과업의 마음, 기하 요소, 형태, 재질 컨트롤">
+      <div class="look-panel" id="look-panel" hidden><h3 id="look-panel-h"></h3><p id="look-panel-p"></p><div class="look-sliders" id="look-sliders"></div></div>
       <ol class="flow-steps" id="flow-steps" aria-label="만드는 순서"><li data-step="1">할 일</li><li data-step="2">전체 제안</li><li data-step="3">살짝 다듬기</li><li data-step="4">부분 제안</li><li data-step="5">저장</li></ol>
       <div class="task-field"><label for="task-name">어떤 일을 떠올리고 있나요?</label><input id="task-name" type="text" maxlength="80" value="스케치에 선 하나 긋기" placeholder="예: 문장의 마지막 단어 정하기" autocomplete="off"><div class="autoshape"><button type="button" class="autoshape-btn" id="auto-shape"><span aria-hidden="true">✦</span> 전체 제안 받기</button><label class="autoshape-toggle"><input type="checkbox" id="auto-shape-toggle" checked> 입력하면 자동으로</label></div><p class="autoshape-status" id="auto-shape-status" aria-live="polite">할일을 적으면 마음·형태·재질·색을 한 번에 제안해요. 저장한 기록이 쌓일수록 제안이 내 취향을 따라가요.</p></div>
       <section class="partial" aria-labelledby="partial-heading"><h2 id="partial-heading">다듬다 막히면 <small>이 부분만 다시 제안받기</small></h2>
-        <div class="partial-kinds" role="group" aria-label="다시 제안받을 부분"><button type="button" data-kind="shape">형태</button><button type="button" data-kind="color">색</button><button type="button" data-kind="material">재질</button><button type="button" data-kind="mood">마음</button></div>
+        <div class="partial-kinds" role="group" aria-label="다시 제안받을 부분"><button type="button" data-kind="shape">형태</button><button type="button" data-kind="color">색</button><button type="button" data-kind="material" class="lab-only">재질</button><button type="button" data-kind="mood">마음</button></div>
         <p class="partial-status" id="partial-status" aria-live="polite">나머지는 그대로 두고, 고른 부분만 세 가지로 보여줘요.</p><div class="partial-options" id="partial-options"></div></section>
       <div class="final-save"><button type="button" class="button primary" id="final-save">최종 저장</button><span class="record-count" id="record-count"></span></div>
 
@@ -57,7 +58,7 @@
 
       <section class="appearance-panel" aria-labelledby="appearance-heading">
         <div class="appearance-heading"><div><h2 id="appearance-heading">겉과 속</h2><p>같은 형태에 다른 겉면을 입히고, 안에 무엇이 들어 있는지 골라 보세요.</p></div><span class="appearance-tag">MATERIAL STUDY</span></div>
-        <div class="look-panel" id="look-panel" hidden><h3 id="look-panel-h"></h3><p id="look-panel-p"></p><div class="look-sliders" id="look-sliders"></div></div>
+        
         <div class="appearance-row material-row lab-only"><h3 id="material-label">겉 <small>표면의 촉감</small></h3><div class="appearance-options material-options" id="appearance-material" role="group" aria-labelledby="material-label"></div></div>
         <fieldset class="fur-settings lab-only" id="fur-settings" hidden>
           <legend>보송보송한 결</legend>

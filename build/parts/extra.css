@@ -382,6 +382,6 @@ html[lang="ko"] .langbtn span[data-l="ko"],html[lang="en"] .langbtn span[data-l=
 /* each look shows only the controls that act in it: the lab's surface controls are hidden in the other looks, which bring their own */
 body[data-look="sphere"] .lab-only,body[data-look="gradient"] .lab-only,body[data-look="chroma"] .lab-only{display:none!important}
 body[data-look="gradient"] .core-row,body[data-look="chroma"] .core-row{display:none!important}
-.look-panel{margin:4px 0 18px;padding:14px 14px 10px;border:1px solid #e3deec;border-radius:12px;background:#faf9fd}
+.look-panel{margin:0 0 22px;padding:16px 16px 12px;border:1.5px solid #7d63d8;border-radius:14px;background:#faf8ff;box-shadow:0 6px 20px -12px #7d63d855}
 .look-panel h3{margin:0;font-size:.92rem}.look-panel>p{margin:4px 0 4px;font-size:.76rem;color:#787286;line-height:1.5}
 .look-panel .look-sliders{grid-template-columns:1fr;gap:2px}
