@@ -33,10 +33,6 @@ aside p{margin:0 0 10px;font-size:14px;color:#c9ccd4}
 .stages button.on{background:var(--ac);color:#121318;border-color:var(--ac);font-weight:700}
 .btn{padding:0 14px;width:100%}
 .btn:hover,.stages button:hover{border-color:var(--ac)}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
-.row input{font:inherit;font-size:14px;color:var(--ink);background:#1b1e25;border:1px solid #30343e;border-radius:10px;min-height:40px;padding:0 12px}
-.row input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
-.row .btn{width:auto}
 label.tg{display:flex;gap:10px;align-items:center;font-size:14px;margin:8px 0;cursor:pointer}
 label.tg input{width:18px;height:18px;accent-color:var(--ac)}
 .gest{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:0;font-size:13.5px}
@@ -80,8 +76,6 @@ a{color:var(--ac)}
 <aside>
 <h1>원형 기기 프로토타입</h1>
 <p>책상 위 원형 화면에서 하루를 한 바퀴 보내 보는 시험판이에요. 터치만 써요. 화면 안을 손가락이나 마우스로 조작해요.</p>
-<h2>폰에서 한 줄 적기 (이 칸이 폰 역할이에요)</h2>
-<div class="row"><input id="line" type="text" maxlength="40" placeholder="예: 세탁기 필터 청소 10분" aria-label="할 일 한 줄"><button class="btn" id="send">기기로</button></div>
 <h2>지금 화면</h2>
 <p id="where"></p>
 <h2>통제권 단계 (판정 두 번마다 저절로 올라가요)</h2>
@@ -93,14 +87,14 @@ a{color:var(--ac)}
 <dl class="gest">
 <dt>가운데 탭</dt><dd>그 화면의 주 동작 (홈에서는 하루 보내기)</dd>
 <dt>테두리 밀기</dt><dd>테두리를 따라 손가락으로 밀어 더미 넘기기</dd>
-<dt>테두리 조각 탭</dt><dd>호로 나뉜 선택지 (홈의 만들기와 오늘, 모양 값 1–5)</dd>
+<dt>테두리 조각 탭</dt><dd>호로 나뉜 선택지 (홈의 오늘, 체크인 답, 판정)</dd>
 <dt>가운데 길게</dt><dd>일찍 끝내기, 하루 마무리, 하루 닫기</dd>
 <dt>위에서 아래로</dt><dd>뒤로(홈으로), 체크인 건너뛰기</dd>
 <dt>두 번 탭</dt><dd>원판에서 축 안으로 (단계 5)</dd>
 </dl>
 <h2>서버로 보낼 것 (폰과 맞추는 값)</h2>
 <ol id="log"></ol>
-<p class="note" style="margin-top:12px">가운데 큰 덩어리는 랩 렌더러(matter-core.js)가 실시간으로 그리고, 테두리의 작은 덩어리는 같은 렌더러로 한 번 그린 그림이에요. 껍질 모양은 축, 색은 프로젝트, 크기는 예상 시간이에요. 속의 종류는 부담에 따라 서리, 연기, 실타래, 알갱이, 마블, 수정 순으로 정해지고, 할 일의 다섯 모양 값은 속의 상태와 움직임으로 보여요(무게는 속이 차오르는 정도, 끌림은 속의 빛, 긴장은 껍질 떨림, 급함은 박동, 뭉침은 속이 뭉치는 정도). 체크인 기분은 덩어리를 바꾸지 않아요. 형태 만들기에서 로그인 없이 저장한 할 일이 있으면 더미에 같이 올라와요.</p>
+<p class="note" style="margin-top:12px">가운데 큰 덩어리는 랩 렌더러(matter-core.js)가 실시간으로 그리고, 테두리의 작은 덩어리는 같은 렌더러로 한 번 그린 그림이에요. 껍질 모양은 축, 색은 프로젝트, 크기는 예상 시간이에요. 속의 종류는 부담에 따라 서리, 연기, 실타래, 알갱이, 마블, 수정 순으로 정해지고, 할 일의 다섯 모양 값은 속의 상태와 움직임으로 보여요(무게는 속이 차오르는 정도, 끌림은 속의 빛, 긴장은 껍질 떨림, 급함은 박동, 뭉침은 속이 뭉치는 정도). 체크인 기분은 덩어리를 바꾸지 않아요. 모양 만들기는 기기에서 하지 않고 폰과 웹에서 해요. 형태 만들기에서 로그인 없이 저장한 할 일이 있으면 더미에 같이 올라와요.</p>
 <p class="note"><a href="/">홈</a> · <a href="/planner">플래너</a> · <a href="/tasks">형태 만들기</a></p>
 </aside>
 </div>
@@ -148,17 +142,15 @@ const SAMPLE=[
  {id:'d3',name:'중간고사 복습',axis:'classes',proj:'exam',min:50,burden:.8,h2:20,mind:{w:4,u:3}},
 ];
 /* felt burden picks the kind of inside, light to heavy */
-const KINDS=['frost','smoke','thread','grains','marble','crystal'],KIND_KO={frost:'서리',smoke:'연기',thread:'실타래',grains:'알갱이',marble:'마블',crystal:'수정'};
+const KINDS=['frost','smoke','thread','grains','marble','crystal'];   /* 서리, 연기, 실타래, 알갱이, 마블, 수정 */
 const coreOf=b=>KINDS[Math.min(5,Math.floor(Math.max(0,+b||0)*6))];
-const burdenKo=b=>b<.34?'가벼움':b<.67?'보통':'무거움';
 /* size follows the estimated minutes on the deck's curve (quick to grow at first, then levels off) */
 const szOf=t=>150+170*(1-Math.exp(-t.min/40));
 const short=(s,n=14)=>s.length>n?s.slice(0,n-1)+'…':s;
 function guestTasks(){try{const g=JSON.parse(localStorage.getItem('tm-guest-tasks')||'null');if(!g||!Array.isArray(g.tasks))return [];
  return g.tasks.filter(t=>t&&SK.SH[t.shape]&&(!t.status||t.status==='open')).slice(0,8).map((t,i)=>({id:'g'+(t.id||i),name:String(t.name||'할 일'),axis:AXES[t.axis]?t.axis:'project',proj:null,min:Math.max(5,+t.mins||25),burden:.5,mine:true,
   icon:{shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||(t.lab?null:SK.PAL.vivid[t.col|0]||SK.PAL.vivid[0]),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch,roll:t.roll,lab:t.lab||null}}))}catch(e){return []}}
-const GUEST=guestTasks();let TASKS=[...GUEST,...SAMPLE];
-const retask=()=>{TASKS=[...(S.made||[]),...GUEST,...SAMPLE]};   /* tasks made on the device come first */
+const TASKS=[...guestTasks(),...SAMPLE];
 const byId=id=>TASKS.find(t=>t.id===id);
 function iconOf(t){if(t.icon)return t.icon;const sub=(SUBS[t.axis]||[]).find(p=>p.id===t.proj),h=sub?sub.h:AXES[t.axis].h;
  /* clear glass shell in the axis' shape; the two colours are the project hue and the task's second hue; inner:1 sends the five values to the inside */
@@ -199,9 +191,8 @@ function liveLoop(ts){if(!liveOn||!LV)return;if(ts-liveT>=30&&!document.hidden){
 
 /* ---------- state: browser only, like the demo ---------- */
 const KEY='tm-device-proto:v1';
-const fresh=()=>({scr:'home',made:[],mk:null,mi:0,top:null,stage:1,day:1,phase:'am',ck:{am:null,pm:null},mood:{am:null,pm:null},qi:0,off:0,box:null,el:0,mins:25,motiv:null,verdicts:[],nV:0,knob:null,ang:{},inner:null,ipos:{},log:[]});
+const fresh=()=>({scr:'home',stage:1,day:1,phase:'am',ck:{am:null,pm:null},mood:{am:null,pm:null},qi:0,off:0,box:null,el:0,mins:25,motiv:null,verdicts:[],nV:0,knob:null,ang:{},inner:null,ipos:{},log:[]});
 let S;try{S={...fresh(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){S=fresh()}
-if(!Array.isArray(S.made))S.made=[];retask();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let fast=true,lastAct=performance.now(),HITS=[],dispMins=null,asleep=false;
 function log(kind,val){const d=new Date(),t=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');S.log.unshift([t,kind,val]);S.log=S.log.slice(0,12)}
@@ -238,8 +229,7 @@ const innerW=a=>S.ipos[a]?wFrom(S.ipos[a],SUBS[a].map((p,i)=>[p.id,subPos(a,i)])
 /* the AI's order: axes take turns in proportion to the disc; inside an axis the inner disc leads (stage 5) */
 function pile(){const by={};openTasks().forEach(t=>(by[t.axis]=by[t.axis]||[]).push(t));const W=weights();
  for(const a in by){const iw=S.stage>=5&&innerW(a);by[a].sort((x,y)=>(y.mine?1:0)-(x.mine?1:0)||(iw?(iw[y.proj]||0)-(iw[x.proj]||0):0))}
- const out=[],cnt={};while(Object.values(by).some(l=>l.length)){let best=null,bv=-1;for(const a in by){if(!by[a].length)continue;const v=(W[a]||.05)/(1+(cnt[a]||0));if(v>bv){bv=v;best=a}}out.push(by[best].shift());cnt[best]=(cnt[best]||0)+1}
- if(S.top){const i=out.findIndex(t=>t.id===S.top);if(i>0)out.unshift(out.splice(i,1)[0])}return out}   /* a blob just made waits at the top spot */
+ const out=[],cnt={};while(Object.values(by).some(l=>l.length)){let best=null,bv=-1;for(const a in by){if(!by[a].length)continue;const v=(W[a]||.05)/(1+(cnt[a]||0));if(v>bv){bv=v;best=a}}out.push(by[best].shift());cnt[best]=(cnt[best]||0)+1}return out}
 
 /* ---------- time ---------- */
 const box=()=>S.box&&byId(S.box);
@@ -251,13 +241,13 @@ const STAGE_MSG={2:'새 조작: 작업 시간 (위쪽 호)',3:'새 조작: 균�
 
 /* ---------- screens ---------- */
 const SCR={
-home:{where:'홈: 시각과 다음 덩어리. 가운데를 누르면 하루 보내기(체크인을 아직 안 했으면 거기부터), 아래 두 조각은 만들기와 오늘. 한동안 안 만지면 시계와 덩어리만 남는 대기 화면으로 어두워지고, 아무 데나 누르면 깨어나요.',
+home:{where:'홈: 시각과 다음 덩어리. 가운데를 누르면 하루 보내기(체크인을 아직 안 했으면 거기부터), 아래 조각은 오늘(체크인과 오늘 돌아보기). 모양 만들기는 기기에 없고 폰과 웹에서 해요. 한동안 안 만지면 시계와 덩어리만 남는 대기 화면으로 어두워지고, 아무 데나 누르면 깨어나요.',
  draw(){const d=new Date(),due=!S.ck[S.phase],nx=pile()[0],pm=S.phase==='pm';
   return seg(372,0,0,'#1a1d24',14)+(due?`<circle class="glow" cx="400" cy="400" r="372" fill="none" stroke="${AC}" stroke-width="14"/>`:'')
   +T(400,150,46,`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`,'#9aa0ad',500)
   +(nx?big(nx,400,345,Math.min(290,szOf(nx)+20),'class="float" opacity=".85"')+T(400,532,30,'다음 · '+short(nx.name),'#c9ccd4'):T(400,380,30,'오늘 더미가 비었어요','#c9ccd4'))
   +`<g id="chrome" opacity="${asleep?0:1}">`+T(400,574,21,due?(pm?'가운데를 누르면 저녁 체크인':'가운데를 누르면 아침 체크인부터'):(pm?'가운데를 누르면 오늘 돌아보기':'가운데를 누르면 하루 보내기'),'#6b7080')
-  +chips(['만들기','오늘'],due?1:-1,i=>i?go(S.ck[S.phase]?'eve':'grid'):go('make'),118,242)+`</g>`},
+  +chips(['오늘'],due?0:-1,()=>go(S.ck[S.phase]?'eve':'grid'),146,214)+`</g>`},
  center(){go(S.ck[S.phase]?(S.phase==='pm'?'eve':'pick'):'grid')}},
 grid:{where:'체크인 1단계: 정동 격자. 원 전체가 격자예요. 지금 기분 자리를 한 번 눌러요. 위에서 아래로 쓸면 건너뛰기.',
  draw(){const m=S.mood[S.phase];HITS.push({pad:1,r:330,act:(x,y)=>{S.mood[S.phase]=[+((x-C)/330).toFixed(2),+((C-y)/330).toFixed(2)];log('checkin.grid',`${S.phase} v=${S.mood[S.phase][0]} a=${S.mood[S.phase][1]}`);render();setTimeout(()=>{if(S.scr==='grid')go('ask')},380)}});
@@ -279,7 +269,7 @@ pick:{where:'고르기: 테두리를 손가락으로 밀면 더미 덩어리가 
   L.forEach((it,i)=>{let rel=((i-S.off)%n+n)%n;if(rel>n/2)rel-=n;const a=rel*step;if(n>8&&Math.abs(a)>165)return;const[x,y]=P(a,330);
    s+=im(it,x,y,i===sel?96:84,256,i===sel?'':'opacity=".9"');HITS.push({c:1,x,y,r:52,act:()=>{S.off+=rel;render()}})});
   const sz=szOf(t);
-  s+=big(t,400,375,sz,'class="float"')+T(400,560,30,t.name.length>14?t.name.slice(0,13)+'…':t.name,'#ffffff',600)+T(400,598,22,`${t.min}분 · ${AXES[t.axis].ko}${t.mine?' · 내 형태':''}${t.made?' · 직접 만듦':''}`,'#8a8f9c');
+  s+=big(t,400,375,sz,'class="float"')+T(400,560,30,t.name.length>14?t.name.slice(0,13)+'…':t.name,'#ffffff',600)+T(400,598,22,`${t.min}분 · ${AXES[t.axis].ko}${t.mine?' · 내 형태':''}`,'#8a8f9c');
   if(S.stage>=3){s+=`<circle cx="400" cy="648" r="20" fill="${AC}"/><circle cx="400" cy="648" r="31" fill="none" stroke="${AC}" opacity=".35" stroke-width="2"/>`;HITS.unshift({c:1,x:400,y:648,r:40,act:()=>go('disc')})}
   return s},
  rotate(d,ph){const n=pile().length||1,step=n<=8?360/n:40;if(ph==='end'){S.off=Math.round(S.off);save();render();return}S.off-=d/step;render()},
@@ -334,50 +324,15 @@ eve:{where:'저녁 고리: 오늘 판정이 시계 자리에 둘러앉아요. �
  long(){if(S.phase==='am'){S.phase='pm';log('day.evening','하루 마무리');go(S.ck.pm?'eve':'grid');return}
   log('day.close',`${S.day}일차 판정 ${S.verdicts.length}개`);S.day++;S.verdicts=[];S.ck={am:null,pm:null};S.mood={am:null,pm:null};S.phase='am';S.off=0;toast(`${S.day}일차로 넘어갔어요`);go('home')},
  back(){go('home')}},
-make:{where:'만들기 1: 폰에서 적은 한 줄을 Jev가 먼저 덩어리로 빚어요(축, 시간, 부담). 가운데를 누르면 이대로 더미에 넣고, 아래 조각을 누르면 다섯 모양 값을 하나씩 답해요. 여기서는 옆의 입력 칸이 폰 역할이고, Jev 자리는 낱말 몇 개로 짐작하는 임시 규칙이에요.',
- draw(){const t=S.mk;if(!t)return T(400,292,22,'만들기','#8a8f9c')+T(400,366,34,'폰에서 할 일을 한 줄','#ffffff',600)+T(400,414,34,'적어 보내 주세요','#ffffff',600)+T(400,500,21,'가운데를 누르면 예시 한 줄로 해 보기','#6b7080')+T(400,536,19,'위에서 아래로 쓸면 홈','#5f6472');
-  return T(400,122,20,'폰에서 적은 한 줄','#8a8f9c')+T(400,166,32,short(t.name,15),'#ffffff',600)+big(t,400,350,Math.min(270,szOf(t)))
-  +T(400,536,24,`${AXES[t.axis].ko} · ${t.min}분 · ${burdenKo(t.burden)}`,'#c9ccd4')+T(400,572,20,'Jev가 먼저 빚어 둔 모양 · 가운데를 누르면 더미에','#6b7080')
-  +chips(['느낌이 달라요'],-1,()=>{S.mi=0;go('mk5')},150,210)},
- center(){if(!S.mk){S.mk=jev(EX[S.made.length%EX.length]);log('task.line',S.mk.name);render();return}addMade()},
- back(){go('home')}},
-mk5:{where:'만들기 2: 다섯 모양 값을 하나씩. 아래 조각을 누르는 대로 덩어리가 그 자리에서 바뀌어요. 가운데를 누르면 다음 값이에요. 슬라이더는 없어요.',
- draw(){const t=S.mk;if(!t)return '';const[k,q,lo,hi,hint]=MQ[S.mi];
-  return T(400,118,20,`모양 값 ${S.mi+1} / 5`,'#8a8f9c')+T(400,164,31,q,'#ffffff',600)+big(t,400,350,Math.min(270,szOf(t)))
-  +T(400,530,20,hint,'#8a8f9c')+T(400,572,19,S.mi<4?'가운데를 누르면 다음 값':'가운데를 누르면 마치기','#5f6472')
-  +T(204,574,19,lo,'#a3a8b4',600)+T(596,574,19,hi,'#a3a8b4',600)
-  +chips(['1','2','3','4','5'],t.mind[k],i=>{t.mind[k]=i;log('task.value',`${MQ_KO[k]} ${i+1}/5`);render()})},
- center(){if(S.mi<4){S.mi++;render()}else go('mkdone')},
- back(){if(S.mi>0){S.mi--;render()}else go('make')}},
-mkdone:{where:'만들기 3: 가운데를 누르면 더미에 들어가고, 고르기 화면 맨 위 자리에 그 덩어리가 와요.',
- draw(){const t=S.mk;if(!t)return '';return T(400,122,20,'다 됐어요','#8a8f9c')+T(400,166,32,short(t.name,15),'#ffffff',600)+big(t,400,350,Math.min(270,szOf(t)),'class="float"')
-  +T(400,548,27,'가운데를 누르면 더미에 넣기','#ffffff',600)+T(400,588,19,'위에서 아래로 쓸면 값 다시 보기','#5f6472')},
- center(){addMade()},
- back(){S.mi=4;go('mk5')}},
 };
-/* ---------- making (새 모양 만들기): one line from the phone, Jev shapes it first, then the five values one at a time ---------- */
-const MQ=[['w','이 일, 얼마나 무겁게 느껴져요?','가벼움','무거움','누르는 대로 속이 차오르거나 가벼워져요'],
- ['a','얼마나 하고 싶은 일이에요?','안 끌림','끌림','끌릴수록 속에 빛이 들어와요'],
- ['t','떠올리면 얼마나 긴장돼요?','느긋','팽팽','팽팽할수록 껍질이 떨려요'],
- ['u','얼마나 급한 일이에요?','여유','급함','급할수록 덩어리가 빨리 뛰어요'],
- ['o','한 덩어리로 잡히는 일이에요?','흩어짐','뭉침','잡힐수록 속이 한데 뭉쳐요']],MQ_KO={w:'무게',a:'끌림',t:'긴장',u:'급함',o:'뭉침'};
-const EX=['세탁기 필터 청소 10분','발표 자료 목차 잡기','교수님 메일 답장'];
-/* stand-in for Jev: reads a few words to guess the axis, minutes and felt burden. The real one reads the record. */
-function jev(line){const s=String(line).trim().slice(0,40),has=r=>r.test(s);
- const axis=has(/빨래|청소|설거지|장보|필터|정리|쓰레기|요리/)?'chores':has(/수업|과제|시험|읽기|강의|복습|숙제/)?'classes':has(/회고|메일|답장|연락|계획|주간|전화|예약/)?'weekly':'project';
- const m=s.match(/(\d{1,3})\s*분/),min=m?Math.min(120,Math.max(5,+m[1])):{chores:15,weekly:20,classes:40,project:45}[axis];
- const burden=has(/시험|논문|발표|마감|세금|병원|면접/)?.8:axis==='chores'?.2:axis==='weekly'?.36:.5;
- return {id:'m'+Date.now().toString(36),name:s,axis,proj:null,min,burden,made:true,h2:(AXES[axis].h+50)%360,mind:{w:Math.round(burden*4),a:2,t:2,u:has(/오늘|지금|급|마감|내일/)?3:2,o:2}}}
-function addMade(){const t=S.mk;if(!t)return;S.made=[t,...S.made].slice(0,12);S.mk=null;S.top=t.id;S.off=0;retask();
- log('task.make',`${t.name} · ${AXES[t.axis].ko} · ${t.min}분 · 속 ${KIND_KO[coreOf(t.burden)]} · ${['w','a','t','u','o'].map(k=>t.mind[k]+1).join('')}`);toast('더미 맨 위에 놓았어요');go('pick')}
 function skipCheckin(){S.ck[S.phase]='skip';log('checkin.skip',S.phase);toast('괜찮아요, 오늘은 여기까지만');go(S.phase==='am'?'pick':'eve')}
-function verdict(v){const t=box();if(!t)return;if(S.top===t.id)S.top=null;S.verdicts.push({id:t.id,v,at:Date.now(),mins:S.mins,motiv:S.motiv});log('box.verdict',`${t.name} · ${v}`);S.box=null;S.el=0;S.nV++;
+function verdict(v){const t=box();if(!t)return;S.verdicts.push({id:t.id,v,at:Date.now(),mins:S.mins,motiv:S.motiv});log('box.verdict',`${t.name} · ${v}`);S.box=null;S.el=0;S.nV++;
  if(S.nV%2===0&&S.stage<5){S.stage++;log('stage.up',`단계 ${S.stage}`);toast(STAGE_MSG[S.stage])}go('home')}
 function go(n){S.scr=n;if(n==='ask')S.qi=0;if(n!=='disc')S.inner=null;dispMins=null;save();render()}
 
 /* ---------- render ---------- */
 const g=document.getElementById('g'),svg=document.getElementById('scr');
-function render(){if(!SCR[S.scr]||((S.scr==='start'||S.scr==='work'||S.scr==='verdict')&&!box()))S.scr=box()?'work':'home';if((S.scr==='mk5'||S.scr==='mkdone')&&!S.mk)S.scr='make';HITS=[];liveReq=null;g.innerHTML=SCR[S.scr].draw();syncLive();side()}
+function render(){if(!SCR[S.scr]||((S.scr==='start'||S.scr==='work'||S.scr==='verdict')&&!box()))S.scr=box()?'work':'home';HITS=[];liveReq=null;g.innerHTML=SCR[S.scr].draw();syncLive();side()}
 function side(){document.getElementById('where').textContent=SCR[S.scr].where;
  document.getElementById('stages').innerHTML=[1,2,3,4,5].map(i=>`<button data-s="${i}" class="${i===S.stage?'on':''}" aria-pressed="${i===S.stage}">${i}</button>`).join('');
  document.getElementById('log').innerHTML=S.log.length?S.log.map(([t,k,v])=>`<li>${esc(t)} <b>${esc(k)}</b> ${esc(v)}</li>`).join(''):'<li>아직 없음</li>'}
@@ -412,13 +367,7 @@ function wake(){lastAct=performance.now();asleep=false;document.getElementById('
 document.getElementById('stages').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;S.stage=+b.dataset.s;S.inner=null;if(S.stage<3&&S.scr==='disc')S.scr='pick';log('stage.set',`단계 ${S.stage}`);save();render()});
 document.getElementById('fast').addEventListener('change',e=>{fast=e.target.checked});
 document.getElementById('real').addEventListener('change',e=>{document.getElementById('dev').classList.toggle('real',e.target.checked)});
-document.getElementById('reset').addEventListener('click',()=>{S=fresh();retask();save();toast('처음부터');render()});
-/* the phone's part: one typed line goes to the device */
-const lineEl=document.getElementById('line');
-function sendLine(){const v=lineEl.value.trim();if(!v)return;S.mk=jev(v);S.mi=0;log('task.line',v);lineEl.value='';wake();
- if(box()){toast('하던 일을 마치면 홈의 만들기에 있어요');save();side();return}go('make')}
-document.getElementById('send').addEventListener('click',sendLine);
-lineEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();sendLine()}});
+document.getElementById('reset').addEventListener('click',()=>{S=fresh();save();toast('처음부터');render()});
 
 /* ---------- clock ---------- */
 let prev=performance.now(),idleMin=-1;
