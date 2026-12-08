@@ -20,6 +20,9 @@ body{background:#0f1014 radial-gradient(120% 90% at 30% 20%,#1b1d24 0,#0f1014 60
 #scr:focus-visible{box-shadow:0 0 0 3px var(--ac)}
 #scr text{font-family:"IBM Plex Sans KR",system-ui,sans-serif;pointer-events:none}
 #scr image{pointer-events:none}
+.scrw{position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;isolation:isolate}
+/* the big blob in the middle, drawn live by the lab renderer on black and laid over the screen with screen blending */
+#live{position:absolute;display:none;pointer-events:none;mix-blend-mode:screen;transition:opacity .8s}
 .cap{font-size:13px;color:var(--mute);text-align:center;max-width:60ch}
 aside{background:#15171d;border:1px solid var(--line);border-radius:16px;padding:18px;align-self:start;position:sticky;top:24px;max-height:calc(100svh - 48px);overflow:auto}
 aside h1{font-size:20px;margin:0 0 6px;line-height:1.25}
@@ -56,7 +59,8 @@ a{color:var(--ac)}
 <div class="app">
 <main class="stagebox">
 <div class="dev" id="dev">
-<svg id="scr" viewBox="0 0 800 800" tabindex="0" role="application" aria-label="원형 기기 화면. 화살표로 링 돌리기, Enter로 가운데 누르기, Esc로 뒤로">
+<div class="scrw">
+<svg id="scr" viewBox="0 0 800 800" tabindex="0" role="application" aria-label="원형 기기 화면. 화살표로 더미 넘기기, Enter로 가운데 누르기, Esc로 뒤로">
 <defs><clipPath id="cl"><circle cx="400" cy="400" r="400"/></clipPath></defs>
 <g clip-path="url(#cl)"><g id="g"></g>
 <circle id="dim" cx="400" cy="400" r="400" fill="#000" opacity="0" pointer-events="none"/>
@@ -64,12 +68,14 @@ a{color:var(--ac)}
 <g id="toast" opacity="0" pointer-events="none"><rect id="tr" x="150" y="84" width="500" height="58" rx="29" fill="#b3a9ff"/><text id="tt" x="400" y="122" font-size="25" font-weight="700" fill="#121318" text-anchor="middle"></text></g>
 </g>
 </svg>
+<canvas id="live" width="384" height="384" aria-hidden="true"></canvas>
 </div>
-<p class="cap">3.4인치 800×800 원형 터치 화면 가정. 덩어리는 랩 렌더러로 그려요. 기록은 이 브라우저에만 남아요.</p>
+</div>
+<p class="cap">3.4인치 800×800 원형 터치 화면 가정. 가운데 덩어리는 랩 렌더러가 실시간으로 그려요. 기록은 이 브라우저에만 남아요.</p>
 </main>
 <aside>
 <h1>원형 기기 프로토타입</h1>
-<p>책상 위 원형 화면에서 하루 고리를 돌려 보는 시험판이에요. 화면 안을 손가락이나 마우스로 조작해요.</p>
+<p>책상 위 원형 화면에서 하루를 한 바퀴 보내 보는 시험판이에요. 터치만 써요. 화면 안을 손가락이나 마우스로 조작해요.</p>
 <h2>지금 화면</h2>
 <p id="where"></p>
 <h2>통제권 단계 (판정 두 번마다 저절로 올라가요)</h2>
@@ -80,15 +86,15 @@ a{color:var(--ac)}
 <h2>손동작</h2>
 <dl class="gest">
 <dt>가운데 탭</dt><dd>그 화면의 주 동작</dd>
-<dt>링 돌리기</dt><dd>테두리를 따라 원을 그리며 끌기</dd>
-<dt>링 조각 탭</dt><dd>호로 나뉜 선택지</dd>
+<dt>테두리 밀기</dt><dd>테두리를 따라 손가락으로 밀어 더미 넘기기</dd>
+<dt>테두리 조각 탭</dt><dd>호로 나뉜 선택지</dd>
 <dt>가운데 길게</dt><dd>일찍 끝내기, 하루 마무리, 하루 닫기</dd>
 <dt>위에서 아래로</dt><dd>뒤로, 체크인 건너뛰기</dd>
 <dt>두 번 탭</dt><dd>원판에서 축 안으로 (단계 5)</dd>
 </dl>
 <h2>서버로 보낼 것 (폰과 맞추는 값)</h2>
 <ol id="log"></ol>
-<p class="note" style="margin-top:12px">렌더 방식은 아직 정하지 않았어요. 가장 빠른 쪽으로, 기기에서 랩 렌더러(matter-core.js)를 바로 돌린다고 가정했어요. 형태 만들기에서 로그인 없이 저장한 할 일이 있으면 더미에 같이 올라와요.</p>
+<p class="note" style="margin-top:12px">가운데 큰 덩어리는 랩 렌더러(matter-core.js)가 실시간으로 그려서 속이 천천히 움직여요. 테두리의 작은 덩어리는 같은 렌더러로 한 번 그린 그림이에요. 속은 알갱이, 불씨, 실타래, 연기, 마블, 서리, 수정 일곱 가지예요. 형태 만들기에서 로그인 없이 저장한 할 일이 있으면 더미에 같이 올라와요.</p>
 <p class="note"><a href="/">홈</a> · <a href="/planner">플래너</a> · <a href="/tasks">형태 만들기</a></p>
 </aside>
 </div>
@@ -102,6 +108,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
+/* the seven rich insides (속): the lab renderer draws them only where this switch is on, so the lab and planner stay as they were */
+window.TM_RICH_CORES=true;
 /* ===== copied from planner.html by build.py: shape kit ===== */
 /*@@SK@@*/
 /* ===== copied from planner.html by build.py: check-in sentence bank ===== */
@@ -121,15 +129,15 @@ const SUBS={project:[{id:'thesis',ko:'논문',h:222},{id:'port',ko:'포트폴리
  chores:[{id:'laundry',ko:'빨래',h:142},{id:'clean',ko:'청소',h:166},{id:'shop',ko:'장보기',h:188}],
  classes:[{id:'read',ko:'읽기',h:300},{id:'assign',ko:'과제',h:324},{id:'exam',ko:'시험',h:346}]};
 const SAMPLE=[
- {id:'a1',name:'논문 3장 초안',axis:'project',proj:'thesis',min:90,burden:.88},
- {id:'a2',name:'포트폴리오 사진 고르기',axis:'project',proj:'port',min:45,burden:.42},
- {id:'a3',name:'사이드 앱 버그 하나',axis:'project',proj:'side',min:30,burden:.58},
- {id:'b1',name:'주간 회고 쓰기',axis:'weekly',proj:'review',min:25,burden:.3},
- {id:'b2',name:'이메일 답장 3개',axis:'weekly',proj:'mail',min:20,burden:.72},
+ {id:'a1',name:'논문 3장 초안',axis:'project',proj:'thesis',min:90,burden:.88,core:'marble',h2:36,mind:{w:4,u:1}},
+ {id:'a2',name:'포트폴리오 사진 고르기',axis:'project',proj:'port',min:45,burden:.42,core:'grains',h2:330,mind:{a:4}},
+ {id:'a3',name:'사이드 앱 버그 하나',axis:'project',proj:'side',min:30,burden:.58,core:'crystal',h2:190,mind:{t:3}},
+ {id:'b1',name:'주간 회고 쓰기',axis:'weekly',proj:'review',min:25,burden:.3,core:'frost',h2:262},
+ {id:'b2',name:'이메일 답장 3개',axis:'weekly',proj:'mail',min:20,burden:.72,core:'ember',h2:48,mind:{u:4,t:3}},
  {id:'c1',name:'빨래 개기',axis:'chores',proj:'laundry',min:15,burden:.06},
- {id:'c2',name:'세탁기 필터 청소',axis:'chores',proj:'clean',min:10,burden:.22},
- {id:'d1',name:'수업 읽기 자료',axis:'classes',proj:'read',min:40,burden:.62},
- {id:'d3',name:'중간고사 복습',axis:'classes',proj:'exam',min:50,burden:.8},
+ {id:'c2',name:'세탁기 필터 청소',axis:'chores',proj:'clean',min:10,burden:.22,core:'smoke',h2:228},
+ {id:'d1',name:'수업 읽기 자료',axis:'classes',proj:'read',min:40,burden:.62,core:'thread',h2:262},
+ {id:'d3',name:'중간고사 복습',axis:'classes',proj:'exam',min:50,burden:.8,mind:{w:4,u:3}},
 ];
 const surfOf=b=>b<.1?'fur':b<.25?'flock':b<.4?'jelly':b<.55?'pearl':b<.7?'ceramic':b<.82?'chrome':'obsidian';
 function guestTasks(){try{const g=JSON.parse(localStorage.getItem('tm-guest-tasks')||'null');if(!g||!Array.isArray(g.tasks))return [];
@@ -138,7 +146,10 @@ function guestTasks(){try{const g=JSON.parse(localStorage.getItem('tm-guest-task
 const TASKS=[...guestTasks(),...SAMPLE];
 const byId=id=>TASKS.find(t=>t.id===id);
 function iconOf(t){if(t.icon)return t.icon;const sub=(SUBS[t.axis]||[]).find(p=>p.id===t.proj),h=sub?sub.h:AXES[t.axis].h;
- return {shape:AXES[t.axis].shape,pa:.5,pb:.5,hex:hsl2hex(h,64,56),surf:surfOf(t.burden),grow:.5}}
+ /* a task with an inside (속) gets a clear glass shell so the inside is what you see; its two colours are the project hue and the task's second hue.
+    mind here is the task's own five shape values (무게 w, 끌림 a, 긴장 t, 급함 u, 뭉침 o), never the day's check-in. */
+ if(t.core)return {shape:AXES[t.axis].shape,pa:.5,pb:.5,hex:hsl2hex(h,72,54),hex2:hsl2hex(t.h2??(h+40)%360,74,56),surf:'glass',core:t.core,grow:.5,mind:t.mind};
+ return {shape:AXES[t.axis].shape,pa:.5,pb:.5,hex:hsl2hex(h,64,56),surf:surfOf(t.burden),grow:.5,mind:t.mind}}
 
 /* render once per value set; data URLs become short blob URLs so redraws stay cheap */
 const IMG=new Map();
@@ -146,6 +157,32 @@ function img(t,size){const o=iconOf(t),k=JSON.stringify(o)+'|'+size;if(IMG.has(k
  try{u=SK.url(o,'gloss',size)||'';if(u.startsWith('data:')){const i=u.indexOf(','),h=u.slice(5,i),b=u.slice(i+1),bin=h.includes('base64')?atob(b):decodeURIComponent(b),arr=new Uint8Array(bin.length);
   for(let j=0;j<bin.length;j++)arr[j]=bin.charCodeAt(j)&255;u=URL.createObjectURL(new Blob([arr],{type:h.split(';')[0]}))}}catch(e){console.warn('render',e)}
  IMG.set(k,u);return u}
+
+/* ---------- live blob: the one big blob in the middle is drawn every frame, so its inside sways and only the blob beats ---------- */
+const liveC=document.getElementById('live'),STILL=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let LV=null,liveReq=null,liveKey='',livePx=0,liveOn=false,liveT=0;
+function liveR(){if(LV!==null)return LV;
+ try{if(typeof window.MatterRenderer!=='function'||!SK.lab)return LV=false;LV=new window.MatterRenderer(liveC,{onError:e=>{console.warn('live blob lost',e);LV=false;liveOn=false;render()}});LV.quality=64;LV.setMotion(!STILL);return LV}
+ catch(e){console.warn('live blob unavailable',e);return LV=false}}
+/* asks for the live blob at (cx,cy); falls back to the still picture when the renderer is not there */
+const big=(t,cx,cy,sz,ex='')=>{if(liveR()){liveReq={t,cx,cy,sz};return ''}return im(t,cx,cy,sz,512,ex)};
+/* where the blob sits in the renderer's frame and how much of it it fills, read once per task after a first draw, so every shape lands
+   on the asked centre at the asked size (the lab frames shapes on a floor, not by their middle) */
+function liveFit(){const bb=LV.mesh&&LV.mesh.geometry&&LV.mesh.geometry.boundingBox;if(!bb)return null;let x0=9,x1=-9,y0=9,y1=-9;const v=new THREE.Vector3();
+ for(let i=0;i<8;i++){v.set(i&1?bb.max.x:bb.min.x,i&2?bb.max.y:bb.min.y,i&4?bb.max.z:bb.min.z);LV.mesh.localToWorld(v);v.project(LV.camera);x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y)}
+ const ext=Math.max(x1-x0,y1-y0)/2;return ext>.05&&ext<2?{cx:.5+(x0+x1)/4,cy:.5-(y0+y1)/4,ext}:null}
+function liveSize(px){livePx=px;LV.setSize(px,px,1);LV.camera.position.z=4.7}   /* a little closer than the lab's view: the blob is all this canvas shows */
+function syncLive(){const q=liveReq;liveReq=null;if(!q||!LV){liveC.style.display='none';liveOn=false;return}
+ const o=iconOf(q.t),k=JSON.stringify(o),st=liveC.style;let dirty=false;
+ try{if(!livePx)liveSize(384);
+  if(k!==liveKey){liveKey=k;const P=SK.lab(o,'gloss');LV.setAxes(P.axes);LV.setAppearance({...P.appearance,background:'dark',shadow:false});LV.setRotation(P.yaw,P.pitch,P.roll);
+   const w=LV.backgrounds&&LV.backgrounds.white;if(w&&w.isColor)LV.scene.background=w.clone().setRGB(0,0,0);
+   LV.setMotion(false);LV.setTime(0);LV.render();LV.fit=liveFit()||{cx:.5,cy:.52,ext:.5};LV.setMotion(!STILL);dirty=true}
+  const f=LV.fit,D=Math.min(780,q.sz*.92/f.ext);st.display='block';st.left=(q.cx-f.cx*D)/8+'%';st.top=(q.cy-f.cy*D)/8+'%';st.width=st.height=D/8+'%';
+  const px=Math.max(192,Math.min(576,Math.round(liveC.getBoundingClientRect().width*Math.min(window.devicePixelRatio||1,2)/32)*32));if(px!==livePx){liveSize(px);dirty=true}
+ }catch(e){console.warn('live blob',e);st.display='none';liveOn=false;return}
+ if(STILL){if(dirty){LV.setTime(0);LV.render()}}else if(!liveOn){liveOn=true;requestAnimationFrame(liveLoop)}}
+function liveLoop(ts){if(!liveOn||!LV)return;if(ts-liveT>=30&&!document.hidden){liveT=ts;LV.setTime(ts/1000);LV.render()}requestAnimationFrame(liveLoop)}
 
 /* ---------- state: browser only, like the demo ---------- */
 const KEY='tm-device-proto:v1';
@@ -203,7 +240,7 @@ idle:{where:'대기. 다음 덩어리 하나와 시각만. 체크인 전이면 �
  draw(){const d=new Date(),due=!S.ck[S.phase],nx=pile()[0];
   return seg(372,0,0,'#1a1d24',14)+(due?`<circle class="glow" cx="400" cy="400" r="372" fill="none" stroke="${AC}" stroke-width="14"/>`:'')
   +T(400,170,46,`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`,'#9aa0ad',500)
-  +(nx?`<g opacity=".85">${im(nx,400,390,240,512,'class="float"')}</g>`+T(400,575,30,'다음 · '+nx.name,'#c9ccd4'):T(400,400,30,'오늘 더미가 비었어요','#c9ccd4'))
+  +(nx?big(nx,400,390,240,'class="float" opacity=".85"')+T(400,575,30,'다음 · '+nx.name,'#c9ccd4'):T(400,400,30,'오늘 더미가 비었어요','#c9ccd4'))
   +T(400,640,22,due?(S.phase==='am'?'가운데를 누르면 아침 체크인':'가운데를 누르면 저녁 체크인'):'가운데를 누르면 고르기','#6b7080')},
  center(){go(S.ck[S.phase]?(S.phase==='pm'?'eve':'pick'):'grid')}},
 grid:{where:'체크인 1단계: 정동 격자. 원 전체가 격자예요. 지금 기분 자리를 한 번 눌러요. 위에서 아래로 쓸면 건너뛰기.',
@@ -220,13 +257,13 @@ ask:{where:'체크인 2단계: 질문 여섯 개. 질문 하나에 화면 하나
   +T(400,y0+lines.length*48+4,20,'위에서 아래로 쓸면 오늘은 건너뛰기','#5f6472')
   +chips(labels,-1,i=>{log('checkin.answer',`${S.phase} ${k}=${i+1}/${labels.length}`);S.qi++;if(S.qi>=6){S.ck[S.phase]='done';toast('고마워요, 40초쯤 걸렸어요');go(S.phase==='am'?'pick':'eve')}else render()})},
  back(){skipCheckin()}},
-pick:{where:'고르기: 링을 돌리면 더미 덩어리가 위쪽 자리로 와요. 가운데를 누르면 상자에 넣기 = 바로 시작. 가운데를 길게 누르면 하루 마무리.',
+pick:{where:'고르기: 테두리를 손가락으로 밀면 더미 덩어리가 위쪽 자리로 와요. 가운데를 누르면 상자에 넣기 = 바로 시작. 가운데를 길게 누르면 하루 마무리.',
  draw(){const L=pile(),n=L.length;if(!n)return T(400,380,32,'오늘 더미가 비었어요','#c9ccd4')+T(400,430,22,'가운데를 길게 누르면 하루 마무리','#6b7080');
   const step=n<=8?360/n:40,sel=((Math.round(S.off)%n)+n)%n,t=L[sel];let s=seg(330,-step/2+3,step/2-3,AC,108,'opacity=".18"');
   L.forEach((it,i)=>{let rel=((i-S.off)%n+n)%n;if(rel>n/2)rel-=n;const a=rel*step;if(n>8&&Math.abs(a)>165)return;const[x,y]=P(a,330);
    s+=im(it,x,y,i===sel?96:84,256,i===sel?'':'opacity=".9"');HITS.push({c:1,x,y,r:52,act:()=>{S.off+=rel;render()}})});
   const sz=170+Math.min(1,t.min/90)*130;
-  s+=im(t,400,375,sz,512,'class="float"')+T(400,560,30,t.name.length>14?t.name.slice(0,13)+'…':t.name,'#ffffff',600)+T(400,598,22,`${t.min}분 · ${AXES[t.axis].ko}${t.mine?' · 내 형태':''}`,'#8a8f9c');
+  s+=big(t,400,375,sz,'class="float"')+T(400,560,30,t.name.length>14?t.name.slice(0,13)+'…':t.name,'#ffffff',600)+T(400,598,22,`${t.min}분 · ${AXES[t.axis].ko}${t.mine?' · 내 형태':''}`,'#8a8f9c');
   if(S.stage>=3){s+=`<circle cx="400" cy="648" r="20" fill="${AC}"/><circle cx="400" cy="648" r="31" fill="none" stroke="${AC}" opacity=".35" stroke-width="2"/>`;HITS.unshift({c:1,x:400,y:648,r:40,act:()=>go('disc')})}
   return s},
  rotate(d,ph){const n=pile().length||1,step=n<=8?360/n:40;if(ph==='end'){S.off=Math.round(S.off);save();render();return}S.off-=d/step;render()},
@@ -236,7 +273,7 @@ pick:{where:'고르기: 링을 돌리면 더미 덩어리가 위쪽 자리로 �
 start:{where:'시작 직후: 넣는 순간 시계가 돌아요. 아래 호에서 동기 하나. 단계 2부터 위쪽 호를 끌어 작업 시간을 정해요(보라 = AI가 허용한 구간).',
  draw(){const t=box();if(!t)return '';const m=dispMins??S.mins;let s=seg(388,0,0,'#1c1f26',10)+`<path id="prog" d="${arcD(388,0,Math.max(.5,360*S.el/(S.mins*60000)))}" fill="none" stroke="${BLUE}" stroke-width="10"/>`;
   if(S.stage>=2){const[lo,hi]=range(t),[kx,ky]=P(angOfMin(m),335);s+=seg(335,300,60,'#1d2029',96)+seg(335,angOfMin(lo),angOfMin(hi),ACD,96,'opacity=".55"')+T(400,232,20,'작업 시간','#8a8f9c')+`<circle cx="${f1(kx)}" cy="${f1(ky)}" r="40" fill="${AC}"/>`+T(kx,ky+10,28,String(Math.round(m/5)*5),'#121318',700)}
-  return s+im(t,400,335,170,512)+T(400,480,64,fmt(leftMs()),'#ffffff',700,'id="clk"')+T(400,540,22,'동기는 어느 정도?','#8a8f9c')
+  return s+big(t,400,335,170)+T(400,480,64,fmt(leftMs()),'#ffffff',700,'id="clk"')+T(400,540,22,'동기는 어느 정도?','#8a8f9c')
   +chips(['1','2','3','4','5'],-1,i=>{S.motiv=i+1;log('box.motiv',`${i+1}/5`);go('work')})},
  dragStart(x,y,r,a){return S.stage>=2&&r>=270&&(a>=292||a<=68)?'time':null},
  drag(mode,x,y,r,a,ph){const t=box();if(!t)return;const[lo,hi]=range(t);let raw=Math.min(125,Math.max(0,minOfAng(a)));
@@ -244,12 +281,12 @@ start:{where:'시작 직후: 넣는 순간 시계가 돌아요. 아래 호에서
   dispMins=raw<lo?lo-(lo-raw)*.25:raw>hi?hi+(raw-hi)*.25:raw;render()}},
 work:{where:'일하는 중: 링이 남은 시간. 화면은 어두워지고 덩어리만 천천히 움직여요. 가운데를 길게 누르면 일찍 끝내고 판정으로.',
  draw(){const t=box();if(!t)return '';return seg(368,0,0,'#1c1f26',26)+`<path id="prog" d="${arcD(368,0,Math.max(.5,360*Math.max(0,leftMs())/(S.mins*60000)))}" fill="none" stroke="${BLUE}" stroke-width="26"/>`
-  +im(t,400,270,170,512,'class="float"')+T(400,470,112,fmt(leftMs()),'#ffffff',700,'id="clk"')+T(400,540,28,t.name,'#a3a8b4')+T(400,586,21,`동기 ${S.motiv||'-'}/5 · 길게 누르면 끝내기`,'#5f6472')},
+  +big(t,400,270,170,'class="float"')+T(400,470,112,fmt(leftMs()),'#ffffff',700,'id="clk"')+T(400,540,28,t.name,'#a3a8b4')+T(400,586,21,`동기 ${S.motiv||'-'}/5 · 길게 누르면 끝내기`,'#5f6472')},
  long(){log('box.end','일찍 끝냄');go('verdict')}},
 verdict:{where:'판정: 링이 세 조각으로 갈라져요. Done, Doing, Discarded. Discarded도 정상 결과라 같은 크기예요.',
  draw(){const t=box();if(!t)return '';const c=[[302,58,BLUE,'Done'],[62,178,'#e0a43a','Doing'],[182,298,'#4a4f5c','Discarded']];
   return c.map(([a0,a1,col,l])=>{HITS.push({seg:1,r0:260,r1:400,a0,a1,act:()=>verdict(l)});const[x,y]=P(a0+span(a0,a1)/2,330);return seg(330,a0,a1,col,110)+T(x,y+11,32,l,'#ffffff',700)}).join('')
-  +im(t,400,385,200,512)+T(400,530,24,t.name.length>14?t.name.slice(0,13)+'…':t.name,'#c9ccd4')}},
+  +big(t,400,385,200)+T(400,530,24,t.name.length>14?t.name.slice(0,13)+'…':t.name,'#c9ccd4')}},
 disc:{where:'균형 원판 (단계 3+): 점을 끌면 더미의 섞임이 바뀌어요. 단계 3은 점선 원 안에서만, 4부터 축 덩어리도 옮겨요, 5에선 축을 두 번 눌러 안으로. 위에서 아래로 쓸면 닫기.',
  draw(){const a=S.inner;let s=`<circle cx="400" cy="400" r="318" fill="#141821" stroke="#323745" stroke-width="3"/>`;
   if(a){const iw=innerW(a)||norm(Object.fromEntries(SUBS[a].map(p=>[p.id,1]))),kp=S.ipos[a]||[C,C];
@@ -288,7 +325,7 @@ function go(n){S.scr=n;if(n==='ask')S.qi=0;if(n!=='disc')S.inner=null;dispMins=n
 
 /* ---------- render ---------- */
 const g=document.getElementById('g'),svg=document.getElementById('scr');
-function render(){if(!SCR[S.scr]||((S.scr==='start'||S.scr==='work'||S.scr==='verdict')&&!box()))S.scr=box()?'work':'pick';HITS=[];g.innerHTML=SCR[S.scr].draw();side()}
+function render(){if(!SCR[S.scr]||((S.scr==='start'||S.scr==='work'||S.scr==='verdict')&&!box()))S.scr=box()?'work':'pick';HITS=[];liveReq=null;g.innerHTML=SCR[S.scr].draw();syncLive();side()}
 function side(){document.getElementById('where').textContent=SCR[S.scr].where;
  document.getElementById('stages').innerHTML=[1,2,3,4,5].map(i=>`<button data-s="${i}" class="${i===S.stage?'on':''}" aria-pressed="${i===S.stage}">${i}</button>`).join('');
  document.getElementById('log').innerHTML=S.log.length?S.log.map(([t,k,v])=>`<li>${esc(t)} <b>${esc(k)}</b> ${esc(v)}</li>`).join(''):'<li>아직 없음</li>'}
@@ -317,7 +354,7 @@ svg.addEventListener('keydown',e=>{const sc=SCR[S.scr];wake();
  else if(e.key==='Enter'||e.key===' '){if(sc.center)sc.center();e.preventDefault()}
  else if(e.key==='Escape'&&sc.back)sc.back();
  else if(e.key==='l'&&sc.long)sc.long()});
-function wake(){lastAct=performance.now();document.getElementById('dim').setAttribute('opacity','0')}
+function wake(){lastAct=performance.now();document.getElementById('dim').setAttribute('opacity','0');liveC.style.opacity='1'}
 
 /* ---------- side panel ---------- */
 document.getElementById('stages').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;S.stage=+b.dataset.s;S.inner=null;if(S.stage<3&&S.scr==='disc')S.scr='pick';log('stage.set',`단계 ${S.stage}`);save();render()});
@@ -331,7 +368,7 @@ setInterval(()=>{const now=performance.now(),dt=now-prev;prev=now;
  if((S.scr==='start'||S.scr==='work')&&box()){S.el+=dt*(fast?60:1);const L=leftMs(),c=document.getElementById('clk'),p=document.getElementById('prog');if(c)c.textContent=fmt(L);
   if(p)p.setAttribute('d',S.scr==='work'?arcD(368,0,Math.max(.5,360*Math.max(0,L)/(S.mins*60000))):arcD(388,0,Math.max(.5,360*S.el/(S.mins*60000))));
   if(L<=0){log('box.timeup',box().name);go('verdict')}}
- if(S.scr==='work'&&now-lastAct>8000)document.getElementById('dim').setAttribute('opacity','.55');
+ if(S.scr==='work'&&now-lastAct>8000){document.getElementById('dim').setAttribute('opacity','.55');liveC.style.opacity='.6'}
  const m=new Date().getMinutes();if(S.scr==='idle'&&m!==idleMin){idleMin=m;render()}
  if(Math.random()<.05)save()},200);
 render();

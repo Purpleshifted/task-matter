@@ -15,6 +15,23 @@ def cut(text, start, end):
     return text[i:j].rstrip()
 
 sk = cut(planner, 'const SK=(()=>{', '/* ===== end shape kit ===== */')
+
+def swap(text, old, new, count=1):
+    if text.count(old) != count:
+        sys.exit(f'shape kit changed in planner.html: expected {count} x {old[:50]!r}')
+    return text.replace(old, new)
+
+# Device-only changes to the copied kit (planner.html itself is not touched):
+# the four newer insides map straight to the lab renderer's kinds,
+sk = swap(sk, "const LAB_CORE={ember:'glow',grains:'beads',thread:'knot'};",
+          "const LAB_CORE={ember:'glow',grains:'beads',thread:'knot',smoke:'smoke',marble:'marble',frost:'frost',crystal:'crystal'};")
+# a clear shell leaves little solid area, so the token is framed by its outline (faint rim counts, area never below the box),
+sk = swap(sk, "if(a>.5){area++", "if(a>.1){area++", 2)
+sk = swap(sk, "const {x0,y0,x1,y1,area}=box;", "let {x0,y0,x1,y1,area}=box;area=Math.max(area,.62*(x1-x0+1)*(y1-y0+1));")
+# tokens drawn here are kept apart from the planner's saved ones (same browser storage, different look),
+sk = swap(sk, "const STORE='tm-tok-v2|';", "const STORE='tm-tok-dev1|';")
+# and the device asks the kit for the lab values of a task, to drive its own live renderer.
+sk = swap(sk, "url:(o,kit,size)=>shapeURL(o,kit||'gloss',size),", "url:(o,kit,size)=>shapeURL(o,kit||'gloss',size),lab:(o,kit)=>o.lab?labDirect(o):labPatch(o,kit||'gloss'),")
 pool = cut(planner, 'const POOL={', 'const ANCHOR=')
 out = src.replace('/*@@SK@@*/', sk).replace('/*@@POOL@@*/', pool)
 if '/*@@' in out:
