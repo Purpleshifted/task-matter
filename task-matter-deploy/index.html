@@ -516,6 +516,11 @@ body[data-look="gradient"] .core-row,body[data-look="chroma"] .core-row{display:
 .look-panel h3{margin:0;font-size:.92rem}.look-panel>p{margin:4px 0 4px;font-size:.76rem;color:#787286;line-height:1.5}
 .look-panel .look-sliders{grid-template-columns:1fr;gap:2px}
 
+.look-by{font-style:normal;font-size:.68rem;color:#7d63d8;background:#efeafd;border-radius:6px;padding:1px 6px;margin-left:auto;margin-right:8px;align-self:center}
+.look-group{grid-column:1/-1;margin:14px 0 2px;padding-top:10px;border-top:1px dashed #ddd7e8;font-size:.72rem;color:#8a8498;letter-spacing:.02em}
+.look-chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 4px}.look-chips button{font:inherit;font-size:.74rem;padding:5px 9px;border-radius:8px;border:1px solid #ddd7e8;background:#fff;color:#4b4659;cursor:pointer}
+.look-chips button[aria-pressed="true"]{background:#1B1E25;color:#fff;border-color:#1B1E25}
+
 </style>
 <!-- Bundled dependency: Three.js 0.187.0
 The MIT License
@@ -962,13 +967,40 @@ THE SOFTWARE.
     {id:'lab',name:['지금 랩','Lab'],sub:['원래 랩 그대로','the lab as it was'],desc:['지금까지의 랩 화면 그대로예요. 겉 재질과 속을 직접 골라 다듬어요.','The lab as it has always looked. Pick the shell material and the inside yourself.'],sliders:[]},
     {id:'sphere',name:['구 속 덩어리','Sphere'],sub:['유리 구 안의 덩어리','blob inside glass'],desc:['얇은 유리 구 안에 덩어리가 떠 있어요. 무거운 일은 바닥에 가라앉고, 다섯 값은 속(부담의 종류)에서 움직여요.','The blob floats in a thin glass sphere. Heavy tasks sink to the bottom; the five values move the inside (the kind of burden).'],
       panel:[['구와 속','Sphere and inside'],['유리 구와 그 안의 덩어리를 조절해요. 속의 종류는 아래 ‘속’에서 골라요. 겉 재질·무늬·번짐·배경은 이 방식에서 쓰이지 않아 숨겼어요.','Tune the glass sphere and the blob inside it. Pick the kind of inside under ‘속 (Inside)’ below. Shell material, pattern, edge blur and background do not act in this look, so they are hidden.']],
-      sliders:[['size',['덩어리 크기','Blob size'],['작게','small'],['크게','large']],['frost',['서리','Frost'],['맑게','clear'],['뿌옇게','misty']],['film',['무지개빛','Iridescence'],['없음','none'],['강하게','strong']],['rim',['유리 가장자리','Glass edge'],['희미하게','faint'],['또렷하게','crisp']]]},
+      sliders:[
+        ['sink',['가라앉음','Sinking'],['떠 있게','floats'],['바닥까지','to the bottom'],{by:['무게','weight']}],
+        ['heat',['테 달아오름','Rim heat'],['없음','none'],['뜨겁게','hot'],{by:['급함','urgency']}],
+        ['size',['덩어리 크기','Blob size'],['작게','small'],['크게','large']],
+        {free:1},
+        ['frost',['서리','Frost'],['맑게','clear'],['뿌옇게','misty']],['film',['무지개빛','Iridescence'],['없음','none'],['강하게','strong']],['rim',['유리 가장자리','Glass edge'],['희미하게','faint'],['또렷하게','crisp']]]},
     {id:'gradient',name:['그라데이션','Gradient'],sub:['입자가 보이는 색 번짐','grainy colour blur'],desc:['덩어리가 입자가 보이는 색 번짐이 돼요. 무거우면 색이 아래로 처지고, 끌릴수록 넓게 퍼져요. 긴장은 가장자리를 떨게, 급함은 번짐을 뛰게 해요.','The blob becomes a grainy blur of its colours. Weight makes the colour sag, pull spreads it wider, tension shivers the edge, urgency makes it pulse.'],
       panel:[['색 번짐','Colour blur'],['번짐의 넓이, 입자, 색을 조절해요. 겉 재질·속·무늬·배경은 이 방식에서 쓰이지 않아 숨겼어요. 색은 아래 ‘색 팔레트’에서 골라요.','Tune how wide the blur goes, its grain and its colours. Shell material, inside, pattern and background do not act in this look, so they are hidden. Colours come from the palette below.']],
-      sliders:[['spread',['번짐','Spread'],['좁게','tight'],['넓게','wide']],['grain',['입자','Grain'],['곱게','fine'],['거칠게','coarse']],['sat',['채도','Saturation'],['차분하게','calm'],['선명하게','vivid']],['form',['형태 남기기','Keep form'],['다 번지게','all blur'],['모양 보이게','shape shows']],['mix',['팔레트 색 섞기','Palette stops'],['덩어리 색 그대로','own colours'],['팔레트 색으로','palette colours']]]},
+      sliders:[
+        ['core',['핵 밝기','Core'],['어둡게 가라앉음','dark, sunk'],['빛나게','glowing'],{by:['끌림','pull']}],
+        ['offset',['핵 치우침','Core offset'],['가운데','centred'],['가장자리까지','to the edge'],{by:['무게','weight']}],
+        ['rings',['동심원 띠','Rings'],['매끈','smooth'],['여러 겹','many'],{by:['하나됨','oneness']}],
+        ['sparkle',['반짝이','Sparkle'],['없음','none'],['많이','lots'],{by:['급함','urgency']}],
+        ['rays',['빛줄기','Rays'],['없음','none'],['길게','long'],{by:['급함','urgency']}],
+        ['inner',['안쪽 무늬','Inner pattern'],null,null,{by:['부담','burden'],choices:[['부담 따라','by burden'],['매끈','smooth'],['방사','radial'],['점 군락','colonies'],['얼룩','mottle']]}],
+        ['lines',['선','Lines'],['없음','none'],['여러 줄','several'],{by:['얽힘','tangle']}],
+        ['spread',['번짐','Spread'],['좁게','tight'],['넓게','wide'],{by:['끌림','pull']}],
+        ['form',['형태 남기기','Keep form'],['다 번지게','all blur'],['모양 보이게','shape shows'],{by:['축','axis']}],
+        ['colors',['색 수','Colours'],['한 색','one'],['무지개','rainbow'],{by:['프로젝트','project']}],
+        {free:1},
+        ['grain',['입자','Grain'],['곱게','fine'],['거칠게','coarse']],['sat',['채도','Saturation'],['차분하게','calm'],['선명하게','vivid']],['mix',['팔레트 색 섞기','Palette stops'],['덩어리 색 그대로','own colours'],['팔레트 색으로','palette colours']]]},
     {id:'chroma',name:['크로마토그래피','Chromatography'],sub:['잉크가 띠로 번짐','ink bleeding into bands'],desc:['덩어리 자리에 잉크가 앉고, 색이 번지면서 띠로 갈라져요. 무거우면 아래로 흘러내리고, 끌릴수록 멀리 번지고, 뭉칠수록 띠가 또렷해요.','Ink sits where the blob is and its colours separate into bands as they bleed. Weight makes it run down, pull bleeds it further, cohesion keeps the bands crisp.'],
       panel:[['잉크와 띠','Ink and bands'],['번짐 거리, 띠, 잉크, 종이 결, 흘러내림을 조절해요. 겉 재질·속·무늬·배경은 이 방식에서 쓰이지 않아 숨겼어요. 띠 색은 아래 ‘색 팔레트’에서 와요.','Tune the bleed, the bands, the ink, the paper fibre and the drip. Shell material, inside, pattern and background do not act in this look, so they are hidden. Band colours come from the palette below.']],
-      sliders:[['spread',['번짐 거리','Bleed'],['가깝게','near'],['멀리','far']],['bands',['띠 수','Bands'],['두 줄','two'],['다섯 줄','five']],['ink',['잉크 진하기','Ink'],['옅게','pale'],['진하게','dense']],['fiber',['종이 결','Paper fibre'],['매끈','smooth'],['결이 보이게','visible']],['drip',['흘러내림 (무게)','Drip (weight)'],['조금','little'],['많이','long']]]}];
+      sliders:[
+        ['dir',['번짐 방향','Direction'],['아래로 흘러내림','runs down'],['위로 피어오름','rises'],{by:['무게·끌림','weight · pull']}],
+        ['drip',['흘러내림 길이','Drip'],['조금','little'],['많이','long'],{by:['무게','weight']}],
+        ['spread',['번짐 거리','Bleed'],['가깝게','near'],['멀리','far'],{by:['끌림','pull']}],
+        ['texture',['번짐 결','Bleed grain'],null,null,{by:['긴장','tension'],choices:[['매끈','smooth'],['섬유','fibre'],['점','dots'],['주름','frill']]}],
+        ['fiber',['결 세기','Grain strength'],['약하게','soft'],['강하게','strong'],{by:['긴장','tension']}],
+        ['crisp',['띠 또렷함','Band edges'],['흐리게','soft'],['또렷하게','crisp'],{by:['하나됨','oneness']}],
+        ['layers',['겹쳐 찍기','Layered prints'],['한 장','one'],['네 장','four'],{by:['얽힘','tangle']}],
+        ['cut',['윤곽 자르기','Cut outline'],['번진 윤곽','bled'],['칼 윤곽','knife-cut'],{by:['하나됨','oneness']}],
+        {free:1},
+        ['bands',['띠 수','Bands'],['두 줄','two'],['다섯 줄','five']],['ink',['잉크 진하기','Ink'],['옅게','pale'],['진하게','dense']]]}];
   const tx=a=>Array.isArray(a)?T(a[0],a[1]):a;
   function createLookControls(){
     const L=window.TMLook;if(!L){$('look-card').hidden=true;return}
@@ -993,12 +1025,20 @@ THE SOFTWARE.
     document.body.dataset.look=c.look;const lp=$('look-panel');lp.hidden=c.look==='lab';if(o.panel){$('look-panel-h').textContent=tx(o.panel[0]);$('look-panel-p').textContent=tx(o.panel[1])}
     const wrap=$('look-sliders');
     if(lookShown!==c.look){lookShown=c.look;wrap.textContent='';
-      for(const [k,name,lo,hi] of o.sliders){const d=document.createElement('div');d.className='look-slider';
-        d.innerHTML=`<label for="look-${k}"><span></span><output></output></label><input id="look-${k}" type="range" min="0" max="100" step="1"><div class="axis-ends"><span></span><span></span></div>`;
-        d.querySelector('label span').textContent=tx(name);const ends=d.querySelectorAll('.axis-ends span');ends[0].textContent=tx(lo);ends[1].textContent=tx(hi);
-        const r=d.querySelector('input');r.addEventListener('input',()=>L.set({p:{[c.look]:{[k]:r.value/100}}}));wrap.append(d)}
+      for(const it of o.sliders){
+        if(!Array.isArray(it)){const h=document.createElement('div');h.className='look-group';h.textContent=T('보는 방식만 바꾸는 조절','Look only');wrap.append(h);continue}
+        const [k,name,lo,hi,op={}]=it,d=document.createElement('div');d.className='look-slider';
+        if(op.choices){d.innerHTML=`<label><span></span><i class="look-by"></i></label><div class="look-chips" role="group"></div>`;const box=d.querySelector('.look-chips');
+          op.choices.forEach((ch,i)=>{const b=document.createElement('button');b.type='button';b.textContent=tx(ch);b.dataset.v=String(i/(op.choices.length-1));b.addEventListener('click',()=>L.set({p:{[c.look]:{[k]:+b.dataset.v}}}));box.append(b)});d.id='look-'+k}
+        else{d.innerHTML=`<label for="look-${k}"><span></span><i class="look-by"></i><output></output></label><input id="look-${k}" type="range" min="0" max="100" step="1"><div class="axis-ends"><span></span><span></span></div>`;
+          const ends=d.querySelectorAll('.axis-ends span');ends[0].textContent=tx(lo);ends[1].textContent=tx(hi);
+          const r=d.querySelector('input');r.addEventListener('input',()=>L.set({p:{[c.look]:{[k]:r.value/100}}}))}
+        d.querySelector('label span').textContent=tx(name);const by=d.querySelector('.look-by');if(op.by){by.textContent='← '+tx(op.by);by.title=T('이 과업 값이 함께 움직여요','This task value moves it too')}else by.remove();
+        wrap.append(d)}
       if(o.sliders.length){const rb=document.createElement('button');rb.type='button';rb.className='text-button look-reset';rb.textContent=T('이 방식 기본값으로','Reset this look');rb.addEventListener('click',()=>L.reset(L.get().look));wrap.append(rb)}}
-    for(const [k] of o.sliders){const r=$('look-'+k);if(!r)continue;const v=Math.round((P[k]??0)*100);if(document.activeElement!==r)r.value=v;r.parentElement.querySelector('output').textContent=v}}
+    for(const it of o.sliders){if(!Array.isArray(it))continue;const k=it[0],el=$('look-'+k);if(!el)continue;const pv=P[k]??TMLook.defaults[c.look]?.[k]??0;
+      if(el.classList.contains('look-slider')){for(const b of el.querySelectorAll('.look-chips button'))b.setAttribute('aria-pressed',String(Math.abs(+b.dataset.v-pv)<.01));continue}
+      const v=Math.round(pv*100);if(document.activeElement!==el)el.value=v;el.parentElement.querySelector('output').textContent=v}}
   function createAppearanceControls(){
     for(const [key,options]of Object.entries(APPEARANCE_OPTIONS)){
       const container=$('appearance-'+key);
