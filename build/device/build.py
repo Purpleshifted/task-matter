@@ -29,7 +29,12 @@ sk = swap(sk, "const LAB_CORE={ember:'glow',grains:'beads',thread:'knot'};",
 sk = swap(sk, "if(a>.5){area++", "if(a>.1){area++", 2)
 sk = swap(sk, "const {x0,y0,x1,y1,area}=box;", "let {x0,y0,x1,y1,area}=box;area=Math.max(area,.62*(x1-x0+1)*(y1-y0+1));")
 # tokens drawn here are kept apart from the planner's saved ones (same browser storage, different look),
-sk = swap(sk, "const STORE='tm-tok-v2|';", "const STORE='tm-tok-dev1|';")
+sk = swap(sk, "const STORE='tm-tok-v2|';", "const STORE='tm-tok-dev2|';")
+# a device task marked o.inner keeps its shell as the axis made it: 무게, 끌림 and 뭉침 go to the inside instead (appearance.inner);
+# every draw states inner, so a task without it never inherits the last one's,
+sk = swap(sk, "  /* the kit camera looked from up-right (2.6, 2, 4.2);",
+          "  appearance.inner=o.inner?{weight:axes.weight,pull:axes.pull,cohesion:q('o')}:null;if(o.inner){axes.weight=.3;axes.cohesion=.2}\n  /* the kit camera looked from up-right (2.6, 2, 4.2);")
+sk = swap(sk, "L.setAxes(P.axes);L.setAppearance(P.appearance);", "L.setAxes(P.axes);L.setAppearance({inner:null,...P.appearance});")
 # and the device asks the kit for the lab values of a task, to drive its own live renderer.
 sk = swap(sk, "url:(o,kit,size)=>shapeURL(o,kit||'gloss',size),", "url:(o,kit,size)=>shapeURL(o,kit||'gloss',size),lab:(o,kit)=>o.lab?labDirect(o):labPatch(o,kit||'gloss'),")
 pool = cut(planner, 'const POOL={', 'const ANCHOR=')

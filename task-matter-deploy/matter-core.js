@@ -4692,17 +4692,17 @@ function tmPile(){if(TM_PILE)return TM_PILE;const rnd=tmRand(3),ga=()=>Math.sqrt
 const TM_GLOW_V="varying vec3 vN;varying vec3 vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}";
 /* a lit ball: hot centre, colour body, deep edge. soft>0 turns it into light with no edge (added on top of what is behind) */
 function tmGlowMat(hot,body,edge,gain,soft){return new Je({vertexShader:TM_GLOW_V,
-  fragmentShader:"uniform vec3 hot;uniform vec3 body;uniform vec3 edge;uniform float gain;uniform float soft;varying vec3 vN;varying vec3 vV;void main(){float f=clamp(dot(normalize(vN),normalize(vV)),0.,1.),e=1.-f;vec3 c=mix(hot,body,smoothstep(0.,.5,e));c=mix(c,edge,smoothstep(.5,.95,e));if(soft>0.){c=(body*pow(f,soft)+hot*pow(f,soft*3.))*.6;}gl_FragColor=vec4(c*gain,1.);}",
-  uniforms:{hot:{value:hot},body:{value:body},edge:{value:edge},gain:{value:gain},soft:{value:soft||0}},blending:soft?2:1,depthWrite:!soft,side:0})}
+  fragmentShader:"uniform vec3 hot;uniform vec3 body;uniform vec3 edge;uniform float gain;uniform float soft;uniform float face;varying vec3 vN;varying vec3 vV;void main(){float f=clamp(dot(normalize(vN),normalize(vV))*face,0.,1.),e=1.-f;vec3 c=mix(hot,body,smoothstep(0.,.5,e));c=mix(c,edge,smoothstep(.5,.95,e));if(soft>0.){c=(body*pow(f,soft)+hot*pow(f,soft*3.))*.6;}gl_FragColor=vec4(c*gain,1.);}",
+  uniforms:{hot:{value:hot},body:{value:body},edge:{value:edge},gain:{value:gain},soft:{value:soft||0},face:{value:1}},blending:soft?2:1,depthWrite:!soft,side:0})}
 function tmSmokeMat(a,b){return new Je({vertexShader:"varying vec3 vO;varying vec3 vC;void main(){vO=position;vC=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-  fragmentShader:"precision highp float;uniform vec3 colA;uniform vec3 colB;uniform float uT;varying vec3 vO;varying vec3 vC;\n"+TM_NOISE+`
+  fragmentShader:"precision highp float;uniform vec3 colA;uniform vec3 colB;uniform float uT;uniform float uC;uniform float uL;varying vec3 vO;varying vec3 vC;\n"+TM_NOISE+`
 float tmD(vec3 p,out float hue){vec3 w=vec3(tmN(p*1.1+vec3(1.7,uT*.07,0.)),tmN(p*1.1+vec3(5.2,0.,uT*.05)),tmN(p*1.1+9.1));hue=w.x;vec3 q=p*2.0+w*2.6;
-  float n=.55*tmN(q)+.28*tmN(q*2.03)+.17*tmN(q*4.1);return smoothstep(.47,.68,n)*(1.-smoothstep(.72,.98,length(p)));}
+  float n=.55*tmN(q)+.28*tmN(q*2.03)+.17*tmN(q*4.1);return smoothstep(.47+uC,.68+uC,n)*(1.-smoothstep(.72,.98,length(p)));}
 void main(){vec3 ro=vO,rd=normalize(vO-vC);float far=max(-2.*dot(ro,rd),0.),st=far/26.,T=1.;vec3 acc=vec3(0.);vec3 L=normalize(vec3(-.4,.8,.45));
   float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);vec3 p=ro+rd*st*j;
   for(int i=0;i<26;i++){float h;float d=tmD(p,h);if(d>.01){float h2;float dl=tmD(p+L*.14,h2);float lit=.45+1.5*exp(-dl*3.2);vec3 c=mix(colA,colB,smoothstep(.4,.6,h))*lit;float a=1.-exp(-d*st*6.);acc+=T*a*c;T*=1.-a;if(T<.02)break;}p+=rd*st;}
-  gl_FragColor=vec4(acc,1.-T);}`,
-  uniforms:{colA:{value:a},colB:{value:b},uT:{value:0}},blending:5,blendSrc:201,blendDst:205,blendEquation:100,depthWrite:!1,side:0})}
+  gl_FragColor=vec4(acc*uL,1.-T);}`,
+  uniforms:{colA:{value:a},colB:{value:b},uT:{value:0},uC:{value:0},uL:{value:1}},blending:5,blendSrc:201,blendDst:205,blendEquation:100,depthWrite:!1,side:0})}
 function tmMarbleMat(a,b){const m=new oi({roughness:.1,clearcoat:1,clearcoatRoughness:.03});m.onBeforeCompile=r=>{r.uniforms.mA={value:a};r.uniforms.mB={value:b};
     r.vertexShader="varying vec3 vMb;\n"+r.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvMb=position;");
     r.fragmentShader="varying vec3 vMb;uniform vec3 mA;uniform vec3 mB;\n"+TM_NOISE+"\n"+r.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
@@ -4710,8 +4710,8 @@ vec3 mq=vMb*1.05;vec3 mw=vec3(tmN(mq*.9+1.7),tmN(mq*.9+5.2),tmN(mq*.9+9.1));floa
 vec3 mNavy=mA*.14,mPearl=vec3(.86,.83,.78),mPale=mix(mA,vec3(1.),.3),mc=mNavy;
 mc=mix(mc,mA,smoothstep(.30,.34,mn));mc=mix(mc,mPale,smoothstep(.39,.41,mn));mc=mix(mc,mPearl,smoothstep(.435,.445,mn));mc=mix(mc,mA,smoothstep(.465,.475,mn));
 mc=mix(mc,mNavy,smoothstep(.50,.51,mn));mc=mix(mc,mB,smoothstep(.53,.537,mn));mc=mix(mc,mPearl,smoothstep(.555,.562,mn));mc=mix(mc,mPale,smoothstep(.59,.60,mn));mc=mix(mc,mA,smoothstep(.635,.645,mn));mc=mix(mc,mPearl,smoothstep(.69,.71,mn));
-diffuseColor.rgb=mc;`)};m.customProgramCacheKey=()=>"matter-marble-v1";return m}
-/* returns {tick(t,axes,pulse)} after filling the group; A and B are the task's two colours */
+diffuseColor.rgb=mc;`)};m.customProgramCacheKey=()=>"matter-marble-v1";m.userData.lit=a;return m}
+/* returns {tick(t,axes,pulse,inner)} after filling the group; A and B are the task's two colours */
 function tmBuildRich(group,kind,A,B){const add=(g,m,s,x,y,z)=>{const o=new ee(g,m);if(typeof s==="number")o.scale.setScalar(s);else o.scale.set(s[0],s[1],s[2]);o.position.set(x||0,y||0,z||0);group.add(o);return o},
   W=new Ct(1,1,1),K=new Ct(0,0,0),mix=(c,d,t)=>c.clone().lerp(d,t),pearl=new Ct(.86,.82,.76),ball=tmBall();let tick=null;
   if(kind==="beads"){const base=[[.32,{color:A,roughness:.3,clearcoat:.35,clearcoatRoughness:.06,sheen:.1,sheenColor:A}],[.08,{color:mix(A,W,.5),roughness:.38,clearcoat:.2,sheen:.4,sheenColor:mix(A,W,.5)}],[.1,{color:mix(A,K,.45),roughness:.22,clearcoat:.6,clearcoatRoughness:.05}],
@@ -4727,7 +4727,7 @@ function tmBuildRich(group,kind,A,B){const add=(g,m,s,x,y,z)=>{const o=new ee(g,
   else if(kind==="knot"){const sm=(c,ro)=>new oi({color:c,roughness:ro,clearcoat:.5,clearcoatRoughness:.15,sheen:.5,sheenColor:c});
     add(tmStrand("s1",13,9,.50,0,.062),sm(A,.25),1);add(tmStrand("s2",9,13,.37,1.3,.052),sm(mix(A,W,.3),.38),1);add(tmStrand("s3",7,5,.62,2.1,.034),sm(B,.14),1)}
   else if(kind==="smoke"){const m=tmSmokeMat(A,B);add(ball,m,.92);const rnd=tmRand(7);for(let i=0;i<12;i++){const u=rnd()*2-1,w=rnd()*6.283,q=Math.sqrt(1-u*u),d=.2+.5*rnd();add(ball,new oi({color:W,roughness:.02,metalness:.9,clearcoat:1}),.014+.03*rnd(),q*Math.cos(w)*d,u*d,q*Math.sin(w)*d)}
-    tick=t=>{m.uniforms.uT.value=t}}
+    tick=(t,ax,pulse,iv)=>{m.uniforms.uT.value=t;m.uniforms.uC.value=iv?(.5-Math.min(1,Math.max(0,+iv.cohesion||0)))*.13:0}}
   else if(kind==="marble")add(ball,tmMarbleMat(A,B),.9);
   else if(kind==="frost")for(const[r,x,y,z,c]of[[.62,-.16,-.14,-.15,A],[.46,.30,.22,.25,B],[.32,-.30,.42,.44,new Ct(.24,.36,1)],[.22,.44,-.44,.2,A]])add(ball,tmGlowMat(mix(c,W,.35),c,c,1.5,2.2),r,x,y,z);
   else if(kind==="crystal"){const rnd=tmRand(9),gm=c=>new oi({color:c,roughness:.04,metalness:.82,clearcoat:1,clearcoatRoughness:.02,iridescence:1,iridescenceIOR:1.5,flatShading:!0}),sh=tmShard();
@@ -4767,8 +4767,13 @@ for(let s of this.shells)this.group.remove(s);this.shells=[];
 this.mesh.material=this.makeMaterial(oi,params,f,0,u??1);
 if(f)for(let k=1;k<=f.shells;k++){let m=new ee(this.mesh.geometry,this.makeMaterial(ai,{roughness:params.roughness,metalness:0},f,k/f.shells,1));m.renderOrder=k,this.shells.push(m),this.group.add(m)}
 for(let m of old)m&&m.dispose()}
-buildCore(){for(let c of[...this.coreGroup.children])this.coreGroup.remove(c),c.material.dispose();this.glow=null;this.rich=null;let kind=this.appearance.core;
-if(kind!=="none"&&(this.appearance.coreRich||TM_CORES.indexOf(kind)>3)){let p=this.palette();this.rich=tmBuildRich(this.coreGroup,kind,new Ct(p[0]),new Ct(p[1]));this.shared.clear.value=.8;this.fitCore();return}
+buildCore(){for(let c of[...this.coreGroup.children])this.coreGroup.remove(c),c.material.dispose();this.glow=null;this.rich=null;this.richGlow=null;this.richLit=null;this.litG=0;this.spreadK=1;let kind=this.appearance.core;
+if(kind!=="none"&&(this.appearance.coreRich||TM_CORES.indexOf(kind)>3)){let p=this.palette();this.rich=tmBuildRich(this.coreGroup,kind,new Ct(p[0]),new Ct(p[1]));for(let c of this.coreGroup.children)c.userData.p0=c.position.clone();
+/* the inner light (끌림), dark until appearance.inner asks for it: the pieces themselves can give off their colour, and behind solid piles sits a soft
+   coloured light (drawn on the far side of a ball, so the pieces stand in front of it) */
+this.richLit=[];for(let c of this.coreGroup.children){let m=c.material;if(m.isMeshStandardMaterial){m.emissive.copy(m.userData.lit||m.color);m.emissiveIntensity=0;this.richLit.push(m)}else if(m.uniforms&&(m.uniforms.uL||(m.uniforms.gain&&kind!=="glow")))this.richLit.push(m),m.userData.g0=m.uniforms.gain?m.uniforms.gain.value:1}
+if(kind!=="smoke"&&kind!=="frost"&&kind!=="glow"){let A=new Ct(p[0]),B=new Ct(p[1]),gl=new ee(tmBall(),tmGlowMat(A.clone().lerp(new Ct(1,1,1),.35),A.clone().lerp(B,.5),new Ct(0,0,0),0,1.5));gl.material.side=1;gl.material.uniforms.face.value=-1;gl.visible=!1;this.coreGroup.add(gl);this.richGlow=gl}
+this.shared.clear.value=.8;this.fitCore();return}
 this.shared.clear.value=0;this.fitCore();
 if(kind==="glow"){let m=new ee(tmCoreGeometry("sphere"),new ai({color:"#fff2dc",emissive:"#ffb15a",emissiveIntensity:2.2,roughness:.4}));m.scale.setScalar(.3),this.coreGroup.add(m),this.glow=m}
 else if(kind==="beads")for(let[x,y,z,c]of TM_BEADS){let m=new ee(tmCoreGeometry("sphere"),new oi({color:c,roughness:.16,clearcoat:1,clearcoatRoughness:.08}));m.scale.setScalar(.115),m.position.set(x,y,z),this.coreGroup.add(m)}
@@ -4784,7 +4789,7 @@ fitCore(){let g=this.coreGroup;if(!this.rich){g.scale.setScalar(1);g.position.se
 let geo=this.mesh.geometry,P=geo&&geo.attributes.position;if(!P||!P.count)return;geo.boundingBox||geo.computeBoundingBox();let b=geo.boundingBox,c=[(b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,(b.min.z+b.max.z)/2],e=[b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z],A=P.array,st=Math.max(1,Math.floor(P.count/900))*3,
 room=(x,y,z)=>{let m=1e9;for(let i=0;i+2<A.length;i+=st){let d=Math.hypot(A[i]-x,A[i+1]-y,A[i+2]-z);if(d<m)m=d}return m},best=[c[0],c[1],c[2]],br=room(c[0],c[1],c[2]);
 for(let ax=0;ax<3;ax++)for(let k=-3;k<=3;k++){if(!k)continue;let q=[c[0],c[1],c[2]];q[ax]+=k*.11*e[ax];let r=room(q[0],q[1],q[2]);if(r>br*1.04||(r>br*.97&&q[1]<best[1]-1e-4)){br=r;best=q}}
-g.scale.setScalar(pi.clamp(br*1.05,.2,1.4));g.position.set(best[0],best[1],best[2])}
+let fs=pi.clamp(br*1.05,.2,1.4);g.scale.setScalar(fs);g.position.set(best[0],best[1],best[2]);this.coreFit={s:fs,x:best[0],y:best[1],z:best[2]}}
 setAxes(t){for(let e of Object.keys(Fa))Number.isFinite(t?.[e])&&(this.axes[e]=TM_INT.includes(e)?Math.round(t[e]):pi.clamp(t[e],0,1))}
 setRotation(t,e,r=0){this.group.rotation.order='ZXY';this.group.rotation.set(e,t,r)}
 setMotion(t){this.motion=t?1:0}
@@ -4801,7 +4806,15 @@ this.appearance.palette==="mood"&&this.applyPalette(),this.shared.time.value=t*m
 this.fur.uniforms.furLength.value=Math.min(1,this.furBase*(1+.35*a.tension));
 this.rim.color.copy(this.rimCalm).lerp(this.rimHot,Math.pow(ur,1.4)),this.rim.intensity=1.4+2.6*ur*ur*(mo?.75+.25*Math.max(beat,0):1);
 if(this.glow){let gm=this.glow.material,pulse=mo?.5+.5*Math.pow(Math.max(beat,0),3):.6;gm.emissiveIntensity=1.2+1.2*a.pull+1.6*ur*pulse,gm.emissive.setRGB(1,.45+.3*(1-a.pull),.2+.55*(1-a.pull)),this.glow.scale.setScalar(.27+.05*pulse*ur)}
-if(this.rich){let ph=t*mo*.5;this.coreGroup.rotation.set(.1*Math.sin(2*ph),.42*Math.sin(ph),0);this.rich.tick&&this.rich.tick(t*mo,a,mo?.5+.5*Math.pow(Math.max(beat,0),3):.6)}}
+if(this.rich){let ph=t*mo*.5,pulse=mo?.5+.5*Math.pow(Math.max(beat,0),3):.6,iv=this.appearance.inner,f=this.coreFit;this.coreGroup.rotation.set(.1*Math.sin(2*ph),.42*Math.sin(ph),0);this.rich.tick&&this.rich.tick(t*mo,a,pulse,iv);
+/* appearance.inner = {weight, pull, cohesion} (0..1): the task's values act on the inside instead of the shell. 무게: the inside fills up and settles;
+   뭉침: its pieces gather or drift apart; 끌림: a light comes on inside. Without it the inside sits as fitted. */
+if(iv&&f){this.innerOn=!0;let w=pi.clamp(+iv.weight||0,0,1),co=pi.clamp(+iv.cohesion||0,0,1),pu=pi.clamp(+iv.pull||0,0,1),k=1.3-.5*co,s=f.s*(1-.36*Math.pow(1-w,1.5))/Math.max(k,1),slack=f.s-s;
+this.coreGroup.scale.setScalar(s);this.coreGroup.position.set(f.x,f.y+slack*pi.clamp(.8-3.2*w,-1,.8),f.z);
+if(k!==this.spreadK){this.spreadK=k;for(let c of this.coreGroup.children)c.userData.p0&&c.position.copy(c.userData.p0).multiplyScalar(k)}
+let gn=Math.max(0,pu-.3)/.7,g=this.richGlow;if(g){g.visible=gn>.01;g.material.uniforms.gain.value=.9*gn*(.8+.2*pulse)}this.lightInside(gn)}
+else if(f&&this.innerOn){this.innerOn=!1;this.spreadK=1;for(let c of this.coreGroup.children)c.userData.p0&&c.position.copy(c.userData.p0);this.coreGroup.scale.setScalar(f.s);this.coreGroup.position.set(f.x,f.y,f.z);this.richGlow&&(this.richGlow.visible=!1);this.lightInside(0)}}}
+lightInside(gn){if(gn===this.litG||!this.richLit)return;this.litG=gn;for(let m of this.richLit){if(m.isMeshStandardMaterial)m.emissiveIntensity=(m.userData.lit?.28:.6)*gn;else if(m.uniforms.uL)m.uniforms.uL.value=1+.9*gn;else m.uniforms.gain.value=m.userData.g0*(1+.8*gn)}}
 setSize(t,e,n=1){this.width=t,this.height=e,this.renderer.setPixelRatio(Math.min(n,1.5)),this.renderer.setSize(t,e,!1),this.camera.aspect=t/e,this.camera.position.z=this.camera.aspect<1?6.1/this.camera.aspect:6.1,this.camera.updateProjectionMatrix();let s=this.renderer.getDrawingBufferSize(new Ot);for(let[k,g]of Object.entries(this.targets)){let f=k==="source"||k==="mask"?1:.5;g.setSize(Math.max(1,Math.round(s.x*f)),Math.max(1,Math.round(s.y*f)))}}
 render(){if(this.lost)return;let Q=this.quality||54,key=TM_GEO.map(r=>(+this.axes[r]).toFixed(3)).join("|")+"|"+Q;
 if(key!==this.geometryKey){let r=performance.now(),C=this.geoCache||(this.geoCache=new Map),a=C.get(key);if(a)C.delete(key);else a=ph({...this.axes,res:Q,refine:Q>54});C.set(key,a);
