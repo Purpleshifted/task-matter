@@ -1,8 +1,8 @@
 """Assemble task-matter-deploy/device.html (the round desk-device prototype at /device).
 
 The shape kit (SK) is copied out of planner.html at build time, so the device draws blobs with exactly the
-planner's renderer. The device's text is English, so its check-in sentence bank (POOL) lives in device.src.html;
-the build checks that it keeps the planner bank's order, answer kinds and reversals.
+planner's renderer. The device speaks English and Korean: the Korean check-in sentence bank (POOL_KO) is copied from planner.html,
+the English one (POOL) lives in device.src.html, and the build checks that both keep the same order, answer kinds and reversals.
 Run after changing device.src.html or the planner:  python3 build/device/build.py
 """
 import pathlib, re, sys
@@ -38,7 +38,7 @@ sk = swap(sk, "  /* the kit camera looked from up-right (2.6, 2, 4.2);",
 sk = swap(sk, "L.setAxes(P.axes);L.setAppearance(P.appearance);", "L.setAxes(P.axes);L.setAppearance({inner:null,...P.appearance});")
 # and the device asks the kit for the lab values of a task, to drive its own live renderer.
 sk = swap(sk, "url:(o,kit,size)=>shapeURL(o,kit||'gloss',size),", "url:(o,kit,size)=>shapeURL(o,kit||'gloss',size),lab:(o,kit)=>o.lab?labDirect(o):labPatch(o,kit||'gloss'),")
-# The device speaks English, so it carries its own check-in sentence bank. It must keep the planner bank's shape:
+# The English check-in sentence bank lives in device.src.html. It must keep the planner bank's shape:
 # same six indices, same number of sentences, same answer kind (two end labels or N options) and same reversals.
 def shape(text):
     body = cut(text, 'const POOL={', '}]};') + '}'
@@ -52,7 +52,8 @@ def shape(text):
 want, have = shape(planner), shape(src)
 if len(want) != 42 or want != have:
     sys.exit(f'check-in bank in device.src.html no longer matches planner.html ({len(have)} vs {len(want)} sentences)')
-out = src.replace('/*@@SK@@*/', sk)
+pool_ko = cut(planner, 'const POOL={', 'const ANCHOR=').replace('const POOL={', 'const POOL_KO={', 1)
+out = src.replace('/*@@SK@@*/', sk).replace('/*@@POOL_KO@@*/', pool_ko)
 if '/*@@' in out:
     sys.exit('placeholder left in device.src.html')
 (root / 'task-matter-deploy/device.html').write_text(out, encoding='utf-8')
