@@ -4569,7 +4569,7 @@ TMLang=(()=>{const W=typeof window!=="undefined"?window:null,K="tm-lang";let fns
 TM_LOOK_FRAG=`precision highp float;varying vec2 vUv;
 uniform sampler2D srcMap;uniform sampler2D midMap;uniform sampler2D bigMap;
 uniform float uMode;uniform vec4 uP;uniform vec4 uQ;uniform vec3 uPaper;uniform float uNight;uniform vec3 cA;uniform vec3 cB;uniform vec3 cC;
-uniform float uMix;uniform float uG[48];uniform float uH[16];uniform vec4 uJ;uniform vec4 uR;uniform vec4 uS;uniform float uKind;uniform vec4 uV;uniform float uCoh;uniform float uT;uniform float uBeat;uniform vec2 uRes;uniform vec3 uDisc;uniform float uAspect;
+uniform float uMix;uniform float uG[72];uniform float uH[24];uniform vec4 uJ;uniform vec4 uR;uniform vec4 uS;uniform float uKind;uniform vec4 uV;uniform float uCoh;uniform float uT;uniform float uBeat;uniform vec2 uRes;uniform vec3 uDisc;uniform float uAspect;
 float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n2(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
@@ -4616,7 +4616,8 @@ if(uMode<1.5){
   /* gradient, drawn from nothing but the task (no 3D render): a few soft ink dots stacked back to front, the way the reference
      sheet "30 gradient blurs" (139) is built. A dot = centre, radius, edge blur, colour, and a pull vector: the edge stays crisp
      on the side the vector points to and trails off on the other. With a fade number (last) the dot is instead swept back along
-     the vector into a tail or a pill that fades by that much. The layers come from tmGradLayers() below (uG, 12 numbers each).
+     the vector into a tail or a pill that fades by that much. The layers come from tmGradLayers() below (uG, 12 numbers each, up to
+     six layers: an arrangement worked out from the task uses two to four, dots the person placed by hand can be six).
      Inside a dot the colour can run from its own colour to a second one and thin out toward one end (uH: second colour and how far it
      thins, 4 numbers a layer; uJ: the direction it runs in (xy) and how much (z)). That, the wide blur and the overlaid grain are how the
      Figma files Hesse added build theirs (Dreamy Gradient Blur, Blobs Gradients and textures, Holographic Light Gradients):
@@ -4629,14 +4630,14 @@ if(uMode<1.5){
      behind it, so the back dot stays calm and the front ones bend and stream (uP.x how far, uP.y how fine the bends, uR.x the task's own seed);
      melting together = where two dots come near, both swell toward each other and join by a neck (uJ.w), a smooth union of their outlines. */
   p+=(vec2(h2(gl_FragCoord.xy+vec2(3.1,7.7)),h2(gl_FragCoord.yx*1.31+vec2(17.7,1.9)))-.5)*uP.w;
-  vec2 qv[4];float dd[4];vec2 pw=p;float fq=mix(.5,2.4,uP.y),fa=uP.x/(.6+.55*fq),fo=uR.x*9.7+uT*.05;
-  for(int i=0;i<4;i++){float fi=float(i);if(uP.x>.001){vec2 x=pw*fq+vec2(fo+fi*3.7,fi*1.9-fo);pw+=fa*(i==0?.45:1.)*(vec2(n2(x)+.35*n2(x*2.03+7.1),n2(x+vec2(31.7,11.3))+.35*n2(x*2.03+vec2(4.3,23.9)))-.675);}
+  vec2 qv[6];float dd[6];vec2 pw=p;float fq=mix(.5,2.4,uP.y),fa=uP.x/(.6+.55*fq),fo=uR.x*9.7+uT*.05;
+  for(int i=0;i<6;i++){float fi=float(i);if(uP.x>.001){vec2 x=pw*fq+vec2(fo+fi*3.7,fi*1.9-fo);pw+=fa*(i==0?.45:1.)*(vec2(n2(x)+.35*n2(x*2.03+7.1),n2(x+vec2(31.7,11.3))+.35*n2(x*2.03+vec2(4.3,23.9)))-.675);}
     vec2 q=pw-vec2(uG[i*12],uG[i*12+1]);q.x/=max(uG[i*12+10],.2);qv[i]=q;dd[i]=uJ.w>.001&&uG[i*12+7]>.002?gDot(q,uG[i*12+2],fi):9.;}
-  for(int i=0;i<4;i++){vec4 a=vec4(uG[i*12],uG[i*12+1],uG[i*12+2],uG[i*12+3]),b=vec4(uG[i*12+4],uG[i*12+5],uG[i*12+6],uG[i*12+7]),c=vec4(uG[i*12+8],uG[i*12+9],uG[i*12+10],uG[i*12+11]);
+  for(int i=0;i<6;i++){vec4 a=vec4(uG[i*12],uG[i*12+1],uG[i*12+2],uG[i*12+3]),b=vec4(uG[i*12+4],uG[i*12+5],uG[i*12+6],uG[i*12+7]),c=vec4(uG[i*12+8],uG[i*12+9],uG[i*12+10],uG[i*12+11]);
     if(b.w<.002)continue;vec2 q=qv[i];vec4 e=vec4(uH[i*4],uH[i*4+1],uH[i*4+2],uH[i*4+3]);float tg=clamp(.5+dot(q,uJ.xy)/(2.*max(a.z,1e-3)),0.,1.)*uJ.z;
     vec2 dv=c.xy;float dl=length(dv),cov,sd=float(i),nk=0.,fd=1.;
     /* the neck: a dot swells only where the pixel is outside its neighbour, and in the neck its colour gives way to the neighbour's half way across */
-    if(uJ.w>.001){float k=uJ.w*.6;for(int j=0;j<4;j++){if(j==i||dd[j]>8.)continue;float h=max(k-abs(dd[i]-dd[j]),0.)/k;nk=max(nk,h*h*k*.25*smoothstep(-.03,.1,dd[j]));if(j<i)fd*=smoothstep(-k*.5,k*.5,dd[j]-dd[i]);}fd=mix(1.,fd,smoothstep(0.,.05,dd[i]));}
+    if(uJ.w>.001){float k=uJ.w*.6;for(int j=0;j<6;j++){if(j==i||dd[j]>8.)continue;float h=max(k-abs(dd[i]-dd[j]),0.)/k;nk=max(nk,h*h*k*.25*smoothstep(-.03,.1,dd[j]));if(j<i)fd*=smoothstep(-k*.5,k*.5,dd[j]-dd[i]);}fd=mix(1.,fd,smoothstep(0.,.05,dd[i]));}
     if(c.w>.001){float h=dl>1e-4?clamp(dot(q,-dv)/(dl*dl),0.,1.):0.,d=gDot(q+dv*h,a.z,sd)+a.z-nk,ss=max(a.w*(1.+h*min(dl,.6)*4.*c.w),.004);cov=(1.-smoothstep(a.z-ss,a.z+ss,d))*(1.-c.w*pow(h,2.2))*b.w;}
     else{float d=gDot(q,a.z,sd)+a.z-nk,side=dl>1e-4?max(0.,dot(q/max(length(q),1e-4),-dv/dl)):0.,rr=a.z+side*side*dl*.8,ss=max(a.w+side*dl*.6,.004);cov=(1.-smoothstep(rr-ss,rr+ss,d))*(1.-side*side*min(dl,1.6)*.55)*b.w;}
     cov=clamp(cov,0.,1.)*(1.-e.w*tg)*fd;vec3 lc=mix(b.rgb,e.rgb,tg);
@@ -4696,31 +4697,38 @@ function tmGradLayers(o){const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mx=(a,b
     sb=(.02+.2*(P.soft??.28)+.7*(P.soft??.28)*(P.soft??.28))*(1.25-cl(tn*.9+((P.edge??.5)-.5)*1.2)),dg=(P.drag??.2)*1.2*(.25+1.3*pl),
     pu=1+(.03+.2*(P.pulse??.5))*(o.beat||0)*ur,cr=(.36+.16*b)*pu,jit=i=>mo*tn*.012*Math.sin(t*(27+i*4)+i*2);
   const D=(k)=>[dx*dg*k,dy*dg*k];let L;
-  if(comp===2)L=[{c:[0,0],r:1,s:sb*1.3,col:light,d:D(1)},{c:[dx*off*.3,dy*off*.3],r:.78,s:sb,col:mid,d:D(.5)},{c:[dx*off*.62,dy*off*.62],r:.56,s:sb*.8,col:deep,d:D(.3)},{c:[dx*off*.98,dy*off*.98],r:.29*pu,s:sb*.7,col:bright,d:D(.1)}];
+  /* dots the person placed by hand in the lab (o.dots: x y r s c dx dy a f, c2 = the colour a dot runs into): they are drawn as they are.
+     The arrangement, the count, "apart" and the colour rules below are for the picture worked out from the task and do not touch them. */
+  const hx=v=>/^#[0-9a-f]{6}$/i.test(v||"")?[1,3,5].map(i=>parseInt(v.slice(i,i+2),16)/255):null,hex=c=>"#"+c.map(v=>Math.round(cl(v)*255).toString(16).padStart(2,"0")).join(""),
+    mine=Array.isArray(o.dots)?o.dots.filter(d=>d&&Number.isFinite(+d.x)&&Number.isFinite(+d.y)&&+d.r>0&&hx(d.c)).slice(0,6):[],custom=mine.length>0;
+  if(custom)L=mine.map((d,i)=>({c:[cl(+d.x,-2.5,2.5),cl(+d.y,-2.5,2.5)],r:cl(+d.r,.05,1.8)*(i===mine.length-1?pu:1),s:cl(+d.s||0,.004,1.4),col:hx(d.c),c2:hx(d.c2),d:[+d.dx||0,+d.dy||0],a:cl(+d.a||1,.3,3),f:cl(+d.f||0)}));
+  else if(comp===2)L=[{c:[0,0],r:1,s:sb*1.3,col:light,d:D(1)},{c:[dx*off*.3,dy*off*.3],r:.78,s:sb,col:mid,d:D(.5)},{c:[dx*off*.62,dy*off*.62],r:.56,s:sb*.8,col:deep,d:D(.3)},{c:[dx*off*.98,dy*off*.98],r:.29*pu,s:sb*.7,col:bright,d:D(.1)}];
   else if(comp===3){const k=1.1+.9*pl+1.2*((P.drag??.2)-.2),r=.5;L=[{c:[dx*.42,dy*.42],r,s:sb*.5,col:mx(c3,c2,.3),d:[dx*k,dy*k],f:.97},{c:[dx*.42,dy*.42],r:r*.97,s:sb*.6,col:mid,d:[dx*k*.42,dy*k*.42],f:1},{c:[dx*(.42+.1*off),dy*(.42+.1*off)],r:r*(.56+.2*b)*pu,s:sb*.7,col:deep,d:[dx*.12,dy*.12]}]}
   else if(comp===4){const len=.85+.3*w+.5*((P.drag??.2)-.2)+.3*pl,r=.44,hy=len/2;L=[{c:[0,hy],r,s:sb*.4,col:c2,d:[0,len],f:.1},{c:[0,hy],r:r*.9,s:sb*.5,col:mid,d:[0,len*.55],f:1},{c:[0,hy+.02],r:r*(.62+.2*b)*pu,s:sb*.7,col:deep,d:[0,.3],f:.9}]}
   else if(comp===5){const sx=dx<0?-1:1;L=[{c:[0,0],r:.6,s:sb*1.2,col:mx(c2,W,.35),d:[sx*dg*.8,0],a:1.75},{c:[sx*off*.55,-.02*w],r:.36,s:sb,col:mx(mid,W,.15),d:[sx*dg*.6,0],a:1.7},{c:[sx*off*.95,-.04*w],r:.2*pu,s:sb*.7,col:mx(c1,deep,.4+.5*b),d:[0,0],a:1.6}]}
   else if(comp===6)L=[{c:[0,0],r:1,s:sb*1.3,col:light,d:D(1)},{c:[dx*off*.2+dy*.26,dy*off*.2-dx*.26],r:.55,s:sb,col:bright,d:D(.4)},{c:[dx*off*.5-dy*.2,dy*off*.5+dx*.2],r:.5*pu,s:sb*.8,col:mx(c1,deep,.3+.6*b),d:D(.2)}];
   else L=[{c:[0,0],r:1,s:sb*1.3,col:light,d:D(1)},{c:[dx*off*.6,dy*off*.6],r:.68,s:sb,col:mid,d:D(.5)},{c:[dx*off,dy*off],r:cr,s:sb*.65,col:deep,d:D(.15)}];
   /* how many dots: as the arrangement has them, or 2, 3, 4 */
-  const want=[0,2,3,4][Math.round((P.count||0)*3)]||0;
+  const want=custom?0:[0,2,3,4][Math.round((P.count||0)*3)]||0;
   if(want===2&&L.length>2)L=[L[0],L[L.length-1]];else if(want===3&&L.length>3)L.splice(1,1);
   else if(want===4&&L.length<4){const z=L[L.length-1];L.push({c:[z.c[0]+dx*z.r*.3,z.c[1]+dy*z.r*.3],r:z.r*.42,s:z.s*.8,col:bright,d:[0,0],a:z.a})}
   /* how far the dots sit apart: 0 nested (as composed), 1 separate drops side by side */
-  const n=L.length,sep=cl((R.apart!=null?R.apart:1-co)*(.2+1.6*(P.apart??.25)));
+  const n=L.length,sep=custom?0:cl((R.apart!=null?R.apart:1-co)*(.2+1.6*(P.apart??.25)));
   if(sep>.01){if(comp===3||comp===4){const v=L[0].d,vl=Math.hypot(v[0],v[1])||1;for(let i=1;i<n;i++){L[i].c=[L[i].c[0]-v[0]/vl*sep*i*.5,L[i].c[1]-v[1]/vl*sep*i*.5];L[i].r*=1-.3*sep;if(L[i].f)L[i].d=[L[i].d[0]*(1-sep),L[i].d[1]*(1-sep)]}}
     else{const Rt=n===2?.52:n===3?.45:.39,rad=n===2?.5:.62;for(let i=0;i<n;i++){const a=ang+Math.PI+i*6.2832/n,T=[Math.cos(a)*rad,Math.sin(a)*rad*(L[i].a?.5:1)],l=L[i];l.c=[l.c[0]+(T[0]-l.c[0])*sep,l.c[1]+(T[1]-l.c[1])*sep];l.r+=(Rt*(i===n-1?.9:1)-l.r)*sep;l.d=[l.d[0]*(1-.6*sep),l.d[1]*(1-.6*sep)]}}}
   /* colours: order (pale outside / deep outside), how far the hues spread from one family to contrasting, saturation */
-  let cols=L.map(l=>l.col);if((P.order||0)>=.5)cols.reverse();
+  let cols=L.map(l=>l.col);if(!custom&&(P.order||0)>=.5)cols.reverse();
   const hue=cl((P.hue??.5)+(R.colours!=null?(R.colours-.5)*.6:0)),TURN=[-62,28,0,150],sk=.4+1.2*(P.sat??.5);
-  cols=cols.map((c,i)=>{let k=c;if(hue<.5){const q=hsl(c1),tint=rgb([q[0],Math.max(q[1],.35),cl(lum(c),.12,.92)]);k=mx(c,tint,(.5-hue)*2)}else if(hue>.5)k=turn(c,TURN[i===n-1&&n<4?2:i]*(hue-.5)*2);return sat(k,sk)});
+  if(!custom)cols=cols.map((c,i)=>{let k=c;if(hue<.5){const q=hsl(c1),tint=rgb([q[0],Math.max(q[1],.35),cl(lum(c),.12,.92)]);k=mx(c,tint,(.5-hue)*2)}else if(hue>.5)k=turn(c,TURN[i===n-1&&n<4?2:i]*(hue-.5)*2);return sat(k,sk)});
   /* inside a dot: the back dot runs into the third colour (or, when that is far off in hue, a neighbour of its own, so the run stays clean) and thins to half, the others thin out to nothing at one end */
   const fin=c=>{let k=c;if(hue<.5){const q=hsl(c1),tint=rgb([q[0],Math.max(q[1],.35),cl(lum(c),.12,.92)]);k=mx(c,tint,(.5-hue)*2)}return sat(k,sk)},hd=((hsl(c3)[0]-hsl(cols[0])[0]+540)%360)-180,c3f=Math.abs(hd)<=100?fin(mx(c3,W,.12)):mx(turn(cols[0],hd<0?-45:45),W,.12),h=[],ga=(.75+.75*(P.gdir||0))*6.2832;
-  for(let i=0;i<4;i++){if(!L[i]){h.push(0,0,0,0);continue}const k=i?cols[i]:c3f;h.push(k[0],k[1],k[2],i?(i===n-1?.85:1):.5)}
-  const g=[];for(let i=0;i<4;i++){const l=L[i];if(!l){g.push(0,0,0,0,0,0,0,0,0,0,1,0);continue}const k=cols[i];g.push(l.c[0]+(i?jit(i):0),l.c[1]+(i?jit(i+3):0),l.r,Math.max(.004,l.s),k[0],k[1],k[2],i?.96-.5*(P.thru||0):.96,l.d[0],l.d[1],l.a||1,l.f||0)}
+  for(let i=0;i<6;i++){if(!L[i]){h.push(0,0,0,0);continue}const k=custom?L[i].c2||(i?cols[i]:mx(turn(cols[0],40),W,.12)):i?cols[i]:c3f;h.push(k[0],k[1],k[2],i?(i===n-1?.85:1):.5)}
+  const g=[];for(let i=0;i<6;i++){const l=L[i];if(!l){g.push(0,0,0,0,0,0,0,0,0,0,1,0);continue}const k=cols[i];g.push(l.c[0]+(i?jit(i):0),l.c[1]+(i?jit(i+3):0),l.r,Math.max(.004,l.s),k[0],k[1],k[2],i?.96-.5*(P.thru||0):.96,l.d[0],l.d[1],l.a||1,l.f||0)}
   /* flow, melting together and sprayed edges: the slider sets how far each may go, the reading of the task (Jev's, else the five felt values) how much of that is used */
   const rd=(k)=>R[k]!=null?R[k]:own[k],flow=cl((P.flow??.3)*1.5*(.15+1.1*rd("flow")),0,.75),merge=cl((P.merge??.4)*1.6*(.15+1.1*rd("link")),0,.9),spray=cl((P.spray??.2)*1.1*(.1+1.2*rd("haze")),0,.7);
-  return{g,h,gd:[Math.cos(ga),Math.sin(ga)],dir:[dx,dy],comp,dot,sep,read:own,flow,flowd:P.flowd??.3,merge,spray}}
+  /* lay = the layers as plain dots (the form o.dots takes), so the lab can hand the picture worked out from the task to the person to move */
+  const r3=v=>Math.round(v*1e3)/1e3,lay=L.map((l,i)=>({x:r3(l.c[0]),y:r3(l.c[1]),r:r3(l.r),s:r3(Math.max(.004,l.s)),c:hex(cols[i]),dx:r3(l.d[0]),dy:r3(l.d[1]),a:r3(l.a||1),f:r3(l.f||0)}));
+  return{g,h,gd:[Math.cos(ga),Math.sin(ga)],dir:[dx,dy],comp,dot,sep,read:own,flow,flowd:P.flowd??.3,merge,spray,lay,custom}}
 /* paper colours (display space) for each look: light and night */
 var TM_LOOK_PAPER={sphere:["#e8e5ef","#09090c"],gradient:["#f2f2f4","#0c0c0f"],chroma:["#f3f1ea","#0d0d10"]};
 /* scene background that tone-maps to a given display colour (so the sphere's paper matches page colour exactly) */
@@ -4764,7 +4772,7 @@ var TMBlob=(()=>{
   const sizeOf=mins=>(150+170*(1-Math.exp(-Math.max(1,num(mins,25))/40)))/320;
   const look=()=>typeof TMLook!=='undefined'?TMLook.get().look:'lab';
   function inner(o,axes,ap){if(!o.inner){ap.inner=null;return}ap.inner={weight:axes.weight,pull:axes.pull,cohesion:axes.cohesion};axes.weight=.3;axes.cohesion=.2}
-  function fromTask(o,kit){const m=o.mind||{},q=k=>Math.max(0,Math.min(1,num(m[k],2)/4));
+  function fromTask(o,kit,live){const m=o.mind||{},q=k=>Math.max(0,Math.min(1,num(m[k],2)/4));
     const prim=Math.max(0,PRIMS.indexOf(o.shape)),pa=num(o.pa,.5),pb=num(o.pb,.5);
     const twist=o.twist==null?num(o.bend,0):num(o.twist,0),bend=o.twist==null?num(o.bend,0)*.35:num(o.bend,0),taper=num(o.taper,0);
     let ang=.18;if(o.shape==='box')ang=.15+.7*(1-pb);else if(o.shape==='cone'&&pb>.5)ang=.5+.4*pb;else if(o.shape==='gem')ang=.55;
@@ -4777,23 +4785,25 @@ var TMBlob=(()=>{
        in the new looks always (their shell is clear glass) */
     const kind=o.core&&o.core!=='none'?o.core:o.burden!=null?coreOf(o.burden):null,lk=look();
     const showCore=kind&&CORE[kind]&&(lk!=='lab'||trans>.15||SEE.includes(surf)||o.burden!=null);
-    const appearance={material:surf||K.material,pattern:'gradient',palette:'material',color:o.hex||'#8FA2E8',color2:two?o.hex2:'',background:'white',shadow:false,blur:0,contrast:two?1:.8,
+    const appearance={material:surf||K.material,pattern:'gradient',palette:'material',color:o.hex||'#8FA2E8',color2:two?o.hex2:'',background:live?'dark':'white',gradDots:null,shadow:false,blur:0,contrast:two?1:.8,
       core:showCore?CORE[kind]:'none',see:trans>0?trans:null,rough,furLength:num(o.grow,.55),cut:false,
       /* a task that carries a burden is a new-model blob: its inside is always the rich one */coreRich:o.burden!=null?true:null,
       /* for the looks without 3D: the felt burden as a number, and Jev's reading of the task when the task carries one */burden:o.burden!=null?+o.burden:null,lookJ:o.lookJ||null};
     inner(o,axes,appearance);
     /* the kit camera looked from up-right (2.6, 2, 4.2); the lab camera looks straight on, so the same saved angle is turned by that much */
     return {axes,appearance,yaw:num(o.yaw,VIEW0.yaw)-.55,pitch:num(o.pitch,VIEW0.pitch)+.38,roll:num(o.roll,VIEW0.roll),size:sizeOf(o.mins)}}
-  function fromLab(o){const L=o.lab,g=L.geo||{},m={...(L.mood||{})};
+  function fromLab(o,live){const L=o.lab,g=L.geo||{},m={...(L.mood||{})};
     if(o.mind)for(const[k,n]of[['w','weight'],['a','pull'],['t','tension'],['u','urgency'],['o','cohesion']])if(Number.isFinite(o.mind[k]))m[n]=o.mind[k]/4;
     const prim=Math.max(0,PRIMS.indexOf(g.prim));
-    const axes={...(L.axes||{}),...m,prim,fold:num(g.fold,0),flip:g.flip?1:0,twist:num(g.twist,0),bend:num(g.bend,0),taper:num(g.taper,.5),stretch:num(g.stretch,.5),facet:num(g.facet,0),pa:num(g.pa,.5),pb:num(g.pb,.5),icon:Math.max(num(g.icon,0),ICON)};
-    const ap={...(L.appearance||{}),background:'white',shadow:false,blur:0};
+    const axes={...(L.axes||{}),...m,prim,fold:num(g.fold,0),flip:g.flip?1:0,twist:num(g.twist,0),bend:num(g.bend,0),taper:num(g.taper,.5),stretch:num(g.stretch,.5),facet:num(g.facet,0),pa:num(g.pa,.5),pb:num(g.pb,.5),icon:live?num(g.icon,0):Math.max(num(g.icon,0),ICON)};
+    /* live (drawn where it sits, by the lab's renderer): the record's own stage, shadow and blur stay; the cut-out path needs a white ground */
+    const ap={gradDots:null,...(L.appearance||{}),...(live?{}:{background:'white',shadow:false,blur:0})};
+    delete ap.size;   // the lab's own size (걸릴 것 같음); pages size a token by its minutes
     if(o.hex){ap.color=o.hex;ap.color2=o.hex2&&o.hex2!==o.hex?o.hex2:''}
     if(o.core&&o.core!=='none'&&CORE[o.core])ap.core=CORE[o.core];else if(o.burden!=null)ap.core=CORE[coreOf(o.burden)];
     ap.coreRich=o.burden!=null?true:null;ap.burden=o.burden!=null?+o.burden:null;if(o.lookJ)ap.lookJ=o.lookJ;inner(o,axes,ap);
     return {axes,appearance:ap,yaw:num(o.yaw,VIEW0.yaw)-.55,pitch:num(o.pitch,VIEW0.pitch)+.38,roll:num(o.roll,VIEW0.roll),size:sizeOf(o.mins)}}
-  const api={PRIMS,KIT,CORE,KINDS,SEE,VIEW0,coreOf,sizeOf,fromTask,fromLab,of:(o,kit)=>o&&o.lab?fromLab(o):fromTask(o,kit||'gloss')};
+  const api={PRIMS,KIT,CORE,KINDS,SEE,VIEW0,coreOf,sizeOf,fromTask,fromLab,of:(o,kit,live)=>o&&o.lab?fromLab(o,live):fromTask(o,kit||'gloss',live)};
   if(typeof window!=='undefined')window.TMBlob=api;return api})();
 const TM_NDIR=(()=>{const n=96,o=[],g=Math.PI*(3-Math.sqrt(5));for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),t=g*i;o.push(Math.cos(t)*r,y,Math.sin(t)*r)}return o})();
 /* Shape descriptor for family naming: invariant to rotation, position and size, so "is this a variant of an arch?" depends on form only.
@@ -5026,7 +5036,7 @@ this.fur=new Ua,this.fur.uniforms.uPull=this.shared.pull,this.fur.uniforms.uWeig
 this.buildSurface();
 this.shadowMaterial=new Je({vertexShader:"varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:"varying vec2 vUv;uniform float uOpacity;uniform vec3 uColor;uniform float uSoft;uniform float uGlow;uniform vec3 uGlowColor;void main(){float d=length(vUv-.5)*2.;float core=pow(1.-smoothstep(mix(.4,.05,uSoft),1.,d),1.4)*uOpacity;float pool=(1.-smoothstep(.15,1.,d))*uGlow;gl_FragColor=vec4(mix(uGlowColor,uColor,core/(core+pool+1e-4)),max(core,pool));}",uniforms:{uOpacity:{value:.5},uColor:{value:new Ct(0,0,0)},uSoft:{value:0},uGlow:{value:0},uGlowColor:{value:new Ct(.55,.48,.78)}},transparent:!0,depthWrite:!1,toneMapped:!1}),
 this.shadow=new ee(new ri(1,1),this.shadowMaterial),this.shadow.rotation.x=-Math.PI/2,this.shadow.renderOrder=-1,this.scene.add(this.shadow),
-this.targets={};for(let k of["source","mask","colorX","colorY","maskX","maskY","bigX","bigY"])this.targets[k]=new Ne(1,1,{type:Ve,depthBuffer:k==="source"||k==="mask",samples:k==="source"||k==="mask"?4:0});this.sourceTarget=this.targets.source,this.passScene=new kn,this.passCamera=new li(-1,1,1,-1,0,1),this.maskMaterial=new Tr({color:16777215,side:Fe}),this.maskMaterial.clippingPlanes=[this.clipPlane],this.blurMaterial=new Je({vertexShader:pg,fragmentShader:TM_BLUR_FRAG,uniforms:{inputMap:{value:null},direction:{value:new Ot}},depthTest:!1,depthWrite:!1,toneMapped:!1}),this.finalMaterial=new Je({vertexShader:pg,fragmentShader:TM_FINAL_FRAG,uniforms:{sourceMap:{value:this.targets.source.texture},softMap:{value:this.targets.colorY.texture},maskMap:{value:this.targets.mask.texture},haloMap:{value:this.targets.maskY.texture},amount:{value:0},lightBackground:{value:0},tintA:{value:new Ct(.21,.65,1)},tintB:{value:new Ct(1,.22,.54)}},depthTest:!1,depthWrite:!1}),this.quad=new ee(new ri(2,2),this.finalMaterial),this.passScene.add(this.quad),this.lookMat=new Je({vertexShader:pg,fragmentShader:TM_LOOK_FRAG,uniforms:{srcMap:{value:null},midMap:{value:null},bigMap:{value:null},uMode:{value:0},uP:{value:[0,0,0,0]},uQ:{value:[0,0,0,0]},uPaper:{value:new Ct},uNight:{value:0},cA:{value:new Ct},cB:{value:new Ct},cC:{value:new Ct},uV:{value:[0,0,0,0]},uCoh:{value:0},uT:{value:0},uBeat:{value:0},uRes:{value:new Ot},uDisc:{value:new G(.5,.5,.3)},uAspect:{value:1},uMix:{value:0},uR:{value:[0,0,0,0]},uS:{value:[0,0,0,0]},uKind:{value:0},uG:{value:new Array(48).fill(0)},uH:{value:new Array(16).fill(0)},uJ:{value:[0,-1,0,0]}},depthTest:!1,depthWrite:!1}),
+this.targets={};for(let k of["source","mask","colorX","colorY","maskX","maskY","bigX","bigY"])this.targets[k]=new Ne(1,1,{type:Ve,depthBuffer:k==="source"||k==="mask",samples:k==="source"||k==="mask"?4:0});this.sourceTarget=this.targets.source,this.passScene=new kn,this.passCamera=new li(-1,1,1,-1,0,1),this.maskMaterial=new Tr({color:16777215,side:Fe}),this.maskMaterial.clippingPlanes=[this.clipPlane],this.blurMaterial=new Je({vertexShader:pg,fragmentShader:TM_BLUR_FRAG,uniforms:{inputMap:{value:null},direction:{value:new Ot}},depthTest:!1,depthWrite:!1,toneMapped:!1}),this.finalMaterial=new Je({vertexShader:pg,fragmentShader:TM_FINAL_FRAG,uniforms:{sourceMap:{value:this.targets.source.texture},softMap:{value:this.targets.colorY.texture},maskMap:{value:this.targets.mask.texture},haloMap:{value:this.targets.maskY.texture},amount:{value:0},lightBackground:{value:0},tintA:{value:new Ct(.21,.65,1)},tintB:{value:new Ct(1,.22,.54)}},depthTest:!1,depthWrite:!1}),this.quad=new ee(new ri(2,2),this.finalMaterial),this.passScene.add(this.quad),this.lookMat=new Je({vertexShader:pg,fragmentShader:TM_LOOK_FRAG,uniforms:{srcMap:{value:null},midMap:{value:null},bigMap:{value:null},uMode:{value:0},uP:{value:[0,0,0,0]},uQ:{value:[0,0,0,0]},uPaper:{value:new Ct},uNight:{value:0},cA:{value:new Ct},cB:{value:new Ct},cC:{value:new Ct},uV:{value:[0,0,0,0]},uCoh:{value:0},uT:{value:0},uBeat:{value:0},uRes:{value:new Ot},uDisc:{value:new G(.5,.5,.3)},uAspect:{value:1},uMix:{value:0},uR:{value:[0,0,0,0]},uS:{value:[0,0,0,0]},uKind:{value:0},uG:{value:new Array(72).fill(0)},uH:{value:new Array(24).fill(0)},uJ:{value:[0,-1,0,0]}},depthTest:!1,depthWrite:!1}),
 this.onLost=a=>{a.preventDefault(),this.lost=!0,this.environmentTarget?.dispose(),this.environmentTarget=null,e.onError?.(new Error("WebGL context lost"))},this.onRestored=()=>{try{this.regenerateEnvironment(),this.lost=!1,this.geometryKey="",e.onRestored?.()}catch(a){this.lost=!0,e.onError?.(a)}},t.addEventListener("webglcontextlost",this.onLost),t.addEventListener("webglcontextrestored",this.onRestored)}
 regenerateEnvironment(){this.environmentTarget?.dispose();let t=new Da,e=new Yi(this.renderer);this.environmentTarget=e.fromScene(t,.04),this.scene.environment=this.environmentTarget.texture,t.dispose(),e.dispose()}
 makeMaterial(Mat,params,shell,k,under){let m=new Mat({color:16777215,side:Fe,...params}),sh=this.shared;m.clippingPlanes=[this.clipPlane];m.onBeforeCompile=r=>tmPatch(r,sh,shell,k,under);m.customProgramCacheKey=()=>shell?"matter-v6-shell":"matter-v6";return m}
@@ -5076,7 +5086,8 @@ bob=mo*Math.sin(t*1.2)*(.01+.055*lift*lift),rate=1.1+5.6*ur*ur,amp=.005+.022*ur,
 breathe=1+mo*amp*(ur>.65?Math.pow(Math.max(beat,0),6)*1.8-.25:beat),
 jx=mo*te*.016*(Math.sin(t*47.3)+Math.sin(t*31.1+1.3))*.5,jy=mo*te*.012*(Math.sin(t*39.7+.4)+Math.sin(t*27.9+2.1))*.5;
 let def=sl[this.appearance.material],fr=def?.shell,reach=fr?fr.length*(1+.6*fr.droop):def?.strands?.155*this.appearance.furLength:0;
-this.floater.position.set(jx,this.ground-this.bottom+reach+lift*.24+bob+jy,0),this.floater.scale.setScalar(breathe*(1-.55*reach));
+/* appearance.size (optional, the lab's 걸릴 것 같음): the whole object bigger or smaller, still standing on the ground */let sz=typeof this.appearance.size==="number"?this.appearance.size:1;
+this.floater.position.set(jx,this.ground-this.bottom*sz+reach+lift*.24+bob+jy,0),this.floater.scale.setScalar(breathe*(1-.55*reach)*sz);
 let light=this.appearance.background!=="dark",sx=this.footprint*1.55*(1+.8*lift)*breathe;this.shadow.position.set(jx,this.ground-.01,0),this.shadow.scale.set(sx,sx*.82,1);
 let u=this.shadowMaterial.uniforms;u.uOpacity.value=(light?.26+.4*w:.45+.4*w)*(1-.6*lift),u.uSoft.value=lift,u.uColor.value.setRGB(light?.09:0,light?.06:0,light?.14:.01),u.uGlow.value=light?0:.16*(1-.5*lift);
 this.appearance.palette==="mood"&&this.applyPalette(),this.shared.time.value=t*mo,this.shared.pull.value=a.pull,this.shared.weight.value=w,this.shared.tension.value=a.tension*(1-(a.icon||0));
@@ -5104,11 +5115,13 @@ lookOff(){this.lookOn=!1;this.lookSphere&&(this.lookSphere.visible=!1);this.shad
 /* gradient: nothing of the 3D scene is rendered; the picture is a few discs worked out from the task (tmGradLayers in look.js) */
 renderGradient(A0){this.lookOn=!0;const n="gradient",P=this.lookParams(n),night0=P.bg>=.5,own=TM_LOOK_PAPER[n][night0?1:0],hex=/^#[0-9a-f]{6}$/i.test(this.lookPaper||"")?this.lookPaper:own,rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),night=.299*rgb[0]+.587*rgb[1]+.114*rgb[2]<.35,
 e=this.renderer,U=this.lookMat.uniforms,t=this.time*this.motion,ur=A0.urgency,beat=this.motion?Math.pow(Math.max(Math.sin(t*(1.1+5.6*ur*ur)),0),3):0,S=this.shared,d3=c=>{const k=c.clone().convertLinearToSRGB();return[k.r,k.g,k.b]},ap=this.appearance,
-L=tmGradLayers({A:A0,P,read:ap.lookJ&&ap.lookJ.gradient,c1:d3(S.colA.value),c2:d3(S.colC.value),c3:d3(S.colB.value),b:ap.burden!=null?+ap.burden:.4,t,beat,motion:this.motion});this.gradInfo=L;
+GI={A:A0,P,read:ap.lookJ&&ap.lookJ.gradient,dots:ap.gradDots,c1:d3(S.colA.value),c2:d3(S.colC.value),c3:d3(S.colB.value),b:ap.burden!=null?+ap.burden:.4},L=tmGradLayers({...GI,t,beat,motion:this.motion});this.gradInfo=L;this.gradIn=GI;this.gradDisc=[.5,.5,this.lookMix?.3:.17+.17*P.size];
 this.lookSphere&&(this.lookSphere.visible=!1);
 U.uG.value=L.g;U.uDisc.value.set(.5,.5+(this.motion?.006*Math.sin(t*1.2):0),this.lookMix?.3:.17+.17*P.size);U.uMode.value=2;U.uP.value=[L.flow,L.flowd,P.grain,L.spray];U.uQ.value=[L.dir[0],L.dir[1],L.dot,P.wob||0];U.uH.value=L.h;U.uJ.value=[L.gd[0],L.gd[1],P.inner??.55,L.merge];U.uR.value=[(A0.weight*7.3+A0.pull*3.1+A0.tension*5.7+A0.urgency*2.3+A0.cohesion*9.1)%1,0,0,0];
 U.uPaper.value.setRGB(rgb[0],rgb[1],rgb[2]),U.uNight.value=night&&!this.lookMix?1:0,U.uMix.value=this.lookMix?1:0,U.uV.value=[A0.weight,A0.pull,A0.tension,A0.urgency],U.uCoh.value=A0.cohesion,U.uT.value=t,U.uBeat.value=beat,U.uRes.value.set(this.width||1,this.height||1),U.uAspect.value=(this.width||1)/(this.height||1);
 let exp0=e.toneMappingExposure;e.toneMappingExposure=1;this.quad.material=this.lookMat,e.setRenderTarget(null),e.render(this.passScene,this.passCamera);e.toneMappingExposure=exp0}
+/* the gradient picture as plain dots, at rest (no beat, no motion) and worked out from the task alone (hand-placed dots left out): what the lab gives the person to move */
+gradLayout(){return this.gradIn?tmGradLayers({...this.gradIn,dots:null,t:0,beat:0,motion:!1}).lay:null}
 renderLook(n,A0){if(n==="gradient")return this.renderGradient(A0);this.lookOn=!0;this.ensureGeometry();this.fur.mesh.visible&&this.fur.bindSurface(this.mesh.geometry);this.updatePose();
 let P=this.lookParams(n),own=TM_LOOK_PAPER[n][P.bg>=.5?1:0],hex=/^#[0-9a-f]{6}$/i.test(this.lookPaper||"")?this.lookPaper:own,rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),night=.299*rgb[0]+.587*rgb[1]+.114*rgb[2]<.35,
 e=this.renderer,T=this.targets,U=this.lookMat.uniforms,t=this.time*this.motion,ur=A0.urgency,beat=this.motion?Math.pow(Math.max(Math.sin(t*(1.1+5.6*ur*ur)),0),3):0,
@@ -5141,7 +5154,7 @@ this.scene.background=bg0;e.toneMappingExposure=exp0}
 setSize(t,e,n=1){this.width=t,this.height=e,this.renderer.setPixelRatio(Math.min(n,1.5)),this.renderer.setSize(t,e,!1),this.camera.aspect=t/e,this.camera.position.z=this.camera.aspect<1?6.1/this.camera.aspect:6.1,this.camera.updateProjectionMatrix();let s=this.renderer.getDrawingBufferSize(new Ot);for(let[k,g]of Object.entries(this.targets)){let f=k==="source"||k==="mask"?1:k.startsWith("big")?.25:.5;g.setSize(Math.max(1,Math.round(s.x*f)),Math.max(1,Math.round(s.y*f)))}}
 ensureGeometry(){let Q=this.quality||54,key=TM_GEO.map(r=>(+this.axes[r]).toFixed(3)).join("|")+"|"+Q;
 if(key!==this.geometryKey){let r=performance.now(),C=this.geoCache||(this.geoCache=new Map),a=C.get(key);if(a)C.delete(key);else a=ph({...this.axes,res:Q,refine:Q>54});C.set(key,a);
-/* keep a few recent geometries so previews and undo don't rebuild */for(let[k,g]of C){if(C.size<=6)break;if(g!==a&&g!==this.mesh.geometry){g.dispose();C.delete(k)}else break}
+/* keep a few recent geometries so previews and undo don't rebuild */for(let[k,g]of C){if(C.size<=(this.geoKeep||6))break;if(g!==a&&g!==this.mesh.geometry){g.dispose();C.delete(k)}else break}
 this.mesh.geometry=a;for(let s of this.shells)s.geometry=a;this.geometryKey=key,this.lastGeometryMs=performance.now()-r;let bb=a.boundingBox;if(bb&&Number.isFinite(bb.min.y))this.bottom=bb.min.y,this.footprint=(bb.max.x-bb.min.x+bb.max.z-bb.min.z)/2;this.fitCore()}}
 renderLab(){this.ensureGeometry();this.fur.mesh.visible&&this.fur.bindSurface(this.mesh.geometry);
 this.updatePose();

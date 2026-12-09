@@ -115,6 +115,7 @@ body[data-look="gradient"] .appearance-option[data-value^="ug_"],body[data-look=
 /* colour: the judged colour and hue / lightness / vividness sliders */
 .colour-row{margin-top:14px;margin-bottom:12px}
 .colour-pick{display:flex;align-items:center;gap:10px;margin:6px 0 8px}
+.colour-wells{display:flex;gap:10px;margin:8px 0 4px}.colour-well{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;padding:6px 10px 6px 12px;border:1px solid #0000001a;border-radius:12px;background:#ffffff80;cursor:pointer}.colour-well[hidden]{display:none}.colour-well input{width:34px;height:28px;padding:0;border:0;background:none;cursor:pointer}
 .colour-swatch{flex:none;width:34px;height:34px;border-radius:10px;border:1px solid #0000001a;background:#ddd}
 .colour-text{display:flex;flex-direction:column;min-width:0;flex:1}.colour-text b{font-size:13px;color:#2c2738}.colour-text small{font-size:11px;color:#857d93;line-height:1.35}
 .colour-row .colour-range{-webkit-appearance:none;appearance:none;height:10px;border-radius:999px;border:1px solid #0000001a}
@@ -489,3 +490,43 @@ html[lang="en"] #assess-kinds[data-guess="1"]::after,html[lang="en"] .mood-axis[
 .mood-more{margin:4px 0 14px;border-top:1px solid #ece7f3;padding-top:10px}.mood-more summary{cursor:pointer;font-size:13px;font-weight:600;color:#4a4158;list-style:none;display:flex;align-items:center;gap:8px}
 .mood-more summary::-webkit-details-marker{display:none}.mood-more summary::before{content:"+";display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#f1edf7;font-weight:700;font-size:12px}
 .mood-more[open] summary::before{content:"−"}.mood-more summary small{font-weight:400;color:#8a8298}.mood-more #mood-more{margin-top:12px}
+
+/* gradient look: dots moved by hand on the stage. #grad-edit holds the handles over the canvas, #grad-bar the dot chips and colour tools. */
+#grad-edit{position:absolute;inset:0;width:100%;height:100%;z-index:2;touch-action:none;filter:drop-shadow(0 0 1.5px rgba(20,16,40,.55))}
+#grad-edit .ge-ring{fill:none;stroke:#fff;stroke-width:1.6}
+#grad-edit .ge-blur{fill:none;stroke:#fff;stroke-width:1.2;stroke-dasharray:3 5;opacity:.85}
+#grad-edit .ge-stem{stroke:#fff;stroke-width:1.2;opacity:.85}
+#grad-edit .ge-h{fill:#fff;stroke:#2a2440;stroke-width:1.5}
+#grad-edit .ge-hb{fill:#2a2440;stroke:#fff}
+#grad-edit .ge-pip{stroke:#fff;stroke-width:1.6;opacity:0;transition:opacity .15s}
+#grad-edit .ge-pip.on,.canvas-shell:hover #grad-edit .ge-pip{opacity:1}
+@media(hover:none){#grad-edit .ge-pip{opacity:1}}
+#grad-bar{position:absolute;left:14px;right:14px;top:12px;z-index:3;display:grid;gap:8px;pointer-events:none;font-size:12.5px;-webkit-user-select:none;user-select:none}
+#grad-bar>*{pointer-events:auto}
+#grad-bar .gb-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:fit-content;max-width:100%;padding:6px 8px;border-radius:999px;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 8px 22px -14px rgba(60,40,120,.55),inset 0 0 0 1px rgba(255,255,255,.9)}
+#grad-bar .gb-dots{display:flex;gap:5px}
+#grad-bar .gb-dot{width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:var(--c,#eee);box-shadow:0 0 0 1px rgba(40,30,80,.25);padding:0;cursor:pointer;font:inherit;line-height:1}
+#grad-bar .gb-dot[aria-pressed="true"]{box-shadow:0 0 0 2px #2a2440}
+#grad-bar .gb-add{background:#fff;color:#2a2440;font-weight:700;font-size:15px}
+#grad-bar .gb-sep{width:1px;height:18px;background:rgba(40,30,80,.18);margin:0 2px}
+#grad-bar .gb-btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:transparent;color:#2a2440;font:inherit;font-weight:600;padding:5px 10px;cursor:pointer}
+#grad-bar .gb-btn:hover:not(:disabled){background:rgba(42,36,64,.08)}
+#grad-bar .gb-btn:disabled{opacity:.35;cursor:default}
+#grad-bar[data-sel="0"] :is(.gb-col,[data-g="up"],[data-g="down"],[data-g="del"]){display:none}
+#grad-bar[data-sel="0"] .gb-sep:first-of-type{display:none}
+#grad-bar .gb-col input{width:22px;height:22px;border:0;padding:0;background:none;border-radius:50%;cursor:pointer}
+#grad-bar .gb-sets{gap:5px;padding:6px 8px}
+#grad-bar .gb-set{width:44px;height:20px;border-radius:999px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(40,30,80,.2);padding:0;cursor:pointer}
+#grad-bar .gb-set:hover{box-shadow:0 0 0 2px #2a2440}
+#grad-bar .gb-hint{margin:0;width:fit-content;max-width:100%;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.7);color:#4b4560;font-size:12px}
+.stage:not(.paper-light) #grad-bar .gb-hint{background:rgba(20,18,32,.6);color:#d8d3ea}
+
+/* ---- a base shape per task type, picked by the person ---- */
+.axis-shape{margin:0 0 16px}.axis-shape-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}.axis-shape-head small{font-size:12px;color:#7b728c;line-height:1.5}
+.axis-shapes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;position:relative}
+.axis-shapes button{display:grid;justify-items:center;gap:3px;padding:5px 2px 6px;border:1px solid #ddd6e8;background:#fff;border-radius:14px;font:inherit;font-size:11.5px;color:#4a4158;cursor:pointer}
+.axis-shapes button img{width:44px;height:44px;border-radius:11px;background:#0d0d15;display:block}.axis-shapes button img:not([src]){visibility:hidden}
+.axis-shapes button[aria-checked="true"]{border-color:#2c2540;box-shadow:inset 0 0 0 1.5px #2c2540;color:#1d1730;font-weight:700}
+.axis-shapes[data-guess="1"] button[aria-checked="true"]{border-style:dashed;box-shadow:none}
+.axis-shapes[data-guess="1"]::after{content:"아직 안 골랐어요 · 추측";position:absolute;right:0;top:-24px;font-size:10.5px;font-weight:600;color:#7661bb;background:#efeaf9;border-radius:999px;padding:2px 8px}
+html[lang="en"] .axis-shapes[data-guess="1"]::after{content:"not picked yet · a guess"}

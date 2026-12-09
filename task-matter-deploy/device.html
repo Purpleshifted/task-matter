@@ -465,7 +465,54 @@ function shapeURL(o,kit,size){size=size>300?512:R;
 }
 function fallbackSVG(o){return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="${o.hex}"/></svg>`)}
 
-return {SHAPES,SH,FAMS,PAL,MIND,KITS,CORES,SURFS,SURF_P,SEE,VIEW0,url:(o,kit,size)=>shapeURL(o,kit||'gloss',size),lab:(o,kit)=>window.TMBlob.of(o,kit),ok:()=>!!labRenderer()||(initKit(),!!renderer)};
+/* ===== Live tokens (Hesse 2026-12-09: "그대로 따와야 … 그냥 직접 그려내게 해") =====
+   A blob in the app is no longer a cut-out picture: SK.live() puts a <canvas class="tml"> where the blob sits and the lab's own
+   renderer draws it there every frame, with the lab's stage, light and motion (the gradient look: its paper and grain). Nothing is
+   matted, cropped to the silhouette, or stored.
+   How: a few hidden MatterRenderers, each kept on one blob (switching a renderer to another blob rebuilds its surface and inside, so
+   a blob keeps its renderer while it is on screen); each frame every visible canvas gets its renderer's picture. A blob shown small
+   and big gets one of each. More blobs on screen than renderers: the rest take turns and hold their last picture in between.
+   The framing is the lab's own, seen a little closer (LIVE_Z), since a 50px tile has no room for the lab's margins. */
+const LIVE={reg:new Map(),pool:[],snap:new Map(),raf:0,frame:0,turn:0,dead:false,img:new Map()};
+const LIVE_Z={lab:1.7,gradient:1.45},LIVE_MAX={S:6,B:2},LIVE_BIG=340;
+function liveMake(cls){try{const c=document.createElement('canvas'),p={L:null,cls,k:null,W:0,H:0,at:0,since:0,frame:-1,base:null};
+    p.L=new window.MatterRenderer(c,{onError:e=>{console.warn('live renderer lost',e);const i=LIVE.pool.indexOf(p);if(i>=0)LIVE.pool.splice(i,1)}});
+    p.L.setMotion(true);p.L.quality=cls==='B'?64:48;p.L.geoKeep=12;p.base={...p.L.appearance};delete p.base.coreRich;delete p.base.coreRichAsk;return p}
+  catch(e){console.warn('live renderer unavailable',e);return null}}
+function liveSet(p,k,id){const e=LIVE.reg.get(id);if(!e)return false;const P=e.P||(e.P=window.TMBlob.of(e.o,e.kit,true));
+  p.L.setAxes(P.axes);p.L.setAppearance({...p.base,gradDots:null,lookJ:null,inner:null,burden:null,...P.appearance,coreRich:P.appearance.coreRich??null});p.L.setRotation(P.yaw,P.pitch,P.roll);
+  p.k=k;p.ph=(parseInt(id.slice(1,5),36)||0)%997/97;return true}
+function liveTick(ts){LIVE.raf=requestAnimationFrame(liveTick);if(document.hidden)return;
+  const cs=document.querySelectorAll('canvas.tml');if(!cs.length)return;LIVE.frame++;
+  const dpr=Math.min(window.devicePixelRatio||1,3),vis=[],want=new Set(),z=LIVE_Z[window.TMLook?TMLook.get().look:'lab']||1.3;
+  for(const c of cs){const r=c.getBoundingClientRect();if(r.width<2||r.height<2)continue;const w=Math.round(r.width*dpr),h=Math.round(r.height*dpr),id=c.dataset.tml;
+    if(c.width!==w||c.height!==h){c.width=w;c.height=h;c._tml=0}
+    if(!c._tml){const s=LIVE.snap.get(id);if(s&&s!==c&&s.width>4){c.getContext('2d').drawImage(s,0,0,w,h);c._tml=1}}
+    if(r.bottom>-80&&r.top<innerHeight+80&&r.right>-80&&r.left<innerWidth+80){const cls=Math.max(w,h)>LIVE_BIG?'B':'S';c._k=id+'|'+cls;c._cls=cls;vis.push(c);want.add(c._k)}}
+  if(LIVE.dead){for(const c of vis)if(!c._tml)liveStill(c);return}
+  let costly=0;
+  for(const c of vis){const id=c.dataset.tml,k=c._k,cls=c._cls;let p=LIVE.pool.find(q=>q.k===k);
+    if(!p){if(costly)continue;   // one new renderer or one switch a frame: the rest keep their last picture and come next
+      const mine=LIVE.pool.filter(q=>q.cls===cls);
+      if(mine.length<LIVE_MAX[cls]){p=liveMake(cls);if(!p){if(!LIVE.pool.length)LIVE.dead=true;continue}LIVE.pool.push(p)}
+      else{p=mine.filter(q=>!want.has(q.k)).sort((a,b)=>a.at-b.at)[0];
+        if(!p){if(c._tml&&ts-LIVE.turn<700)continue;p=mine.sort((a,b)=>a.since-b.since)[0];LIVE.turn=ts}}
+      if(!liveSet(p,k,id))continue;p.since=ts;costly=1}
+    const cw=c.width,ch=c.height,cap=cls==='B'?760:256,f=Math.min(1,cap/(Math.max(cw,ch)*z)),W=Math.max(8,Math.round(cw*z*f)),H=Math.max(8,Math.round(ch*z*f));
+    if(p.frame!==LIVE.frame){if(p.W!==W||p.H!==H){p.L.setSize(W,H,1);p.W=W;p.H=H}p.L.setTime(ts/1000+p.ph);p.L.render();p.frame=LIVE.frame;p.at=ts}
+    const sw=p.W/z,sh=p.H/z;c.getContext('2d').drawImage(p.L.canvas,(p.W-sw)/2,(p.H-sh)/2,sw,sh,0,0,cw,ch);c._tml=2;
+    if(LIVE.snap.get(id)!==c){LIVE.snap.delete(id);LIVE.snap.set(id,c);if(LIVE.snap.size>90)LIVE.snap.delete(LIVE.snap.keys().next().value)}}}
+/* no WebGL for the lab renderer on this machine: the old drawn picture, once */
+function liveStill(c){const e=LIVE.reg.get(c.dataset.tml);c._tml=1;if(!e)return;const u=shapeURL(e.o,e.kit,256);if(!u)return;const im=new Image();im.onload=()=>{const x=c.getContext('2d'),s=Math.min(c.width,c.height);x.drawImage(im,(c.width-s)/2,(c.height-s)/2,s,s)};im.src=u}
+/* the HTML for one live blob. size: px (a square) or null when the page's CSS sizes it. opt: {cls, alt, style} */
+function live(o,kit,size,opt){opt=opt||{};kit=kit||'gloss';const e2=s=>String(s==null?'':s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+  const wh=typeof size==='number'?`width:${size}px;height:${size}px;`:'';
+  if(typeof window.MatterRenderer!=='function'||!window.TMBlob)return `<img class="${e2(opt.cls||'')}" draggable="false" alt="${e2(opt.alt)}" style="${wh}object-fit:contain;${opt.style||''}" src="${shapeURL(o,kit,256)}">`;
+  const id=labSig(keyOf(o,kit)),had=LIVE.reg.get(id);LIVE.reg.delete(id);LIVE.reg.set(id,had||{o,kit,P:null});if(LIVE.reg.size>400)LIVE.reg.delete(LIVE.reg.keys().next().value);
+  if(!LIVE.raf)LIVE.raf=requestAnimationFrame(liveTick);
+  return `<canvas class="tml${opt.cls?' '+e2(opt.cls):''}" data-tml="${id}" role="img" aria-label="${e2(opt.alt)}" width="4" height="4" style="${wh}${opt.style||''}"></canvas>`}
+
+return {SHAPES,SH,FAMS,PAL,MIND,KITS,CORES,SURFS,SURF_P,SEE,VIEW0,url:(o,kit,size)=>shapeURL(o,kit||'gloss',size),live,lab:(o,kit)=>window.TMBlob.of(o,kit),ok:()=>!!labRenderer()||(initKit(),!!renderer)};
 })();
 /* ===== copied from planner.html by build.py: the Korean check-in sentence bank ===== */
 const POOL_KO={

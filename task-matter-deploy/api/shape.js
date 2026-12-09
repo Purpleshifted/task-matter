@@ -84,10 +84,12 @@ async function callGateway(token, payload) {
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'POST만 받아요.' }); }
+  // GET /api/shape?check=1 asks about one fixed sample task, so the connection to the model can be checked without the lab page.
+  const check = req.method === 'GET' && req.query && req.query.check === '1';
+  if (req.method !== 'POST' && !check) { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'POST만 받아요.' }); }
   const origin = req.headers.origin;
   if (origin) { try { if (new URL(origin).host !== req.headers.host) return res.status(403).json({ error: '다른 사이트에서는 쓸 수 없어요.' }); } catch { return res.status(403).json({ error: '잘못된 요청이에요.' }); } }
-  let body = req.body;
+  let body = check ? { task: '치과 예약 전화하기' } : req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
   const task = body && typeof body.task === 'string' ? body.task.replace(/[\u0000-\u001f<>`]/g, ' ').trim().slice(0, 80) : '';
   if (task.length < 2) return res.status(400).json({ error: '할일을 두 글자 이상 적어 주세요.' });
@@ -105,7 +107,7 @@ export default async function handler(req, res) {
   try {
     const payload = {
         model: MODEL, max_tokens: 700, temperature: 0.4,
-        messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: `할일: ${task}${taste}\n이 형태의 JSON으로만 답해: {"assess":{"kind":"project","time":0.3},"mood":{"weight":0.0,"pull":0.0,"tension":0.0,"urgency":0.0,"cohesion":0.0},"axes":{"angularity":0.0,"regularity":0.0,"entanglement":0.0,"porosity":0.0,"texture":0.0},"geo":{"prim":"blob","fold":0,"flip":false,"twist":0.0,"taper":0.5,"stretch":0.5,"facet":0.0,"pa":0.5,"pb":0.5},"look":{"material":"pearl","core":"none","pattern":"gradient","blur":0.0},"reason":""}` }],
+        messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: `할일: ${task}${taste}\n이 형태의 JSON으로만 답해. <...> 자리는 이 할일에 맞게 네가 정한 값으로 바꾼다(숫자는 0~1 소수, 예시 숫자를 그대로 두지 말 것): {"assess":{"kind":"<project|weekly|chores|classes>","time":<숫자>},"mood":{"weight":<숫자>,"pull":<숫자>,"tension":<숫자>,"urgency":<숫자>,"cohesion":<숫자>},"axes":{"angularity":<숫자>,"regularity":<숫자>,"entanglement":<숫자>,"porosity":<숫자>,"texture":<숫자>},"geo":{"prim":"<기본 도형 이름>","fold":<0|2|3|4|5|6|8>,"flip":<true|false>,"twist":<숫자>,"taper":<숫자>,"stretch":<숫자>,"facet":<숫자>,"pa":<숫자>,"pb":<숫자>},"look":{"material":"<재질 이름>","core":"<none|glow|beads|knot>","pattern":"<무늬 이름>","blur":<숫자>},"reason":"<40자 이내 한 문장>"}` }],
         response_format: { type: 'json_schema', json_schema: { name: 'task_form', strict: true, schema: SCHEMA } },
       };
     let { r, data, model } = await callGateway(token, payload);
