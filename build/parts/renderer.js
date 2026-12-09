@@ -77,16 +77,47 @@ const TM_TRANSMISSION=`#ifdef USE_TRANSMISSION
 		material.attenuationColor, material.attenuationDistance );
 	float tmBehind = dot( transmitted.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
 	vec3 tmSeen = transmitted.rgb + totalDiffuse * 0.9 * max( 0.0, 1.0 - uClear * 1.25 ) * ( 1.0 - smoothstep( 0.04, 0.45, tmBehind ) );
-	tmSeen += uClear * pow( 1.0 - abs( dot( n, v ) ), 2.8 ) * mix( vec3( 1.0 ), mix( matterColorB, matterColorA, 0.5 + 0.5 * n.y ), 0.8 ) * 0.5;
+	tmSeen += uClear * ( 1.0 - uSoak ) * pow( 1.0 - abs( dot( n, v ) ), 2.8 ) * mix( vec3( 1.0 ), mix( matterColorB, matterColorA, 0.5 + 0.5 * n.y ), 0.8 ) * 0.5;
+	/* gel: the body takes colour, thin in the middle and deep toward the edge, and tints what is seen through it */
+	vec3 tmGelC = mix( matterColorB, matterColorA, 0.5 + 0.5 * n.y );
+	tmGelC /= max( max( tmGelC.r, tmGelC.g ), max( tmGelC.b, 0.001 ) );
+	/* gel: the body colour gathers toward the edge at full strength. A low setting is a thin bright line, a high one a wide band; it never goes dim, because dim colour on black turns to mud */
+	tmSeen = tmSeen * mix( vec3( 1.0 ), mix( vec3( 1.0 ), tmGelC, 0.3 ), uGel ) + smoothstep( 0.0, 0.12, uGel ) * tmGelC * pow( 1.0 - abs( dot( n, v ) ), mix( 5.0, 1.3, uGel ) ) * ( 0.8 + 0.2 * n.y ) * 0.9;
+	/* soak: on a pale ground a clear body has nothing to shine against, so it takes its colour by soaking up light instead, a little in the middle and deeply toward the edge */
+	tmSeen *= mix( vec3( 1.0 ), tmGelC * tmGelC * tmGelC * 0.72, uSoak * ( 0.2 + 0.8 * pow( 1.0 - abs( dot( n, v ) ), 1.4 ) ) );
 	material.transmissionAlpha = mix( material.transmissionAlpha, transmitted.a, material.transmission );
 	totalDiffuse = mix( totalDiffuse, tmSeen, material.transmission );
 	if ( ! gl_FrontFacing ) totalSpecular *= 1.0 - 0.75 * uClear;
 #endif`;
+/* appearance.morph: the shell is not any task's shape yet. A round body keeps changing between six outlines (ball, rounded box, drop, sparkle, peanut, flower),
+   one after another without end, with a slow swell on top. Each outline is a distance from the centre per direction, so two can be blended and the
+   surface normal follows from two nearby directions. Unset = the shell is drawn exactly as built. */
+const TM_MORPH=`float tmMs(int k,vec3 d){vec3 a=abs(d)+1e-4;
+if(k==1)return .8*pow(pow(a.x,6.)+pow(a.y,6.)+pow(a.z,6.),-1./6.);
+if(k==2)return .84+.5*pow(max(d.y,0.),5.)-.06*d.y;
+if(k==3)return 1.45*pow(pow(a.x,.8)+pow(a.y,.8)+pow(a.z,.8),-1.25);
+if(k==4)return .52+.72*d.y*d.y;
+if(k==5)return .92+.2*cos(5.*atan(d.y,d.x))*(1.-d.z*d.z);
+return 1.;}
+float tmMr(vec3 d){float u=uTime*.3,f=smoothstep(.1,.9,fract(u));int k=int(mod(floor(u),6.)),k2=int(mod(floor(u)+1.,6.));
+return mix(tmMs(k,d),tmMs(k2,d),f)*(1.+.05*sin(dot(d,vec3(2.3,1.7,2.9))*1.6+uTime*1.1)+.035*sin(dot(d,vec3(-1.9,2.6,1.3))*2.4-uTime*.8));}
+/* appearance.disp: the shell is one sphere pushed in and out by a displacement map (two layers of value noise). uDisp = depth, frequency, ridge; uDispB = fine layer, flow, seed.
+   tmRr is the radius in a direction: the morph outline (if on) times the displacement (if on). */
+float tmDh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+float tmDn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(mix(tmDh(i),tmDh(i+vec3(1,0,0)),f.x),mix(tmDh(i+vec3(0,1,0)),tmDh(i+vec3(1,1,0)),f.x),f.y),mix(mix(tmDh(i+vec3(0,0,1)),tmDh(i+vec3(1,0,1)),f.x),mix(tmDh(i+vec3(0,1,1)),tmDh(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float tmDl(vec3 q){float n=.5*(tmDn(q)+tmDn(vec3(.36*q.x+.48*q.y-.8*q.z,-.8*q.x+.6*q.y,.48*q.x+.64*q.y+.6*q.z)*1.31+11.7)),r=1.-sqrt((2.*n-1.)*(2.*n-1.)+.05);return mix((n-.5)*3.2,r*2.6-1.1,uDisp.z);}
+float tmDd(vec3 d){vec3 q=d*uDisp.y+uDispB.z*vec3(17.3,-9.1,5.7)+uTime*uDispB.y*vec3(.07,.19,.13);return clamp(tmDl(q)+uDispB.x*.5*tmDl(q*2.9+vec3(3.1,7.7,1.9)),-1.5,1.5);}
+float tmRr(vec3 d){float r=1.;if(uMorph>.5)r=tmMr(d);if(uDisp.x>0.)r*=1.+uDisp.x*tmDd(d);return r;}
+vec3 tmMp(vec3 d){return d*tmRr(d);}`,
+TM_MORPH_N=`#include <beginnormal_vertex>
+if(uMorph>.5||uDisp.x>0.){vec3 mD=normalize(position),mU=abs(mD.y)>.95?vec3(1.,0.,0.):vec3(0.,1.,0.),mA=normalize(cross(mU,mD)),mB=cross(mD,mA),mP=tmMp(mD);
+vec3 mN=normalize(cross(tmMp(normalize(mD+mA*.02))-mP,tmMp(normalize(mD+mB*.02))-mP));objectNormal=dot(mN,mD)<0.?-mN:mN;}`;
 function tmPatch(r,sh,shell,k,under){
-Object.assign(r.uniforms,{matterPattern:sh.pattern,matterColorA:sh.colA,matterColorB:sh.colB,matterColorC:sh.colC,uTime:sh.time,uPull:sh.pull,uWeight:sh.weight,uTension:sh.tension,uContrast:sh.contrast,uMoodTint:sh.moodTint,uUnder:{value:under},uClear:sh.clear});
-let vh="varying vec3 vMatterPosition;uniform float uTime;uniform float uTension;\n",
-fh="varying vec3 vMatterPosition;uniform float matterPattern;uniform vec3 matterColorA;uniform vec3 matterColorB;uniform vec3 matterColorC;uniform float uPull;uniform float uWeight;uniform float uUnder;uniform float uContrast;uniform float uMoodTint;uniform float uClear;\n"+TM_NOISE+"\n",
+Object.assign(r.uniforms,{matterPattern:sh.pattern,matterColorA:sh.colA,matterColorB:sh.colB,matterColorC:sh.colC,uTime:sh.time,uPull:sh.pull,uWeight:sh.weight,uTension:sh.tension,uContrast:sh.contrast,uMoodTint:sh.moodTint,uUnder:{value:under},uClear:sh.clear,uGel:sh.gel,uSoak:sh.soak,uMorph:sh.morph,uDisp:sh.disp,uDispB:sh.dispB});
+let vh="varying vec3 vMatterPosition;uniform float uTime;uniform float uTension;uniform float uMorph;uniform vec3 uDisp;uniform vec3 uDispB;\n"+TM_MORPH+"\n",
+fh="varying vec3 vMatterPosition;uniform float matterPattern;uniform vec3 matterColorA;uniform vec3 matterColorB;uniform vec3 matterColorC;uniform float uPull;uniform float uWeight;uniform float uUnder;uniform float uContrast;uniform float uMoodTint;uniform float uClear;uniform float uGel;uniform float uSoak;\n"+TM_NOISE+"\n",
 vb=`#include <begin_vertex>
+if(uMorph>.5||uDisp.x>0.)transformed=position*tmRr(normalize(position));
 vMatterPosition=position;
 float mRip=sin(dot(position,vec3(11.3,13.7,9.1))+uTime*10.)*sin(dot(position,vec3(-7.1,5.3,12.9))-uTime*6.7);
 transformed+=normal*mRip*.024*uTension*uTension;`,
@@ -110,7 +141,7 @@ float mR=uFurWidth*(.75+.5*mRn.x)*pow(max(1.-uShell,0.),uFurTaper);
 if(uShell>.001&&(mD>mR||mRn.y<uFurSparse||uShell>.55+.45*mRn.z))discard;
 diffuseColor.rgb*=mix(uFurShade,1.06,uShell)*(uShell>.001?.86+.26*mRn.z:1.);`;
 }
-r.vertexShader=vh+r.vertexShader.replace("#include <begin_vertex>",vb);
+r.vertexShader=vh+r.vertexShader.replace("#include <beginnormal_vertex>",TM_MORPH_N).replace("#include <begin_vertex>",vb);
 r.fragmentShader=fh+r.fragmentShader.replace("#include <color_fragment>",fb).replace("#include <transmission_fragment>",TM_TRANSMISSION);
 }
 /* ===== Rich cores ("속"): what sits inside a see-through shell, built like real things instead of symbols =====
@@ -175,8 +206,29 @@ vec3 mNavy=mA*.14,mPearl=vec3(.86,.83,.78),mPale=mix(mA,vec3(1.),.3),mc=mNavy;
 mc=mix(mc,mA,smoothstep(.30,.34,mn));mc=mix(mc,mPale,smoothstep(.39,.41,mn));mc=mix(mc,mPearl,smoothstep(.435,.445,mn));mc=mix(mc,mA,smoothstep(.465,.475,mn));
 mc=mix(mc,mNavy,smoothstep(.50,.51,mn));mc=mix(mc,mB,smoothstep(.53,.537,mn));mc=mix(mc,mPearl,smoothstep(.555,.562,mn));mc=mix(mc,mPale,smoothstep(.59,.60,mn));mc=mix(mc,mA,smoothstep(.635,.645,mn));mc=mix(mc,mPearl,smoothstep(.69,.71,mn));
 diffuseColor.rgb=mc;`)};m.customProgramCacheKey=()=>"matter-marble-v1";m.userData.lit=a;return m}
+/* an air bubble in gel: nothing but its bright edge and one small highlight, added on top of what is behind */
+function tmBubbleMat(c,gain){return new Je({vertexShader:TM_GLOW_V,
+  fragmentShader:"uniform vec3 col;uniform float gain;varying vec3 vN;varying vec3 vV;void main(){vec3 n=normalize(vN),v=normalize(vV);float f=clamp(dot(n,v),0.,1.),rim=pow(1.-f,2.6);vec3 h=normalize(v+normalize(vec3(-.45,.8,.5)));float sp=pow(max(dot(n,h),0.),90.);gl_FragColor=vec4((col*rim*.85+vec3(sp)*1.5)*gain,1.);}",
+  uniforms:{col:{value:c},gain:{value:gain}},blending:2,depthWrite:!1,side:0})}
+/* "mix": grains of several kinds set in gel. The recipe (appearance.mix, every value 0..1) says how many, how big, how varied in size,
+   how gathered toward the middle, how many cling to the wall, and the share of each kind: ball, pearl, crystal, bubble, plus thread.
+   Pieces are placed by a short relaxation (they push each other apart inside radius R), cached per recipe. */
+var TM_MIX_CACHE=new Map;
+function tmMixRecipe(x){const c=(v,d)=>Number.isFinite(+v)&&v!==null&&v!==void 0?Math.min(1,Math.max(0,+v)):d;x=x||{};
+  return{n:c(x.n,.45),size:c(x.size,.45),vary:c(x.vary,.5),gather:c(x.gather,.3),wall:c(x.wall,.1),ball:c(x.ball,1),pearl:c(x.pearl,.25),crystal:c(x.crystal,0),bubble:c(x.bubble,.2),thread:c(x.thread,0),lit:c(x.lit,.25),two:c(x.two,.3),soft:c(x.soft,0),hue:c(x.hue,0),tone:c(x.tone,0),gloss:c(x.gloss,.5),settle:c(x.settle,0),seed:Math.round(+x.seed||1)}}
+function tmMixPile(X){const key=[X.n,X.size,X.vary,X.gather,X.wall,X.ball,X.pearl,X.crystal,X.bubble,X.settle,X.seed].map(v=>(+v).toFixed(3)).join("|");let hit=TM_MIX_CACHE.get(key);if(hit)return hit;
+  const rnd=tmRand(101+X.seed*7919),R=.93,n=Math.round(4+X.n*X.n*150),tot=X.ball+X.pearl+X.crystal+X.bubble||1,P=[];
+  for(let i=0;i<n;i++){let u=rnd()*tot,k=u<X.ball?0:u<X.ball+X.pearl?1:u<X.ball+X.pearl+X.crystal?2:3,v=rnd(),r=(.05+.27*X.size)*(1+X.vary*(1.9*v*v*v-.45));
+    if(k===1)r*=.42;else if(k===3)r*=.3+.7*rnd()*rnd();const w=rnd()<(k===1?Math.min(1,X.wall*2.2+.1):k===3?X.wall*.8+.12:X.wall)?1:0,
+    a=rnd()*2-1,b=rnd()*6.2831853,q=Math.sqrt(1-a*a),d=.85*Math.cbrt(rnd());P.push({k,r:Math.max(.018,r),w,x:q*Math.cos(b)*d,y:a*d,z:q*Math.sin(b)*d})}
+  let vol=0;for(const p of P)vol+=p.r*p.r*p.r;const lim=.5*R*R*R;if(vol>lim){const f=Math.cbrt(lim/vol);for(const p of P)p.r=Math.max(.016,p.r*f)}
+  for(let it=0;it<420;it++){for(let i=0;i<n;i++){const p=P[i];for(let j=i+1;j<n;j++){const o=P[j],dx=p.x-o.x,dy=p.y-o.y,dz=p.z-o.z,rr=p.r+o.r;if(Math.abs(dx)>rr||Math.abs(dy)>rr||Math.abs(dz)>rr)continue;
+        const d=Math.hypot(dx,dy,dz)+1e-9,ov=rr-d;if(ov>0){const m=ov*.3/d;p.x+=dx*m;p.y+=dy*m;p.z+=dz*m;o.x-=dx*m;o.y-=dy*m;o.z-=dz*m}}}
+    for(const p of P){if(X.settle>0)p.y+=(p.k===1||p.k===3?.0022:-.0022)*X.settle;const L=Math.hypot(p.x,p.y,p.z)+1e-9,lim=R-p.r;if(p.w){const m=(lim-L)*.25/L;p.x+=p.x*m;p.y+=p.y*m;p.z+=p.z*m}
+      else{const g=1-.02*X.gather*(p.k===3?.3:1);p.x*=g;p.y*=g;p.z*=g;const L2=L*g;if(L2>lim){const m=lim/L2;p.x*=m;p.y*=m;p.z*=m}}}}
+  if(TM_MIX_CACHE.size>24)TM_MIX_CACHE.delete(TM_MIX_CACHE.keys().next().value);TM_MIX_CACHE.set(key,P);return P}
 /* returns {tick(t,axes,pulse,inner)} after filling the group; A and B are the task's two colours */
-function tmBuildRich(group,kind,A,B){const add=(g,m,s,x,y,z)=>{const o=new ee(g,m);if(typeof s==="number")o.scale.setScalar(s);else o.scale.set(s[0],s[1],s[2]);o.position.set(x||0,y||0,z||0);group.add(o);return o},
+function tmBuildRich(group,kind,A,B,recipe){const add=(g,m,s,x,y,z)=>{const o=new ee(g,m);if(typeof s==="number")o.scale.setScalar(s);else o.scale.set(s[0],s[1],s[2]);o.position.set(x||0,y||0,z||0);group.add(o);return o},
   W=new Ct(1,1,1),K=new Ct(0,0,0),mix=(c,d,t)=>c.clone().lerp(d,t),pearl=new Ct(.86,.82,.76),ball=tmBall();let tick=null;
   if(kind==="beads"){const base=[[.32,{color:A,roughness:.3,clearcoat:.35,clearcoatRoughness:.06,sheen:.1,sheenColor:A}],[.08,{color:mix(A,W,.5),roughness:.38,clearcoat:.2,sheen:.4,sheenColor:mix(A,W,.5)}],[.1,{color:mix(A,K,.45),roughness:.22,clearcoat:.6,clearcoatRoughness:.05}],
       [.2,{color:B,roughness:.1,clearcoat:.9,clearcoatRoughness:.04}],[.1,{color:pearl,roughness:.32,clearcoat:.3,sheen:.6,sheenColor:pearl}],[.13,{color:mix(A,W,.3),roughness:.06,metalness:.85,clearcoat:1}],[.04,{color:new Ct(.9,.9,.92),metalness:1,roughness:.05}]],rnd=tmRand(11);
@@ -197,14 +249,35 @@ function tmBuildRich(group,kind,A,B){const add=(g,m,s,x,y,z)=>{const o=new ee(g,
   else if(kind==="crystal"){const rnd=tmRand(9),gm=c=>new oi({color:c,roughness:.04,metalness:.82,clearcoat:1,clearcoatRoughness:.02,iridescence:1,iridescenceIOR:1.5,flatShading:!0}),sh=tmShard();
     for(let i=0;i<22;i++){const u=rnd()*2-1,w=rnd()*6.283,q=Math.sqrt(1-u*u),d=new G(q*Math.cos(w),u,q*Math.sin(w)),L=i?.34+.34*rnd():.66,o=add(sh,gm(i%3===0?mix(B,W,.3):i%3===1?mix(A,W,.4):new Ct(.92,.94,1)),[.13+.1*rnd(),L,.13+.1*rnd()],d.x*L*.45,d.y*L*.45,d.z*L*.45);o.quaternion.setFromUnitVectors(new G(0,1,0),d)}
     add(ball,tmGlowMat(W,B,mix(B,K,.3),3,0),.15)}
+  else if(kind==="mix"){const X=tmMixRecipe(recipe),rnd=tmRand(31+X.seed*104729),sh=tmShard(),up=new G(0,1,0);
+    /* balls take the bead pile's materials (full-strength colour, a lighter and a darker one, a glossy second colour, a little metal) and sit in each other's shade toward the middle;
+       that contrast is what makes the pile read. "lit" balls keep their own light (userData.e0). */
+    const Al=mix(A,W,.45),Ad=mix(A,K,.45),cl=v=>Math.min(1,Math.max(0,v)),r2=tmRand(977+X.seed*31337),
+      /* colour: "hue" lets each grain drift around its base colour (up to about a sixth of the wheel either way), "tone" spreads lightness */
+      tint=c=>{const a=r2(),b=r2();return X.hue>0||X.tone>0?c.clone().offsetHSL((a-.5)*.34*X.hue,0,(b-.66)*.4*X.tone):c},
+      /* finish: "gloss" below .5 goes matte and velvety, above .5 wet and glassy; .5 is the bead pile as it was */
+      fin=par=>{const g=X.gloss;if(g===.5)return par;const q={...par};if(g<.5){const t=1-g*2;q.roughness=(par.roughness||0)+(.78-(par.roughness||0))*t;q.clearcoat=(par.clearcoat||0)*(1-t);q.sheen=(par.sheen||0)+(.9-(par.sheen||0))*t;q.sheenColor=par.sheenColor||par.color;q.metalness=(par.metalness||0)*(1-t)}
+        else{const t=g*2-1;q.roughness=(par.roughness||0)*(1-.85*t);q.clearcoat=(par.clearcoat||0)+(1-(par.clearcoat||0))*t;q.clearcoatRoughness=.03}return q},
+      /* shape: "soft" squashes balls like soft bodies pressed together; the short side faces outward, so wall pieces lie flat against the wall */
+      squash=(o,p)=>{const a=r2(),b=r2(),c=r2();if(!(X.soft>0))return;const k=X.soft*(.35+.65*a),L=Math.hypot(p.x,p.y,p.z);o.scale.set(p.r*(1+.22*k),p.r*(1-.48*k),p.r*(1+.22*k*(.4+1.2*b)));
+        const d=L>.05?new G(p.x/L,p.y/L,p.z/L):new G(0,1,0);d.x+=(c-.5)*.5;d.z+=(a-.5)*.5;o.quaternion.setFromUnitVectors(up,d.normalize())};
+    for(const p of tmMixPile(X)){const u=rnd(),second=rnd()<X.two,c0=second?B:A,depth=Math.hypot(p.x,p.y,p.z)/.93,shade=.5+.5*cl((depth-.2)/.55)*(.82+.18*cl(p.y+.6));
+      if(p.k===0){const par=second?{color:B,roughness:.1,clearcoat:.9,clearcoatRoughness:.04}:u<.58?{color:A,roughness:.24,clearcoat:.55,clearcoatRoughness:.05,sheen:.1,sheenColor:A}:u<.72?{color:Al,roughness:.38,clearcoat:.2,sheen:.4,sheenColor:Al}:u<.93?{color:Ad,roughness:.22,clearcoat:.6,clearcoatRoughness:.05}:{color:mix(A,W,.3),roughness:.06,metalness:.85,clearcoat:1},
+        glow=rnd()<X.lit,fp=fin(par),tc=tint(par.color),m=new oi({...fp,color:tc.clone().multiplyScalar(glow?1:shade)});if(fp.sheenColor)m.sheenColor=(par.sheenColor?tint(fp.sheenColor):tc).clone().multiplyScalar(shade);m.envMapIntensity=.18+.42*shade;if(glow)m.userData.e0=.5,m.userData.lit=tc.clone();squash(add(ball,m,p.r,p.x,p.y,p.z),p)}
+      else if(p.k===1){const pc=mix(pearl,c0,.1+.15*rnd()).multiplyScalar(.6+.4*shade),m=new oi({color:pc,roughness:.32,clearcoat:.3,sheen:.6,sheenColor:pc});m.envMapIntensity=.3+.4*shade;add(ball,m,p.r,p.x,p.y,p.z)}
+      else if(p.k===2){const a=rnd()*2-1,b=rnd()*6.2831853,q=Math.sqrt(1-a*a),cc=tint(u<.15?mix(c0,W,.6):u<.6?c0.clone():mix(c0,K,.25)),m=new oi({color:cc,roughness:.14,metalness:.9,clearcoat:1,clearcoatRoughness:.03,iridescence:.6,iridescenceIOR:1.5,flatShading:!0}),
+        o=add(sh,m,[p.r*.8,p.r*1.5,p.r*.8],p.x,p.y,p.z);m.envMapIntensity=.9;m.userData.lit=cc.clone();o.quaternion.setFromUnitVectors(up,new G(q*Math.cos(b),a,q*Math.sin(b)))}
+      else add(ball,tmBubbleMat(mix(c0,W,.75),1.1),p.r,p.x,p.y,p.z)}
+    if(X.thread>.02){const sm=(c,ro)=>new oi({color:c,roughness:ro,clearcoat:.5,clearcoatRoughness:.15,sheen:.5,sheenColor:c});
+      add(tmStrand("m1",11,7,.56,.4,.022),sm(mix(A,W,.25),.3),1);if(X.thread>.4)add(tmStrand("m2",7,11,.42,1.7,.02),sm(B,.2),1);if(X.thread>.75)add(tmStrand("m3",5,8,.7,2.6,.016),sm(mix(B,W,.4),.3),1)}}
   return{tick}}
-var TM_CORES=["none","glow","beads","knot","smoke","marble","frost","crystal"],TM_BEADS=[[.2,.14,.06,"#ffd36b"],[-.21,.17,-.07,"#7fd6c9"],[.04,-.2,.19,"#f38db6"],[-.13,-.16,-.19,"#8ea8ff"],[.19,-.06,-.21,"#fff3e8"],[-.04,.3,.13,"#c59cff"],[.02,.02,-.02,"#ffb07a"]];
+var TM_CORES=["none","glow","beads","knot","smoke","marble","frost","crystal","mix"],TM_BEADS=[[.2,.14,.06,"#ffd36b"],[-.21,.17,-.07,"#7fd6c9"],[.04,-.2,.19,"#f38db6"],[-.13,-.16,-.19,"#8ea8ff"],[.19,-.06,-.21,"#fff3e8"],[-.04,.3,.13,"#c59cff"],[.02,.02,-.02,"#ffb07a"]];
 var rl=class{constructor(t,e={}){this.canvas=t,this.options=e,this.axes={...Fa},this.appearance={material:"pearl",pattern:"gradient",background:"dark",palette:"material",core:"none",cut:!1,...$n},this.geometryKey="",this.lost=!1,this.time=0,this.motion=0,this.bottom=-1.05,this.footprint=2.1,this.ground=-1.25,
 this.renderer=new Ia({canvas:t,antialias:!0,alpha:!1,preserveDrawingBuffer:!0,powerPreference:"high-performance"}),this.renderer.setPixelRatio(1),this.renderer.outputColorSpace=Re,this.renderer.toneMapping=As,this.renderer.toneMappingExposure=1,this.renderer.localClippingEnabled=!0,
 this.scene=new kn,this.backgrounds={dark:gh(!1),light:gh(!0),white:new Ct(8,8,8)},this.scene.background=this.backgrounds.dark,this.camera=new Ce(39,1,.1,30),this.camera.position.set(0,0,4.6),
 this.floater=new Sn,this.scene.add(this.floater),this.group=new Sn,this.floater.add(this.group),
 this.clipPlane=new en(new G(0,0,-1),50),
-this.shared={pattern:{value:1},colA:{value:new Ct},colB:{value:new Ct},colC:{value:new Ct},time:{value:0},pull:{value:.5},weight:{value:.3},tension:{value:.1},contrast:{value:.8},moodTint:{value:1},clear:{value:0}},
+this.shared={pattern:{value:1},colA:{value:new Ct},colB:{value:new Ct},colC:{value:new Ct},time:{value:0},pull:{value:.5},weight:{value:.3},tension:{value:.1},contrast:{value:.8},moodTint:{value:1},clear:{value:0},gel:{value:0},soak:{value:0},morph:{value:0},disp:{value:new G},dispB:{value:new G}},
 this.regenerateEnvironment(),this.scene.environmentIntensity=.95;
 let n=new ci("#fff5ef",1.8);n.position.set(3,4,5),this.scene.add(n);let s=new ci("#9fdfff",.8);s.position.set(-4,1,3),this.scene.add(s);
 this.rim=new ci("#f6c1ed",1.4);this.rim.position.set(1,3,-4),this.scene.add(this.rim),this.rimCalm=new Ct("#f6c1ed"),this.rimHot=new Ct("#ff6a2b"),this.scene.add(new Es("#c4d3ee",.2));
@@ -220,10 +293,20 @@ makeMaterial(Mat,params,shell,k,under){let m=new Mat({color:16777215,side:Fe,...
 palette(){let def=sl[this.appearance.material]||sl.pearl,hx=this.appearance.color;if(/^#[0-9a-f]{6}$/i.test(hx||"")){let h2=this.appearance.color2;if(/^#[0-9a-f]{6}$/i.test(h2||""))return[new Ct(hx),new Ct(h2),new Ct(hx).lerp(new Ct(h2),.5).offsetHSL(0,.05,0)];return[new Ct(hx),new Ct(hx).offsetHSL(.012,.02,.07),new Ct(hx).offsetHSL(-.012,0,-.08)]}return this.appearance.palette==="mood"?tmMoodPalette(this.axes):TM_PALETTES[this.appearance.palette]||def.palette}
 applyPalette(){let p=this.palette(),fu=this.fur.uniforms,fp=this.appearance.palette==="mood"?p:TM_PALETTES[this.appearance.palette]||zs;let cu=/^#[0-9a-f]{6}$/i.test(this.appearance.color||"");if(cu)fp=p;this.shared.moodTint.value=this.appearance.palette==="mood"||cu?0:1;this.shared.colA.value.set(p[0]),this.shared.colB.value.set(p[1]),this.shared.colC.value.set(p[2]),fu.furColorA.value.set(fp[0]),fu.furColorB.value.set(fp[1]),fu.furColorC.value.set(fp[2]);let m=this.mesh&&this.mesh.material;m&&m.transmission>0&&!(sl[this.appearance.material]||{}).transmission&&m.attenuationColor.copy(this.shared.colA.value).lerp(new Ct(1,1,1),.45)}
 applySee(){/* "비침 정도": how much light passes through the shell, so the core shows. Material default when unset. */
+this.shared.morph.value=this.appearance.morph?1:0;
+/* appearance.disp = {amp, size, ridge, detail, flow, seed}, each 0..1: how deep the sphere is pushed, how big the lumps are (0 fine, 1 a few big ones), smooth lumps or creased ridges,
+   how much fine relief rides on top, how fast it drifts. Fine relief is kept shallower so it never turns to spikes. Unset, the shell is untouched. */
+{const D=this.appearance.disp,c=(v,f)=>pi.clamp(Number.isFinite(+v)&&v!==null?+v:f,0,1);if(D&&c(D.amp,0)>0){const fq=6*Math.pow(.13,c(D.size,.7)),am=.34*c(D.amp,0)*(1-.55*(fq-.78)/5.22);
+this.shared.disp.value.set(am,fq,c(D.ridge,0));this.shared.dispB.value.set(c(D.detail,0),c(D.flow,.3)*2,(Math.round(+D.seed||1)%97)/9.7);this.dispIn=am*(1+.5*c(D.detail,0))}else{this.shared.disp.value.set(0,1,0);this.shared.dispB.value.set(0,0,0);this.dispIn=0}}
 let m=this.mesh.material,d=sl[this.appearance.material]||sl.pearl,tr=typeof this.appearance.see==="number"?this.appearance.see:this.rich&&d.transmission?1:d.transmission||0;if(!m||!m.isMeshPhysicalMaterial)return;
 m.transmission=tr;m.metalness=(d.metalness||0)*(1-tr);m.roughness=(d.roughness??.5)*(d.transmission?1:1-.65*tr);if(tr>0){m.thickness=d.thickness??.9;m.ior=d.ior??1.42;if(!d.transmission){m.attenuationColor.copy(this.shared.colA.value).lerp(new Ct(1,1,1),.45);m.attenuationDistance=2.4+3*(1-tr)}}
 /* a rich inside wants a thin clear shell: one reflection layer and a calmer room, so the contents are what you see */
-let rc=this.rich&&tr>0,cc=rc?0:(d.clearcoat||0);if((m.clearcoat>0)!==(cc>0))m.needsUpdate=!0;m.clearcoat=cc;m.envMapIntensity=rc?.34:(d.envMapIntensity??1);if(rc){m.roughness=Math.min(m.roughness,.05);m.thickness=Math.min(m.thickness,.28)}
+let rc=this.rich&&tr>0,cc=rc?0:(d.clearcoat||0);if((m.clearcoat>0)!==(cc>0))m.needsUpdate=!0;m.clearcoat=cc;m.envMapIntensity=rc?.34:(d.envMapIntensity??1);if(rc){m.roughness=Math.min(m.roughness,.05);m.thickness=Math.min(m.thickness,.28);
+/* appearance.gel (0..1) turns the clear shell into tinted gel: more of the body colour, a softer surface. appearance.film (0..1) adds a soap-film sheen. Unset, the shell is as before. */
+let gel=pi.clamp(+this.appearance.gel||0,0,1),film=pi.clamp(+this.appearance.film||0,0,1);this.shared.clear.value=.8;this.shared.gel.value=gel;{const sk=pi.clamp(+this.appearance.soak||0,0,1);this.shared.soak.value=sk;if(sk>0)m.envMapIntensity=.34*(1-.7*sk)}if(gel>0)m.thickness+=.18*gel;
+/* loose grains read badly through a strong lens (a round shell smears them sideways), so the mix inside is seen through a weaker one */
+if(this.appearance.core==="mix")m.ior=1.16;
+if(film>0||m.iridescence>0){if((m.iridescence>0)!==(film>0))m.needsUpdate=!0;m.iridescence=film;m.iridescenceIOR=1.32;m.iridescenceThicknessRange=[140,520]}}
 /* "표면 거칠기": one roughness for the shell; the clear coat follows so a rough setting really loses its gloss. */
 let rg=this.appearance.rough;if(typeof rg==="number"){m.roughness=pi.clamp(rg*(1-.5*tr),.02,1);if(m.clearcoat>0)m.clearcoatRoughness=pi.clamp(.04+rg*.9,0,1);m.sheenRoughness!==void 0&&(m.sheenRoughness=pi.clamp(.2+rg*.8,0,1))}else{m.clearcoatRoughness=d.clearcoatRoughness??m.clearcoatRoughness}}
 buildSurface(){let def=sl[this.appearance.material]||sl.pearl,{palette:p,shell:f,under:u,strands:st,...params}=def,old=[this.mesh.material,...this.shells.map(s=>s.material)];
@@ -231,36 +314,63 @@ for(let s of this.shells)this.group.remove(s);this.shells=[];
 this.mesh.material=this.makeMaterial(oi,params,f,0,u??1);
 if(f)for(let k=1;k<=f.shells;k++){let m=new ee(this.mesh.geometry,this.makeMaterial(ai,{roughness:params.roughness,metalness:0},f,k/f.shells,1));m.renderOrder=k,this.shells.push(m),this.group.add(m)}
 for(let m of old)m&&m.dispose()}
-buildCore(){for(let c of[...this.coreGroup.children])this.coreGroup.remove(c),c.material.dispose();this.glow=null;this.rich=null;this.richGlow=null;this.richLit=null;this.litG=0;this.spreadK=1;let kind=this.appearance.core;
-if(kind!=="none"&&(this.appearance.coreRich||TM_CORES.indexOf(kind)>3)){let p=this.palette();this.rich=tmBuildRich(this.coreGroup,kind,new Ct(p[0]),new Ct(p[1]));for(let c of this.coreGroup.children)c.userData.p0=c.position.clone();
+buildCore(){for(let c of[...this.coreGroup.children])this.coreGroup.remove(c),c.material.dispose();this.glow=null;this.rich=null;this.richGlow=null;this.richLit=null;this.litG=0;this.spreadK=1;this.spreadKey="1";let kind=this.appearance.core;
+if(kind!=="none"&&(this.appearance.coreRich||TM_CORES.indexOf(kind)>3)){let p=this.palette();this.rich=tmBuildRich(this.coreGroup,kind,new Ct(p[0]),new Ct(p[1]),this.appearance.mix);for(let c of this.coreGroup.children)c.userData.p0=c.position.clone();
 /* the inner light (끌림), dark until appearance.inner asks for it: the pieces themselves can give off their colour, and behind solid piles sits a soft
    coloured light (drawn on the far side of a ball, so the pieces stand in front of it) */
-this.richLit=[];for(let c of this.coreGroup.children){let m=c.material;if(m.isMeshStandardMaterial){m.emissive.copy(m.userData.lit||m.color);m.emissiveIntensity=0;this.richLit.push(m)}else if(m.uniforms&&(m.uniforms.uL||(m.uniforms.gain&&kind!=="glow")))this.richLit.push(m),m.userData.g0=m.uniforms.gain?m.uniforms.gain.value:1}
+this.richLit=[];for(let c of this.coreGroup.children){let m=c.material;if(m.isMeshStandardMaterial){m.emissive.copy(m.userData.lit||m.color);m.emissiveIntensity=m.userData.e0||0;this.richLit.push(m)}else if(m.uniforms&&(m.uniforms.uL||(m.uniforms.gain&&kind!=="glow")))this.richLit.push(m),m.userData.g0=m.uniforms.gain?m.uniforms.gain.value:1}
 if(kind!=="smoke"&&kind!=="frost"&&kind!=="glow"){let A=new Ct(p[0]),B=new Ct(p[1]),gl=new ee(tmBall(),tmGlowMat(A.clone().lerp(new Ct(1,1,1),.35),A.clone().lerp(B,.5),new Ct(0,0,0),0,1.5));gl.material.side=1;gl.material.uniforms.face.value=-1;gl.visible=!1;this.coreGroup.add(gl);this.richGlow=gl}
 this.shared.clear.value=.8;this.fitCore();return}
-this.shared.clear.value=0;this.fitCore();
+this.shared.clear.value=0;this.shared.gel.value=0;this.shared.soak.value=0;
 if(kind==="glow"){let m=new ee(tmCoreGeometry("sphere"),new ai({color:"#fff2dc",emissive:"#ffb15a",emissiveIntensity:2.2,roughness:.4}));m.scale.setScalar(.3),this.coreGroup.add(m),this.glow=m}
 else if(kind==="beads")for(let[x,y,z,c]of TM_BEADS){let m=new ee(tmCoreGeometry("sphere"),new oi({color:c,roughness:.16,clearcoat:1,clearcoatRoughness:.08}));m.scale.setScalar(.115),m.position.set(x,y,z),this.coreGroup.add(m)}
-else if(kind==="knot"){let m=new ee(tmCoreGeometry("knot"),new oi({color:"#ef6f86",roughness:.38,clearcoat:.6,clearcoatRoughness:.2}));m.scale.setScalar(.4),m.rotation.set(.5,.3,0),this.coreGroup.add(m)}}
+else if(kind==="knot"){let m=new ee(tmCoreGeometry("knot"),new oi({color:"#ef6f86",roughness:.38,clearcoat:.6,clearcoatRoughness:.2}));m.scale.setScalar(.4),m.rotation.set(.5,.3,0),this.coreGroup.add(m)}
+for(let c of this.coreGroup.children)c.userData.q0=[c.position.clone(),c.scale.x];this.fitCore()}
 setAppearance(t){let a={...this.appearance,...t},e=sl[a.material]?a.material:"pearl",n=TM_PATTERNS[a.pattern]!==void 0?a.pattern:"gradient",s=this.backgrounds[a.background]?a.background:"dark",c=TM_CORES.includes(a.core)?a.core:"none",ask=Object.prototype.hasOwnProperty.call(t||{},"coreRich")?t.coreRich:this.appearance.coreRichAsk,rich=ask==null?typeof window!=="undefined"&&!!window.TM_RICH_CORES||this.lookName(a)!=="lab":!!ask,pal=TM_PALETTES[a.palette]||a.palette==="mood"?a.palette:"material",old=this.appearance;
 this.appearance={...a,material:e,pattern:n,background:s,core:c,palette:pal,cut:!!a.cut,furLength:mh(a.furLength,$n.furLength),furDensity:mh(a.furDensity,$n.furDensity),contrast:mh(a.contrast,.8),blur:mh(a.blur,0),color:typeof a.color==="string"?a.color:"",color2:typeof a.color2==="string"?a.color2:"",see:typeof a.see==="number"?pi.clamp(a.see,0,1):null,rough:typeof a.rough==="number"?pi.clamp(a.rough,0,1):null,shadow:a.shadow!==!1,coreRich:rich,coreRichAsk:ask==null?null:!!ask};this.shadow&&(this.shadow.visible=this.appearance.shadow);this.renderer.toneMappingExposure=this.appearance.background==="white"?.8:1;this.shared.contrast.value=this.appearance.contrast;
-if(e!==old.material||!this.surfaceBuilt)this.buildSurface(),this.surfaceBuilt=!0;let ck=c+"|"+rich+"|"+this.appearance.color+"|"+this.appearance.color2+"|"+this.appearance.palette+"|"+e;if(ck!==this.coreKey||!this.coreBuilt)this.buildCore(),this.coreBuilt=!0,this.coreKey=ck;
+if(e!==old.material||!this.surfaceBuilt)this.buildSurface(),this.surfaceBuilt=!0;let ck=c+"|"+rich+"|"+this.appearance.color+"|"+this.appearance.color2+"|"+this.appearance.palette+"|"+e+(c==="mix"?"|"+JSON.stringify(tmMixRecipe(this.appearance.mix)):"");if(ck!==this.coreKey||!this.coreBuilt)this.buildCore(),this.coreBuilt=!0,this.coreKey=ck;
 this.applySee(),this.fur.setAppearance(this.appearance),this.fur.uniforms.furPattern.value=TM_PATTERNS[n],this.furBase=this.fur.uniforms.furLength.value,this.applyPalette();
 this.shared.pattern.value=TM_PATTERNS[n],this.clipPlane.constant=this.appearance.cut?0:50,this.scene.background=this.backgrounds[s]}
 /* room inside the shell for a rich core: the largest ball that stays inside the surface. Looked for along the shape's three axes, and a lower
    spot wins a near tie, so in a peanut or a cone the inside rests in the wide bottom part instead of being squeezed into the middle. */
-fitCore(){let g=this.coreGroup;if(!this.rich){g.scale.setScalar(1);g.position.set(0,0,0);g.rotation.set(0,0,0);return}
-let geo=this.mesh.geometry,P=geo&&geo.attributes.position;if(!P||!P.count)return;geo.boundingBox||geo.computeBoundingBox();let b=geo.boundingBox,c=[(b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,(b.min.z+b.max.z)/2],e=[b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z],A=P.array,st=Math.max(1,Math.floor(P.count/900))*3,
-room=(x,y,z)=>{let m=1e9;for(let i=0;i+2<A.length;i+=st){let d=Math.hypot(A[i]-x,A[i+1]-y,A[i+2]-z);if(d<m)m=d}return m},best=[c[0],c[1],c[2]],br=room(c[0],c[1],c[2]);
-for(let ax=0;ax<3;ax++)for(let k=-3;k<=3;k++){if(!k)continue;let q=[c[0],c[1],c[2]];q[ax]+=k*.11*e[ax];let r=room(q[0],q[1],q[2]);if(r>br*1.04||(r>br*.97&&q[1]<best[1]-1e-4)){br=r;best=q}}
-let fs=pi.clamp(br*1.05,.2,1.4);g.scale.setScalar(fs);g.position.set(best[0],best[1],best[2]);this.coreFit={s:fs,x:best[0],y:best[1],z:best[2]}}
+fitCore(){let g=this.coreGroup;if(!g.children.length){g.scale.setScalar(1);g.position.set(0,0,0);g.rotation.set(0,0,0);this.coreFit=null;return}
+let geo=this.mesh.geometry,P=geo&&geo.attributes.position;if(!P||!P.count)return;geo.boundingBox||geo.computeBoundingBox();let b=geo.boundingBox,c=[(b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,(b.min.z+b.max.z)/2],e=[b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z],A=P.array,NA=geo.attributes.normal&&geo.attributes.normal.array,st=Math.max(1,Math.floor(P.count/900))*3,
+/* room at a point = distance to the nearest surface point; NEGATIVE when the point is outside the shell (that surface point's outward normal looks at it). A ring's hole,
+   the gap between a knot's strands or the hollow of an arch has plenty of "room" but is not inside the jelly, and an inside must never be put there. */
+room=(x,y,z)=>{let m=1e18,j=0;for(let i=0;i+2<A.length;i+=st){let dx=A[i]-x,dy=A[i+1]-y,dz=A[i+2]-z,d=dx*dx+dy*dy+dz*dz;if(d<m)m=d,j=i}m=Math.sqrt(m);return NA&&m>1e-6&&(x-A[j])*NA[j]+(y-A[j+1])*NA[j+1]+(z-A[j+2])*NA[j+2]>0?-m:m},best=[c[0],c[1],c[2]],br=room(c[0],c[1],c[2]);
+for(let ax=0;ax<3;ax++)for(let k=-3;k<=3;k++){if(!k)continue;let q=[c[0],c[1],c[2]];q[ax]+=k*.11*e[ax];let r=room(q[0],q[1],q[2]);if(br<=0?r>br:r>br*1.04||(r>br*.97&&q[1]<best[1]-1e-4)){br=r;best=q}}
+/* the deepest places, found from the surface inward: from points spread over the surface, walk in against the normal until the room stops growing. These follow a tube's
+   middle line, a ring's core, each lobe of a cluster. One of them takes over when the middle of the shape is outside the jelly or much shallower. */
+let M=[];if(NA){let vs=Math.max(1,Math.floor(P.count/160))*3,h=.04*Math.max(e[0],e[1],e[2]);for(let i=0;i+2<A.length;i+=vs){let pr=0,pq=null;for(let k=1;k<=13;k++){let x=A[i]-NA[i]*h*k,y=A[i+1]-NA[i+1]*h*k,z=A[i+2]-NA[i+2]*h*k,r=room(x,y,z);if(r>pr)pr=r,pq=[x,y,z,r];else if(r<pr*.9)break}pq&&M.push(pq)}
+let mq=null;for(let m of M)if(!mq||m[3]>mq[3]*1.04||(m[3]>mq[3]*.97&&m[1]<mq[1]-1e-4))mq=m;if(mq&&(br<=0||mq[3]>br*1.25)){best=[mq[0],mq[1],mq[2]];br=mq[3]}}
+br=Math.max(br,.02);
+if(!this.rich){/* the lab's simple insides (ember, grains, thread) were drawn at the shape's origin at one size whatever the shell. They stay exactly so where they fit; otherwise they move
+   to the deepest place and shrink to its room, and in a thin shell (ring, knot, coil, flat stone) the grains string out along the inside instead of huddling as dust. */
+let ext=0;for(let ch of g.children){let q=ch.userData.q0;if(!q)continue;ch.position.copy(q[0]);ch!==this.glow&&ch.scale.setScalar(q[1]);let G=ch.geometry;G.boundingSphere||G.computeBoundingSphere();ext=Math.max(ext,q[0].length()+(ch===this.glow?.32:q[1])*G.boundingSphere.radius)}
+g.rotation.set(0,0,0);this.coreFit=null;if(room(0,0,0)>=ext*.98){g.scale.setScalar(1);g.position.set(0,0,0);return}
+let fs=Math.min(1,.92*br/ext),pcs=g.children.filter(ch=>ch.userData.q0&&ch!==this.glow);
+if(fs<.62&&pcs.length>2&&M.length>pcs.length){let C=M.filter(m=>m[3]>=.62*br),T=[[best[0],best[1],best[2],br]];while(T.length<pcs.length&&C.length){let bi=-1,bd=-1;for(let i=0;i<C.length;i++){let d=1e9;for(let t of T)d=Math.min(d,Math.hypot(C[i][0]-t[0],C[i][1]-t[1],C[i][2]-t[2]));d*=.6+.4*C[i][3]/br;if(d>bd)bd=d,bi=i}if(bd<br*.9)break;T.push(C[bi]);C.splice(bi,1)}
+if(T.length>=Math.min(pcs.length,4)){g.scale.setScalar(1);g.position.set(0,0,0);pcs.forEach((ch,i)=>{let t=T[i%T.length],k=Math.floor(i/T.length),rr=Math.min(ch.userData.q0[1]*1.25,.5*t[3])/(1+.5*k);ch.position.set(t[0],t[1]+(k?t[3]*.3:0),t[2]);ch.scale.setScalar(rr)});return}}
+g.scale.setScalar(fs);g.position.set(best[0],best[1],best[2]);return}
+let fs=(br*1.05>=.2?Math.min(1.4,br*1.05):Math.max(.03,br*.98))*(this.appearance.morph?.5:1)*(1-.8*Math.min(.6,this.dispIn||0));g.scale.setScalar(fs);g.position.set(best[0],best[1],best[2]);this.coreFit={s:fs,x:best[0],y:best[1],z:best[2]};
+/* "mix" only: its loose pieces spread into the room the shell really has. Places are first stretched along each axis toward the shell's bounding box (coreFit.ext, one factor per side),
+   then held back by the shell itself: in the direction a piece ends up, the shell's nearest point within about 20 degrees says how far it may go (coreFit.room).
+   So a long or flat shell is filled along its length and nothing passes the wall. Pieces keep their size. */
+if(this.appearance.core==="mix"){let V=[];for(let i=0;i+2<A.length;i+=st){let dx=A[i]-best[0],dy=A[i+1]-best[1],dz=A[i+2]-best[2],d=Math.hypot(dx,dy,dz);d>1e-6&&V.push(dx/d,dy/d,dz/d,d)}
+this.coreFit.room=(x,y,z)=>{let L=Math.hypot(x,y,z);if(L<1e-6)return 1;x/=L;y/=L;z/=L;let m=1e9;for(let i=0;i<V.length;i+=4)if(V[i+3]<m&&V[i]*x+V[i+1]*y+V[i+2]*z>.94)m=V[i+3];return m>1e8?1:pi.clamp(.9*m/br,.6,3)};
+{let h=i=>pi.clamp(.88*i/br,1,3);this.coreFit.ext=[h(b.max.x-best[0]),h(best[0]-b.min.x),h(b.max.y-best[1]),h(best[1]-b.min.y),h(b.max.z-best[2]),h(best[2]-b.min.z)]}this.coreFit.n=this.fitN=(this.fitN||0)+1;this.spreadCore(this.spreadK||1)}}
+spreadCore(k){let f=this.coreFit,room=f&&f.room,key=k+(room?"|"+f.n:"");if(key===this.spreadKey)return;this.spreadKey=key;this.spreadK=k;let gm=1;
+for(let c of this.coreGroup.children){let q=c.userData.p0;if(!q)continue;c.position.copy(q).multiplyScalar(k);if(!room||q.lengthSq()<1e-8)continue;
+let e=f.ext,P=c.position;P.set(P.x*(P.x>0?e[0]:e[1]),P.y*(P.y>0?e[2]:e[3]),P.z*(P.z>0?e[4]:e[5]));let L=P.length(),lim=room(P.x,P.y,P.z)*Math.max(.08,.95-Math.min(c.scale.x,c.scale.y));L>lim&&P.multiplyScalar(lim/L);let g=P.length()/Math.max(1e-6,q.length()*k);g>gm&&(gm=g)}room&&(f.gm=gm)}
 setAxes(t){for(let e of Object.keys(Fa))Number.isFinite(t?.[e])&&(this.axes[e]=TM_INT.includes(e)?Math.round(t[e]):pi.clamp(t[e],0,1))}
 setRotation(t,e,r=0){this.group.rotation.order='ZXY';this.group.rotation.set(e,t,r)}
 setMotion(t){this.motion=t?1:0}
 setTime(t){this.time=t}
 updatePose(){let a=this.axes,t=this.time,mo=this.motion,w=a.weight,lift=Math.max(0,(.35-w)/.35),ur=a.urgency,te=a.tension*a.tension,
-bob=mo*Math.sin(t*1.2)*(.01+.055*lift*lift),rate=1.1+5.6*ur*ur,amp=.005+.022*ur,beat=Math.sin(t*rate),
-breathe=1+mo*amp*(ur>.65?Math.pow(Math.max(beat,0),6)*1.8-.25:beat),
+/* appearance.beat (0..1, unset = 1): how much of the heartbeat shows. 0 = the blob floats and its inside sways, but nothing beats (a task that is not being worked on).
+   appearance.flow (0..1, unset = 0): the inside keeps turning slowly inside a still shell. */
+bk=this.appearance.beat==null?1:pi.clamp(+this.appearance.beat||0,0,1),bob=mo*Math.sin(t*1.2)*(.01+.055*lift*lift),rate=1.1+5.6*ur*ur,amp=.005+.022*ur,beat=Math.sin(t*rate),
+breathe=1+mo*bk*amp*(ur>.65?Math.pow(Math.max(beat,0),6)*1.8-.25:beat),
 jx=mo*te*.016*(Math.sin(t*47.3)+Math.sin(t*31.1+1.3))*.5,jy=mo*te*.012*(Math.sin(t*39.7+.4)+Math.sin(t*27.9+2.1))*.5;
 let def=sl[this.appearance.material],fr=def?.shell,reach=fr?fr.length*(1+.6*fr.droop):def?.strands?.155*this.appearance.furLength:0;
 /* appearance.size (optional, the lab's 걸릴 것 같음): the whole object bigger or smaller, still standing on the ground */let sz=typeof this.appearance.size==="number"?this.appearance.size:1;
@@ -269,17 +379,17 @@ let light=this.appearance.background!=="dark",sx=this.footprint*1.55*(1+.8*lift)
 let u=this.shadowMaterial.uniforms;u.uOpacity.value=(light?.26+.4*w:.45+.4*w)*(1-.6*lift),u.uSoft.value=lift,u.uColor.value.setRGB(light?.09:0,light?.06:0,light?.14:.01),u.uGlow.value=light?0:.16*(1-.5*lift);
 this.appearance.palette==="mood"&&this.applyPalette(),this.shared.time.value=t*mo,this.shared.pull.value=a.pull,this.shared.weight.value=w,this.shared.tension.value=a.tension*(1-(a.icon||0));
 this.fur.uniforms.furLength.value=Math.min(1,this.furBase*(1+.35*a.tension));
-this.rim.color.copy(this.rimCalm).lerp(this.rimHot,Math.pow(ur,1.4)),this.rim.intensity=1.4+2.6*ur*ur*(mo?.75+.25*Math.max(beat,0):1);
-if(this.glow){let gm=this.glow.material,pulse=mo?.5+.5*Math.pow(Math.max(beat,0),3):.6;gm.emissiveIntensity=1.2+1.2*a.pull+1.6*ur*pulse,gm.emissive.setRGB(1,.45+.3*(1-a.pull),.2+.55*(1-a.pull)),this.glow.scale.setScalar(.27+.05*pulse*ur)}
-if(this.rich){let ph=t*mo*.5,pulse=mo?.5+.5*Math.pow(Math.max(beat,0),3):.6,iv=this.appearance.inner||this.autoInner,f=this.coreFit;this.coreGroup.rotation.set(.1*Math.sin(2*ph),.42*Math.sin(ph),0);this.rich.tick&&this.rich.tick(t*mo,a,pulse,iv);
+this.rim.color.copy(this.rimCalm).lerp(this.rimHot,Math.pow(ur,1.4)),this.rim.intensity=1.4+2.6*ur*ur*(mo&&bk?.75+.25*Math.max(beat,0):1);
+if(this.glow){let gm=this.glow.material,pulse=mo&&bk?.5+.5*Math.pow(Math.max(beat,0),3):.6;gm.emissiveIntensity=1.2+1.2*a.pull+1.6*ur*pulse,gm.emissive.setRGB(1,.45+.3*(1-a.pull),.2+.55*(1-a.pull)),this.glow.scale.setScalar(.27+.05*pulse*ur)}
+if(this.rich){let ph=t*mo*.5,pulse=mo&&bk?.5+.5*Math.pow(Math.max(beat,0),3):.6,iv=this.appearance.inner||this.autoInner,f=this.coreFit;{let rk=f&&f.gm?1/Math.pow(f.gm,3):1;this.coreGroup.rotation.set(.1*rk*Math.sin(2*ph),.42*rk*Math.sin(ph)+(+this.appearance.flow||0)*t*mo*.55,0)}this.rich.tick&&this.rich.tick(t*mo,a,pulse,iv);
 /* appearance.inner = {weight, pull, cohesion} (0..1): the task's values act on the inside instead of the shell. 무게: the inside fills up and settles;
    뭉침: its pieces gather or drift apart; 끌림: a light comes on inside. Without it the inside sits as fitted. */
 if(iv&&f){this.innerOn=!0;let w=pi.clamp(+iv.weight||0,0,1),co=pi.clamp(+iv.cohesion||0,0,1),pu=pi.clamp(+iv.pull||0,0,1),k=1.3-.5*co,s=f.s*(1-.36*Math.pow(1-w,1.5))/Math.max(k,1),slack=f.s-s;
 this.coreGroup.scale.setScalar(s);this.coreGroup.position.set(f.x,f.y+slack*pi.clamp(.8-3.2*w,-1,.8),f.z);
-if(k!==this.spreadK){this.spreadK=k;for(let c of this.coreGroup.children)c.userData.p0&&c.position.copy(c.userData.p0).multiplyScalar(k)}
+this.spreadCore(k);
 let gn=Math.max(0,pu-.3)/.7,g=this.richGlow;if(g){g.visible=gn>.01;g.material.uniforms.gain.value=.9*gn*(.8+.2*pulse)}this.lightInside(gn)}
-else if(f&&this.innerOn){this.innerOn=!1;this.spreadK=1;for(let c of this.coreGroup.children)c.userData.p0&&c.position.copy(c.userData.p0);this.coreGroup.scale.setScalar(f.s);this.coreGroup.position.set(f.x,f.y,f.z);this.richGlow&&(this.richGlow.visible=!1);this.lightInside(0)}}}
-lightInside(gn){if(gn===this.litG||!this.richLit)return;this.litG=gn;for(let m of this.richLit){if(m.isMeshStandardMaterial)m.emissiveIntensity=(m.userData.lit?.28:.6)*gn;else if(m.uniforms.uL)m.uniforms.uL.value=1+.9*gn;else m.uniforms.gain.value=m.userData.g0*(1+.8*gn)}}
+else if(f&&this.innerOn){this.innerOn=!1;this.spreadCore(1);this.coreGroup.scale.setScalar(f.s);this.coreGroup.position.set(f.x,f.y,f.z);this.richGlow&&(this.richGlow.visible=!1);this.lightInside(0)}}}
+lightInside(gn){if(gn===this.litG||!this.richLit)return;this.litG=gn;for(let m of this.richLit){if(m.isMeshStandardMaterial)m.emissiveIntensity=(m.userData.e0||0)+(m.userData.lit?.28:.6)*gn;else if(m.uniforms.uL)m.uniforms.uL.value=1+.9*gn;else m.uniforms.gain.value=m.userData.g0*(1+.8*gn)}}
 /* ----- looks (see look.js). The lab look runs the lab's own path untouched. ----- */
 lookName(a){a=a||this.appearance;return TM_LOOKS.includes(a&&a.look)?a.look:TMLook.get().look}
 lookParams(n){return{...TM_LOOK_DEF[n],...(TMLook.get().p[n]||{}),...(this.appearance.lookP||{})}}
