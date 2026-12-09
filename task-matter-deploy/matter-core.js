@@ -4852,20 +4852,22 @@ const TM_TRANSMISSION=`#ifdef USE_TRANSMISSION
 		material.attenuationColor, material.attenuationDistance );
 	float tmBehind = dot( transmitted.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
 	vec3 tmSeen = transmitted.rgb + totalDiffuse * 0.9 * max( 0.0, 1.0 - uClear * 1.25 ) * ( 1.0 - smoothstep( 0.04, 0.45, tmBehind ) );
-	tmSeen += uClear * pow( 1.0 - abs( dot( n, v ) ), 2.8 ) * mix( vec3( 1.0 ), mix( matterColorB, matterColorA, 0.5 + 0.5 * n.y ), 0.8 ) * 0.5;
+	tmSeen += uClear * ( 1.0 - uSoak ) * pow( 1.0 - abs( dot( n, v ) ), 2.8 ) * mix( vec3( 1.0 ), mix( matterColorB, matterColorA, 0.5 + 0.5 * n.y ), 0.8 ) * 0.5;
 	/* gel: the body takes colour, thin in the middle and deep toward the edge, and tints what is seen through it */
 	vec3 tmGelC = mix( matterColorB, matterColorA, 0.5 + 0.5 * n.y );
 	tmGelC /= max( max( tmGelC.r, tmGelC.g ), max( tmGelC.b, 0.001 ) );
 	/* gel: the body colour gathers toward the edge at full strength. A low setting is a thin bright line, a high one a wide band; it never goes dim, because dim colour on black turns to mud */
 	tmSeen = tmSeen * mix( vec3( 1.0 ), mix( vec3( 1.0 ), tmGelC, 0.3 ), uGel ) + smoothstep( 0.0, 0.12, uGel ) * tmGelC * pow( 1.0 - abs( dot( n, v ) ), mix( 5.0, 1.3, uGel ) ) * ( 0.8 + 0.2 * n.y ) * 0.9;
+	/* soak: on a pale ground a clear body has nothing to shine against, so it takes its colour by soaking up light instead, a little in the middle and deeply toward the edge */
+	tmSeen *= mix( vec3( 1.0 ), tmGelC * tmGelC * tmGelC * 0.72, uSoak * ( 0.2 + 0.8 * pow( 1.0 - abs( dot( n, v ) ), 1.4 ) ) );
 	material.transmissionAlpha = mix( material.transmissionAlpha, transmitted.a, material.transmission );
 	totalDiffuse = mix( totalDiffuse, tmSeen, material.transmission );
 	if ( ! gl_FrontFacing ) totalSpecular *= 1.0 - 0.75 * uClear;
 #endif`;
 function tmPatch(r,sh,shell,k,under){
-Object.assign(r.uniforms,{matterPattern:sh.pattern,matterColorA:sh.colA,matterColorB:sh.colB,matterColorC:sh.colC,uTime:sh.time,uPull:sh.pull,uWeight:sh.weight,uTension:sh.tension,uContrast:sh.contrast,uMoodTint:sh.moodTint,uUnder:{value:under},uClear:sh.clear,uGel:sh.gel});
+Object.assign(r.uniforms,{matterPattern:sh.pattern,matterColorA:sh.colA,matterColorB:sh.colB,matterColorC:sh.colC,uTime:sh.time,uPull:sh.pull,uWeight:sh.weight,uTension:sh.tension,uContrast:sh.contrast,uMoodTint:sh.moodTint,uUnder:{value:under},uClear:sh.clear,uGel:sh.gel,uSoak:sh.soak});
 let vh="varying vec3 vMatterPosition;uniform float uTime;uniform float uTension;\n",
-fh="varying vec3 vMatterPosition;uniform float matterPattern;uniform vec3 matterColorA;uniform vec3 matterColorB;uniform vec3 matterColorC;uniform float uPull;uniform float uWeight;uniform float uUnder;uniform float uContrast;uniform float uMoodTint;uniform float uClear;uniform float uGel;\n"+TM_NOISE+"\n",
+fh="varying vec3 vMatterPosition;uniform float matterPattern;uniform vec3 matterColorA;uniform vec3 matterColorB;uniform vec3 matterColorC;uniform float uPull;uniform float uWeight;uniform float uUnder;uniform float uContrast;uniform float uMoodTint;uniform float uClear;uniform float uGel;uniform float uSoak;\n"+TM_NOISE+"\n",
 vb=`#include <begin_vertex>
 vMatterPosition=position;
 float mRip=sin(dot(position,vec3(11.3,13.7,9.1))+uTime*10.)*sin(dot(position,vec3(-7.1,5.3,12.9))-uTime*6.7);
@@ -5034,7 +5036,7 @@ this.renderer=new Ia({canvas:t,antialias:!0,alpha:!1,preserveDrawingBuffer:!0,po
 this.scene=new kn,this.backgrounds={dark:gh(!1),light:gh(!0),white:new Ct(8,8,8)},this.scene.background=this.backgrounds.dark,this.camera=new Ce(39,1,.1,30),this.camera.position.set(0,0,4.6),
 this.floater=new Sn,this.scene.add(this.floater),this.group=new Sn,this.floater.add(this.group),
 this.clipPlane=new en(new G(0,0,-1),50),
-this.shared={pattern:{value:1},colA:{value:new Ct},colB:{value:new Ct},colC:{value:new Ct},time:{value:0},pull:{value:.5},weight:{value:.3},tension:{value:.1},contrast:{value:.8},moodTint:{value:1},clear:{value:0},gel:{value:0}},
+this.shared={pattern:{value:1},colA:{value:new Ct},colB:{value:new Ct},colC:{value:new Ct},time:{value:0},pull:{value:.5},weight:{value:.3},tension:{value:.1},contrast:{value:.8},moodTint:{value:1},clear:{value:0},gel:{value:0},soak:{value:0}},
 this.regenerateEnvironment(),this.scene.environmentIntensity=.95;
 let n=new ci("#fff5ef",1.8);n.position.set(3,4,5),this.scene.add(n);let s=new ci("#9fdfff",.8);s.position.set(-4,1,3),this.scene.add(s);
 this.rim=new ci("#f6c1ed",1.4);this.rim.position.set(1,3,-4),this.scene.add(this.rim),this.rimCalm=new Ct("#f6c1ed"),this.rimHot=new Ct("#ff6a2b"),this.scene.add(new Es("#c4d3ee",.2));
@@ -5055,7 +5057,7 @@ m.transmission=tr;m.metalness=(d.metalness||0)*(1-tr);m.roughness=(d.roughness??
 /* a rich inside wants a thin clear shell: one reflection layer and a calmer room, so the contents are what you see */
 let rc=this.rich&&tr>0,cc=rc?0:(d.clearcoat||0);if((m.clearcoat>0)!==(cc>0))m.needsUpdate=!0;m.clearcoat=cc;m.envMapIntensity=rc?.34:(d.envMapIntensity??1);if(rc){m.roughness=Math.min(m.roughness,.05);m.thickness=Math.min(m.thickness,.28);
 /* appearance.gel (0..1) turns the clear shell into tinted gel: more of the body colour, a softer surface. appearance.film (0..1) adds a soap-film sheen. Unset, the shell is as before. */
-let gel=pi.clamp(+this.appearance.gel||0,0,1),film=pi.clamp(+this.appearance.film||0,0,1);this.shared.clear.value=.8;this.shared.gel.value=gel;if(gel>0)m.thickness+=.18*gel;
+let gel=pi.clamp(+this.appearance.gel||0,0,1),film=pi.clamp(+this.appearance.film||0,0,1);this.shared.clear.value=.8;this.shared.gel.value=gel;{const sk=pi.clamp(+this.appearance.soak||0,0,1);this.shared.soak.value=sk;if(sk>0)m.envMapIntensity=.34*(1-.7*sk)}if(gel>0)m.thickness+=.18*gel;
 /* loose grains read badly through a strong lens (a round shell smears them sideways), so the mix inside is seen through a weaker one */
 if(this.appearance.core==="mix")m.ior=1.16;
 if(film>0||m.iridescence>0){if((m.iridescence>0)!==(film>0))m.needsUpdate=!0;m.iridescence=film;m.iridescenceIOR=1.32;m.iridescenceThicknessRange=[140,520]}}
@@ -5073,7 +5075,7 @@ if(kind!=="none"&&(this.appearance.coreRich||TM_CORES.indexOf(kind)>3)){let p=th
 this.richLit=[];for(let c of this.coreGroup.children){let m=c.material;if(m.isMeshStandardMaterial){m.emissive.copy(m.userData.lit||m.color);m.emissiveIntensity=m.userData.e0||0;this.richLit.push(m)}else if(m.uniforms&&(m.uniforms.uL||(m.uniforms.gain&&kind!=="glow")))this.richLit.push(m),m.userData.g0=m.uniforms.gain?m.uniforms.gain.value:1}
 if(kind!=="smoke"&&kind!=="frost"&&kind!=="glow"){let A=new Ct(p[0]),B=new Ct(p[1]),gl=new ee(tmBall(),tmGlowMat(A.clone().lerp(new Ct(1,1,1),.35),A.clone().lerp(B,.5),new Ct(0,0,0),0,1.5));gl.material.side=1;gl.material.uniforms.face.value=-1;gl.visible=!1;this.coreGroup.add(gl);this.richGlow=gl}
 this.shared.clear.value=.8;this.fitCore();return}
-this.shared.clear.value=0;this.shared.gel.value=0;this.fitCore();
+this.shared.clear.value=0;this.shared.gel.value=0;this.shared.soak.value=0;this.fitCore();
 if(kind==="glow"){let m=new ee(tmCoreGeometry("sphere"),new ai({color:"#fff2dc",emissive:"#ffb15a",emissiveIntensity:2.2,roughness:.4}));m.scale.setScalar(.3),this.coreGroup.add(m),this.glow=m}
 else if(kind==="beads")for(let[x,y,z,c]of TM_BEADS){let m=new ee(tmCoreGeometry("sphere"),new oi({color:c,roughness:.16,clearcoat:1,clearcoatRoughness:.08}));m.scale.setScalar(.115),m.position.set(x,y,z),this.coreGroup.add(m)}
 else if(kind==="knot"){let m=new ee(tmCoreGeometry("knot"),new oi({color:"#ef6f86",roughness:.38,clearcoat:.6,clearcoatRoughness:.2}));m.scale.setScalar(.4),m.rotation.set(.5,.3,0),this.coreGroup.add(m)}}
