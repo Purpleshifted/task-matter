@@ -314,6 +314,8 @@ const openOwn=list=>(Array.isArray(list)?list:[]).filter(t=>t&&SK.SH[t.shape]&&(
 function guestTasks(){try{const g=JSON.parse(localStorage.getItem('tm-guest-tasks')||'null');return g?openOwn(g.tasks):[]}catch(e){return []}}
 /* When nobody's own tasks are here, the example person stands in (TMBlob.persona in matter-core: one made-up person's task types,
    picked base shapes and tasks). Same data shape as anyone's own, so nothing on this page is drawn by hand. */
+/* on the device every task is its type's base shape, bent only by what was asked about it (TMBlob.lock) */
+if(window.TMBlob)TMBlob.lock=true;
 const SAMPLE=((window.TMBlob&&TMBlob.persona&&TMBlob.persona.tasks)||[]).filter(p=>p.status==='open').map(p=>({...mapTask(p),id:p.id.slice(-2),name:p.en,ko:p.name,proj:p.proj,mine:false}));
 const TASKS=[];let TASK_SRC='sample',TASK_SIG='';
 function setTasks(own,src){const list=own.length?own:SAMPLE,sig=JSON.stringify(list.map(t=>[t.id,t.name,t.min,t.axis,t.icon||0]));TASK_SRC=own.length?src:'sample';

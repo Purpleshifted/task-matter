@@ -30,6 +30,9 @@ var TMBlob=(()=>{
      account's prefs.shapes, which the pages hand over with setPicks(). */
   const AX_KEY='task-matter:axis-shapes:v1',BASE=['blob','box','ring','pillar','capsule','gem','stack','flower','frame','coil'],AX_DEFAULT={project:'box',weekly:'ring',chores:'blob',classes:'capsule'};
   let PICKS=null;
+  /* LOCK: draw every typed task as its type's base shape (see fromLab). The round device turns it on; the phone app pages keep
+     drawing a task as it was saved until that is asked for there. */
+  let LOCK=false;
   const readPicks=()=>{try{const v=JSON.parse(localStorage.getItem(AX_KEY)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}};
   const picks=()=>PICKS||(PICKS=readPicks());
   function basePrim(axis){if(!axis||typeof axis!=='string')return null;const p=picks()[axis];if(BASE.includes(p))return p;if(AX_DEFAULT[axis])return AX_DEFAULT[axis];
@@ -80,7 +83,7 @@ var TMBlob=(()=>{
           axis:{kind:axis,base:prim,picked:true,kept:true,...d}},from:'persona-'+id}});
     return {name:{ko:'서윤',en:'Seoyun'},about:{ko:'대학원 2년차. 논문, 포트폴리오, 사이드 앱을 같이 굴리고 수업도 듣는 사람.',en:'Second-year grad student juggling a thesis, a portfolio, a side app and classes.'},shapes,tasks}})();
   function fromTask(o,kit,live){const m=o.mind||{},q=k=>Math.max(0,Math.min(1,num(m[k],2)/4));
-    const bp=basePrim(o.axis),own=!bp||bp===o.shape,prim=Math.max(0,PRIMS.indexOf(own?o.shape:bp)),pa=own?num(o.pa,.5):.5,pb=own?num(o.pb,.5):.5;
+    const bp=LOCK?basePrim(o.axis):null,own=!bp||bp===o.shape,prim=Math.max(0,PRIMS.indexOf(own?o.shape:bp)),pa=own?num(o.pa,.5):.5,pb=own?num(o.pb,.5):.5;
     const twist=o.twist==null?num(o.bend,0):num(o.twist,0),bend=o.twist==null?num(o.bend,0)*.35:num(o.bend,0),taper=num(o.taper,0);
     let ang=.18;if(own){if(o.shape==='box')ang=.15+.7*(1-pb);else if(o.shape==='cone'&&pb>.5)ang=.5+.4*pb;else if(o.shape==='gem')ang=.55}
     const axes={angularity:ang,regularity:bp?.9:.62,entanglement:0,porosity:0,texture:.05,
@@ -101,7 +104,7 @@ var TMBlob=(()=>{
     return {axes,appearance,yaw:num(o.yaw,VIEW0.yaw)-.55,pitch:num(o.pitch,VIEW0.pitch)+.38,roll:num(o.roll,VIEW0.roll),size:sizeOf(o.mins)}}
   function fromLab(o,live){const L=o.lab,g=L.geo||{},m={...(L.mood||{})};
     if(o.mind)for(const[k,n]of[['w','weight'],['a','pull'],['t','tension'],['u','urgency'],['o','cohesion']])if(Number.isFinite(o.mind[k]))m[n]=o.mind[k]/4;
-    const bp=basePrim(o.axis||(L.axis&&L.axis.kind)),prim=Math.max(0,PRIMS.indexOf(bp||g.prim));
+    const bp=LOCK?basePrim(o.axis||(L.axis&&L.axis.kind)):null,prim=Math.max(0,PRIMS.indexOf(bp||g.prim));
     /* a task of a known type is that type's base shape bent only by what was asked about it: the primitive stays plain and smooth
        (no symmetry, flip, twist or bend, its own two values in the middle, the five form axes at rest), and the three bends stay
        inside their ranges. A shape made before this rule is drawn the same way. Without a type, the record's own values stand. */
@@ -115,5 +118,5 @@ var TMBlob=(()=>{
     if(o.core&&o.core!=='none'&&CORE[o.core])ap.core=CORE[o.core];else if(o.burden!=null)ap.core=CORE[coreOf(o.burden)];
     ap.coreRich=o.burden!=null?true:null;ap.burden=o.burden!=null?+o.burden:null;if(o.lookJ)ap.lookJ=o.lookJ;inner(o,axes,ap);
     return {axes,appearance:ap,yaw:num(o.yaw,VIEW0.yaw)-.55,pitch:num(o.pitch,VIEW0.pitch)+.38,roll:num(o.roll,VIEW0.roll),size:sizeOf(o.mins)}}
-  const api={PRIMS,KIT,CORE,KINDS,SEE,VIEW0,coreOf,sizeOf,fromTask,fromLab,BASE,AX_DEFAULT,basePrim,setPicks,picks:()=>({...picks()}),deformOf,axisBlob,persona:PERSONA,hslHex,of:(o,kit,live)=>o&&o.lab?fromLab(o,live):fromTask(o,kit||'gloss',live)};
+  const api={get lock(){return LOCK},set lock(v){LOCK=!!v;try{document.dispatchEvent(new CustomEvent('tm-axes'))}catch(e){}},PRIMS,KIT,CORE,KINDS,SEE,VIEW0,coreOf,sizeOf,fromTask,fromLab,BASE,AX_DEFAULT,basePrim,setPicks,picks:()=>({...picks()}),deformOf,axisBlob,persona:PERSONA,hslHex,of:(o,kit,live)=>o&&o.lab?fromLab(o,live):fromTask(o,kit||'gloss',live)};
   if(typeof window!=='undefined')window.TMBlob=api;return api})();
