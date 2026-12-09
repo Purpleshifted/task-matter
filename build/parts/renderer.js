@@ -89,11 +89,28 @@ const TM_TRANSMISSION=`#ifdef USE_TRANSMISSION
 	totalDiffuse = mix( totalDiffuse, tmSeen, material.transmission );
 	if ( ! gl_FrontFacing ) totalSpecular *= 1.0 - 0.75 * uClear;
 #endif`;
+/* appearance.morph: the shell is not any task's shape yet. A round body keeps changing between six outlines (ball, rounded box, drop, sparkle, peanut, flower),
+   one after another without end, with a slow swell on top. Each outline is a distance from the centre per direction, so two can be blended and the
+   surface normal follows from two nearby directions. Unset = the shell is drawn exactly as built. */
+const TM_MORPH=`float tmMs(int k,vec3 d){vec3 a=abs(d)+1e-4;
+if(k==1)return .8*pow(pow(a.x,6.)+pow(a.y,6.)+pow(a.z,6.),-1./6.);
+if(k==2)return .84+.5*pow(max(d.y,0.),5.)-.06*d.y;
+if(k==3)return 1.45*pow(pow(a.x,.8)+pow(a.y,.8)+pow(a.z,.8),-1.25);
+if(k==4)return .52+.72*d.y*d.y;
+if(k==5)return .92+.2*cos(5.*atan(d.y,d.x))*(1.-d.z*d.z);
+return 1.;}
+float tmMr(vec3 d){float u=uTime*.3,f=smoothstep(.1,.9,fract(u));int k=int(mod(floor(u),6.)),k2=int(mod(floor(u)+1.,6.));
+return mix(tmMs(k,d),tmMs(k2,d),f)*(1.+.05*sin(dot(d,vec3(2.3,1.7,2.9))*1.6+uTime*1.1)+.035*sin(dot(d,vec3(-1.9,2.6,1.3))*2.4-uTime*.8));}
+vec3 tmMp(vec3 d){return d*tmMr(d);}`,
+TM_MORPH_N=`#include <beginnormal_vertex>
+if(uMorph>.5){vec3 mD=normalize(position),mU=abs(mD.y)>.95?vec3(1.,0.,0.):vec3(0.,1.,0.),mA=normalize(cross(mU,mD)),mB=cross(mD,mA),mP=tmMp(mD);
+vec3 mN=normalize(cross(tmMp(normalize(mD+mA*.02))-mP,tmMp(normalize(mD+mB*.02))-mP));objectNormal=dot(mN,mD)<0.?-mN:mN;}`;
 function tmPatch(r,sh,shell,k,under){
-Object.assign(r.uniforms,{matterPattern:sh.pattern,matterColorA:sh.colA,matterColorB:sh.colB,matterColorC:sh.colC,uTime:sh.time,uPull:sh.pull,uWeight:sh.weight,uTension:sh.tension,uContrast:sh.contrast,uMoodTint:sh.moodTint,uUnder:{value:under},uClear:sh.clear,uGel:sh.gel,uSoak:sh.soak});
-let vh="varying vec3 vMatterPosition;uniform float uTime;uniform float uTension;\n",
+Object.assign(r.uniforms,{matterPattern:sh.pattern,matterColorA:sh.colA,matterColorB:sh.colB,matterColorC:sh.colC,uTime:sh.time,uPull:sh.pull,uWeight:sh.weight,uTension:sh.tension,uContrast:sh.contrast,uMoodTint:sh.moodTint,uUnder:{value:under},uClear:sh.clear,uGel:sh.gel,uSoak:sh.soak,uMorph:sh.morph});
+let vh="varying vec3 vMatterPosition;uniform float uTime;uniform float uTension;uniform float uMorph;\n"+TM_MORPH+"\n",
 fh="varying vec3 vMatterPosition;uniform float matterPattern;uniform vec3 matterColorA;uniform vec3 matterColorB;uniform vec3 matterColorC;uniform float uPull;uniform float uWeight;uniform float uUnder;uniform float uContrast;uniform float uMoodTint;uniform float uClear;uniform float uGel;uniform float uSoak;\n"+TM_NOISE+"\n",
 vb=`#include <begin_vertex>
+if(uMorph>.5)transformed=position*tmMr(normalize(position));
 vMatterPosition=position;
 float mRip=sin(dot(position,vec3(11.3,13.7,9.1))+uTime*10.)*sin(dot(position,vec3(-7.1,5.3,12.9))-uTime*6.7);
 transformed+=normal*mRip*.024*uTension*uTension;`,
@@ -117,7 +134,7 @@ float mR=uFurWidth*(.75+.5*mRn.x)*pow(max(1.-uShell,0.),uFurTaper);
 if(uShell>.001&&(mD>mR||mRn.y<uFurSparse||uShell>.55+.45*mRn.z))discard;
 diffuseColor.rgb*=mix(uFurShade,1.06,uShell)*(uShell>.001?.86+.26*mRn.z:1.);`;
 }
-r.vertexShader=vh+r.vertexShader.replace("#include <begin_vertex>",vb);
+r.vertexShader=vh+r.vertexShader.replace("#include <beginnormal_vertex>",TM_MORPH_N).replace("#include <begin_vertex>",vb);
 r.fragmentShader=fh+r.fragmentShader.replace("#include <color_fragment>",fb).replace("#include <transmission_fragment>",TM_TRANSMISSION);
 }
 /* ===== Rich cores ("속"): what sits inside a see-through shell, built like real things instead of symbols =====
@@ -245,7 +262,7 @@ this.renderer=new Ia({canvas:t,antialias:!0,alpha:!1,preserveDrawingBuffer:!0,po
 this.scene=new kn,this.backgrounds={dark:gh(!1),light:gh(!0),white:new Ct(8,8,8)},this.scene.background=this.backgrounds.dark,this.camera=new Ce(39,1,.1,30),this.camera.position.set(0,0,4.6),
 this.floater=new Sn,this.scene.add(this.floater),this.group=new Sn,this.floater.add(this.group),
 this.clipPlane=new en(new G(0,0,-1),50),
-this.shared={pattern:{value:1},colA:{value:new Ct},colB:{value:new Ct},colC:{value:new Ct},time:{value:0},pull:{value:.5},weight:{value:.3},tension:{value:.1},contrast:{value:.8},moodTint:{value:1},clear:{value:0},gel:{value:0},soak:{value:0}},
+this.shared={pattern:{value:1},colA:{value:new Ct},colB:{value:new Ct},colC:{value:new Ct},time:{value:0},pull:{value:.5},weight:{value:.3},tension:{value:.1},contrast:{value:.8},moodTint:{value:1},clear:{value:0},gel:{value:0},soak:{value:0},morph:{value:0}},
 this.regenerateEnvironment(),this.scene.environmentIntensity=.95;
 let n=new ci("#fff5ef",1.8);n.position.set(3,4,5),this.scene.add(n);let s=new ci("#9fdfff",.8);s.position.set(-4,1,3),this.scene.add(s);
 this.rim=new ci("#f6c1ed",1.4);this.rim.position.set(1,3,-4),this.scene.add(this.rim),this.rimCalm=new Ct("#f6c1ed"),this.rimHot=new Ct("#ff6a2b"),this.scene.add(new Es("#c4d3ee",.2));
@@ -261,7 +278,7 @@ makeMaterial(Mat,params,shell,k,under){let m=new Mat({color:16777215,side:Fe,...
 palette(){let def=sl[this.appearance.material]||sl.pearl,hx=this.appearance.color;if(/^#[0-9a-f]{6}$/i.test(hx||"")){let h2=this.appearance.color2;if(/^#[0-9a-f]{6}$/i.test(h2||""))return[new Ct(hx),new Ct(h2),new Ct(hx).lerp(new Ct(h2),.5).offsetHSL(0,.05,0)];return[new Ct(hx),new Ct(hx).offsetHSL(.012,.02,.07),new Ct(hx).offsetHSL(-.012,0,-.08)]}return this.appearance.palette==="mood"?tmMoodPalette(this.axes):TM_PALETTES[this.appearance.palette]||def.palette}
 applyPalette(){let p=this.palette(),fu=this.fur.uniforms,fp=this.appearance.palette==="mood"?p:TM_PALETTES[this.appearance.palette]||zs;let cu=/^#[0-9a-f]{6}$/i.test(this.appearance.color||"");if(cu)fp=p;this.shared.moodTint.value=this.appearance.palette==="mood"||cu?0:1;this.shared.colA.value.set(p[0]),this.shared.colB.value.set(p[1]),this.shared.colC.value.set(p[2]),fu.furColorA.value.set(fp[0]),fu.furColorB.value.set(fp[1]),fu.furColorC.value.set(fp[2]);let m=this.mesh&&this.mesh.material;m&&m.transmission>0&&!(sl[this.appearance.material]||{}).transmission&&m.attenuationColor.copy(this.shared.colA.value).lerp(new Ct(1,1,1),.45)}
 applySee(){/* "비침 정도": how much light passes through the shell, so the core shows. Material default when unset. */
-let m=this.mesh.material,d=sl[this.appearance.material]||sl.pearl,tr=typeof this.appearance.see==="number"?this.appearance.see:this.rich&&d.transmission?1:d.transmission||0;if(!m||!m.isMeshPhysicalMaterial)return;
+this.shared.morph.value=this.appearance.morph?1:0;let m=this.mesh.material,d=sl[this.appearance.material]||sl.pearl,tr=typeof this.appearance.see==="number"?this.appearance.see:this.rich&&d.transmission?1:d.transmission||0;if(!m||!m.isMeshPhysicalMaterial)return;
 m.transmission=tr;m.metalness=(d.metalness||0)*(1-tr);m.roughness=(d.roughness??.5)*(d.transmission?1:1-.65*tr);if(tr>0){m.thickness=d.thickness??.9;m.ior=d.ior??1.42;if(!d.transmission){m.attenuationColor.copy(this.shared.colA.value).lerp(new Ct(1,1,1),.45);m.attenuationDistance=2.4+3*(1-tr)}}
 /* a rich inside wants a thin clear shell: one reflection layer and a calmer room, so the contents are what you see */
 let rc=this.rich&&tr>0,cc=rc?0:(d.clearcoat||0);if((m.clearcoat>0)!==(cc>0))m.needsUpdate=!0;m.clearcoat=cc;m.envMapIntensity=rc?.34:(d.envMapIntensity??1);if(rc){m.roughness=Math.min(m.roughness,.05);m.thickness=Math.min(m.thickness,.28);
@@ -299,7 +316,7 @@ fitCore(){let g=this.coreGroup;if(!this.rich){g.scale.setScalar(1);g.position.se
 let geo=this.mesh.geometry,P=geo&&geo.attributes.position;if(!P||!P.count)return;geo.boundingBox||geo.computeBoundingBox();let b=geo.boundingBox,c=[(b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,(b.min.z+b.max.z)/2],e=[b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z],A=P.array,st=Math.max(1,Math.floor(P.count/900))*3,
 room=(x,y,z)=>{let m=1e9;for(let i=0;i+2<A.length;i+=st){let d=Math.hypot(A[i]-x,A[i+1]-y,A[i+2]-z);if(d<m)m=d}return m},best=[c[0],c[1],c[2]],br=room(c[0],c[1],c[2]);
 for(let ax=0;ax<3;ax++)for(let k=-3;k<=3;k++){if(!k)continue;let q=[c[0],c[1],c[2]];q[ax]+=k*.11*e[ax];let r=room(q[0],q[1],q[2]);if(r>br*1.04||(r>br*.97&&q[1]<best[1]-1e-4)){br=r;best=q}}
-let fs=pi.clamp(br*1.05,.2,1.4);g.scale.setScalar(fs);g.position.set(best[0],best[1],best[2]);this.coreFit={s:fs,x:best[0],y:best[1],z:best[2]};
+let fs=pi.clamp(br*1.05,.2,1.4)*(this.appearance.morph?.5:1);g.scale.setScalar(fs);g.position.set(best[0],best[1],best[2]);this.coreFit={s:fs,x:best[0],y:best[1],z:best[2]};
 /* "mix" only: its loose pieces spread into the room the shell really has. Places are first stretched along each axis toward the shell's bounding box (coreFit.ext, one factor per side),
    then held back by the shell itself: in the direction a piece ends up, the shell's nearest point within about 20 degrees says how far it may go (coreFit.room).
    So a long or flat shell is filled along its length and nothing passes the wall. Pieces keep their size. */
