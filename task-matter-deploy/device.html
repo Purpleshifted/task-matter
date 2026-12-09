@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task Matter 원형 기기</title>
+<!-- Source: build/device/device.src.html. Build: python3 build/device/build.py (copies the shape kit and check-in bank from planner.html). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1014;--ink:#eceef2;--mute:#9aa0ad;--line:#262931;--ac:#b3a9ff;--acd:#5b4fa8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:#0f1014 radial-gradient(120% 90% at 30% 20%,#1b1d24 0,#0f1014 60%) no-repeat;color:var(--ink);font:15px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;min-height:100%;padding:24px max(3vw,16px)}
+.stagebox{display:grid;place-items:center;align-content:center;gap:14px}
+.dev{width:min(100%,calc(100svh - 80px),700px);aspect-ratio:1;border-radius:50%;padding:3.2%;background:conic-gradient(from 210deg,#3a3d45,#1c1e23,#4a4d56,#202227,#3a3d45);box-shadow:0 30px 60px -20px #000,inset 0 1px 1px #ffffff22}
+.dev.real{width:calc(86.4mm * 1.064)}
+#scr{width:100%;height:100%;display:block;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;outline:none;background:#0b0c10}
+#scr:focus-visible{box-shadow:0 0 0 3px var(--ac)}
+#scr text{font-family:"IBM Plex Sans KR",system-ui,sans-serif;pointer-events:none}
+#scr image{pointer-events:none}
+.cap{font-size:13px;color:var(--mute);text-align:center;max-width:60ch}
+aside{background:#15171d;border:1px solid var(--line);border-radius:16px;padding:18px;align-self:start;position:sticky;top:24px;max-height:calc(100svh - 48px);overflow:auto}
+aside h1{font-size:20px;margin:0 0 6px;line-height:1.25}
+aside h2{font-size:13px;color:var(--mute);font-weight:500;margin:18px 0 8px}
+aside p{margin:0 0 10px;font-size:14px;color:#c9ccd4}
+.stages{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.stages button,.btn{font:inherit;font-size:14px;color:var(--ink);background:#20232b;border:1px solid #30343e;border-radius:10px;min-height:40px;cursor:pointer}
+.stages button.on{background:var(--ac);color:#121318;border-color:var(--ac);font-weight:700}
+.btn{padding:0 14px;width:100%}
+.btn:hover,.stages button:hover{border-color:var(--ac)}
+label.tg{display:flex;gap:10px;align-items:center;font-size:14px;margin:8px 0;cursor:pointer}
+label.tg input{width:18px;height:18px;accent-color:var(--ac)}
+.gest{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:0;font-size:13.5px}
+.gest dt{font-weight:700}.gest dd{margin:0;color:var(--mute)}
+#where{font-size:14px;background:#1d1a33;border:1px solid #3a3366;border-radius:10px;padding:10px 12px;color:#ddd8ff;margin:0}
+#log{list-style:none;margin:0;padding:0;font-size:12.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#b9bdc8}
+#log li{padding:5px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#log li b{color:var(--ac);font-weight:500}
+.note{font-size:12.5px!important;color:var(--mute)!important}
+a{color:var(--ac)}
+@keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes gl{0%,100%{opacity:.15}50%{opacity:.75}}
+.float{animation:fl 5s ease-in-out infinite;transform-box:fill-box}
+.glow{animation:gl 2.6s ease-in-out infinite}
+#lp{transition:none}
+#lp.on{transition:stroke-dashoffset .65s linear;stroke-dashoffset:0!important}
+#dim{transition:opacity .8s}
+#toast{transition:opacity .3s}
+@media(prefers-reduced-motion:reduce){.float,.glow{animation:none}}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}aside{position:static;max-height:none}.dev{width:min(100%,560px)}}
+</style>
+</head>
+<body>
+<div class="app">
+<main class="stagebox">
+<div class="dev" id="dev">
+<svg id="scr" viewBox="0 0 800 800" tabindex="0" role="application" aria-label="원형 기기 화면. 화살표로 링 돌리기, Enter로 가운데 누르기, Esc로 뒤로">
+<defs><clipPath id="cl"><circle cx="400" cy="400" r="400"/></clipPath></defs>
+<g clip-path="url(#cl)"><g id="g"></g>
+<circle id="dim" cx="400" cy="400" r="400" fill="#000" opacity="0" pointer-events="none"/>
+<circle id="lp" cx="400" cy="400" r="250" fill="none" stroke="#b3a9ff" stroke-width="8" stroke-linecap="round" stroke-dasharray="1571" stroke-dashoffset="1571" transform="rotate(-90 400 400)" pointer-events="none"/>
+<g id="toast" opacity="0" pointer-events="none"><rect id="tr" x="150" y="84" width="500" height="58" rx="29" fill="#b3a9ff"/><text id="tt" x="400" y="122" font-size="25" font-weight="700" fill="#121318" text-anchor="middle"></text></g>
+</g>
+</svg>
+</div>
+<p class="cap">3.4인치 800×800 원형 터치 화면 가정. 덩어리는 랩 렌더러로 그려요. 기록은 이 브라우저에만 남아요.</p>
+</main>
+<aside>
+<h1>원형 기기 프로토타입</h1>
+<p>책상 위 원형 화면에서 하루 고리를 돌려 보는 시험판이에요. 화면 안을 손가락이나 마우스로 조작해요.</p>
+<h2>지금 화면</h2>
+<p id="where"></p>
+<h2>통제권 단계 (판정 두 번마다 저절로 올라가요)</h2>
+<div class="stages" id="stages"></div>
+<label class="tg"><input type="checkbox" id="fast" checked> 빨리 감기 (1분 = 1초)</label>
+<label class="tg"><input type="checkbox" id="real"> 실제 크기에 가깝게 (지름 약 86mm)</label>
+<button class="btn" id="reset">처음부터</button>
+<h2>손동작</h2>
+<dl class="gest">
+<dt>가운데 탭</dt><dd>그 화면의 주 동작</dd>
+<dt>링 돌리기</dt><dd>테두리를 따라 원을 그리며 끌기</dd>
+<dt>링 조각 탭</dt><dd>호로 나뉜 선택지</dd>
+<dt>가운데 길게</dt><dd>일찍 끝내기, 하루 마무리, 하루 닫기</dd>
+<dt>위에서 아래로</dt><dd>뒤로, 체크인 건너뛰기</dd>
+<dt>두 번 탭</dt><dd>원판에서 축 안으로 (단계 5)</dd>
+</dl>
+<h2>서버로 보낼 것 (폰과 맞추는 값)</h2>
+<ol id="log"></ol>
+<p class="note" style="margin-top:12px">렌더 방식은 아직 정하지 않았어요. 가장 빠른 쪽으로, 기기에서 랩 렌더러(matter-core.js)를 바로 돌린다고 가정했어요. 형태 만들기에서 로그인 없이 저장한 할 일이 있으면 더미에 같이 올라와요.</p>
+<p class="note"><a href="/">홈</a> · <a href="/planner">플래너</a> · <a href="/tasks">형태 만들기</a></p>
+</aside>
+</div>
+
+<!-- the lab's renderer (same file the lab and planner load) -->
+<script defer src="/matter-core.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/* ===== copied from planner.html by build.py: shape kit ===== */
+const SK=(()=>{
+const SHAPES = [
+ {id:'capsule',ko:'알약',fam:'관',a:'길이',b:'굵기',ad:'긴',bd:'통통한'},
+ {id:'arch',ko:'아치',fam:'관',a:'다리 길이',b:'끝 공',ad:'다리 긴',bd:'공 달린'},
+ {id:'ring',ko:'고리',fam:'관',a:'굵기',b:'납작함',ad:'굵은',bd:'납작한'},
+ {id:'coil',ko:'스프링',fam:'관',a:'감김 수',b:'굵기',ad:'촘촘한',bd:'굵은'},
+ {id:'knot',ko:'매듭',fam:'관',a:'굵기',b:'꼬임',ad:'굵은',bd:'더 꼬인'},
+ {id:'link',ko:'사슬',fam:'관',a:'겹침',b:'굵기',ad:'꽉 물린',bd:'굵은'},
+ {id:'peanut',ko:'땅콩',fam:'덩이',a:'간격',b:'아래 크기',ad:'길쭉한',bd:'아래 큰'},
+ {id:'cluster',ko:'뭉치',fam:'덩이',a:'퍼짐',b:'녹아 붙음',ad:'흩어진',bd:'녹아 붙은'},
+ {id:'ribbed',ko:'주름구',fam:'덩이',a:'홈 수',b:'홈 깊이',ad:'잔주름',bd:'깊게 팬'},
+ {id:'box',ko:'둥근 큐브',fam:'면',a:'비율',b:'모서리 둥글기',ad:'길쭉한',bd:'말랑한'},
+ {id:'gem',ko:'다면체',fam:'면',a:'면 수',b:'모서리 둥글기',ad:'면 많은',bd:'무딘'},
+ {id:'cone',ko:'뿔',fam:'면',a:'높이',b:'밑면 각',ad:'높은',bd:'각진'},
+ {id:'stack',ko:'원판 쌓기',fam:'면',a:'장수',b:'두께',ad:'높이 쌓인',bd:'두꺼운'},
+ {id:'twistbar',ko:'비튼 기둥',fam:'면',a:'각 수',b:'비틂',ad:'각 많은',bd:'많이 비튼'},
+ {id:'sparkle',ko:'반짝 별',fam:'방사',a:'입체',b:'뾰족함',ad:'입체',bd:'뾰족한'},
+ {id:'burst',ko:'성게',fam:'방사',a:'가시 수',b:'가시 길이',ad:'가시 많은',bd:'가시 긴'},
+ {id:'flower',ko:'꽃',fam:'방사',a:'꽃잎 수',b:'두께',ad:'겹꽃',bd:'도톰한'},
+ {id:'frame',ko:'큐브 틀',fam:'틀',a:'살 두께',b:'비율',ad:'굵은',bd:'길쭉한'},
+ {id:'honeycomb',ko:'벌집',fam:'틀',a:'칸 수',b:'벽 두께',ad:'칸 많은',bd:'벽 두꺼운'},
+];
+const SH = Object.fromEntries(SHAPES.map(s=>[s.id,s]));
+const FAMS = ['관','덩이','면','방사','틀'];
+const PAL = {
+  vivid:['#3D5BD9','#2BB3E0','#2FC49E','#F08A24','#E0457B','#8A5CF0','#B9CE2E','#E5533D','#F2C230','#3A3F4C'],
+  pastel:['#8FA2E8','#93D3EA','#93DDC6','#F4BE8A','#EE9FBB','#BCA6F2','#D6E28C','#EE9F92','#F5DB8E','#9CA1AE'],
+};
+const MIND = [
+  {k:'w',ko:'무게',s:['깃털','가벼움','보통','묵직','바위']},
+  {k:'a',ko:'끌림',s:['피하고 싶음','시큰둥','그럭저럭','궁금','설렘']},
+  {k:'t',ko:'긴장',s:['평온','살짝','신경 쓰임','조마조마','숨 막힘']},
+  {k:'u',ko:'급함',s:['언젠가','이번 달','이번 주','내일','오늘']},
+  {k:'o',ko:'하나됨',s:['날것','흩어짐','윤곽만','거의 됨','완결된 하나']},
+];
+const KITS = [
+  {id:'flock',ko:'플로킹',d:'보송한 벨벳 표면, 빛을 부드럽게 먹음'},
+  {id:'gloss',ko:'광택',d:'코팅된 플라스틱, 또렷한 하이라이트'},
+  {id:'ceramic',ko:'얼룩 도자',d:'유약 바른 도자기에 잔 얼룩'},
+  {id:'matte',ko:'무광 기하',d:'면이 보이는 무광, 가장 차분함'},
+];
+/* 겉 (surface): the lab's surfaces (same parameters as the lab's material table). 'none' keeps the kit default.
+   털/이끼/가시 grow as shells over the body; 유리/서리 유리/젤리 let light through (transmission). */
+const SURFS = [
+  {id:'none',ko:'키트 그대로'},{id:'plastic',ko:'반무광'},{id:'flock',ko:'플로킹'},{id:'pearl',ko:'진주광'},{id:'cobalt',ko:'유광'},
+  {id:'chrome',ko:'거울 금속'},{id:'obsidian',ko:'흑요석'},{id:'ceramic',ko:'무광 안료'},{id:'glass',ko:'유리'},{id:'frost',ko:'서리 유리'},
+  {id:'jelly',ko:'젤리'},{id:'velvet',ko:'벨벳'},{id:'fur',ko:'털'},{id:'moss',ko:'이끼'},{id:'thorn',ko:'가시'},
+];
+const SURF_P = {
+  plastic:{roughness:.48,metalness:0,clearcoat:.22,clearcoatRoughness:.4,envMapIntensity:.5},
+  flock:{roughness:1,metalness:0,sheen:1,sheenRoughness:.42,sheenColor:'#ffffff',envMapIntensity:.55},
+  pearl:{roughness:.23,metalness:.32,clearcoat:1,clearcoatRoughness:.12,iridescence:.85,iridescenceIOR:1.38,iridescenceThicknessRange:[180,480]},
+  cobalt:{roughness:.14,metalness:.3,clearcoat:1,clearcoatRoughness:.07},
+  chrome:{roughness:.07,metalness:1,clearcoat:.4,clearcoatRoughness:.08,envMapIntensity:1.2},
+  obsidian:{roughness:.05,metalness:.15,clearcoat:1,clearcoatRoughness:.03,dark:.35},
+  ceramic:{roughness:.83,metalness:0,clearcoat:.06,sheen:.15,sheenRoughness:.9},
+  glass:{roughness:.06,metalness:0,transmission:.97,thickness:.9,ior:1.46,clearcoat:1,clearcoatRoughness:.05,attenuationDistance:.9,envMapIntensity:1.4,iridescence:.25,iridescenceIOR:1.3},
+  frost:{roughness:.39,metalness:0,transmission:.96,thickness:.9,ior:1.36,clearcoat:.22,clearcoatRoughness:.3,attenuationDistance:1.2},
+  jelly:{roughness:.2,metalness:0,transmission:.9,thickness:1.5,ior:1.34,attenuationDistance:.6,clearcoat:.7,clearcoatRoughness:.12,sheen:.3,sheenRoughness:.5},
+  velvet:{roughness:.9,metalness:0,sheen:1,sheenRoughness:.4,sheenTint:.6},
+  fur:{roughness:1,metalness:0,envMapIntensity:.5,sheen:.35,sheenRoughness:1,under:.5},
+  moss:{roughness:1,metalness:0,sheen:.3,sheenRoughness:.8,sheenColor:'#e9ffd0',under:.6},
+  thorn:{roughness:.55,metalness:0,clearcoat:.4,clearcoatRoughness:.3},
+};
+const SHELL = {
+  moss: {n:12,len:.08,dens:26,w:.66,taper:.8,sparse:.1,shade:.5,vary:.65},
+  thorn:{n:28,len:.34,dens:6,w:.3,taper:1.25,sparse:.4,shade:.4,vary:.3},
+};
+const SEE=['glass','frost','jelly'];
+/* 털: the lab's own fur ("curved alpha fibers", same shader): thin tapered ribbons rooted on the surface, bent and curled per strand,
+   darker at the root. Shells looked like stiff grass. */
+const FUR_N=52000;
+const FUR_V=`
+attribute vec3 furRoot;attribute vec3 furNormal;attribute vec4 furRandom;uniform float furLength;uniform float furViewportHeight;
+varying vec2 vFurUv;varying vec3 vFurRoot;varying vec2 vFurVariation;
+`;
+const FUR_BEGIN=`
+  float t=uv.y;vec3 rootNormal=normalize(furNormal);vec3 reference=abs(rootNormal.y)<.95?vec3(0.,1.,0.):vec3(1.,0.,0.);
+  vec3 tangent=normalize(cross(reference,rootNormal));vec3 bitangent=cross(rootNormal,tangent);float angle=furRandom.x*6.2831853;
+  vec3 bend=tangent*cos(angle)+bitangent*sin(angle);vec3 curl=cross(rootNormal,bend);
+  float strandLength=mix(.018,.155,furLength)*mix(.55,1.15,furRandom.y);
+  float wave=sin(t*5.8+furRandom.z*6.2831853)-sin(furRandom.z*6.2831853);
+  vec3 center=furRoot+rootNormal*(t*strandLength-.0015)+bend*(t*t*strandLength*.64)+curl*(wave*t*strandLength*.14);
+  vec3 fiberTangent=normalize(rootNormal+bend*(t*1.28)+curl*((wave+cos(t*5.8+furRandom.z*6.2831853)*t*5.8)*.14));
+  vec3 viewDirection=normalize(-(modelViewMatrix*vec4(center,1.)).xyz);
+  vec3 localView=normalize(vec3(dot(viewDirection,modelViewMatrix[0].xyz),dot(viewDirection,modelViewMatrix[1].xyz),dot(viewDirection,modelViewMatrix[2].xyz)));
+  vec3 ribbonSide=normalize(cross(fiberTangent,localView)+tangent*.0001);float taper=pow(max(.035,1.-t),.55);
+  float pixelWidth=2.*max(.001,-(modelViewMatrix*vec4(center,1.)).z)/(max(1.,furViewportHeight)*projectionMatrix[1][1]);
+  float width=max(mix(.0045,.0070,furRandom.w)*taper,pixelWidth*.85*taper);
+  vec3 transformed=center+ribbonSide*((uv.x-.5)*width);vFurUv=uv;vFurRoot=furRoot;vFurVariation=vec2(furRandom.w,furRandom.z);
+`;
+const FUR_F=`
+uniform vec3 furColorA;uniform vec3 furColorB;uniform vec3 furColorC;uniform vec2 furSpan;varying vec2 vFurUv;varying vec3 vFurRoot;varying vec2 vFurVariation;
+`;
+const FUR_COLOR=`
+  vec3 mp=vFurRoot;float s=smoothstep(0.,1.,clamp((mp.y-furSpan.x)/max(.001,furSpan.y-furSpan.x),0.,1.));
+  float waveB=sin(mp.z*2.3-mp.y*2.9+mp.x)*.5+.5;vec3 pigment=mix(furColorB,furColorA,s);pigment=mix(pigment,furColorC,waveB*.22);
+  float rootShade=mix(.33,.87,smoothstep(0.,.9,vFurUv.y));diffuseColor.rgb*=pigment*rootShade*mix(.82,1.0,vFurVariation.x);
+  float edge=abs(vFurUv.x*2.-1.);float feather=1.-smoothstep(.65,1.,edge);float tip=1.-smoothstep(.91,1.,vFurUv.y);diffuseColor.a*=feather*tip;
+`;
+function furMesh(meshes,hex,hex2,len,size){const tris=[],a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),n=new THREE.Vector3();let area=0;const box=new THREE.Box3();
+  for(const m of meshes){m.updateMatrixWorld(true);const g=m.geometry,P=g.attributes.position,N=g.attributes.normal,I=g.index?.array,cnt=Math.floor((I?I.length:P.count)/3),mw=m.matrixWorld,nm=new THREE.Matrix3().getNormalMatrix(mw);
+    for(let w=0;w<cnt;w++){const ids=[0,1,2].map(k=>I?I[w*3+k]:w*3+k);const v=ids.map(i=>new THREE.Vector3().fromBufferAttribute(P,i).applyMatrix4(mw)),nn=ids.map(i=>new THREE.Vector3().fromBufferAttribute(N,i).applyMatrix3(nm).normalize());
+      a.subVectors(v[1],v[0]);b.subVectors(v[2],v[0]);area+=a.cross(b).length()*.5;tris.push({v,nn,cum:area});v.forEach(x=>box.expandByPoint(x))}}
+  const rnd=mulberry(699052913),R=new Float32Array(FUR_N*3),Nn=new Float32Array(FUR_N*3),U=new Float32Array(FUR_N*4);
+  for(let w=0;w<FUR_N;w++){const x=rnd()*area;let lo=0,hi=tris.length-1;while(lo<hi){const mid=lo+hi>>>1;tris[mid].cum<x?lo=mid+1:hi=mid}const T=tris[lo],I=Math.sqrt(rnd()),L=1-I,Z=I*(1-rnd()),H=1-L-Z;
+    c.copy(T.v[0]).multiplyScalar(L).addScaledVector(T.v[1],Z).addScaledVector(T.v[2],H);n.copy(T.nn[0]).multiplyScalar(L).addScaledVector(T.nn[1],Z).addScaledVector(T.nn[2],H).normalize();
+    c.toArray(R,w*3);n.toArray(Nn,w*3);for(let k=0;k<4;k++)U[w*4+k]=rnd()}
+  const g=new THREE.InstancedBufferGeometry(),S=[],UV=[],NO=[],IX=[],NA=5;for(let w=0;w<=NA;w++)for(let k=0;k<2;k++){S.push(k-.5,w/NA,0);UV.push(k,w/NA);NO.push(0,0,1)}for(let w=0;w<NA;w++){const k=w*2;IX.push(k,k+1,k+2,k+1,k+3,k+2)}
+  g.setAttribute('position',new THREE.Float32BufferAttribute(S,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(NO,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));
+  g.setAttribute('furRoot',new THREE.InstancedBufferAttribute(R,3));g.setAttribute('furNormal',new THREE.InstancedBufferAttribute(Nn,3));g.setAttribute('furRandom',new THREE.InstancedBufferAttribute(U,4));g.setIndex(IX);g.instanceCount=FUR_N;
+  g.boundingSphere=box.getBoundingSphere(new THREE.Sphere());g.boundingSphere.radius+=.3;
+  const A=new THREE.Color(hex),B=new THREE.Color(hex2||hex),C=A.clone().lerp(new THREE.Color('#ffffff'),.35);
+  const un={furLength:{value:len},furViewportHeight:{value:size},furColorA:{value:A},furColorB:{value:B},furColorC:{value:C},furSpan:{value:new THREE.Vector2(box.min.y,box.max.y)}};
+  const mat=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.98,metalness:0,envMapIntensity:.35,specularIntensity:.2,sheen:.22,sheenColor:A.clone().lerp(new THREE.Color('#ffffff'),.5),sheenRoughness:1,side:THREE.DoubleSide,alphaTest:.12,transparent:true,depthWrite:true});
+  mat.onBeforeCompile=e=>{Object.assign(e.uniforms,un);e.vertexShader=FUR_V+e.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=normalize(furNormal);').replace('#include <begin_vertex>',FUR_BEGIN);
+    e.fragmentShader=FUR_F+e.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+FUR_COLOR).replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);nonPerturbedNormal=normal;')};
+  mat.customProgramCacheKey=()=>'tm-fur-fiber';const mesh=new THREE.Mesh(g,mat);mesh.frustumCulled=false;return mesh}
+const GLASS_FRAG=`#ifdef USE_TRANSMISSION
+ material.transmission=transmission;material.transmissionAlpha=1.0;material.thickness=thickness;material.attenuationDistance=attenuationDistance;material.attenuationColor=attenuationColor;
+ vec3 pos=vWorldPosition;vec3 v=normalize(cameraPosition-pos);vec3 n=inverseTransformDirection(normal,viewMatrix);
+ vec4 transmitted=getIBLVolumeRefraction(n,v,material.roughness,material.diffuseColor,material.specularColor,material.specularF90,pos,modelMatrix,viewMatrix,projectionMatrix,material.ior,material.thickness,material.attenuationColor,material.attenuationDistance);
+ float tmB=dot(transmitted.rgb*transmitted.a,vec3(.2126,.7152,.0722));vec3 tmSeen=transmitted.rgb*transmitted.a+totalDiffuse*.9*(1.-smoothstep(.04,.45,tmB));
+ material.transmissionAlpha=max(mix(1.,transmitted.a,material.transmission),.9);totalDiffuse=mix(totalDiffuse,tmSeen,material.transmission);
+#endif`;
+const VIEW0 = {yaw:-.35,pitch:0,roll:0};
+const R = 256;
+let renderer=null, scene, cam, envTex, speckle, keyL, WEBP=false, kitTried=false;
+/* the three.js kit renderer below is only the fallback now (no /matter-core.js, or the lab renderer failed): made on first need */
+function initKit(){if(kitTried)return;kitTried=true;
+try{
+  renderer = new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+  renderer.setPixelRatio(1); renderer.setSize(R,R);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
+  scene = new THREE.Scene();
+  const pm = new THREE.PMREMGenerator(renderer);
+  envTex = pm.fromScene(new RoomEnvironment(),0.04).texture;
+  scene.environment = envTex;
+  const key = new THREE.DirectionalLight(0xffffff,1.6); key.position.set(1.2,5,2); scene.add(key); keyL=key;
+  const fill = new THREE.DirectionalLight(0xdfe6ff,.5); fill.position.set(-3,1.5,-2); scene.add(fill);
+  /* no ground shadow: tokens sit on cards and piles as they are (the kit rule: 그림자 없음) */
+  try{WEBP=document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp')}catch(_){}
+  scene.add(new THREE.HemisphereLight(0xffffff,0xb8bccc,.7));
+  cam = new THREE.PerspectiveCamera(28,1,.1,50); cam.position.set(2.6,2.0,4.2); cam.lookAt(0,0,0);
+  const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,256,256);let rnd=mulberry(7);
+  for(let i=0;i<900;i++){g.fillStyle=`rgba(40,30,30,${.15+rnd()*.5})`;g.beginPath();g.arc(rnd()*256,rnd()*256,.6+rnd()*1.8,0,7);g.fill();}
+  for(let i=0;i<14;i++){g.fillStyle=`rgba(255,255,255,${.25*rnd()})`;g.beginPath();g.arc(rnd()*256,rnd()*256,6+rnd()*16,0,7);g.fill();}
+  speckle=new THREE.CanvasTexture(c);speckle.wrapS=speckle.wrapT=THREE.RepeatWrapping;speckle.repeat.set(2,2);speckle.colorSpace=THREE.SRGBColorSpace;
+}catch(e){renderer=null;console.warn('WebGL unavailable',e)}}
+
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* kit = the default setting; trans (비침) and rough (표면 거칠기) adjust it; grad = vertex colours carry a two-colour gradient */
+function material(kit,hex,o={}){const m=surfMaterial(o.surf,hex)||baseMaterial(kit,hex);const trans=+o.trans||0;
+  if(o.grad){m.vertexColors=true;m.color.set('#ffffff');if(m.sheenColor)m.sheenColor.set('#ffffff').lerp(new THREE.Color(hex),.4)}
+  if(Number.isFinite(o.rough)){m.roughness=Math.max(.04,o.rough);if('clearcoat' in m&&m.clearcoat)m.clearcoatRoughness=Math.min(1,o.rough*.6)}
+  if(trans>0){m.transparent=true;m.opacity=1-trans*.72;m.depthWrite=trans<.5;if('clearcoat' in m){m.clearcoat=Math.max(m.clearcoat,trans);m.clearcoatRoughness=Math.min(m.clearcoatRoughness??.1,.15)}if(!Number.isFinite(o.rough))m.roughness=Math.min(m.roughness,.35+(1-trans)*.4)}
+  return m}
+function surfMaterial(surf,hex){const P=SURF_P[surf];if(!P)return null;const col=new THREE.Color(hex);
+  const {dark,under,sheenTint,sheenColor,...q}=P;const m=new THREE.MeshPhysicalMaterial({...q,color:col});
+  if(dark)m.color.multiplyScalar(dark);if(under)m.color.multiplyScalar(under);
+  if(sheenColor)m.sheenColor.set(sheenColor);else if(q.sheen)m.sheenColor.copy(col).lerp(new THREE.Color('#ffffff'),sheenTint??.5);
+  if(q.transmission){m.attenuationColor.copy(col).lerp(new THREE.Color('#ffffff'),.4);m.attenuationDistance=Math.max(1.4,q.attenuationDistance||1.4);m.color.lerp(new THREE.Color('#ffffff'),.25);
+    /* as in the lab: on a see-through icon the refracted view is mostly empty (dark), so the shell's own lit colour is added back there;
+       brighter things inside (the 속) still show through */
+    m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <transmission_fragment>',GLASS_FRAG)};
+    m.customProgramCacheKey=()=>'tmglass'}
+  return m}
+/* one shell = the body pushed out along its normals by h·length; fragments away from a strand (nearest cell point, 3D) are dropped */
+function shellMaterial(base,cfg,h,len,dens){const m=base.clone();m.transparent=false;m.opacity=1;m.depthWrite=true;
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uH:{value:h},uLen:{value:len},uDens:{value:dens},uW:{value:cfg.w},uTaper:{value:cfg.taper},uSparse:{value:cfg.sparse},uShade:{value:cfg.shade},uVary:{value:cfg.vary||0}});
+    sh.vertexShader='uniform float uH,uLen,uDens;\nvarying vec3 vSP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSP=position*uDens;\ntransformed+=normalize(objectNormal)*uLen*uH;');
+    sh.fragmentShader='uniform float uH,uW,uTaper,uSparse,uShade,uVary;\nvarying vec3 vSP;\nvec3 tmHash3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}\n'+sh.fragmentShader
+      .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n{vec3 c=floor(vSP);float best=9.;vec3 hit=vec3(0.);for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){vec3 q=c+vec3(i,j,k);vec3 r=tmHash3(q);float d=length(vSP-(q+r));if(d<best){best=d;hit=r;}}\n float rad=uW*pow(max(0.,1.-uH),uTaper)*(.75+.5*hit.y);if(best>rad||hit.z<uSparse||uH>1.-uVary*hit.x)discard;}')
+      .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(1.-uShade,1.12,uH);')};
+  m.customProgramCacheKey=()=>'tmshell'+(m.flatShading?'f':'')+(m.vertexColors?'v':'');return m}
+function baseMaterial(kit,hex){
+  const col=new THREE.Color(hex);
+  if(kit==='gloss') return new THREE.MeshPhysicalMaterial({color:col,roughness:.28,metalness:0,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1});
+  if(kit==='matte') return new THREE.MeshStandardMaterial({color:col,roughness:.92,metalness:0,flatShading:true,envMapIntensity:.6});
+  if(kit==='flock'){const sc=col.clone().lerp(new THREE.Color('#ffffff'),.55);return new THREE.MeshPhysicalMaterial({color:col,roughness:1,metalness:0,sheen:1,sheenRoughness:.35,sheenColor:sc,envMapIntensity:.45});}
+  return new THREE.MeshPhysicalMaterial({color:col,roughness:.38,clearcoat:.7,clearcoatRoughness:.25,map:speckle,envMapIntensity:.9});
+}
+
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+/* rounded box on an even grid: the stock RoundedBoxGeometry leaves each flat face as two triangles, which fold when the shape is bent or twisted */
+function roundBox(w,h,d,r,n=22){const g=new THREE.BoxGeometry(w,h,d,n,n,n),p=g.attributes.position,v=new THREE.Vector3(),c=new THREE.Vector3();r=Math.min(r,w/2,h/2,d/2)*.999;const hx=w/2-r,hy=h/2-r,hz=d/2-r,cl=(x,a)=>Math.max(-a,Math.min(a,x));
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);c.set(cl(v.x,hx),cl(v.y,hy),cl(v.z,hz));v.sub(c);if(v.lengthSq()>1e-12)v.setLength(r);v.add(c);p.setXYZ(i,v.x,v.y,v.z)}g.computeVertexNormals();return g}
+function tube(points,r,closed=false,seg=160){const c=new THREE.CatmullRomCurve3(points,closed);return new THREE.TubeGeometry(c,seg,r,28,closed)}
+function star(n,ro,ri,round=true){const s=new THREE.Shape();for(let i=0;i<=n*2;i++){const a=i/(n*2)*Math.PI*2+Math.PI/2;const r=i%2?ri:ro;const x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y)}return s}
+
+function geoms(id,pa,pb){
+  const out=[]; const add=(g,m)=>{if(m)g.applyMatrix4(m);out.push(g)};
+  const M=()=>new THREE.Matrix4();
+  switch(id){
+  case 'capsule':{const g=new THREE.CapsuleGeometry(.28+pb*.24,.35+pa*1.1,16,48);add(g,M().makeRotationZ(-.9));break}
+  case 'arch':{const L=.15+pa*.9,r=.62;const pts=[V(-r,-L,0)];for(let i=0;i<=16;i++){const a=Math.PI-i/16*Math.PI;pts.push(V(Math.cos(a)*r,Math.sin(a)*r,0))}pts.push(V(r,-L,0));const tr=.2;add(tube(pts,tr,false,120));if(pb>.25){const br=tr+.04+pb*.2;add(new THREE.SphereGeometry(br,32,24),M().makeTranslation(-r,-L,0));add(new THREE.SphereGeometry(br,32,24),M().makeTranslation(r,-L,0))}break}
+  case 'ring':{const g=new THREE.TorusGeometry(.62,.14+pa*.18,32,96);add(g,M().makeRotationX(-.35).multiply(M().makeScale(1,1,1-pb*.5)));break}
+  case 'coil':{const turns=2+Math.round(pa*5),pts=[];const N=turns*24;for(let i=0;i<=N;i++){const t=i/N;const a=t*turns*Math.PI*2;pts.push(V(Math.cos(a)*.48,(t-.5)*1.5,Math.sin(a)*.48))}add(tube(pts,.07+pb*.11,false,N*3));break}
+  case 'knot':{add(new THREE.TorusKnotGeometry(.55,.13+pa*.16,220,28,2,3+Math.round(pb*2)));break}
+  case 'link':{const t=.09+pb*.09,off=.62-pa*.3;add(new THREE.TorusGeometry(.42,t,24,72),M().makeTranslation(-off/2,0,0));add(new THREE.TorusGeometry(.42,t,24,72),M().makeTranslation(off/2,0,0).multiply(M().makeRotationX(Math.PI/2)));break}
+  case 'peanut':{const gap=.35+pa*.55,r1=.5,r2=.5*(.75+pb*.55);add(new THREE.SphereGeometry(r1,48,32),M().makeTranslation(0,gap/2,0));add(new THREE.SphereGeometry(r2,48,32),M().makeTranslation(0,-gap/2,0));add(new THREE.CylinderGeometry(r1*.62,r2*.62,gap,40),null);break}
+  case 'cluster':{const rnd=mulberry(11);const n=6;for(let i=0;i<n;i++){const d=V(rnd()-.5,rnd()-.5,rnd()-.5).normalize().multiplyScalar(i?(.28+pa*.45)*(1.15-pb*.5):0);add(new THREE.SphereGeometry(.3+rnd()*.14+pb*.06,36,24),M().makeTranslation(d.x,d.y,d.z))}break}
+  case 'ribbed':{const g=new THREE.SphereGeometry(.75,128,72);const p=g.attributes.position,n=4+Math.round(pa*10),dep=.04+pb*.14;for(let i=0;i<p.count;i++){const v=V(p.getX(i),p.getY(i),p.getZ(i));const ph=Math.atan2(v.z,v.x);const lat=Math.sqrt(1-Math.min(1,(v.y/.75)**2));v.multiplyScalar(1-dep*(.5+.5*Math.cos(ph*n))*lat);p.setXYZ(i,v.x,v.y,v.z)}g.computeVertexNormals();add(g);break}
+  case 'box':{const s=1.05;add(roundBox(s,s*(.7+pa*.8),s,.06+pb*.36));break}
+  case 'gem':{const f=[4,6,8,12,20][Math.min(4,Math.floor(pa*5))];let g=f===4?new THREE.TetrahedronGeometry(.8):f===6?new THREE.BoxGeometry(1,1,1,6,6,6):f===8?new THREE.OctahedronGeometry(.8):f===12?new THREE.DodecahedronGeometry(.75):new THREE.IcosahedronGeometry(.75);if(g.index)g=g.toNonIndexed();g.computeVertexNormals();add(g);break}
+  case 'cone':{add(new THREE.ConeGeometry(.62,.9+pa*1.1,pb>.5?Math.max(3,Math.round(9-pb*6)):72,24));break}
+  case 'stack':{const n=2+Math.round(pa*4),h=.1+pb*.18,rnd=mulberry(5);for(let i=0;i<n;i++){const r=.62-i*.03;add(new THREE.CylinderGeometry(r,r,h,64,4),M().makeTranslation((rnd()-.5)*.12,(i-(n-1)/2)*(h+.05),(rnd()-.5)*.12))}break}
+  case 'twistbar':{const sides=3+Math.round(pa*5);/* each flat side split into strips: one wide quad per side shows ridges once twisted */const sh=new THREE.Shape();for(let i=0;i<sides;i++){const a0=i/sides*Math.PI*2,a1=(i+1)/sides*Math.PI*2;for(let k=0;k<10;k++){const t=k/10,x=(Math.cos(a0)*(1-t)+Math.cos(a1)*t)*.42,y=(Math.sin(a0)*(1-t)+Math.sin(a1)*t)*.42;i||k?sh.lineTo(x,y):sh.moveTo(x,y)}}let g=new THREE.ExtrudeGeometry(sh,{depth:1.7,steps:80,bevelEnabled:false});g.translate(0,0,-.85);g.rotateX(-Math.PI/2);const p=g.attributes.position,tw=(.3+pb*1.6)*Math.PI;for(let i=0;i<p.count;i++){const y=p.getY(i),a=y/1.7*tw,x=p.getX(i),z=p.getZ(i);p.setX(i,x*Math.cos(a)-z*Math.sin(a));p.setZ(i,x*Math.sin(a)+z*Math.cos(a))}g.computeVertexNormals();add(g);break}
+  case 'sparkle':{const sh=star(4,.95,.18+(1-pb)*.2);const o={depth:.12,steps:3,bevelEnabled:true,bevelThickness:.12,bevelSize:.08,bevelSegments:5,curveSegments:12};const g=new THREE.ExtrudeGeometry(sh,o);g.center();add(g);if(pa>.5){const g2=g.clone();add(g2,M().makeRotationY(Math.PI/2));const g3=new THREE.ExtrudeGeometry(star(4,.7,.16),o);g3.center();add(g3,M().makeRotationX(Math.PI/2))}break}
+  case 'burst':{add(new THREE.SphereGeometry(.42,40,28));const n=10+Math.round(pa*26),len=.3+pb*.55;const ga=Math.PI*(3-Math.sqrt(5));for(let i=0;i<n;i++){const y=1-i/(n-1)*2,r=Math.sqrt(1-y*y),a=i*ga;const d=V(Math.cos(a)*r,y,Math.sin(a)*r);const g=new THREE.ConeGeometry(.07,len,12);g.translate(0,.4+len/2,0);const q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d);add(g,M().makeRotationFromQuaternion(q))}break}
+  case 'flower':{const k=4+Math.round(pa*4);const s=new THREE.Shape();for(let i=0;i<=240;i++){const a=i/240*Math.PI*2;const r=.45+.45*Math.abs(Math.cos(k*a/2));const x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y)}const g=new THREE.ExtrudeGeometry(s,{depth:.06+pb*.22,steps:3,bevelEnabled:true,bevelThickness:.12,bevelSize:.1,bevelSegments:6,curveSegments:4});g.center();add(g,M().makeRotationX(-.5));break}
+  case 'frame':{const t=.045+pa*.09,h=.55*(.8+pb*.6),w=.55;const cs=[];for(const x of[-w,w])for(const y of[-h,h])for(const z of[-w,w])cs.push(V(x,y,z));for(const c of cs)add(new THREE.SphereGeometry(t*1.25,20,14),M().makeTranslation(c.x,c.y,c.z));for(let i=0;i<8;i++)for(let j=i+1;j<8;j++){const a=cs[i],b=cs[j];const d=a.clone().sub(b);const nz=[d.x,d.y,d.z].filter(v=>Math.abs(v)>1e-6).length;if(nz!==1)continue;const len=d.length();const g=new THREE.CylinderGeometry(t,t,len,16);const q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d.normalize());const m=M().makeRotationFromQuaternion(q);m.setPosition(a.clone().add(b).multiplyScalar(.5));add(g,m)}break}
+  case 'honeycomb':{const n=[3,4,7][Math.min(2,Math.floor(pa*3))],R0=.36,wall=.05+pb*.1;const hex=(r)=>{const s=new THREE.Shape();for(let i=0;i<=6;i++){const a=i/6*Math.PI*2;i?s.lineTo(Math.cos(a)*r,Math.sin(a)*r):s.moveTo(Math.cos(a)*r,Math.sin(a)*r)}return s};const cells=[[0,0]];const dx=R0*1.5,dy=R0*Math.sqrt(3)/2;const ring=[[dx,dy],[dx,-dy],[0,-2*dy],[-dx,-dy],[-dx,dy],[0,2*dy]];const order=n===3?[0,1]:n===4?[0,1,2]:[0,1,2,3,4,5];for(const i of order)cells.push(ring[i]);for(const[x,y]of cells){const s=hex(R0);const h=new THREE.Path();for(let i=0;i<=6;i++){const a=i/6*Math.PI*2,r=R0-wall;i?h.lineTo(Math.cos(a)*r,Math.sin(a)*r):h.moveTo(Math.cos(a)*r,Math.sin(a)*r)}s.holes.push(h);const g=new THREE.ExtrudeGeometry(s,{depth:.45,steps:4,bevelEnabled:true,bevelThickness:.02,bevelSize:.015,bevelSegments:2});add(g,M().makeTranslation(x,y,-.22))}const m=M().makeRotationX(-.9);out.forEach(g=>g.applyMatrix4(m));break}
+  }
+  return out;
+}
+
+/* deformation types kept apart (as in the lab): bend = bow sideways, twist = about the vertical axis, taper = narrows toward the top
+   (tflip: toward the bottom), ratio = vertical stretch. Old saves had one 'bend' doing both bend and twist: twist undefined → twist = bend. */
+function deform(gs,o){const twist=o.twist??(o.bend||0),bend=o.twist==null?(o.bend||0)*.35:(o.bend||0),taper=o.taper||0,ratio=o.ratio??.5;
+  const box=new THREE.Box3();gs.forEach(g=>{g.computeBoundingBox();box.union(g.boundingBox)});
+  const h=Math.max(.001,box.max.y-box.min.y);const ry=.7+ratio*.6;
+  for(const g of gs){const p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const t=(y-box.min.y)/h,u=o.tflip?1-t:t;const s=1-taper*.7*u;x*=s;z*=s;
+      const tw=twist*Math.PI*.9*(t-.5);const X=x*Math.cos(tw)-z*Math.sin(tw),Z=x*Math.sin(tw)+z*Math.cos(tw);p.setXYZ(i,X+bend*.6*(1-(2*t-1)**2),y*ry,Z)}g.computeVertexNormals();p.needsUpdate=true}
+}
+/* normals after deforming: smooth across the surface, sharp only at real edges (> 40°), so twisted or bent faces don't show stripes or creases */
+function smoothNormals(gs){if(typeof toCreasedNormals!=='function')return gs;return gs.map(g=>{const out=toCreasedNormals(g,40*Math.PI/180);if(out!==g)g.dispose();return out})}
+/* 면 깎기: blend smooth normals toward face normals (0 = smooth, 1 = every triangle flat) */
+function facetize(gs,f){if(!(f>0))return gs;return gs.map(g0=>{let g=g0.index?g0.toNonIndexed():g0;if(g!==g0)g0.dispose();const p=g.attributes.position,n=g.attributes.normal;if(!n)return g;
+  const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),fn=new THREE.Vector3(),v=new THREE.Vector3();
+  for(let i=0;i<p.count;i+=3){a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2);fn.subVectors(c,b).cross(v.subVectors(a,b)).normalize();
+    for(let k=0;k<3;k++){v.fromBufferAttribute(n,i+k).lerp(fn,f).normalize();n.setXYZ(i+k,v.x,v.y,v.z)}}n.needsUpdate=true;return g})}
+/* gradient: hex at the top → hex2 at the bottom, by height over the whole object */
+function paint(gs,hex,hex2){const box=new THREE.Box3();gs.forEach(g=>{g.computeBoundingBox();box.union(g.boundingBox)});const h=Math.max(.001,box.max.y-box.min.y);
+  const A=new THREE.Color(hex).convertSRGBToLinear(),B=new THREE.Color(hex2).convertSRGBToLinear(),c=new THREE.Color();
+  for(const g of gs){const p=g.attributes.position,arr=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const t=(p.getY(i)-box.min.y)/h,s=t*t*(3-2*t);c.copy(B).lerp(A,s);arr[i*3]=c.r;arr[i*3+1]=c.g;arr[i*3+2]=c.b}g.setAttribute('color',new THREE.BufferAttribute(arr,3))}}
+/* 속 (core), seen through 비침: 불씨 = a glowing ember, 알갱이 = loose grains, 실타래 = a tangle of thread */
+const CORES=[{id:'none',ko:'없음'},{id:'ember',ko:'불씨'},{id:'grains',ko:'알갱이'},{id:'thread',ko:'실타래'}];
+function coreMeshes(kind,hex,hex2){const out=[],c2=new THREE.Color(hex2||hex);
+  if(kind==='ember'){out.push(new THREE.Mesh(new THREE.SphereGeometry(.26,32,24),new THREE.MeshStandardMaterial({color:'#ffd27a',emissive:'#ff8a2a',emissiveIntensity:2.2,roughness:.6})))}
+  else if(kind==='grains'){const rnd=mulberry(3),m=new THREE.MeshStandardMaterial({color:c2,roughness:.5,emissive:c2,emissiveIntensity:.25});for(let i=0;i<9;i++){const g=new THREE.SphereGeometry(.07+rnd()*.05,16,12);g.translate((rnd()-.5)*.6,(rnd()-.5)*.6,(rnd()-.5)*.6);out.push(new THREE.Mesh(g,m))}}
+  else if(kind==='thread'){out.push(new THREE.Mesh(new THREE.TorusKnotGeometry(.2,.025,160,8,3,7),new THREE.MeshStandardMaterial({color:c2,roughness:.45,emissive:c2,emissiveIntensity:.3})))}
+  return out}
+
+
+/* ===== Tokens are drawn by the lab's own renderer =====
+   /matter-core.js (built from build/parts, the same file the lab page loads) defines window.MatterRenderer: the lab's mesher
+   (SDF → grid → mesh → smoothing → real planar cuts), its materials, shader patch (3D colour patterns), lights and camera.
+   A task's values are translated into the lab's values here, so a token is what the lab would draw for that task:
+   - shape → the lab primitive of the same id; pa/pb, twist, taper(+tflip), ratio → stretch, facet → facet (real cuts), bend → bend;
+   - 마음 (0–4) → the lab's mood axes (0–1), which settle, melt and tint the shape as in the lab;
+   - kit + 겉 → the lab material, 비침 → see, 표면 거칠기 → rough, 속 → the lab cores, colours → the lab's custom colours;
+   - LAB_ICON tidies a little (the lab chip's .85 flattened every task to the same clean icon; .4 keeps the lab's organic feel).
+   Alpha comes from a white and a black render (as the lab chip does), then the token is cropped by visible area. */
+const LAB_PRIMS=['blob','pebble','box','pillar','cone','ring','crystal','star','capsule','arch','coil','knot','link','peanut','cluster','ribbed','gem','stack','twistbar','sparkle','burst','flower','frame','honeycomb'];
+const LAB_KIT={gloss:{material:'plastic',rough:.26},matte:{material:'ceramic',rough:.85},flock:{material:'flock'},ceramic:{material:'ceramic',rough:.42}};
+const LAB_CORE={ember:'glow',grains:'beads',thread:'knot'};
+const LAB_ICON=.4;
+let lab=null;
+function labRenderer(){if(lab!==null)return lab;
+  try{if(typeof window.MatterRenderer!=='function')return lab=false;const c=document.createElement('canvas');lab=new window.MatterRenderer(c,{onError:e=>{console.warn('lab renderer lost',e);lab=false}});lab.setMotion(false);lab.setTime(0);lab.quality=64;return lab}
+  catch(e){console.warn('lab renderer unavailable',e);return lab=false}}
+function labPatch(o,kit){const num=(v,d)=>v==null||v===''||!Number.isFinite(+v)?d:+v,m=o.mind||{},q=k=>Math.max(0,Math.min(1,num(m[k],2)/4));
+  const prim=Math.max(0,LAB_PRIMS.indexOf(o.shape)),pa=num(o.pa,.5),pb=num(o.pb,.5);
+  /* same split as deform(): old saves had one 'bend' doing both */
+  const twist=o.twist==null?num(o.bend,0):num(o.twist,0),bend=o.twist==null?num(o.bend,0)*.35:num(o.bend,0),taper=num(o.taper,0);
+  let ang=.18;if(o.shape==='box')ang=.15+.7*(1-pb);else if(o.shape==='cone'&&pb>.5)ang=.5+.4*pb;else if(o.shape==='gem')ang=.55;
+  const axes={angularity:ang,regularity:.62,entanglement:0,porosity:0,texture:.05,
+    weight:q('w'),pull:q('a'),tension:q('t'),urgency:q('u'),cohesion:q('o')*.7,
+    prim,fold:0,flip:0,twist:Math.min(1,twist*.6),bend:bend*1.1,taper:o.tflip?.5-taper/2:.5+taper/2,stretch:num(o.ratio,.5),facet:kit==='matte'?Math.max(.3,num(o.facet,0)):num(o.facet,0),pa,pb,icon:LAB_ICON};  /* 무광 기하 = 면이 보이는 무광: a few real cuts */
+  const K=LAB_KIT[kit]||LAB_KIT.gloss,surf=o.surf&&o.surf!=='none'?o.surf:null,trans=num(o.trans,0),rough=o.rough==null||o.rough===''?(surf?null:K.rough??null):num(o.rough,null);
+  const two=!!(o.hex2&&o.hex2!==o.hex);
+  const appearance={material:surf||K.material,pattern:'gradient',palette:'material',color:o.hex||'#8FA2E8',color2:two?o.hex2:'',background:'white',shadow:false,blur:0,contrast:two?1:.8,
+    core:(trans>.15||SEE.includes(surf))&&LAB_CORE[o.core]?LAB_CORE[o.core]:'none',see:trans>0?trans:null,rough,furLength:num(o.grow,.55),cut:false};
+  /* the kit camera looked from up-right (2.6, 2, 4.2); the lab camera looks straight on, so the same saved angle is turned by that much */
+  return {axes,appearance,yaw:num(o.yaw,VIEW0.yaw)-.55,pitch:num(o.pitch,VIEW0.pitch)+.38,roll:num(o.roll,VIEW0.roll)}}
+let labBlack=null,labWhite=null;
+/* A shape made in the lab and brought over as a task (o.lab = the record's final {mood, axes, geo, appearance}): drawn with the
+   lab's own values instead of the app mapping, so the icon is the shape that was made there. The task's own colour (o.hex/hex2,
+   set when it is changed here), 마음 (o.mind) and view angle still apply. */
+function labDirect(o){const L=o.lab,num=(v,d)=>v==null||v===''||!Number.isFinite(+v)?d:+v,g=L.geo||{},m={...(L.mood||{})};
+  if(o.mind)for(const[k,n]of[['w','weight'],['a','pull'],['t','tension'],['u','urgency'],['o','cohesion']])if(Number.isFinite(o.mind[k]))m[n]=o.mind[k]/4;
+  const prim=Math.max(0,LAB_PRIMS.indexOf(g.prim));
+  const axes={...(L.axes||{}),...m,prim,fold:num(g.fold,0),flip:g.flip?1:0,twist:num(g.twist,0),bend:num(g.bend,0),taper:num(g.taper,.5),stretch:num(g.stretch,.5),facet:num(g.facet,0),pa:num(g.pa,.5),pb:num(g.pb,.5),icon:Math.max(num(g.icon,0),LAB_ICON)};
+  const ap={...(L.appearance||{}),background:'white',shadow:false,blur:0};
+  if(o.hex){ap.color=o.hex;ap.color2=o.hex2&&o.hex2!==o.hex?o.hex2:''}
+  return {axes,appearance:ap,yaw:num(o.yaw,VIEW0.yaw)-.55,pitch:num(o.pitch,VIEW0.pitch)+.38,roll:num(o.roll,VIEW0.roll)}}
+/* The lab composites in linear HDR and tone-maps last, so alpha has to come from the linear buffer: reading the 8-bit output
+   (as before) bent every see-through pixel (fur tips, glass) and left fur dull and grey. We read the HDR source target on a
+   white and a black backdrop, take alpha and straight colour there, then apply the same exposure + ACES + sRGB the lab uses. */
+const TOK_EXP=.7;
+let labRead=null;
+function readLinear(L,N){const gl=L.renderer,ctx=gl.getContext(),T=L.sourceTarget,fb=gl.properties.get(T).__webglFramebuffer;
+  if(!fb||!ctx.getExtension('EXT_color_buffer_float'))return null;
+  const buf=(labRead&&labRead.length===N*N*4)?labRead:(labRead=new Float32Array(N*N*4));
+  ctx.bindFramebuffer(ctx.FRAMEBUFFER,fb);ctx.readPixels(0,0,N,N,ctx.RGBA,ctx.FLOAT,buf);const err=ctx.getError();ctx.bindFramebuffer(ctx.FRAMEBUFFER,null);
+  return err?null:buf.slice()}
+const fitACES=v=>(v*(v+.0245786)-.000090537)/(v*(.983729*v+.432951)+.238081),toS=c=>c<=0?0:c>=1?255:255*(c<=.0031308?12.92*c:1.055*Math.pow(c,1/2.4)-.055);
+function labLinear(L,N,gx,out){const bg=L.scene.background;labWhite=labWhite||bg.clone().setRGB(1,1,1);labBlack=labBlack||bg.clone().setRGB(0,0,0);
+  L.scene.background=labWhite;L.render();const A=readLinear(L,N);L.scene.background=labBlack;L.render();const B=A&&readLinear(L,N);L.scene.background=bg;
+  if(!B||!(A[0]>.9&&A[0]<1.1))return null;   // backdrop must read back as 1.0, or this GPU can't give us the HDR buffer
+  const d=out.data,k=TOK_EXP/.6;let x0=N,y0=N,x1=-1,y1=-1,area=0;
+  for(let i=0;i<N*N;i++){const j=i*4;let a=1-Math.max(A[j]-B[j],A[j+1]-B[j+1],A[j+2]-B[j+2]);if(a<.02)continue;if(a>1)a=1;
+    const r=B[j]/a*k,g=B[j+1]/a*k,b=B[j+2]/a*k,R=fitACES(.59719*r+.35458*g+.04823*b),G=fitACES(.076*r+.90834*g+.01566*b),C=fitACES(.0284*r+.13383*g+.83777*b);
+    const u=i%N,v=N-1-((i/N)|0),q=(v*N+u)*4;   // GL rows run bottom-up
+    d[q]=toS(1.60475*R-.53108*G-.07367*C);d[q+1]=toS(-.10208*R+1.10813*G-.00605*C);d[q+2]=toS(-.00327*R-.07276*G+1.07602*C);d[q+3]=Math.round(255*a);
+    if(a>.5){area++;if(u<x0)x0=u;if(u>x1)x1=u;if(v<y0)y0=v;if(v>y1)y1=v}}
+  return {x0,y0,x1,y1,area}}
+/* fallback for GPUs without float read-back: the old 8-bit white/black difference */
+function labBytes(L,N,gx,out){const gl=L.renderer,exp=gl.toneMappingExposure,cv=L.canvas;
+  const grab=()=>{gx.clearRect(0,0,N,N);gx.drawImage(cv,0,0,N,N);return gx.getImageData(0,0,N,N).data};
+  const bg=L.scene.background,W=bg.clone().setRGB(24,24,24),K=bg.clone().setRGB(0,0,0);
+  gl.toneMappingExposure=.45;L.scene.background=W;L.render();const A=grab();L.scene.background=K;L.render();const B=grab();L.scene.background=bg;gl.toneMappingExposure=exp;
+  const d=out.data;let x0=N,y0=N,x1=-1,y1=-1,area=0;
+  for(let i=0;i<N*N;i++){const j=i*4,a=1-Math.max(A[j]-B[j],A[j+1]-B[j+1],A[j+2]-B[j+2])/255;if(a<.02)continue;
+    d[j]=Math.min(255,B[j]/a);d[j+1]=Math.min(255,B[j+1]/a);d[j+2]=Math.min(255,B[j+2]/a);d[j+3]=Math.round(255*a);
+    if(a>.5){area++;const u=i%N,v=(i/N)|0;if(u<x0)x0=u;if(u>x1)x1=u;if(v<y0)y0=v;if(v>y1)y1=v}}
+  return {x0,y0,x1,y1,area}}
+function labURL(o,kit,size){const L=labRenderer();if(!L)return null;
+  try{const P=o.lab?labDirect(o):labPatch(o,kit),N=size;if(L.width!==N||L.height!==N)L.setSize(N,N,1);
+    L.setAxes(P.axes);L.setAppearance(P.appearance);L.setRotation(P.yaw,P.pitch,P.roll);
+    const g=document.createElement('canvas');g.width=g.height=N;const gx=g.getContext('2d',{willReadFrequently:true});
+    let out=gx.createImageData(N,N),box=labLinear(L,N,gx,out);if(!box){out=gx.createImageData(N,N);box=labBytes(L,N,gx,out)}
+    const {x0,y0,x1,y1,area}=box;if(x1<x0)return null;
+    gx.putImageData(out,0,0);const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');
+    const s=Math.min(Math.sqrt(N*N*.34/area),N*.86/Math.max(x1-x0+1,y1-y0+1)),cx=(x0+x1)/2,cy=(y0+y1)/2;
+    x.imageSmoothingQuality='high';x.drawImage(g,N/2-cx*s,N/2-cy*s,N*s,N*s);
+    let url=c.toDataURL('image/webp',.9);if(!url.startsWith('data:image/webp'))url=c.toDataURL('image/png');return url}
+  catch(e){console.warn('lab token failed',e);return null}}
+/* drawn tokens survive a reload (the lab mesher is heavier than the kit): small ones only, newest 90 */
+const STORE='tm-tok-v2|';
+try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('tm-tok-v1|'))localStorage.removeItem(k)}}catch(_){}  // v1 tokens had the dull fur
+function stored(k){try{return localStorage.getItem(STORE+k)}catch(_){return null}}
+function store(k,u){if(u.length>60000)return;try{localStorage.setItem(STORE+k,u);const L=JSON.parse(localStorage.getItem(STORE+'#')||'[]').filter(x=>x!==k);L.push(k);
+  while(L.length>90)localStorage.removeItem(STORE+L.shift());localStorage.setItem(STORE+'#',JSON.stringify(L))}catch(_){}}
+
+const cache=new Map();
+const f2=v=>v==null||v===''?'-':(+v).toFixed(2);
+function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch),f2(o.roll),['w','a','t','u','o'].map(k=>o.mind?.[k]??'-').join(''),o.lab?labSig(o.lab):''].join('|')}
+const labSig=l=>{const t=JSON.stringify(l);let h=7;for(let i=0;i<t.length;i++)h=h*31+t.charCodeAt(i)|0;return 'L'+(h>>>0).toString(36)}
+function shapeURL(o,kit,size){size=size>300?512:R;
+  const k=keyOf(o,kit)+'|'+size; if(cache.has(k)){const u=cache.get(k);cache.delete(k);cache.set(k,u);return u}
+  let url=stored(k)||labURL(o,kit,size);if(url){if(size<=R)store(k,url)}
+  else if(initKit(),!renderer){url=fallbackSVG(o)}else{
+    let gs=geoms(o.shape,o.pa,o.pb);deform(gs,o);gs=smoothNormals(gs);gs=facetize(gs,+o.facet||0);const grad=!!(o.hex2&&o.hex2!==o.hex);if(grad)paint(gs,o.hex,o.hex2);
+    const box=new THREE.Box3();gs.forEach(g=>{g.computeBoundingBox();box.union(g.boundingBox)});
+    const c=box.getCenter(new THREE.Vector3());const sz=box.getSize(new THREE.Vector3());const sc=1.85/Math.max(sz.x,sz.y,sz.z);
+    const grp=new THREE.Group();const mat=material(kit,o.hex,{trans:o.trans,rough:o.rough==null||o.rough===''?NaN:+o.rough,grad,surf:o.surf});
+    for(const g of gs){const m=new THREE.Mesh(g,mat);m.position.copy(c).multiplyScalar(-sc);m.scale.setScalar(sc);m.renderOrder=1;grp.add(m)}
+    const cfg=SHELL[o.surf],shells=[];if(cfg){const gr=o.grow==null||o.grow===''?.5:+o.grow,len=cfg.len*(.35+1.3*gr)/sc,dens=cfg.dens*sc;
+      const sm=material(kit,o.hex,{rough:o.rough==null||o.rough===''?NaN:+o.rough,grad,surf:o.surf});
+      for(let i=1;i<=cfg.n;i++){const m=shellMaterial(sm,cfg,i/cfg.n,len,dens);shells.push(m);for(const g of gs){const s=new THREE.Mesh(g,m);s.position.copy(c).multiplyScalar(-sc);s.scale.setScalar(sc);grp.add(s)}}sm.dispose()}
+    let fur=null;if(o.surf==='fur'){fur=furMesh(grp.children.slice(),o.hex,grad?o.hex2:o.hex,o.grow==null||o.grow===''?.55:+o.grow,size);grp.add(fur)}
+    const core=((+o.trans||0)>.15||SEE.includes(o.surf))&&o.core&&o.core!=='none'?coreMeshes(o.core,o.hex,o.hex2):[];core.forEach(m=>{m.scale.multiplyScalar(Math.min(1.4,sc*.9));grp.add(m)});
+    const num=(v,d)=>v==null||v===''||!Number.isFinite(+v)?d:+v;grp.rotation.order='ZXY';grp.rotation.set(num(o.pitch,VIEW0.pitch),num(o.yaw,VIEW0.yaw),num(o.roll,VIEW0.roll));scene.add(grp);
+    if(renderer.getSize(new THREE.Vector2()).x!==size)renderer.setSize(size,size);renderer.render(scene,cam);url=WEBP?renderer.domElement.toDataURL('image/webp',.92):renderer.domElement.toDataURL('image/png');scene.remove(grp);gs.forEach(g=>g.dispose());mat.dispose();shells.forEach(m=>m.dispose());if(fur){fur.geometry.dispose();fur.material.dispose()}core.forEach(m=>{m.geometry.dispose();m.material.dispose()});
+  }
+  cache.set(k,url);while(cache.size>260)cache.delete(cache.keys().next().value);return url;
+}
+function fallbackSVG(o){return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="${o.hex}"/></svg>`)}
+
+return {SHAPES,SH,FAMS,PAL,MIND,KITS,CORES,SURFS,SURF_P,SEE,VIEW0,url:(o,kit,size)=>shapeURL(o,kit||'gloss',size),ok:()=>!!labRenderer()||(initKit(),!!renderer)};
+})();
+/* ===== copied from planner.html by build.py: check-in sentence bank ===== */
+const POOL={
+ a:[{q:'오늘에 온도가 있다면, 지금은 따뜻한 쪽이에요 차가운 쪽이에요?',n5:['차가움','따뜻함']},
+    {q:'지금 마음 날씨는요?',opts:['비','흐림','구름 조금','맑음']},
+    {q:'지금 기분에 색을 칠하면 밝은 쪽이에요, 어두운 쪽이에요?',n5:['어두움','밝음']},
+    {q:'지금 이 순간, 대체로 괜찮아요?',opts:['별로','그럭저럭','괜찮아요']},
+    {q:'마음이 지금 펴져 있어요, 찌푸려 있어요?',opts:['펴져 있어요','조금 펴짐','조금 찌푸림','찌푸려 있어요'],rev:1},
+    {q:'지금 기분을 맛으로 치면요?',opts:['쓴맛','밍밍','달달']},
+    {q:'지금 얼굴이 웃고 있어요, 굳어 있어요?',opts:['굳어 있어요','덤덤','살짝 웃어요']}],
+ b:[{q:'몸 안의 엔진, 지금 몇 단쯤 돌아가요?',n5:['꺼짐','풀가동']},
+    {q:'지금 배터리, 몇 칸 남았어요?',n5:['0칸','꽉 참']},
+    {q:'지금 몸이 무거워요, 가벼워요?',opts:['무거워요','보통','가벼워요']},
+    {q:'눈꺼풀이 지금 얼마나 무거워요?',opts:['번쩍','보통','조금 무거움','감길 듯'],rev:1},
+    {q:'지금 일어나서 걷는다면 속도는요?',opts:['느릿느릿','보통','성큼성큼']},
+    {q:'머릿속 볼륨이 지금 몇쯤이에요?',n5:['조용','쿵쾅']},
+    {q:'지금 바로 뛰라면 뛸 수 있을 것 같아요?',n5:['못 뛰어요','당장 뛰어요']}],
+ c:[{q:'아주 작은 거라도, 반짝하는 게 있었어요?',opts:['아직','조금','있어요']},
+    {q:'지금 뭔가 기대되는 게 있어요?',opts:['없어요','하나쯤','몇 개']},
+    {q:'최근에 피식 웃은 적 있어요?',opts:['기억 안 나요','한 번쯤','여러 번']},
+    {q:'마음속 불씨가 지금 얼마나 타고 있어요?',n5:['꺼짐','활활']},
+    {q:'“오, 좋다” 싶은 순간이 최근에 있었어요?',opts:['아직','한 번','몇 번']},
+    {q:'지금 마음에 볕이 드는 정도는요?',n5:['그늘','양지']},
+    {q:'지금 고마운 게 하나 떠올라요?',opts:['아직','하나','여러 개']}],
+ d:[{q:'배 속에 뭉친 게 있어요?',opts:['없어요','조금','꽤','단단히']},
+    {q:'어깨에 얹힌 게 지금 남아 있어요?',opts:['없어요','조금','꽤','많이']},
+    {q:'지금 마음이 얼마나 가벼워요?',n5:['무거움','가벼움'],rev:1},
+    {q:'신경 쓰이는 게 머릿속을 맴돌아요?',opts:['아니요','가끔','자꾸']},
+    {q:'지금 가슴이 조이는 느낌이 있어요?',n5:['전혀','꽉']},
+    {q:'마음속 날씨에 천둥이 있어요?',opts:['맑아요','멀리서','가까이','머리 위']},
+    {q:'지금 짜증이 얼마나 올라와 있어요?',n5:['없음','가득']}],
+ e:[{q:'할 일이 구슬이라면, 지금 손에 몇 개나 들어올 것 같아요?',opts:['없음','하나','몇 개','잔뜩']},
+    {q:'지금 시간이 넉넉해요, 쫓기는 느낌이에요?',n5:['쫓김','넉넉']},
+    {q:'해야 할 일 앞에서 숨이 차요?',opts:['많이','조금','아니요']},
+    {q:'머릿속 책상에 지금 빈자리가 있어요?',opts:['꽉 찼어요','조금','넓어요']},
+    {q:'지금 누가 부탁을 하나 더 하면요?',opts:['무리','하나쯤','괜찮아요']},
+    {q:'지금 짊어진 짐을 고르면요?',opts:['깃털','가방','배낭','이삿짐'],rev:1},
+    {q:'남은 하루가 손바닥에 들어와요?',opts:['넘쳐요','빠듯해요','들어와요']}],
+ f:[{q:'지금은 뭔가에 손을 뻗고 싶어요, 이불 속에 있고 싶어요?',opts:['이불 속','반반','뻗고 싶어요']},
+    {q:'지금 다시 열어 보고 싶은 일이 있어요?',opts:['없어요','하나','몇 개']},
+    {q:'새로운 걸 하나 해 보라면요?',n5:['싫어요','해 볼래요']},
+    {q:'지금 문 밖으로 한 걸음, 어때요?',opts:['아직','생각 중','나가 볼래요']},
+    {q:'지금 누가 같이 하자고 하면요?',opts:['혼자 있을래요','봐서요','좋아요']},
+    {q:'눈앞의 일, 피하고 싶어요 붙잡고 싶어요?',n5:['피하고 싶음','붙잡고 싶음']},
+    {q:'궁금한 게 생기면 지금 바로 찾아볼 것 같아요?',opts:['미뤄 둘래요','아마도','바로요']}]};
+
+/* ===== device prototype ===== */
+const C=400,AC='#b3a9ff',ACD='#5b4fa8',BLUE='#5b8cff';
+const KEYS=['a','b','c','d','e','f'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1=n=>(+n).toFixed(1);
+const hsl2hex=(h,s,l)=>{s/=100;l/=100;const a=s*Math.min(l,1-l),k=n=>(n+h/30)%12,f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return '#'+[f(0),f(8),f(4)].map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('')};
+
+/* model as in the planner: axis = shape, project = hue, minutes = size, burden = material (fur light ... obsidian heavy) */
+const AXES={project:{ko:'프로젝트',shape:'peanut',h:224},weekly:{ko:'주간',shape:'cone',h:28},chores:{ko:'집안일',shape:'box',h:162},classes:{ko:'수업',shape:'sparkle',h:322}};
+const SUBS={project:[{id:'thesis',ko:'논문',h:222},{id:'port',ko:'포트폴리오',h:194},{id:'side',ko:'사이드 앱',h:258}],
+ weekly:[{id:'review',ko:'회고',h:14},{id:'mail',ko:'연락',h:34},{id:'plan',ko:'계획',h:52}],
+ chores:[{id:'laundry',ko:'빨래',h:142},{id:'clean',ko:'청소',h:166},{id:'shop',ko:'장보기',h:188}],
+ classes:[{id:'read',ko:'읽기',h:300},{id:'assign',ko:'과제',h:324},{id:'exam',ko:'시험',h:346}]};
+const SAMPLE=[
+ {id:'a1',name:'논문 3장 초안',axis:'project',proj:'thesis',min:90,burden:.88},
+ {id:'a2',name:'포트폴리오 사진 고르기',axis:'project',proj:'port',min:45,burden:.42},
+ {id:'a3',name:'사이드 앱 버그 하나',axis:'project',proj:'side',min:30,burden:.58},
+ {id:'b1',name:'주간 회고 쓰기',axis:'weekly',proj:'review',min:25,burden:.3},
+ {id:'b2',name:'이메일 답장 3개',axis:'weekly',proj:'mail',min:20,burden:.72},
+ {id:'c1',name:'빨래 개기',axis:'chores',proj:'laundry',min:15,burden:.06},
+ {id:'c2',name:'세탁기 필터 청소',axis:'chores',proj:'clean',min:10,burden:.22},
+ {id:'d1',name:'수업 읽기 자료',axis:'classes',proj:'read',min:40,burden:.62},
+ {id:'d3',name:'중간고사 복습',axis:'classes',proj:'exam',min:50,burden:.8},
+];
+const surfOf=b=>b<.1?'fur':b<.25?'flock':b<.4?'jelly':b<.55?'pearl':b<.7?'ceramic':b<.82?'chrome':'obsidian';
+function guestTasks(){try{const g=JSON.parse(localStorage.getItem('tm-guest-tasks')||'null');if(!g||!Array.isArray(g.tasks))return [];
+ return g.tasks.filter(t=>t&&SK.SH[t.shape]&&(!t.status||t.status==='open')).slice(0,8).map((t,i)=>({id:'g'+(t.id||i),name:String(t.name||'할 일'),axis:AXES[t.axis]?t.axis:'project',proj:null,min:Math.max(5,+t.mins||25),burden:.5,mine:true,
+  icon:{shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||(t.lab?null:SK.PAL.vivid[t.col|0]||SK.PAL.vivid[0]),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch,roll:t.roll,lab:t.lab||null}}))}catch(e){return []}}
+const TASKS=[...guestTasks(),...SAMPLE];
+const byId=id=>TASKS.find(t=>t.id===id);
+function iconOf(t){if(t.icon)return t.icon;const sub=(SUBS[t.axis]||[]).find(p=>p.id===t.proj),h=sub?sub.h:AXES[t.axis].h;
+ return {shape:AXES[t.axis].shape,pa:.5,pb:.5,hex:hsl2hex(h,64,56),surf:surfOf(t.burden),grow:.5}}
+
+/* render once per value set; data URLs become short blob URLs so redraws stay cheap */
+const IMG=new Map();
+function img(t,size){const o=iconOf(t),k=JSON.stringify(o)+'|'+size;if(IMG.has(k))return IMG.get(k);let u='';
+ try{u=SK.url(o,'gloss',size)||'';if(u.startsWith('data:')){const i=u.indexOf(','),h=u.slice(5,i),b=u.slice(i+1),bin=h.includes('base64')?atob(b):decodeURIComponent(b),arr=new Uint8Array(bin.length);
+  for(let j=0;j<bin.length;j++)arr[j]=bin.charCodeAt(j)&255;u=URL.createObjectURL(new Blob([arr],{type:h.split(';')[0]}))}}catch(e){console.warn('render',e)}
+ IMG.set(k,u);return u}
+
+/* ---------- state: browser only, like the demo ---------- */
+const KEY='tm-device-proto:v1';
+const fresh=()=>({scr:'idle',stage:1,day:1,phase:'am',ck:{am:null,pm:null},mood:{am:null,pm:null},qi:0,off:0,box:null,el:0,mins:25,motiv:null,verdicts:[],nV:0,knob:null,ang:{},inner:null,ipos:{},log:[]});
+let S;try{S={...fresh(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){S=fresh()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let fast=true,lastAct=performance.now(),HITS=[],dispMins=null;
+function log(kind,val){const d=new Date(),t=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');S.log.unshift([t,kind,val]);S.log=S.log.slice(0,12)}
+
+/* ---------- geometry ---------- */
+const P=(a,r)=>{const t=(a-90)*Math.PI/180;return [C+r*Math.cos(t),C+r*Math.sin(t)]};
+const polar=(x,y)=>{let a=Math.atan2(y-C,x-C)*180/Math.PI+90;if(a<0)a+=360;return [Math.hypot(x-C,y-C),a]};
+const span=(a0,a1)=>((a1-a0)%360+360)%360;
+const angIn=(a,a0,a1)=>span(a0,a)<=span(a0,a1);
+function arcD(r,a0,a1){const s=span(a0,a1)||359.99,e=a0+Math.min(s,359.99),[x0,y0]=P(a0,r),[x1,y1]=P(e,r);return `M${f1(x0)} ${f1(y0)}A${r} ${r} 0 ${s>180?1:0} 1 ${f1(x1)} ${f1(y1)}`}
+const seg=(r,a0,a1,col,w,ex='')=>`<path d="${arcD(r,a0,a1)}" fill="none" stroke="${col}" stroke-width="${w}" ${ex}/>`;
+const T=(x,y,s,t,col='#e8eaf0',w=500,ex='')=>`<text x="${f1(x)}" y="${f1(y)}" font-size="${s}" fill="${col}" font-weight="${w}" text-anchor="middle" ${ex}>${esc(t)}</text>`;
+const im=(t,cx,cy,sz,size=256,ex='')=>{const u=img(t,size);return u?`<image href="${u}" x="${f1(cx-sz/2)}" y="${f1(cy-sz/2)}" width="${sz}" height="${sz}" ${ex}/>`:`<circle cx="${cx}" cy="${cy}" r="${sz*.35}" fill="${iconOf(t).hex||'#888'}"/>`};
+function wrap(s,n){const L=[];let cur='';for(const w of String(s).split(' ')){if(cur&&(cur+' '+w).length>n){L.push(cur);cur=w}else cur=cur?cur+' '+w:w}if(cur)L.push(cur);return L}
+const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),m=Math.floor(s/60);return `${m}:${String(s%60).padStart(2,'0')}`};
+/* chips on the lower arc, first item at the left */
+function chips(labels,sel,act,from=112,to=248,r=335,w=96){const n=labels.length,sp=(to-from)/n;return labels.map((l,i)=>{const p=n-1-i,a0=from+p*sp+1.2,a1=from+(p+1)*sp-1.2,m=(a0+a1)/2,[x,y]=P(m,r),on=i===sel;
+ HITS.push({seg:1,r0:r-w/2-24,r1:400,a0,a1,act:()=>act(i)});return seg(r,a0,a1,on?AC:'#242832',w)+T(x,y+9,l.length>3?22:28,l,on?'#121318':'#e8eaf0',600)}).join('')}
+
+/* ---------- balance (stage 3+) ---------- */
+const AX=Object.keys(AXES);
+const done=id=>S.verdicts.some(v=>v.id===id&&v.v!=='Doing');
+const openTasks=()=>TASKS.filter(t=>!done(t.id));
+function aiShare(){const m={};AX.forEach(a=>m[a]=0);openTasks().forEach(t=>m[t.axis]+=t.min);const tot=Object.values(m).reduce((x,y)=>x+y,0)||1;const w={};AX.forEach(a=>w[a]=Math.min(.6,Math.max(.1,m[a]/tot)));return norm(w)}
+function norm(w){const s=Object.values(w).reduce((x,y)=>x+y,0)||1;const o={};for(const k in w)o[k]=w[k]/s;return o}
+const axAng=(a,i)=>S.ang[a]??i*360/AX.length;
+const axPos=a=>P(axAng(a,AX.indexOf(a)),230);
+function aiPoint(){const w=aiShare();let x=0,y=0;AX.forEach(a=>{const[p,q]=axPos(a);x+=w[a]*p;y+=w[a]*q});return [x,y]}
+const knob=()=>S.knob||aiPoint();
+function wFrom(pt,items){const w={};items.forEach(([k,p])=>{const d=Math.hypot(pt[0]-p[0],pt[1]-p[1]);w[k]=1/((d+70)**2)});return norm(w)}
+const weights=()=>S.stage>=3&&S.knob?wFrom(S.knob,AX.map(a=>[a,axPos(a)])):aiShare();
+const subPos=(a,i)=>P(i*360/SUBS[a].length+(S.ang['in:'+a]||0),230);
+const innerW=a=>S.ipos[a]?wFrom(S.ipos[a],SUBS[a].map((p,i)=>[p.id,subPos(a,i)])):null;
+/* the AI's order: axes take turns in proportion to the disc; inside an axis the inner disc leads (stage 5) */
+function pile(){const by={};openTasks().forEach(t=>(by[t.axis]=by[t.axis]||[]).push(t));const W=weights();
+ for(const a in by){const iw=S.stage>=5&&innerW(a);by[a].sort((x,y)=>(y.mine?1:0)-(x.mine?1:0)||(iw?(iw[y.proj]||0)-(iw[x.proj]||0):0))}
+ const out=[],cnt={};while(Object.values(by).some(l=>l.length)){let best=null,bv=-1;for(const a in by){if(!by[a].length)continue;const v=(W[a]||.05)/(1+(cnt[a]||0));if(v>bv){bv=v;best=a}}out.push(by[best].shift());cnt[best]=(cnt[best]||0)+1}return out}
+
+/* ---------- time ---------- */
+const box=()=>S.box&&byId(S.box);
+const leftMs=()=>S.mins*60000-S.el;
+const angOfMin=m=>(300+(m-5)/115*120)%360;
+const minOfAng=a=>{let d=span(300,a);if(d>240)d=d-360;return 5+d/120*115};
+const range=t=>S.stage>=4?[5,120]:[Math.max(5,Math.round(t.min*.7/5)*5),Math.min(120,Math.round(t.min*1.3/5)*5)];
+const STAGE_MSG={2:'새 조작: 작업 시간 (위쪽 호)',3:'새 조작: 균형 원판 (아래 점)',4:'축과 시간을 자유롭게 옮겨요',5:'축 두 번 탭: 안쪽 원판'};
+
+/* ---------- screens ---------- */
+const SCR={
+idle:{where:'대기. 다음 덩어리 하나와 시각만. 체크인 전이면 링이 천천히 밝아져요. 가운데를 눌러요.',
+ draw(){const d=new Date(),due=!S.ck[S.phase],nx=pile()[0];
+  return seg(372,0,0,'#1a1d24',14)+(due?`<circle class="glow" cx="400" cy="400" r="372" fill="none" stroke="${AC}" stroke-width="14"/>`:'')
+  +T(400,170,46,`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`,'#9aa0ad',500)
+  +(nx?`<g opacity=".85">${im(nx,400,390,240,512,'class="float"')}</g>`+T(400,575,30,'다음 · '+nx.name,'#c9ccd4'):T(400,400,30,'오늘 더미가 비었어요','#c9ccd4'))
+  +T(400,640,22,due?(S.phase==='am'?'가운데를 누르면 아침 체크인':'가운데를 누르면 저녁 체크인'):'가운데를 누르면 고르기','#6b7080')},
+ center(){go(S.ck[S.phase]?(S.phase==='pm'?'eve':'pick'):'grid')}},
+grid:{where:'체크인 1단계: 정동 격자. 원 전체가 격자예요. 지금 기분 자리를 한 번 눌러요. 위에서 아래로 쓸면 건너뛰기.',
+ draw(){const m=S.mood[S.phase];HITS.push({pad:1,r:330,act:(x,y)=>{S.mood[S.phase]=[+((x-C)/330).toFixed(2),+((C-y)/330).toFixed(2)];log('checkin.grid',`${S.phase} v=${S.mood[S.phase][0]} a=${S.mood[S.phase][1]}`);render();setTimeout(()=>{if(S.scr==='grid')go('ask')},380)}});
+  return `<circle cx="400" cy="400" r="330" fill="#12151b" stroke="#2a2e38" stroke-width="2"/><line x1="400" y1="70" x2="400" y2="730" stroke="#2f3440" stroke-width="2"/><line x1="70" y1="400" x2="730" y2="400" stroke="#2f3440" stroke-width="2"/><circle cx="400" cy="400" r="165" fill="none" stroke="#232731" stroke-width="2"/>`
+  +T(400,58,24,S.phase==='am'?'아침 · 지금 기분 자리':'저녁 · 지금 기분 자리','#c9ccd4',600)+T(400,118,24,'활성','#8a8f9c')+T(400,700,24,'차분','#8a8f9c')+T(118,392,24,'불쾌','#8a8f9c')+T(684,392,24,'쾌','#8a8f9c')
+  +(m?`<circle cx="${C+m[0]*330}" cy="${C-m[1]*330}" r="34" fill="${AC}" opacity=".25"/><circle cx="${C+m[0]*330}" cy="${C-m[1]*330}" r="15" fill="${AC}"/>`:'')},
+ back(){skipCheckin()}},
+ask:{where:'체크인 2단계: 질문 여섯 개. 질문 하나에 화면 하나, 아래 호 조각을 눌러 답해요. 글로 답하고 싶은 날은 폰에서.',
+ draw(){const ord=[0,1,2,3,4,5].map(i=>(i+S.day+(S.phase==='pm'?3:0))%6),k=KEYS[ord[S.qi]],q=POOL[k][S.phase==='am'?0:1],lines=wrap(q.q,12).slice(0,4),y0=330-(lines.length-1)*24;
+  const labels=q.n5?['1','2','3','4','5']:q.opts;
+  return T(400,150,24,`${S.qi+1} / 6`,'#8a8f9c')+lines.map((l,i)=>T(400,y0+i*48,38,l,'#ffffff',600)).join('')
+  +(q.n5?T(...P(232,232),20,q.n5[0],'#8a8f9c')+T(...P(128,232),20,q.n5[1],'#8a8f9c'):'')
+  +T(400,y0+lines.length*48+4,20,'위에서 아래로 쓸면 오늘은 건너뛰기','#5f6472')
+  +chips(labels,-1,i=>{log('checkin.answer',`${S.phase} ${k}=${i+1}/${labels.length}`);S.qi++;if(S.qi>=6){S.ck[S.phase]='done';toast('고마워요, 40초쯤 걸렸어요');go(S.phase==='am'?'pick':'eve')}else render()})},
+ back(){skipCheckin()}},
+pick:{where:'고르기: 링을 돌리면 더미 덩어리가 위쪽 자리로 와요. 가운데를 누르면 상자에 넣기 = 바로 시작. 가운데를 길게 누르면 하루 마무리.',
+ draw(){const L=pile(),n=L.length;if(!n)return T(400,380,32,'오늘 더미가 비었어요','#c9ccd4')+T(400,430,22,'가운데를 길게 누르면 하루 마무리','#6b7080');
+  const step=n<=8?360/n:40,sel=((Math.round(S.off)%n)+n)%n,t=L[sel];let s=seg(330,-step/2+3,step/2-3,AC,108,'opacity=".18"');
+  L.forEach((it,i)=>{let rel=((i-S.off)%n+n)%n;if(rel>n/2)rel-=n;const a=rel*step;if(n>8&&Math.abs(a)>165)return;const[x,y]=P(a,330);
+   s+=im(it,x,y,i===sel?96:84,256,i===sel?'':'opacity=".9"');HITS.push({c:1,x,y,r:52,act:()=>{S.off+=rel;render()}})});
+  const sz=170+Math.min(1,t.min/90)*130;
+  s+=im(t,400,375,sz,512,'class="float"')+T(400,560,30,t.name.length>14?t.name.slice(0,13)+'…':t.name,'#ffffff',600)+T(400,598,22,`${t.min}분 · ${AXES[t.axis].ko}${t.mine?' · 내 형태':''}`,'#8a8f9c');
+  if(S.stage>=3){s+=`<circle cx="400" cy="648" r="20" fill="${AC}"/><circle cx="400" cy="648" r="31" fill="none" stroke="${AC}" opacity=".35" stroke-width="2"/>`;HITS.unshift({c:1,x:400,y:648,r:40,act:()=>go('disc')})}
+  return s},
+ rotate(d,ph){const n=pile().length||1,step=n<=8?360/n:40;if(ph==='end'){S.off=Math.round(S.off);save();render();return}S.off-=d/step;render()},
+ center(){const L=pile();if(!L.length)return;const n=L.length,t=L[((Math.round(S.off)%n)+n)%n];S.box=t.id;S.el=0;S.mins=t.min;S.motiv=null;S.off=Math.round(S.off);log('box.start',`${t.name} · ${t.min}분`);go('start')},
+ long(){S.phase='pm';log('day.evening','하루 마무리');go(S.ck.pm?'eve':'grid')},
+ back(){go('idle')}},
+start:{where:'시작 직후: 넣는 순간 시계가 돌아요. 아래 호에서 동기 하나. 단계 2부터 위쪽 호를 끌어 작업 시간을 정해요(보라 = AI가 허용한 구간).',
+ draw(){const t=box();if(!t)return '';const m=dispMins??S.mins;let s=seg(388,0,0,'#1c1f26',10)+`<path id="prog" d="${arcD(388,0,Math.max(.5,360*S.el/(S.mins*60000)))}" fill="none" stroke="${BLUE}" stroke-width="10"/>`;
+  if(S.stage>=2){const[lo,hi]=range(t),[kx,ky]=P(angOfMin(m),335);s+=seg(335,300,60,'#1d2029',96)+seg(335,angOfMin(lo),angOfMin(hi),ACD,96,'opacity=".55"')+T(400,232,20,'작업 시간','#8a8f9c')+`<circle cx="${f1(kx)}" cy="${f1(ky)}" r="40" fill="${AC}"/>`+T(kx,ky+10,28,String(Math.round(m/5)*5),'#121318',700)}
+  return s+im(t,400,335,170,512)+T(400,480,64,fmt(leftMs()),'#ffffff',700,'id="clk"')+T(400,540,22,'동기는 어느 정도?','#8a8f9c')
+  +chips(['1','2','3','4','5'],-1,i=>{S.motiv=i+1;log('box.motiv',`${i+1}/5`);go('work')})},
+ dragStart(x,y,r,a){return S.stage>=2&&r>=270&&(a>=292||a<=68)?'time':null},
+ drag(mode,x,y,r,a,ph){const t=box();if(!t)return;const[lo,hi]=range(t);let raw=Math.min(125,Math.max(0,minOfAng(a)));
+  if(ph==='end'){S.mins=Math.round(Math.min(hi,Math.max(lo,raw))/5)*5;dispMins=null;log('box.mins',`${S.mins}분 (허용 ${lo}–${hi})`);save();render();return}
+  dispMins=raw<lo?lo-(lo-raw)*.25:raw>hi?hi+(raw-hi)*.25:raw;render()}},
+work:{where:'일하는 중: 링이 남은 시간. 화면은 어두워지고 덩어리만 천천히 움직여요. 가운데를 길게 누르면 일찍 끝내고 판정으로.',
+ draw(){const t=box();if(!t)return '';return seg(368,0,0,'#1c1f26',26)+`<path id="prog" d="${arcD(368,0,Math.max(.5,360*Math.max(0,leftMs())/(S.mins*60000)))}" fill="none" stroke="${BLUE}" stroke-width="26"/>`
+  +im(t,400,270,170,512,'class="float"')+T(400,470,112,fmt(leftMs()),'#ffffff',700,'id="clk"')+T(400,540,28,t.name,'#a3a8b4')+T(400,586,21,`동기 ${S.motiv||'-'}/5 · 길게 누르면 끝내기`,'#5f6472')},
+ long(){log('box.end','일찍 끝냄');go('verdict')}},
+verdict:{where:'판정: 링이 세 조각으로 갈라져요. Done, Doing, Discarded. Discarded도 정상 결과라 같은 크기예요.',
+ draw(){const t=box();if(!t)return '';const c=[[302,58,BLUE,'Done'],[62,178,'#e0a43a','Doing'],[182,298,'#4a4f5c','Discarded']];
+  return c.map(([a0,a1,col,l])=>{HITS.push({seg:1,r0:260,r1:400,a0,a1,act:()=>verdict(l)});const[x,y]=P(a0+span(a0,a1)/2,330);return seg(330,a0,a1,col,110)+T(x,y+11,32,l,'#ffffff',700)}).join('')
+  +im(t,400,385,200,512)+T(400,530,24,t.name.length>14?t.name.slice(0,13)+'…':t.name,'#c9ccd4')}},
+disc:{where:'균형 원판 (단계 3+): 점을 끌면 더미의 섞임이 바뀌어요. 단계 3은 점선 원 안에서만, 4부터 축 덩어리도 옮겨요, 5에선 축을 두 번 눌러 안으로. 위에서 아래로 쓸면 닫기.',
+ draw(){const a=S.inner;let s=`<circle cx="400" cy="400" r="318" fill="#141821" stroke="#323745" stroke-width="3"/>`;
+  if(a){const iw=innerW(a)||norm(Object.fromEntries(SUBS[a].map(p=>[p.id,1]))),kp=S.ipos[a]||[C,C];
+   SUBS[a].forEach((p,i)=>{const[x,y]=subPos(a,i);s+=im({axis:a,proj:p.id,burden:.45},x,y,104)+T(x,y+(y<C?-66:82),24,`${p.ko} ${Math.round(iw[p.id]*100)}%`,'#c9ccd4',600)});
+   s+=T(400,58,24,`${AXES[a].ko} 안쪽`,'#c9ccd4',600)+`<circle cx="${f1(kp[0])}" cy="${f1(kp[1])}" r="40" fill="${AC}" opacity=".25"/><circle cx="${f1(kp[0])}" cy="${f1(kp[1])}" r="20" fill="${AC}"/>`;return s+T(400,762,19,'위에서 아래로 쓸면 바깥 원판','#5f6472')}
+  const w=weights(),kp=knob();if(S.stage===3){const[ax,ay]=aiPoint();s+=`<circle cx="${f1(ax)}" cy="${f1(ay)}" r="80" fill="#1e1a33" stroke="${AC}" stroke-width="3" stroke-dasharray="10 9"/>`}
+  AX.forEach(k=>{const[x,y]=axPos(k),rep=openTasks().find(t=>t.axis===k&&!t.mine)||{axis:k,proj:null,burden:.5};s+=im(rep,x,y,108)+T(x,y+(y<C-20?-66:84),24,`${AXES[k].ko} ${Math.round(w[k]*100)}%`,'#c9ccd4',600)});
+  return s+T(400,58,24,'유형 간 균형','#c9ccd4',600)+`<circle cx="${f1(kp[0])}" cy="${f1(kp[1])}" r="40" fill="${AC}" opacity=".25"/><circle cx="${f1(kp[0])}" cy="${f1(kp[1])}" r="20" fill="${AC}"/>`
+  +T(400,762,19,S.stage>=5?'축 두 번 탭: 안쪽 · 아래로 쓸면 닫기':'위에서 아래로 쓸면 닫기','#5f6472')},
+ dragStart(x,y){const a=S.inner,kp=a?(S.ipos[a]||[C,C]):knob();if(Math.hypot(x-kp[0],y-kp[1])<70)return 'knob';
+  if(!a&&S.stage>=4){const k=AX.find(k=>{const[p,q]=axPos(k);return Math.hypot(x-p,y-q)<66});if(k)return 'ax:'+k}
+  if(a&&S.stage>=5){const i=SUBS[a].findIndex((p,i)=>{const[u,v]=subPos(a,i);return Math.hypot(x-u,y-v)<66});if(i>=0)return 'in:'+i}return null},
+ drag(mode,x,y,r,ang,ph){const a=S.inner;
+  if(mode==='knob'){let p=[x,y];if(!a&&S.stage===3){const[cx,cy]=aiPoint(),d=Math.hypot(x-cx,y-cy);if(d>80)p=[cx+(x-cx)*80/d,cy+(y-cy)*80/d]}else{const d=Math.hypot(x-C,y-C);if(d>260)p=[C+(x-C)*260/d,C+(y-C)*260/d]}
+   if(a)S.ipos[a]=p;else S.knob=p}
+  else if(mode.startsWith('ax:'))S.ang[mode.slice(3)]=ang;
+  else if(mode.startsWith('in:'))S.ang['in:'+a]=ang-(+mode.slice(3))*360/SUBS[a].length;
+  if(ph==='end'){const w=a?innerW(a):weights();log(a?'balance.inner':'balance',Object.entries(w).map(([k,v])=>`${k}:${Math.round(v*100)}`).join(' '));save()}render()},
+ dbl(x,y){if(S.stage<5||S.inner)return;const k=AX.find(k=>{const[p,q]=axPos(k);return Math.hypot(x-p,y-q)<70});if(k){S.inner=k;render()}},
+ back(){if(S.inner){S.inner=null;render()}else go('pick')}},
+eve:{where:'저녁 고리: 오늘 판정이 시계 자리에 둘러앉아요. 아침과 저녁 기분은 아래 점 두 개. 나란히 비교는 폰에서. 가운데를 길게 누르면 하루 닫기.',
+ draw(){const V=S.verdicts;let s=seg(330,0,0,'#1a1d24',110);const pos=V.map(v=>{const d=new Date(v.at);return ((d.getHours()%12)+d.getMinutes()/60)*30});
+  for(let i=1;i<pos.length;i++)if(pos[i]-pos[i-1]<24)pos[i]=pos[i-1]+24;
+  V.forEach((v,i)=>{const t=byId(v.id);if(!t)return;const[x,y]=P(pos[i],330);s+=`<g opacity="${v.v==='Discarded'?.35:1}">${im(t,x,y,84)}</g>`+(v.v==='Doing'?`<circle cx="${f1(x)}" cy="${f1(y)}" r="46" fill="none" stroke="#e0a43a" stroke-width="4"/>`:'')});
+  const c=k=>V.filter(v=>v.v===k).length,dot=(m,x)=>m?`<circle cx="${x}" cy="512" r="15" fill="hsl(${Math.round(220-m[0]*170)} 70% ${Math.round(58+m[1]*12)}%)"/>`:`<circle cx="${x}" cy="512" r="14" fill="none" stroke="#4a4f5c" stroke-width="3"/>`;
+  return s+T(400,320,26,`오늘 ${V.length}개`,'#a3a8b4')+T(400,400,68,`${c('Done')} · ${c('Doing')} · ${c('Discarded')}`,'#ffffff',700)+T(400,446,22,'끝냄 · 하는 중 · 버림','#8a8f9c')
+  +`<line x1="368" y1="512" x2="432" y2="512" stroke="#4a4f5c" stroke-width="3"/>`+dot(S.mood.am,350)+dot(S.mood.pm,450)+T(350,556,18,'아침','#8a8f9c')+T(450,556,18,'저녁','#8a8f9c')
+  +T(400,606,21,'길게 누르면 하루 닫기 · 비교는 폰에서','#5f6472')},
+ long(){log('day.close',`${S.day}일차 판정 ${S.verdicts.length}개`);S.day++;S.verdicts=[];S.ck={am:null,pm:null};S.mood={am:null,pm:null};S.phase='am';S.off=0;toast(`${S.day}일차로 넘어갔어요`);go('idle')},
+ back(){go('pick')}},
+};
+function skipCheckin(){S.ck[S.phase]='skip';log('checkin.skip',S.phase);toast('괜찮아요, 오늘은 여기까지만');go(S.phase==='am'?'pick':'eve')}
+function verdict(v){const t=box();if(!t)return;S.verdicts.push({id:t.id,v,at:Date.now(),mins:S.mins,motiv:S.motiv});log('box.verdict',`${t.name} · ${v}`);S.box=null;S.el=0;S.nV++;
+ if(S.nV%2===0&&S.stage<5){S.stage++;log('stage.up',`단계 ${S.stage}`);toast(STAGE_MSG[S.stage])}go('pick')}
+function go(n){S.scr=n;if(n==='ask')S.qi=0;if(n!=='disc')S.inner=null;dispMins=null;save();render()}
+
+/* ---------- render ---------- */
+const g=document.getElementById('g'),svg=document.getElementById('scr');
+function render(){if(!SCR[S.scr]||((S.scr==='start'||S.scr==='work'||S.scr==='verdict')&&!box()))S.scr=box()?'work':'pick';HITS=[];g.innerHTML=SCR[S.scr].draw();side()}
+function side(){document.getElementById('where').textContent=SCR[S.scr].where;
+ document.getElementById('stages').innerHTML=[1,2,3,4,5].map(i=>`<button data-s="${i}" class="${i===S.stage?'on':''}" aria-pressed="${i===S.stage}">${i}</button>`).join('');
+ document.getElementById('log').innerHTML=S.log.length?S.log.map(([t,k,v])=>`<li>${esc(t)} <b>${esc(k)}</b> ${esc(v)}</li>`).join(''):'<li>아직 없음</li>'}
+let toastT=0;function toast(m){document.getElementById('tt').textContent=m;const w=Math.min(600,m.length*25+70);const r=document.getElementById('tr');r.setAttribute('width',w);r.setAttribute('x',400-w/2);document.getElementById('toast').setAttribute('opacity','1');clearTimeout(toastT);toastT=setTimeout(()=>document.getElementById('toast').setAttribute('opacity','0'),2600)}
+const lpEl=document.getElementById('lp');const lpStart=()=>{lpEl.classList.remove('on');void lpEl.getBoundingClientRect();lpEl.classList.add('on')};const lpReset=()=>lpEl.classList.remove('on');
+
+/* ---------- gestures: center tap, ring rotate, ring segment tap, long press, swipe down, double tap ---------- */
+const pt=e=>{const r=svg.getBoundingClientRect();return [(e.clientX-r.left)/r.width*800,(e.clientY-r.top)/r.height*800]};
+let G=null,lastTap=null;
+svg.addEventListener('pointerdown',e=>{wake();const[x,y]=pt(e),[r,a]=polar(x,y);if(r>400)return;try{svg.setPointerCapture(e.pointerId)}catch(_){}
+ const sc=SCR[S.scr];G={x0:x,y0:y,r0:r,a,moved:false,mode:sc.dragStart?sc.dragStart(x,y,r,a):null};
+ if(!G.mode&&sc.long&&r<230){G.lp=setTimeout(()=>{if(G){G.lpFired=true;lpReset();sc.long()}},650);lpStart()}});
+svg.addEventListener('pointermove',e=>{if(!G)return;const[x,y]=pt(e),[r,a]=polar(x,y),sc=SCR[S.scr],dx=x-G.x0,dy=y-G.y0;
+ if(!G.moved){if(Math.hypot(dx,dy)<14)return;G.moved=true;clearTimeout(G.lp);lpReset();
+  if(!G.mode){if(G.y0<230&&dy>Math.abs(dx)*1.3&&sc.back)G.mode='swipe';else if(sc.rotate&&G.r0>=230)G.mode='rot'}}
+ if(G.mode==='rot'){let d=a-G.a;if(d>180)d-=360;if(d<-180)d+=360;G.a=a;sc.rotate(d,'move')}
+ else if(G.mode&&G.mode!=='swipe'&&sc.drag)sc.drag(G.mode,x,y,r,a,'move')});
+svg.addEventListener('pointerup',e=>{if(!G)return;const g0=G;G=null;clearTimeout(g0.lp);lpReset();if(g0.lpFired)return;const[x,y]=pt(e),[r,a]=polar(x,y),sc=SCR[S.scr];
+ if(g0.moved){if(g0.mode==='rot')sc.rotate(0,'end');else if(g0.mode==='swipe'){if(y-g0.y0>100)sc.back()}else if(g0.mode&&sc.drag)sc.drag(g0.mode,x,y,r,a,'end');return}
+ const now=performance.now();if(sc.dbl&&lastTap&&now-lastTap.t<340&&Math.hypot(x-lastTap.x,y-lastTap.y)<60){lastTap=null;sc.dbl(x,y);return}lastTap={t:now,x,y};
+ for(const h of HITS){if(h.c&&Math.hypot(x-h.x,y-h.y)<h.r){h.act(x,y);save();return}if(h.seg&&r>=h.r0&&r<=h.r1&&angIn(a,h.a0,h.a1)){h.act();save();return}if(h.pad&&r<h.r){h.act(x,y);save();return}}
+ if(r<230&&sc.center)sc.center()});
+svg.addEventListener('pointercancel',()=>{if(G){clearTimeout(G.lp);lpReset();G=null}});
+svg.addEventListener('keydown',e=>{const sc=SCR[S.scr];wake();
+ if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&sc.rotate){const n=pile().length||1,step=n<=8?360/n:40;sc.rotate(e.key==='ArrowRight'?-step:step,'move');sc.rotate(0,'end');e.preventDefault()}
+ else if(e.key==='Enter'||e.key===' '){if(sc.center)sc.center();e.preventDefault()}
+ else if(e.key==='Escape'&&sc.back)sc.back();
+ else if(e.key==='l'&&sc.long)sc.long()});
+function wake(){lastAct=performance.now();document.getElementById('dim').setAttribute('opacity','0')}
+
+/* ---------- side panel ---------- */
+document.getElementById('stages').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;S.stage=+b.dataset.s;S.inner=null;if(S.stage<3&&S.scr==='disc')S.scr='pick';log('stage.set',`단계 ${S.stage}`);save();render()});
+document.getElementById('fast').addEventListener('change',e=>{fast=e.target.checked});
+document.getElementById('real').addEventListener('change',e=>{document.getElementById('dev').classList.toggle('real',e.target.checked)});
+document.getElementById('reset').addEventListener('click',()=>{S=fresh();save();toast('처음부터');render()});
+
+/* ---------- clock ---------- */
+let prev=performance.now(),idleMin=-1;
+setInterval(()=>{const now=performance.now(),dt=now-prev;prev=now;
+ if((S.scr==='start'||S.scr==='work')&&box()){S.el+=dt*(fast?60:1);const L=leftMs(),c=document.getElementById('clk'),p=document.getElementById('prog');if(c)c.textContent=fmt(L);
+  if(p)p.setAttribute('d',S.scr==='work'?arcD(368,0,Math.max(.5,360*Math.max(0,L)/(S.mins*60000))):arcD(388,0,Math.max(.5,360*S.el/(S.mins*60000))));
+  if(L<=0){log('box.timeup',box().name);go('verdict')}}
+ if(S.scr==='work'&&now-lastAct>8000)document.getElementById('dim').setAttribute('opacity','.55');
+ const m=new Date().getMinutes();if(S.scr==='idle'&&m!==idleMin){idleMin=m;render()}
+ if(Math.random()<.05)save()},200);
+render();
+</script>
+</body>
+</html>
