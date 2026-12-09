@@ -481,3 +481,11 @@ body[data-look="chroma"] .look-slider input[type=range]::-webkit-slider-thumb{wi
 body[data-look="chroma"] .stage{border:1px solid var(--u-hair)}
 /* sphere: thumbs and pressed pills read as glass beads */
 body[data-look="sphere"] .look-slider input[type=range]::-webkit-slider-thumb{background:radial-gradient(circle at 32% 28%,#fff 0 22%,#dcd6ff 46%,#9c90f2 100%);border:1px solid rgba(255,255,255,.9);box-shadow:0 3px 8px rgba(72,60,130,.35)}
+/* ===== the five asked values: type chips, a mark on what is still a guess, the two values no longer asked ===== */
+.assess-kind{display:flex;align-items:center;gap:12px;margin:2px 0 14px}.assess-label{font-size:13px;font-weight:700;color:#2c2540;flex:none}
+#assess-kinds[data-guess="1"]::after,.mood-axis[data-guess="1"] .mood-anchor::before{content:"추측";font-size:10.5px;font-weight:600;letter-spacing:.02em;color:#7661bb;background:#efeaf9;border-radius:999px;padding:2px 7px;margin-right:6px;vertical-align:1px}
+#assess-kinds[data-guess="1"]::after{margin:0 0 0 2px;align-self:center}
+html[lang="en"] #assess-kinds[data-guess="1"]::after,html[lang="en"] .mood-axis[data-guess="1"] .mood-anchor::before{content:"guess"}
+.mood-more{margin:4px 0 14px;border-top:1px solid #ece7f3;padding-top:10px}.mood-more summary{cursor:pointer;font-size:13px;font-weight:600;color:#4a4158;list-style:none;display:flex;align-items:center;gap:8px}
+.mood-more summary::-webkit-details-marker{display:none}.mood-more summary::before{content:"+";display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#f1edf7;font-weight:700;font-size:12px}
+.mood-more[open] summary::before{content:"−"}.mood-more summary small{font-weight:400;color:#8a8298}.mood-more #mood-more{margin-top:12px}

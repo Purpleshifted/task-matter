@@ -911,7 +911,7 @@ async function loadLabs(){let list=[];try{const a=JSON.parse(localStorage.getIte
  S.labs=list.sort((a,b)=>(b.at||0)-(a.at||0));syncLabs();if(S.scr==='list')draw()}
 /* Every lab record becomes a task here by itself. A record saved again in the lab after it was taken in refreshes its task's
    shape (name, axis, time and progress stay); a record with the same words as a task made here before takes that task over. */
-const SHAPE_KEYS=['shape','pa','pb','bend','taper','tflip','ratio','facet','trans','rough','core','surf','grow','hex','hex2','mind','lab','from'];
+const SHAPE_KEYS=['mins','shape','pa','pb','bend','taper','tflip','ratio','facet','trans','rough','core','surf','grow','hex','hex2','mind','lab','from'];
 /* Only what is saved in the lab from now on comes in by itself: records that were already in this browser before stay in
    '랩에서 만든 모양' to be taken by hand, and a task the person deleted here does not come back unless it is saved again in the lab. */
 const LAB_SINCE=(()=>{try{let v=+localStorage.getItem('tm-lab-sync-from');if(!v){v=Date.now();localStorage.setItem('tm-lab-sync-from',String(v))}return v}catch(_){return Date.now()}})();
@@ -929,7 +929,7 @@ const pendingLabs=()=>(S.labs||[]).filter(r=>!S.tasks.some(t=>t.from===r.id));
 function fromLab(r){const f=r.final,g=f.geo,m=f.mood||{},ap=f.appearance||{},q=v=>Math.max(0,Math.min(4,Math.round((Number.isFinite(v)?v:.5)*4)));
  const ax=axList(),axis=ax.some(a=>a.id===r.kind)?r.kind:ax[0].id,shape=SH[g.prim]?g.prim:SH[r.family?.choice]?r.family.choice:(LAB_NEAR[g.prim]||'peanut');
  const hx=/^#[0-9a-fA-F]{6}$/,lab={mood:{...m},axes:{...(f.axes||{})},geo:{...g},appearance:{...ap}};
- return {id:rid(),at:Date.now(),name:r.task.trim().slice(0,80),axis,mins:25,shape,pa:Number.isFinite(g.pa)?g.pa:.5,pb:Number.isFinite(g.pb)?g.pb:.5,bend:0,taper:0,tflip:false,ratio:.5,facet:0,trans:0,rough:null,core:'none',
+ return {id:rid(),at:Date.now(),name:r.task.trim().slice(0,80),axis,mins:Number.isFinite(m.time)?[10,25,45,90,180][Math.min(4,Math.floor(m.time*5))]:25,shape,pa:Number.isFinite(g.pa)?g.pa:.5,pb:Number.isFinite(g.pb)?g.pb:.5,bend:0,taper:0,tflip:false,ratio:.5,facet:0,trans:0,rough:null,core:'none',
   surf:SURFS.some(x=>x.id===ap.material)?ap.material:'none',grow:.5,...(hx.test(ap.color||'')?{hex:ap.color.toLowerCase()}:{}),...(hx.test(ap.color2||'')?{hex2:ap.color2.toLowerCase()}:{}),
   col:axCol(axis),mind:{w:q(m.weight),a:q(m.pull),t:q(m.tension),u:q(m.urgency),o:q(m.cohesion)},fix:{bend:0},status:'open',lab,from:r.id}}
 function unlab(e){if(e&&e.lab){e.lab=null}}

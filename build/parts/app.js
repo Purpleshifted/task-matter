@@ -7,10 +7,10 @@
 
   /* ---------- Felt qualities: guiding question + five anchors ---------- */
   const MOOD=[
-    {key:'weight',name:'무게',question:'떠올리면 마음이 얼마나 무거워지나요?',low:'가벼운',high:'무거운',anchors:['깃털','종이컵','책가방','이삿짐','바위'],from:'#e6def3',to:'#5a3f7d',description:'주관적인 경중이에요. 무거울수록 덩어리가 바닥에 내려앉아 퍼지고, 색이 짙어지며 그림자가 진해져요. 가벼운 일은 살짝 떠올라 흔들려요.'},
-    {key:'pull',name:'끌림',question:'손이 가나요, 자꾸 미뤄지나요?',low:'손이 안 가는',high:'당장 하고 싶은',anchors:['피하고 싶음','시큰둥','그럭저럭','궁금함','설렘'],from:'#a9b3c4',to:'#ff9a62',description:'손이 가는 정도예요. 피하고 싶을수록 색이 식어 회색빛이 되고, 끌릴수록 따뜻하고 선명해져요.'},
+    {key:'weight',name:'부담감',question:'떠올리면 얼마나 부담스럽나요?',low:'가벼운',high:'무거운',anchors:['깃털','종이컵','책가방','이삿짐','바위'],from:'#e6def3',to:'#5a3f7d',description:'주관적인 경중이에요. 무거울수록 덩어리가 바닥에 내려앉아 퍼지고, 색이 짙어지며 그림자가 진해져요. 가벼운 일은 살짝 떠올라 흔들려요.'},
+    {key:'pull',name:'기대',question:'좋아하는 종류의 일인가요, 싫어하는 일인가요?',low:'싫어하는',high:'기대되는',anchors:['싫어함','내키지 않음','그럭저럭','괜찮음','기대됨'],from:'#a9b3c4',to:'#ff9a62',description:'손이 가는 정도예요. 피하고 싶을수록 색이 식어 회색빛이 되고, 끌릴수록 따뜻하고 선명해져요.'},
     {key:'tension',name:'긴장',question:'생각하면 몸이 얼마나 굳나요?',low:'느긋한',high:'조마조마한',anchors:['평온','살짝 신경','두근','조마조마','숨 막힘'],from:'#bfe3d3',to:'#d4537a',description:'생각할 때 몸이 굳는 정도예요. 표면에 잔물결이 일고 형태가 미세하게 떨려요. 털과 가시는 곤두서요.'},
-    {key:'urgency',name:'급함',question:'언제까지 해야 하나요?',low:'언젠가',high:'지금 당장',anchors:['언젠가','이번 달','이번 주','내일','오늘'],from:'#d8d4ec',to:'#ff6a2b',description:'마감의 압박이에요. 숨 쉬는 박동이 빨라지고, 뒤쪽 윤곽빛이 주황으로 달아올라요.'},
+    {key:'urgency',name:'듀 임박',question:'듀가 얼마나 가까운가요?',low:'언젠가',high:'지금 당장',anchors:['언젠가','이번 달','이번 주','내일','오늘'],from:'#d8d4ec',to:'#ff6a2b',description:'마감의 압박이에요. 숨 쉬는 박동이 빨라지고, 뒤쪽 윤곽빛이 주황으로 달아올라요.'},
     {key:'cohesion',name:'하나됨',question:'이 행동이 하나로 또렷하게 정리돼 있나요?',low:'날것 그대로',high:'하나로 모인',anchors:['날것','조금 다듬음','윤곽 잡힘','거의 하나','완결된 하나'],from:'#ddd6e8',to:'#7661bb',description:'하나의 행동으로 또렷한 정도예요. 높을수록 구멍과 얽힘 사이가 안쪽 심부터 메워지고 잔결이 정돈돼, 한 덩어리의 사물처럼 보여요.'}
   ];
   /* ---------- Shape axes (the user's five) ---------- */
@@ -57,7 +57,16 @@
     {key:'facet',name:'면 깎기',low:'자르지 않은 곡면',high:'여러 번 잘라낸',from:'#e0dbe9',to:'#4f5f86',description:'칼로 잘라낸 듯 평평한 면을 만들어요. 잘린 자리는 완전한 평면, 나머지는 매끈한 곡면 그대로라 경계가 분명해요. 올릴수록 더 깊게, 더 여러 번 잘라요.'}
   ];
   const BASE={angularity:.18,regularity:.35,entanglement:0,porosity:0,texture:.08};
-  const BASE_MOOD={weight:.3,pull:.5,tension:.1,urgency:.3,cohesion:.3};
+  const BASE_MOOD={weight:.3,pull:.5,tension:.1,urgency:.3,cohesion:.3,time:.3};
+  /* The person's read of the task (Hesse 2026-12-09): type, felt burden (mood.weight), how long it feels it will take (mood.time,
+     kept beside the five mood values but not one of the renderer's), how near the due is (mood.urgency), looking forward to it or
+     not (mood.pull). A guess fills them when the task is typed; the person leaves or corrects them. Tension and oneness are no
+     longer asked: the guess still sets them and they sit under '더 다듬기'. */
+  const TIME={key:'time',name:'걸릴 것 같음',question:'얼마나 걸릴 것 같나요?',low:'금방',high:'오래',anchors:['10분','25분','45분','90분','반나절'],from:'#dfe6f2',to:'#4a6aa5',description:'실제 소요가 아니라 떠올렸을 때 걸릴 것 같은 시간이에요. 앱에서는 이 값이 할 일의 예상 시간이 돼요.'};
+  const ASKED=['weight','time','urgency','pull'],TOUCH_KEYS=['kind',...ASKED];
+  /* which of the asked values the person set by hand since the last guess; saved with the record, because a value left as guessed
+     is weaker evidence of what they think than one they corrected */
+  let TOUCH={},GUESSED=false,KIND_SET=false;
   /* App look by default: every new suggestion starts at 아이콘화 .85 (base shape + material + colour, no holes, grain or melt).
      The raw look stays one slide away (아이콘화 → 0). */
   const APP_ICON=.85;
@@ -156,7 +165,7 @@
     return result;
   }
   const cleanAxes=input=>cleanNumbers(input,DEFINITIONS,null,'5개 축');
-  const cleanMood=input=>cleanNumbers(input,MOOD,BASE_MOOD,'마음');
+  const cleanMood=input=>{const m=cleanNumbers(input,MOOD,BASE_MOOD,'마음'),t=input&&input.time;m.time=typeof t==='number'&&Number.isFinite(t)?clamp(t,0,1):(typeof state.mood.time==='number'?state.mood.time:BASE_MOOD.time);return m;};
   function cleanGeo(input){
     const g={...BASE_GEO};if(!input||typeof input!=='object')return g;
     if(PRIMS.some(p=>p.id===input.prim))g.prim=input.prim;
@@ -227,7 +236,13 @@
     $(`anchor-${def.key}`).textContent=label;
     range.closest('.mood-axis').querySelectorAll('.mood-ticks button').forEach((b,j)=>b.setAttribute('aria-current',String(j===i)));
   }
-  function createMoodControls(){for(const def of MOOD)anchorSlider($('mood'),def,'mood',v=>{state.mood[def.key]=clamp(v,0,1);syncAnchorSlider(def,'mood',state.mood[def.key]);syncMoodCaption();changed();});}
+  const moodDef=k=>k==='time'?TIME:MOOD.find(d=>d.key===k);
+  function paintGuess(){for(const k of ASKED){const el=$('mood-'+k);if(el)el.closest('.mood-axis').dataset.guess=GUESSED&&!TOUCH[k]?'1':'0';}const g=$('assess-kinds');if(g){g.dataset.guess=GUESSED&&!TOUCH.kind?'1':'0';g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.kind===SAVE_KIND)));}paintKinds();}
+  function createMoodControls(){
+    const g=$('assess-kinds');for(const[k,v]of Object.entries(KINDS)){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.dataset.kind=k;b.textContent=v;b.addEventListener('click',()=>{SAVE_KIND=k;KIND_SET=true;TOUCH.kind=true;paintGuess();});g.appendChild(b);}
+    const add=(box,def)=>anchorSlider(box,def,'mood',v=>{state.mood[def.key]=clamp(v,0,1);if(ASKED.includes(def.key)){TOUCH[def.key]=true;paintGuess();}syncAnchorSlider(def,'mood',state.mood[def.key]);syncMoodCaption();changed();});
+    for(const k of ASKED)add($('mood'),moodDef(k));for(const k of['tension','cohesion'])add($('mood-more'),moodDef(k));
+  }
   function moodWords(){
     const m=state.mood,words=[];
     if(m.weight<.2)words.push('가벼운');else if(m.weight>=.8)words.push('무거운');else if(m.weight>=.55)words.push('묵직한');
@@ -473,7 +488,7 @@
   }
   function syncPresets(){for(const button of document.querySelectorAll('.preset'))button.setAttribute('aria-pressed',String(button.dataset.preset===state.preset));}
   function syncMotion(){$('toggle-motion').setAttribute('aria-pressed',String(state.motion));if(state.motion)startLoop();else{stopLoop();invalidate();}}
-  function syncUI(){for(const {key}of DEFINITIONS)syncAxis(key);for(const def of MOOD)syncAnchorSlider(def,'mood',state.mood[def.key]);syncMoodCaption();syncGeo();$('task-name').value=state.task;$('object-name').textContent=state.task.trim()||'이름 없는 과업';syncPresets();syncAppearance();syncMotion();scheduleLibrary();}
+  function syncUI(){for(const {key}of DEFINITIONS)syncAxis(key);for(const def of [...MOOD,TIME])syncAnchorSlider(def,'mood',state.mood[def.key]);paintGuess();syncMoodCaption();syncGeo();$('task-name').value=state.task;$('object-name').textContent=state.task.trim()||'이름 없는 과업';syncPresets();syncAppearance();syncMotion();scheduleLibrary();}
 
   /* ---------- Task library: single, indivisible actions for each dimension at each of its five levels ---------- */
   const TASK_LIBRARY={
@@ -567,14 +582,18 @@
     if(prim==='blob')prim=rankPrims(m)[0];
     /* vagueness → edge blur (Reber et al. 1998: clear = fluent; blur reads as not-yet-grasped) */
     let blur=0;if(has(t,['막연','뭔가','어떻게','방향','구상','아이디어','언젠가','알아보','찾아보','고민','생각해','탐색','조사','계획 세우','뭘 ','무엇을']))blur=.6;else if(has(t,['생각','계획','정리해 보','살펴보']))blur=.35;if(m.cohesion>=.78)blur=Math.min(blur,.15);
+    m.time=has(t,['보고서','논문','이사','대청소','발표 준비','포트폴리오','기획서','시험 공부'])?.8:has(t,['과제','정리','장보기','청소','회의','미팅','운동','공부','빨래'])?.5:has(t,['전화','문자','답장','예약','보내기','누르기','끄기','열기','마시기','버리기','물 주기','한 줄','하나'])?.08:.3;
     return {mood:m,prim,blur};
   }
   const snapshot=()=>JSON.parse(JSON.stringify({mood:state.mood,axes:state.axes,geo:state.geo,appearance:state.appearance}));
   function setAutoStatus(text,undo){const el=$('auto-shape-status');el.replaceChildren(document.createTextNode(text));if(undo&&AUTO.undo){const b=document.createElement('button');b.type='button';b.className='text-button autoshape-undo';b.textContent='되돌리기';b.addEventListener('click',()=>{Object.assign(state,AUTO.undo);AUTO.undo=null;state.preset=null;syncUI();invalidate();persist();setAutoStatus('이전 값으로 되돌렸어요.');});el.append(' ',b);}}
-  function formFromLLM(f){return {mood:{...state.mood,...f.mood},axes:{...state.axes,...f.axes},geo:{...BASE_GEO,...f.geo},appearance:{...state.appearance,palette:'jev',color:'',color2:'',material:f.look.material,core:f.look.core,pattern:f.look.pattern,blur:typeof f.look.blur==='number'?f.look.blur:0}};}
+  function formFromLLM(f){const s=f.assess||{};return {kind:KINDS[s.kind]?s.kind:null,mood:{...state.mood,...f.mood,time:typeof s.time==='number'?s.time:heuristicForm(state.task.trim()).mood.time},axes:{...state.axes,...f.axes},geo:{...BASE_GEO,...f.geo},appearance:{...state.appearance,palette:'jev',color:'',color2:'',material:f.look.material,core:f.look.core,pattern:f.look.pattern,blur:typeof f.look.blur==='number'?f.look.blur:0}};}
   function applyBase(text,base,note){
     AUTO.undo=snapshot();AUTO.base={task:text,form:JSON.parse(JSON.stringify(base))};
     const p=personalise(base,text),f=p.form;
+    {/* type: the model's guess (keywords without it), unless the person's own close records agree on another */
+      let k=KINDS[base.kind]?base.kind:guessKind(text);const sc={};let W=0;for(const x of p.neighbours){if(x.s<.4)continue;const w=x.s*x.s*(x.r.touched&&x.r.touched.kind===false?.4:1);sc[kindOf(x.r)]=(sc[kindOf(x.r)]||0)+w;W+=w;}
+      const top=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0];if(top&&top[1]/W>=.5)k=top[0];SAVE_KIND=k;KIND_SET=true;TOUCH={};GUESSED=true;}
     state.mood=cleanMood(f.mood);state.axes=cleanAxes(f.axes);state.geo=cleanGeo(f.geo);state.geo.icon=Math.max(state.geo.icon||0,APP_ICON);if(state.geo.prim==='ring')state.geo.fold=0;
     try{state.appearance=cleanAppearance(f.appearance);}catch{state.appearance=cleanAppearance({...state.appearance,...f.appearance,palette:state.appearance.palette});}
     state.preset=null;syncUI();invalidate();persist();setStep(2);
@@ -636,7 +655,7 @@
   }
   const sim=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s;};
   function neighbours(text,k=5,exclude=null){if(!text||!RECORDS.length)return [];const q=embedText(text);return RECORDS.filter(r=>r!==exclude).map(r=>({r,s:sim(q,embedText(r.task))})).filter(x=>x.s>.22).sort((a,b)=>b.s-a.s).slice(0,k);}
-  const NUM=[...MOOD.map(d=>['mood',d.key]),...DEFINITIONS.map(d=>['axes',d.key]),['geo','twist'],['geo','taper'],['geo','stretch'],['geo','facet'],['appearance','contrast'],['appearance','blur']];
+  const NUM=[...MOOD.map(d=>['mood',d.key]),['mood','time'],...DEFINITIONS.map(d=>['axes',d.key]),['geo','twist'],['geo','taper'],['geo','stretch'],['geo','facet'],['appearance','contrast'],['appearance','blur']];
   const CAT=[['geo','prim'],['geo','fold'],['geo','flip'],['appearance','material'],['appearance','pattern'],['appearance','core'],['appearance','palette']];
   const STYLE_CAT=['material','pattern','palette'];
   const HABIT_WORDS={angularity:['더 각지게','더 둥글게'],regularity:['더 반듯하게','더 자유롭게'],texture:['결을 더 살려','더 매끈하게'],porosity:['구멍을 더','더 꽉 차게'],entanglement:['더 얽히게','더 단순하게'],twist:['더 비틀어','덜 비틀어'],stretch:['더 길쭉하게','더 납작하게'],facet:['더 깎아','덜 깎아'],blur:['더 흐릿하게','더 또렷하게'],weight:['더 무겁게','더 가볍게'],pull:['더 끌리게','덜 끌리게'],tension:['더 긴장되게','더 느긋하게'],contrast:['대비를 높여','대비를 낮춰']};
@@ -653,9 +672,10 @@
     const W=nb.map(x=>x.s*x.s),Wt=W.reduce((a,b)=>a+b,0)||1,near=Math.min(1,S/.45),close=Math.max(0,(S-.4)/.5),n=RECORDS.length,gw=n>=2?Math.min(1,n/6)*.5*(1-near):0,habits=[];
     for(const[g,k]of NUM){
       let v=getv(out,g,k);if(typeof v!=='number')continue;let d=0,p=0,pw=0;
-      nb.forEach((x,i)=>{const f=getv(x.r.final,g,k),b=getv(x.r.base,g,k);if(typeof f!=='number')return;if(typeof b==='number')d+=W[i]/Wt*(f-b);p+=W[i]*f;pw+=W[i];});
+      nb.forEach((x,i)=>{const f=getv(x.r.final,g,k),b=getv(x.r.base,g,k);if(typeof f!=='number')return;const tw=g==='mood'&&x.r.touched&&x.r.touched[k]===false?.4:1;if(typeof b==='number')d+=tw*W[i]/Wt*(f-b);p+=tw*W[i]*f;pw+=tw*W[i];});
       let gb=0;if(gw){let c=0;for(const r of RECORDS){const f=getv(r.final,g,k),b=getv(r.base,g,k);if(typeof f==='number'&&typeof b==='number'){gb+=f-b;c++;}}gb=c?gb/c:0;if(n>=3&&Math.abs(gb)>.08&&HABIT_WORDS[k])habits.push([Math.abs(gb),HABIT_WORDS[k][gb>0?0:1]]);}
-      v=v+.75*near*d+(pw?.65*close*(p/pw-v):0)+gw*gb;setv(out,g,k,clamp(v,0,1));
+      /* one after the other, so that the correction and the pull toward close finals do not add up past what the person set */
+      v=v+.75*near*d;if(pw)v+=.65*close*(p/pw-v);v+=gw*gb;setv(out,g,k,clamp(v,0,1));
     }
     for(const[g,k]of CAT){
       const sc=new Map();nb.forEach((x,i)=>{const f=getv(x.r.final,g,k);if(f===undefined)return;const key=JSON.stringify(f);sc.set(key,(sc.get(key)||0)+W[i]/Wt);});
@@ -672,7 +692,7 @@
     habits.sort((a,b)=>b[0]-a[0]);if(habits.length)notes.push('평소 취향: '+habits.slice(0,2).map(h=>h[1]).join(', '));
     return {form:out,notes,neighbours:nb};
   }
-  const examplesFor=text=>neighbours(text,3).filter(x=>x.s>.3).map(({r})=>({task:r.task,prim:r.final.geo.prim,pa:r.final.geo.pa??.5,pb:r.final.geo.pb??.5,material:r.final.appearance.material,pattern:r.final.appearance.pattern,mood:r.final.mood}));
+  const examplesFor=text=>neighbours(text,3).filter(x=>x.s>.3).map(({r})=>({task:r.task,prim:r.final.geo.prim,pa:r.final.geo.pa??.5,pb:r.final.geo.pb??.5,material:r.final.appearance.material,pattern:r.final.appearance.pattern,mood:r.final.mood,kind:kindOf(r),touched:r.touched?TOUCH_KEYS.filter(k=>r.touched[k]):[]}));
 
   /* ---------- Flow steps ---------- */
   let STEP=1;
@@ -976,17 +996,17 @@
 
   /* ---------- Final save: record (data) / image / JSON ---------- */
   function baseFor(text){if(AUTO.base&&AUTO.base.task===text)return AUTO.base.form;const keep=snapshot(),h=heuristicForm(text);state.appearance={...state.appearance,color:'',color2:''};state.mood=h.mood;state.geo={...BASE_GEO,prim:h.prim};suggestFromMood(true);suggestLook(true);state.appearance.blur=h.blur;const b=snapshot();Object.assign(state,keep);return b;}
-  function openSave(){const t=state.task.trim()||'이름 없는 과업',f=flatLook()?null:(FAMILY||nameShape());{const prev=RECORDS.find(r=>r.task===t);SAVE_KIND=prev?kindOf(prev):guessKind(t);paintKinds();}$('save-task').textContent=t+(f?'  ·  '+f.full+' '+Math.round(f.p*100)+'%':'');$('save-thumb').src=grabThumb(192);$('save-dialog').showModal?$('save-dialog').showModal():$('save-dialog').setAttribute('open','');}
+  function openSave(){const t=state.task.trim()||'이름 없는 과업',f=flatLook()?null:(FAMILY||nameShape());{if(!KIND_SET){const prev=RECORDS.find(r=>r.task===t);SAVE_KIND=prev?kindOf(prev):guessKind(t);}paintGuess();}$('save-task').textContent=t+(f?'  ·  '+f.full+' '+Math.round(f.p*100)+'%':'');$('save-thumb').src=grabThumb(192);$('save-dialog').showModal?$('save-dialog').showModal():$('save-dialog').setAttribute('open','');}
   function closeSave(){const d=$('save-dialog');d.close?d.close():d.removeAttribute('open');}
   function confirmSave(){
     const text=state.task.trim()||'이름 없는 과업',done=[];
-    if($('save-record').checked){const rec={id:(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,''),task:text,kind:SAVE_KIND,at:Date.now(),base:JSON.parse(JSON.stringify(baseFor(text))),final:snapshot(),thumb:grabThumb(128),family:(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:null;})()};
+    if($('save-record').checked){const rec={id:(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,''),task:text,kind:SAVE_KIND,at:Date.now(),base:JSON.parse(JSON.stringify(baseFor(text))),final:snapshot(),touched:Object.fromEntries(TOUCH_KEYS.map(k=>[k,!!TOUCH[k]||!(GUESSED&&AUTO.base&&AUTO.base.task===text)])),thumb:grabThumb(128),family:(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:null;})()};
       const i=RECORDS.findIndex(r=>r.task===text);if(i>=0){rec.id=RECORDS[i].id;RECORDS.splice(i,1);}RECORDS.unshift(rec);makeChip(rec.final).then(c=>{if(c){rec.chip=c;saveRecords();renderRecords();}}).catch(()=>{});if(RECORDS.length>REC_MAX)RECORDS.length=REC_MAX;if(saveRecords())done.push('내 기록');renderRecords();}
     if($('save-image').checked){exportPNG();done.push('이미지');}
     if($('save-json').checked){downloadBlob(new Blob([JSON.stringify({...serialise(),base:baseFor(text),savedAt:new Date().toISOString()},null,2)],{type:'application/json'}),filename()+'.json');done.push('데이터 파일');}
     closeSave();if(done.length){setStep(5);toast('저장했어요: '+done.join(' · ')+'.'+(done.includes('내 기록')?' 기록 '+RECORDS.length+'개 — 다음 제안부터 이 취향을 따라가요.':''),4200);}if(done.includes('내 기록'))backToApp();
   }
-  function openRecord(r){try{AUTO.undo=snapshot();state.mood=cleanMood(r.final.mood);state.axes=cleanAxes(r.final.axes);state.geo=cleanGeo(r.final.geo);state.appearance=cleanAppearance(r.final.appearance);state.task=r.task;AUTO.last=r.task;AUTO.base={task:r.task,form:r.base};state.preset=null;syncUI();invalidate();persist();setStep(3);setAutoStatus('기록 ‘'+r.task+'’을 불러왔어요.',true);openRecEdit(r);}catch(e){toast('이 기록을 불러오지 못했어요.');}}
+  function openRecord(r){try{AUTO.undo=snapshot();SAVE_KIND=kindOf(r);KIND_SET=true;TOUCH={...(r.touched||Object.fromEntries(TOUCH_KEYS.map(k=>[k,true])))};GUESSED=true;state.mood=cleanMood(r.final.mood);state.axes=cleanAxes(r.final.axes);state.geo=cleanGeo(r.final.geo);state.appearance=cleanAppearance(r.final.appearance);state.task=r.task;AUTO.last=r.task;AUTO.base={task:r.task,form:r.base};state.preset=null;syncUI();invalidate();persist();setStep(3);setAutoStatus('기록 ‘'+r.task+'’을 불러왔어요.',true);openRecEdit(r);}catch(e){toast('이 기록을 불러오지 못했어요.');}}
   /* Opened from the app (/tasks → /lab?from=app): shape making lives here only, so the app sends the person over to make or
      fix a shape and gets them back once the record is saved. Which record or which words to open with comes through
      sessionStorage, not the address. Without ?from=app nothing here runs and the lab behaves as before. */
@@ -1078,13 +1098,13 @@
     document.querySelectorAll('.record').forEach(li=>li.classList.toggle('editing',li.dataset.id===r.id));requestAnimationFrame(()=>$('rec-edit').scrollIntoView({block:'start',behavior:REDUCED_MOTION?'auto':'smooth'}));}
   function closeRecEdit(){REC_EDIT=null;$('rec-edit').hidden=true;document.querySelectorAll('.record.editing').forEach(li=>li.classList.remove('editing'));}
   async function applyRecEdit(){const r=RECORDS.find(x=>x.id===REC_EDIT);if(!r)return closeRecEdit();
-    renderNow();r.final=snapshot();r.thumb=grabThumb(128);r.at=Date.now();r.family=(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:r.family;})();
+    renderNow();r.final=snapshot();r.kind=SAVE_KIND;r.touched=Object.fromEntries(TOUCH_KEYS.map(k=>[k,!!TOUCH[k]]));r.thumb=grabThumb(128);r.at=Date.now();r.family=(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:r.family;})();
     r.chip=(await makeChip(r.final))||r.chip;saveRecords();renderRecords();openRecEdit(r);toast('기록 ‘'+r.task+'’을 다듬은 모습으로 바꿨어요. 플래너에도 이 모습으로 보여요.',3600);backToApp();}
   function createFlow(){
     loadRecords();renderRecords();setStep(1);setTimeout(backfillChips,1800);
     $('rec-icon').addEventListener('input',e=>{state.geo.icon=clamp(Number(e.target.value)/100,0,1);paintRecEdit();syncUI();invalidate();persist();});
     $('rec-edit-apply').addEventListener('click',applyRecEdit);$('rec-edit-close').addEventListener('click',closeRecEdit);
-    {const g=$('save-kinds');for(const[k,v]of Object.entries(KINDS)){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.dataset.kind=k;b.textContent=v;b.addEventListener('click',()=>{SAVE_KIND=k;paintKinds();});g.appendChild(b);}}
+    {const g=$('save-kinds');for(const[k,v]of Object.entries(KINDS)){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.dataset.kind=k;b.textContent=v;b.addEventListener('click',()=>{SAVE_KIND=k;KIND_SET=true;TOUCH.kind=true;paintGuess();});g.appendChild(b);}}
     $('records-demo').addEventListener('click',sendToDemo);
     document.querySelectorAll('.partial-kinds button').forEach(b=>{b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>showPartial(b.dataset.kind));});
     $('final-save').addEventListener('click',openSave);$('save-cancel').addEventListener('click',closeSave);$('save-confirm').addEventListener('click',confirmSave);
