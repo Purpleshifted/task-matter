@@ -1,0 +1,42 @@
+# regex (matched against the whole text, spaces collapsed)<TAB>English with $1, $2 …
+(.+) 기준말	$1 words
+(\d+)겹	$1-fold
+(.+) 초기화	Reset $1
+(.+) 수치	$1 value
+(.+) 되돌릴 수 없어요\.	$1 This can't be undone.
+· 색 (.+)	· colour $1
+· 겉 (.+)	· shell $1
+비슷한 기록 (.+)에서 \(유사도 (.+)\)	From similar record $1 (similarity $2)
+· "(.+)"와 같은 결	· same grain as "$1"
+(\d+)분	$1 min
+약 (\d+)분	about $1 min
+계정에 저장됨 · (\d+)개	Saved to account · $1
+· (\d+)번 시작	· started $1×
+(\d+)개 · 누르면 할 일로 가져와요	$1 · tap to bring in as a task
+추천 (.+)안	Suggestion $1
+(.+)에서 시작	Starting from $1
+첫 색 (.+)	First colour $1
+둘째 색 (.+)	Second colour $1
+추천 팔레트 (.+)	Suggested palette $1
+(.+) 계열 · (.+)	$1 family · $2
+(.+) 고유값	$1 own values
+추천 대비 보정: (.+)	Adjusted from suggestion: $1
+비슷한 일 (\d+)개가 다른 계열이에요\.	$1 similar tasks are in another family.
+이것도 (.+) 계열\((.+)\)로 맞출까요\?	Match these to the $1 family ($2) too?
+선택한 (\d+)개 맞추기	Match $1 selected
+(.+) · (\d+)분	$1 · $2 min
+할 일 (\d+)개	$1 tasks
+(.+) · 아직	$1 · not yet
+19개 중 (\d+)개 만남	$1 of 19 met
+(.+): (.+) 마음 값으로 골랐어요	$1: picked from the $2 feel values
+(\d+)개를 (.+)\(으\)로 맞췄어요\.	Matched $1 to $2.
+랩 모양 (\d+)개를 할 일로 가져왔어요\.	Brought $1 lab shapes in as tasks.
+"(.+)" 할 일로 가져왔어요\.	Brought in "$1" as a task.
+(\d+)일차 · (.+)	Day $1 · $2
+(\d+)일차	Day $1
+단계 (\d+)	Stage $1
+(\d+)분 중 · (.+)	$1 min · $2
+AI 범위 (\d+)–(\d+)분	AI range $1–$2 min
+(\d+) / (\d+)분	$1 / $2 min
+오늘, 나란히 보기	Today, side by side
+(\d+)개	$1
