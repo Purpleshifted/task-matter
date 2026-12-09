@@ -8,12 +8,16 @@
    the others (storage event). window.TMLook.get/set/on; ?look=sphere|gradient|chroma|lab in a page's URL sets it on load.
    A renderer can still be told one look for itself with appearance.look (e.g. to compare two side by side). */
 var TM_LOOKS=["lab","sphere","gradient","chroma"],
-TM_LOOK_DEF={sphere:{size:.5,frost:.25,film:.5,rim:.5,sink:1,heat:.5,bg:0},gradient:{comp:0,shape:0,count:0,apart:.25,wob:.15,depth:.5,offset:.6,angle:.5,drag:.2,edge:.5,pulse:.5,size:.5,hue:.5,order:0,sat:.5,contrast:.5,soft:.28,grain:.3,inner:.55,gdir:0,flow:.28,flowd:.3,merge:.4,spray:.2,thru:0,bg:0},chroma:{spread:.5,bands:.5,ink:.6,fiber:.5,drip:.5,dir:0,texture:.3333,crisp:.3,layers:0,cut:0,bg:0}},
+TM_LOOK_DEF={sphere:{size:.5,frost:.25,film:.5,rim:.5,sink:1,heat:.5,bg:0},gradient:{comp:0,shape:0,count:0,apart:.25,wob:.15,depth:.5,offset:.6,angle:.5,drag:.2,edge:.5,pulse:.5,size:.5,hue:.5,order:0,sat:.5,contrast:.5,soft:.28,grain:.3,inner:.55,gdir:0,flow:.28,flowd:.3,merge:.4,spray:.14,thru:0,bg:0},chroma:{spread:.5,bands:.5,ink:.6,fiber:.5,drip:.5,dir:0,texture:.3333,crisp:.3,layers:0,cut:0,bg:0}},
 TM_LOOK_KEY="tm-look-v2",
 TMLook=(()=>{const W=typeof window!=="undefined"?window:null,copy=o=>JSON.parse(JSON.stringify(o));let fns=[],cur;
   const clean=o=>{const c={look:TM_LOOKS.includes(o&&o.look)?o.look:"lab",p:{}};for(const k in TM_LOOK_DEF){c.p[k]={};for(const j in TM_LOOK_DEF[k]){const v=o&&o.p&&o.p[k]?o.p[k][j]:null;c.p[k][j]=v!=null&&v!==""&&Number.isFinite(+v)?Math.min(1,Math.max(0,+v)):TM_LOOK_DEF[k][j]}}return c};
   const load=()=>{try{cur=clean(JSON.parse(W.localStorage.getItem(TM_LOOK_KEY)||"null"))}catch(_){cur=clean(null)}};load();
-  const save=()=>{try{W.localStorage.setItem(TM_LOOK_KEY,JSON.stringify(cur))}catch(_){}},tell=()=>{for(const f of fns)try{f(cur)}catch(e){console.warn(e)}};
+  const save=()=>{try{W.localStorage.setItem(TM_LOOK_KEY,JSON.stringify(cur))}catch(_){}},tell=()=>{mark();for(const f of fns)try{f(cur)}catch(e){console.warn(e)}};
+  /* the page's own UI follows the look too: html[data-tm-look] is what each page's CSS keys on ("lab" = the page as it always was).
+     Chromatography sets its headings in a serif, fetched only when that look is on. */
+  function mark(){const d=W&&W.document;if(!d||!d.documentElement)return;d.documentElement.dataset.tmLook=cur.look;
+    if(cur.look==="chroma"&&d.head&&!d.getElementById("tm-serif")){const l=d.createElement("link");l.id="tm-serif";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap";d.head.appendChild(l)}}
   const api={looks:TM_LOOKS,defaults:copy(TM_LOOK_DEF),get:()=>cur,
     set(patch){const n={look:patch&&patch.look||cur.look,p:copy(cur.p)};if(patch&&patch.p)for(const k in patch.p)n.p[k]={...(n.p[k]||{}),...patch.p[k]};cur=clean(n);save();tell();return cur},
     reset(look){const n=copy(cur);n.p[look]=copy(TM_LOOK_DEF[look]);cur=clean(n);save();tell();return cur},
@@ -22,7 +26,7 @@ TMLook=(()=>{const W=typeof window!=="undefined"?window:null,copy=o=>JSON.parse(
     sig(o){const c=o||cur;return c.look==="lab"?"lab":c.look+":"+Object.values(c.p[c.look]).map(v=>(+v).toFixed(2)).join(",")}};
   if(W){W.addEventListener("storage",e=>{if(e.key===TM_LOOK_KEY){load();tell()}});
     try{const q=new URLSearchParams(W.location.search).get("look");if(q&&TM_LOOKS.includes(q)&&q!==cur.look){cur={...cur,look:q};save()}}catch(_){}
-    W.TMLook=api}
+    mark();W.TMLook=api}
   return api})(),
 /* Language: one setting for the whole site, like the look. localStorage tm-lang = "ko" | "en"; TMLang.get() gives null while nobody has chosen (each page keeps its own default:
    the lab and the app Korean, the device English); TMLang.set/on,

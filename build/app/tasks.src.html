@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Task Matter · 형태 만들기</title>
+<script>/* the page's UI follows the look (see "look ui" in the CSS): set the attribute before the first paint; matter-core's TMLook keeps it in step afterwards */try{var q=new URLSearchParams(location.search).get('look'),v=JSON.parse(localStorage.getItem('tm-look-v2')||'null');document.documentElement.dataset.tmLook=/^(lab|sphere|gradient|chroma)$/.test(q)?q:v&&v.look||'lab'}catch(_){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
@@ -44,6 +45,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .btn.warn{background:var(--white);color:#C2412D;box-shadow:inset 0 0 0 1.5px #E5B5AC}
 .btn:disabled{opacity:.5}
 .foot a.btn{display:grid;place-items:center;text-decoration:none}
+/*@@LOOKUI@@*/
 </style>
 </head>
 <body>

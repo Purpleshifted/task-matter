@@ -6,13 +6,16 @@ import pathlib
 D = pathlib.Path(__file__).resolve().parent; OUT = D.parents[1] / 'task-matter-deploy'
 sk = (D / 'shapekit.js').read_text(encoding='utf-8')
 css = (D / 'phone.css').read_text(encoding='utf-8')
+look = (D / 'look-ui.css').read_text(encoding='utf-8')  # the pages' own UI per look, shared by both
 src = (D / 'tasks.src.html').read_text(encoding='utf-8')
-out = src.replace('/*@@CSS@@*/', css).replace('/*@@SHAPEKIT@@*/', sk)
+out = src.replace('/*@@CSS@@*/', css).replace('/*@@SHAPEKIT@@*/', sk).replace('/*@@LOOKUI@@*/\n', look)
 assert '@@' not in out
 (OUT / 'tasks.html').write_text(out, encoding='utf-8')
 idx = (D / 'planner.src.html').read_text(encoding='utf-8')
 a, b = '/* ===== shape kit', '/* ===== end shape kit ===== */\n'
 i = idx.index(a); j = idx.index(b) + len(b); idx = idx[:i] + sk + idx[j:]
+a, b = '/* ===== look ui', '/* ===== end look ui ===== */\n'
+i = idx.index(a); j = idx.index(b) + len(b); idx = idx[:i] + look + idx[j:]
 (D / 'planner.src.html').write_text(idx, encoding='utf-8')
 (OUT / 'planner.html').write_text(idx, encoding='utf-8')
 print('tasks.html', len(out), 'planner.html', len(idx))
