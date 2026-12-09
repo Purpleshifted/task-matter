@@ -4961,15 +4961,15 @@ const TM_TRANSMISSION=`#ifdef USE_TRANSMISSION
 	totalDiffuse = mix( totalDiffuse, tmSeen, material.transmission );
 	if ( ! gl_FrontFacing ) totalSpecular *= 1.0 - 0.75 * uClear;
 #endif`;
-/* appearance.morph: the shell is not any task's shape yet. A round body keeps changing between six outlines (ball, rounded box, drop, sparkle, peanut, flower),
+/* appearance.morph: the shell is not any task's shape yet. A round body keeps changing between six soft outlines (ball, pillow, pear, six soft bumps, peanut, flower; none has a sharp face, edge or point),
    one after another without end, with a slow swell on top. Each outline is a distance from the centre per direction, so two can be blended and the
    surface normal follows from two nearby directions. Unset = the shell is drawn exactly as built. */
 const TM_MORPH=`float tmMs(int k,vec3 d){vec3 a=abs(d)+1e-4;
-if(k==1)return .8*pow(pow(a.x,6.)+pow(a.y,6.)+pow(a.z,6.),-1./6.);
-if(k==2)return .84+.5*pow(max(d.y,0.),5.)-.06*d.y;
-if(k==3)return 1.45*pow(pow(a.x,.8)+pow(a.y,.8)+pow(a.z,.8),-1.25);
-if(k==4)return .52+.72*d.y*d.y;
-if(k==5)return .92+.2*cos(5.*atan(d.y,d.x))*(1.-d.z*d.z);
+if(k==1)return .86*pow(pow(a.x,3.4)+pow(a.y,3.4)+pow(a.z,3.4),-1./3.4);
+if(k==2)return .86+.3*pow(max(d.y,0.),3.)-.07*d.y;
+if(k==3)return .78+.3*(d.x*d.x*d.x*d.x+d.y*d.y*d.y*d.y+d.z*d.z*d.z*d.z-.333);
+if(k==4)return .56+.62*d.y*d.y;
+if(k==5)return .92+.15*cos(5.*atan(d.y,d.x))*(1.-d.z*d.z)*(1.-d.z*d.z);
 return 1.;}
 float tmMr(vec3 d){float u=uTime*.3,f=smoothstep(.1,.9,fract(u));int k=int(mod(floor(u),6.)),k2=int(mod(floor(u)+1.,6.));
 return mix(tmMs(k,d),tmMs(k2,d),f)*(1.+.05*sin(dot(d,vec3(2.3,1.7,2.9))*1.6+uTime*1.1)+.035*sin(dot(d,vec3(-1.9,2.6,1.3))*2.4-uTime*.8));}
@@ -5331,6 +5331,10 @@ ensureGeometry(){let Q=this.quality||54,key=TM_GEO.map(r=>(+this.axes[r]).toFixe
 if(key!==this.geometryKey){let r=performance.now(),C=this.geoCache||(this.geoCache=new Map),a=C.get(key);if(a)C.delete(key);else a=ph({...this.axes,res:Q,refine:Q>54});C.set(key,a);
 /* keep a few recent geometries so previews and undo don't rebuild */for(let[k,g]of C){if(C.size<=(this.geoKeep||6))break;if(g!==a&&g!==this.mesh.geometry){g.dispose();C.delete(k)}else break}
 this.mesh.geometry=a;for(let s of this.shells)s.geometry=a;this.geometryKey=key,this.lastGeometryMs=performance.now()-r;let bb=a.boundingBox;if(bb&&Number.isFinite(bb.min.y))this.bottom=bb.min.y,this.footprint=(bb.max.x-bb.min.x+bb.max.z-bb.min.z)/2;this.fitCore()}}
+/* a sheet behind the blob that fills the view and shows a canvas, so see-through shells bend what is drawn on it; null hides it */
+setBackdrop(cv){if(!cv){if(this.backdrop&&this.backdrop.visible){this.backdrop.visible=!1;return!0}return!1}
+if(!this.backdrop){let t=new gs(cv);t.colorSpace="srgb";this.backdrop=new ee(new ri(1,1),new Tr({map:t,toneMapped:!1,depthWrite:!1}));this.backdrop.renderOrder=-10;this.scene.add(this.backdrop)}
+let m=this.backdrop,c=this.camera,z=-2.4,d=c.position.z-z,h=2*d*Math.tan(c.fov*Math.PI/360)*1.004;if(m.material.map.image!==cv){m.material.map.image=cv}m.position.set(c.position.x,c.position.y,z);m.scale.set(h*(c.aspect||1),h,1);m.material.map.needsUpdate=!0;m.visible=!0;return!0}
 renderLab(){this.ensureGeometry();this.fur.mesh.visible&&this.fur.bindSurface(this.mesh.geometry);
 this.updatePose();
 let e=this.renderer,T=this.targets,amt=this.appearance.blur||0;e.setRenderTarget(T.source),e.render(this.scene,this.camera);

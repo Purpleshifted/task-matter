@@ -32,8 +32,14 @@ body{background:var(--page);color:var(--ink);font:15px/1.55 "IBM Plex Sans KR",s
 #scr text.cap{font-family:var(--f-cap,var(--f-sans,system-ui)),system-ui,sans-serif}
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.seg button{font:inherit;font-size:13px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}.seg button.on{border-color:var(--ac);color:var(--seg-ink);background:var(--seg-on)}
 #scr image{pointer-events:none}
+@keyframes drA{from{transform:translate(-60px,20px) scale(1)}to{transform:translate(90px,-50px) scale(1.18)}}@keyframes drB{from{transform:translate(70px,-30px) scale(1.1)}to{transform:translate(-80px,40px) scale(.92)}}
+#scr .drA{animation:drA 17s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}#scr .drB{animation:drB 23s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes xf{from{opacity:0}to{opacity:1}}@keyframes updn{from{transform:translateY(110px)}to{transform:translateY(-110px)}}@keyframes rimp{0%{opacity:0}30%{opacity:.55}100%{opacity:0}}@keyframes sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}@keyframes mote{0%,100%{transform:translate(0,0)}25%{transform:translate(9px,-7px)}50%{transform:translate(-6px,5px)}75%{transform:translate(5px,9px)}}@keyframes fadeIn{from{opacity:0}to{opacity:1}}#scr .fin{animation:fadeIn 1.1s ease both}
+@media(prefers-reduced-motion:reduce){#scr .drA,#scr .drB,#scr .fin{animation:none}}
 .scrw{position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;isolation:isolate}
 /* the big blob in the middle, drawn live by the lab renderer on black and laid over the screen with screen blending */
+/* the number behind the blob: outside the live canvas it is drawn here, inside it the blob's own scene draws it so the glass bends it */
+#numc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen;display:none}
 #live{position:absolute;display:none;pointer-events:none;mix-blend-mode:screen;transition:opacity .8s}
 /* a still of the blob that was in the middle, kept on screen while the next one comes in */
 #ghost{position:absolute;display:none;pointer-events:none}
@@ -85,15 +91,18 @@ a{color:var(--ac)}
 <filter id="bl" filterUnits="userSpaceOnUse" x="-100" y="-100" width="1000" height="1000"><feGaussianBlur stdDeviation="16"/></filter>
 <linearGradient id="gh" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#3d55e0"/><stop offset=".35" stop-color="#8b5cf0"/><stop offset=".65" stop-color="#f06aa0"/><stop offset="1" stop-color="#ffa64d"/></linearGradient>
 <linearGradient id="gv" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#05060f" stop-opacity="0"/><stop offset="1" stop-color="#05060f" stop-opacity=".8"/></linearGradient>
+<linearGradient id="gl" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient>
+<linearGradient id="gs" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".24"/></linearGradient>
 <linearGradient id="gvl" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#241f47" stop-opacity="0"/><stop offset="1" stop-color="#241f47" stop-opacity=".5"/></linearGradient>
 </defs>
 <g clip-path="url(#cl)"><g id="gnd"></g><g id="old"></g><g id="g"></g><g id="fx" pointer-events="none"></g>
 <circle id="dim" cx="400" cy="400" r="400" fill="#000" opacity="0" pointer-events="none"/>
 <circle id="lp" cx="400" cy="400" r="352" fill="none" stroke="#b3a9ff" stroke-width="8" stroke-linecap="round" stroke-dasharray="2212" stroke-dashoffset="2212" transform="rotate(-90 400 400)" pointer-events="none"/>
+<circle id="rimp" cx="400" cy="400" r="388" fill="none" stroke="#fff" stroke-width="16" opacity="0" pointer-events="none"/>
 <g id="toast" opacity="0" pointer-events="none"><rect id="tr" x="150" y="84" width="500" height="54" rx="27" fill="#e9e6ff"/><text id="tt" x="400" y="119" font-size="23" font-weight="700" fill="#d9d4ff" text-anchor="middle"></text></g>
 </g>
 </svg>
-<canvas id="live" width="384" height="384" aria-hidden="true"></canvas><img id="ghost" alt="" aria-hidden="true"><div id="sprs" aria-hidden="true"></div>
+<canvas id="numc" width="1024" height="1024" aria-hidden="true"></canvas><canvas id="live" width="384" height="384" aria-hidden="true"></canvas><img id="ghost" alt="" aria-hidden="true"><div id="sprs" aria-hidden="true"></div>
 </div>
 </div>
 <p class="cap" data-ko="3.4인치 800×800 원형 터치 화면 가정. 가운데 덩어리는 랩 렌더러가 실시간으로 그려요. 기록은 이 브라우저에만 남아요.">Assumes a 3.4-inch 800×800 round touch screen. The centre blob is drawn live by the lab renderer. Records stay in this browser only.</p>
@@ -104,15 +113,19 @@ a{color:var(--ac)}
 <div id="acctbox" hidden><h2 data-ko="계정">Account</h2>
 <div class="seg" id="acct"></div>
 <p class="note" id="acctnote"></p></div>
-<h2 data-ko="홈 화면 (골라 보세요)">Home screen (try each)</h2>
-<div class="seg" id="homes"></div>
-<p class="note" id="homenote"></p>
-<h2 data-ko="착수 모션 (골라 보세요)">Start motion (try each)</h2>
+<div hidden><div class="seg" id="homes"></div><p class="note" id="homenote"></p><div class="seg" id="works"></div><p class="note" id="worknote"></p></div>
+<h2 data-ko="착수 모션 (A로 정함, 나머지는 비교용)">Start motion (A is chosen; the others are for comparison)</h2>
 <div class="seg" id="fxs"></div>
 <p class="note" id="fxnote"></p>
-<h2 data-ko="일하는 중의 움직임 (골라 보세요)">Motion while working (try each)</h2>
-<div class="seg" id="works"></div>
-<p class="note" id="worknote"></p>
+<h2 data-ko="덩어리 뒤 숫자 (골라 보세요)">Number behind the blob (try each)</h2>
+<div class="seg" id="nxs"></div>
+<p class="note" id="nxnote"></p>
+<h2 data-ko="체크인 (골라 보세요)">Check-in (try each)</h2>
+<div class="seg" id="cks"></div>
+<p class="note" id="cknote"></p>
+<h2 data-ko="숫자 서체 (골라 보세요)">Numeral typeface (try each)</h2>
+<div class="seg" id="nfs"></div>
+<p class="note" id="nfnote"></p>
 <h2 data-ko="언어">Language</h2>
 <div class="seg" id="langs"></div>
 <h2 data-ko="서체 (골라 보세요)">Typeface (try each)</h2>
@@ -671,9 +684,9 @@ const C=400;
 const hslc=(h,s,l)=>`hsl(${f1(h)} ${s}% ${l}%)`;
 const THEMES={
  lab:{blend:'screen',paper:'#000000',live:{look:'lab'},tok:{ap:{look:'lab'},v:0,paper:'#000000'},verd:['#8fb0ff','#ffc46b','#8d8a9e'],
-  base:{g:'#15141b',t1:'#2a2934',t2:'#3a3947',ac:'#e9e6ff',on:'#15141b',tx:'#f4f2fb',dim:'#a09db2',faint:'#737085',gh:'#4d4c5e'},
+  base:{g:'#15141b',t1:'#2a2934',t2:'#3a3947',ac:'#e9e6ff',on:'#15141b',tx:'#f4f2fb',dim:'#a09db2',faint:'#737085',gh:'#4d4c5e',nb:'#3d3b50'},
   /* warm hues turn to mud when darkened, so they stay more saturated and lean a little to red (deep amber, not brown) */
-  tone:h=>{const w=h>12&&h<70?1:0,q=w?h-10:h,k=w?16:0;return {g:hslc(q,60+k,14),t1:hslc(q,54+k,25),t2:hslc(q,48+k,33),ac:hslc(h,96,78),on:hslc(q,70,11),tx:hslc(h,70,95),dim:hslc(h,40,72),faint:hslc(h,30,55)}}},
+  tone:h=>{const w=h>12&&h<70?1:0,q=w?h-10:h,k=w?16:0;return {g:hslc(q,60+k,14),t1:hslc(q,54+k,25),t2:hslc(q,48+k,33),ac:hslc(h,96,78),on:hslc(q,70,11),tx:hslc(h,70,95),dim:hslc(h,40,72),faint:hslc(h,30,55),nb:hslc(q,62+k,27)}}},
  gradient:{blend:'multiply',paper:'#ffffff',live:{look:'gradient'},tok:{ap:{look:'gradient'},paper:'#ffffff'},verd:['#3f63e0','#d98314','#8d8a9e'],
   base:{g:'#f3f2f6',t1:'#e7e5ee',t2:'#d9d6e3',ac:'#17161d',on:'#f6f5fa',tx:'#17161d',dim:'#6f6c82',faint:'#9c99ad',gh:'#d6d3e0'},
   tone:h=>({g:hslc(h,60,95),t1:hslc(h,62,90),t2:hslc(h,55,85),ac:hslc(h,45,14),on:hslc(h,80,95),tx:hslc(h,45,14),dim:hslc(h,22,40),faint:hslc(h,18,58)})}};
@@ -694,9 +707,10 @@ function plainShot(L,N,gx,out,TT){const bg=L.scene.background,lab=L.lookName()==
  out.data.set(p);return x1<x0?null:{x0,y0,x1,y1,area,fill:`rgb(${k})`}}
 pickTheme();
 const KEYS=['a','b','c','d','e','f'];
-/* language: one site-wide setting (localStorage "tm-lang", shared with the lab and planner once they read it). The device starts in English. */
+/* language: the device is in English unless someone switches it here (its own setting, "tm-device-lang"); it does not follow the
+   lab's and app's site-wide language, which starts in Korean. */
 const QS=new URLSearchParams(location.search);
-const getLang=()=>{try{const v=window.TMLang?window.TMLang.get():localStorage.getItem('tm-lang');return v==='ko'||v==='en'?v:null}catch(e){return null}};
+const getLang=()=>{try{const v=localStorage.getItem('tm-device-lang');return v==='ko'||v==='en'?v:null}catch(e){return null}};
 let LANG=QS.get('lang')==='ko'||QS.get('lang')==='en'?QS.get('lang'):(getLang()||'en');
 const L=(en,ko)=>LANG==='ko'?ko:en;
 /* typefaces to choose from; each covers Korean and Latin. num = big numerals, cap = small captions. Files come from jsDelivr's npm mirror. */
@@ -735,22 +749,52 @@ const WORKS={
  c:{n:['Slow breath','느린 숨'],note:['The blob swells and settles once every seven seconds, a breathing pace instead of a heartbeat.','7초에 한 번 부풀었다 가라앉아요. 심장 박동이 아니라 숨 쉬는 빠르기예요.']},
  d:{n:['Heartbeat','박동'],note:['The beat as before: faster when the due is nearer.','전과 같은 박동이에요. 듀가 가까울수록 빨라요.']}};
 const opt=(tbl,q,key,def)=>tbl[QS.get(q)]?QS.get(q):(()=>{try{const v=localStorage.getItem(key);return tbl[v]?v:def}catch(e){return def}})();
-let HOME=opt(HOMES,'home','tm-device-home2','a'),FXK=opt(FXS,'fx','tm-device-fx2','a'),WORK=opt(WORKS,'work','tm-device-work','a');
+/* Hesse 2026-12-09: the flow follows the app, so there is one home (the heap with the undecided blob) and no blob while working */
+let HOME='a',FXK=opt(FXS,'fx','tm-device-fx2','a'),WORK=opt(WORKS,'work','tm-device-work','a');
+/* the number behind the blob (Hesse 2026-12-09: it looked ugly lying flat; let the blob in front bend or blur it, and try more typefaces) */
+const NUMX={
+ a:{n:['Flat','그대로'],note:['As before: the number lies flat behind the blob and shows straight through it.','전과 같아요. 숫자가 덩어리 뒤에 평평하게 깔리고 덩어리를 그대로 통과해 보여요.']},
+ b:{n:['Bent by the glass','유리에 굴절'],note:['The number is part of the blob\'s own scene, so the glass bends it like a real lens. Outside the blob it stays sharp.','숫자가 덩어리와 같은 장면 안에 있어서 유리가 진짜 렌즈처럼 숫자를 굽혀요. 덩어리 밖에서는 또렷해요.']},
+ c:{n:['Bent and out of focus','굴절 + 초점 흐림'],note:['Bent by the glass, and near the blob the number also falls out of focus, so the blob stands in front and the number sinks back.','유리에 굴절되고, 덩어리 가까이에서는 숫자의 초점도 흐려져요. 덩어리가 앞에 서고 숫자는 뒤로 물러나요.']}};
+const NUMF={
+ a:{n:['Screen typeface','화면 서체 그대로'],note:['The heavy numerals of the typeface chosen below.','아래에서 고른 서체의 굵은 숫자예요.']},
+ b:{n:['Hairline','가는 선'],fam:"'Pretendard Variable'",w:100,sc:1.02,css:[PRET],note:['Very thin numerals: the number becomes a quiet line drawing and the blob carries the weight.','아주 가는 숫자예요. 숫자는 조용한 선이 되고 무게는 덩어리가 가져가요.']},
+ c:{n:['Serif','세리프'],fam:"'Instrument Serif'",w:400,sc:1.26,css:[NPM+'@fontsource/instrument-serif@5.3.1/400.css'],note:['Light editorial serif numerals.','가는 에디토리얼 세리프 숫자예요.']},
+ d:{n:['Tall condensed','좁고 긴'],fam:"'Barlow Condensed'",w:700,sc:1.36,css:[NPM+'@fontsource/barlow-condensed@5.3.1/700.css'],note:['Tall narrow numerals that fill the height of the screen.','화면 높이를 채우는 좁고 긴 숫자예요.']},
+ e:{n:['Wide round','넓고 둥근'],fam:"'Sora Variable'",w:700,sc:.9,css:[NPM+'@fontsource-variable/sora@5.3.1/index.css'],note:['Wide round numerals.','넓고 둥근 숫자예요.']},
+ f:{n:['Mono','고정폭'],fam:"'Geist Mono Variable'",w:500,sc:.9,css:[NPM+'@fontsource-variable/geist-mono@5.3.1/index.css'],note:['Monospaced instrument numerals.','계기판 같은 고정폭 숫자예요.']},
+ g:{n:['Outline','윤곽선'],outline:1,note:['Only the outline of the heavy numerals.','굵은 숫자의 윤곽선만 남겨요.']}};
+/* the check-in without written prompts */
+const CKS={
+ a:{n:['One touch','색면 한 번'],note:['Only the colour field: touch where you are and the check-in is done. Nothing else is asked on the device.','색면만 있어요. 지금 자리를 한 번 누르면 체크인이 끝나요. 기기에서는 더 묻지 않아요.']},
+ g:{n:['Gradient fields','그라데이션 면'],note:['The colour field, then six more fields. Each one is a whole-screen gradient that changes under the finger: colder to warmer, a charge rising, a glow growing, rings loosening or tightening, room opening, light reaching up. Slide up or down and let go; that is the answer. Nothing is written.','색면 다음에 면이 여섯 장 더 이어져요. 한 장 한 장이 화면 전체의 그라데이션이고 손끝을 따라 바뀌어요. 차가움에서 따뜻함, 차오르는 충전, 커지는 빛, 풀리거나 조여드는 고리, 열리는 여유, 위로 뻗는 빛. 위아래로 밀고 손을 떼면 그게 답이에요. 글은 없어요.']},
+ p:{n:['Picture dials','그림 눈금'],note:['The colour field, then six pictures (weather, charge, sparks, a tangle, a bowl of marbles, a sprout) with a glass band to slide along.','색면 다음에 그림 여섯 장(날씨, 충전, 불씨, 엉킨 선, 구슬 그릇, 새싹)과 밀어서 답하는 유리 띠가 나와요.']},
+ w:{n:['Words (before)','글 (이전)'],note:['As before: a written question on every screen and labelled choices.','전과 같아요. 화면마다 질문이 글로 나오고 선택지에 글이 붙어요.']}};
+let CK=opt(CKS,'ck','tm-device-ck2','g');
+let NX=opt(NUMX,'nx','tm-device-nx','c'),NF=opt(NUMF,'nf','tm-device-nf','a'),FONTV=0;
+const numFace=()=>{const f=NUMF[NF]||{};return {fam:f.fam||(F().num||F().sans),w:f.w||F().bigW||900,sc:f.sc||(F().numS||1),outline:!!f.outline}};
+function applyNumFont(){const f=NUMF[NF];if(!f||!f.css)return;f.css.forEach(u=>{if(!document.querySelector(`link[href="${u}"]`)){const l=document.createElement('link');l.rel='stylesheet';l.href=u;document.head.appendChild(l)}});
+ if(document.fonts&&document.fonts.load)document.fonts.load(`${f.w} 40px ${f.fam}`,'0123456789:').then(()=>{FONTV++;if(typeof render==='function'&&typeof S!=='undefined')render()}).catch(()=>{})}
 const SLOW=Math.max(1,+QS.get('slow')||1),CAP=QS.get('cap')==='1';
 const F=()=>FONTS[FKEY];
 function applyFont(){const f=F(),r=document.documentElement.style;f.css.forEach(u=>{if(!document.querySelector(`link[href="${u}"]`)){const l=document.createElement('link');l.rel='stylesheet';l.href=u;document.head.appendChild(l)}});
  r.setProperty('--f-sans',f.sans);r.setProperty('--f-num',f.num||f.sans);r.setProperty('--f-cap',f.cap||f.sans);
- if(document.fonts&&document.fonts.load)Promise.all([200,300,400,500,600,700,800,900].map(w=>document.fonts.load(`${w} 20px ${f.sans.split(',')[0]}`,'Aa가0')).concat([f.cap,f.num].filter(Boolean).flatMap(x=>[300,400,500,700].map(w=>document.fonts.load(`${w} 20px ${x.split(',')[0]}`))))).then(()=>{if(typeof render==='function'&&typeof S!=='undefined')render()}).catch(()=>{})}
+ if(document.fonts&&document.fonts.load)Promise.all([200,300,400,500,600,700,800,900].map(w=>document.fonts.load(`${w} 20px ${f.sans.split(',')[0]}`,'Aa가0')).concat([f.cap,f.num].filter(Boolean).flatMap(x=>[300,400,500,700].map(w=>document.fonts.load(`${w} 20px ${x.split(',')[0]}`))))).then(()=>{FONTV++;if(typeof render==='function'&&typeof S!=='undefined')render()}).catch(()=>{})}
 const NUM=' class="num"';
 applyFont();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const f1=n=>(+n).toFixed(1);
+const f1=n=>(+n).toFixed(1),f2=n=>(+n).toFixed(2);const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const hsl2hex=(h,s,l)=>{s/=100;l/=100;const a=s*Math.min(l,1-l),k=n=>(n+h/30)%12,f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return '#'+[f(0),f(8),f(4)].map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('')};
 
 /* model: axis = shell shape, project = hue, minutes = size, felt burden = the KIND of inside (light frost ... heavy crystal; Jev sets it from the record).
    mind = the task's own five shape values (weight w, pull a, tension t, urgency u, cohesion o, each 0..4). They act on the inside's state and motion,
    not on the shell. The day's check-in mood never touches a blob. */
 const AXES={project:{label:'Project',ko:'프로젝트',shape:'peanut',h:224},weekly:{label:'Weekly',ko:'주간',shape:'cone',h:28},chores:{label:'Chores',ko:'집안일',shape:'box',h:162},classes:{label:'Classes',ko:'수업',shape:'sparkle',h:322}};
+/* An axis (a task type) shows as its base primitive: the one the person picked for that type in the lab (kept in this browser under AX_KEY), or the lab's default. */
+const AX_KEY='task-matter:axis-shapes:v1',AX_OK=['blob','box','ring','pillar','capsule','gem','stack','flower','frame','coil'],AX_DEF={project:'box',weekly:'ring',chores:'blob',classes:'capsule'};
+const axPick=()=>{try{const v=JSON.parse(localStorage.getItem(AX_KEY)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}};let AXP=axPick();
+const axPrim=k=>{const b=window.TMBlob&&TMBlob.basePrim&&TMBlob.basePrim(k);return b||(AX_OK.includes(AXP[k])?AXP[k]:AX_DEF[k]||'blob')};
+const axSet=m=>{if(!m||typeof m!=='object')return;if(window.TMBlob&&TMBlob.setPicks){TMBlob.setPicks(m);return}let ch=false;for(const[k,v]of Object.entries(m))if(AX_OK.includes(v)&&AXP[k]!==v){AXP[k]=v;ch=true}if(ch){liveKey='';try{render()}catch(e){}}};
 const SUBS={project:[{id:'thesis',label:'Thesis',ko:'논문',h:222},{id:'port',label:'Portfolio',ko:'포트폴리오',h:194},{id:'side',label:'Side app',ko:'사이드 앱',h:258}],
  weekly:[{id:'review',label:'Review',ko:'회고',h:14},{id:'mail',label:'Mail',ko:'연락',h:34},{id:'plan',label:'Plan',ko:'계획',h:52}],
  chores:[{id:'laundry',label:'Laundry',ko:'빨래',h:142},{id:'clean',label:'Cleaning',ko:'청소',h:166},{id:'shop',label:'Shopping',ko:'장보기',h:188}],
@@ -773,7 +817,10 @@ function guestTasks(){try{const g=JSON.parse(localStorage.getItem('tm-guest-task
    picked base shapes and tasks). Same data shape as anyone's own, so nothing on this page is drawn by hand. */
 /* on the device every task is its type's base shape, bent only by what was asked about it (TMBlob.lock) */
 if(window.TMBlob)TMBlob.lock=true;
-const SAMPLE=((window.TMBlob&&TMBlob.persona&&TMBlob.persona.tasks)||[]).filter(p=>p.status==='open').map(p=>({...mapTask(p),id:p.id.slice(-2),name:p.en,ko:p.name,proj:p.proj,mine:false}));
+/* the example person's tasks keep the device's own material: clear gel on the type's primitive with the inside its felt burden gives
+   (the number behind is read through it). Tasks a person made in the lab keep the material they were made with. */
+const gelOf=p=>{const m=mapTask(p),w=p.lab&&p.lab.mood?+p.lab.mood.weight||0:.5;return {...m,burden:w,icon:{...m.icon,surf:'glass',core:coreOf(w),lab:p.lab?{...p.lab,appearance:{...p.lab.appearance,material:'glass'}}:null}}};
+const SAMPLE=((window.TMBlob&&TMBlob.persona&&TMBlob.persona.tasks)||[]).filter(p=>p.status==='open').map(p=>({...gelOf(p),id:p.id.slice(-2),name:p.en,ko:p.name,proj:p.proj,mine:false}));
 const TASKS=[];let TASK_SRC='sample',TASK_SIG='';
 function setTasks(own,src){const list=own.length?own:SAMPLE,sig=JSON.stringify(list.map(t=>[t.id,t.name,t.min,t.axis,t.icon||0]));TASK_SRC=own.length?src:'sample';
  if(sig===TASK_SIG)return false;TASK_SIG=sig;TASKS.splice(0,TASKS.length,...list);return true}
@@ -784,6 +831,9 @@ function iconOf(t){if(t.icon)return t.icon;const sub=(SUBS[t.axis]||[]).find(p=>
  return {axis:t.axis,shape:AXES[t.axis].shape,pa:.5,pb:.5,hex:hsl2hex(h,72,54),hex2:hsl2hex(t.h2??(h+40)%360,74,56),surf:'glass',core:coreOf(t.burden),grow:.5,mind:t.mind,inner:1}}
 
 /* a handle for test scripts and design sheets: lets them render any task's blob on a chosen ground */
+/* the axis itself: its plain smooth base primitive in the axis' colour (no inside: it is a type, the reference task blobs are read against).
+   When matter-core carries TMBlob.axisBlob the device draws that one; until then it draws the same primitive itself. */
+const axTok=k=>({id:'ax:'+k,axis:k,proj:null,burden:.5,icon:window.TMBlob&&TMBlob.axisBlob?TMBlob.axisBlob(k,hsl2hex(AXES[k].h,62,66)):{shape:axPrim(k),pa:.5,pb:.5,hex:hsl2hex(AXES[k].h,74,60),hex2:hsl2hex((AXES[k].h+28)%360,76,62)}});
 window.TMDEV={SK,iconOf,get tasks(){return TASKS},get source(){return TASK_SRC}};
 /* render once per value set; data URLs become short blob URLs so redraws stay cheap */
 const IMG=new Map();
@@ -811,17 +861,46 @@ function liveFit(R){const LV=R;const bb=LV.mesh&&LV.mesh.geometry&&LV.mesh.geome
 /* the gradient look draws a disc of a set size in the middle of its frame: fit by that, not by the shell's box */
 function lookFit(){try{const g=window.TMLook.get();if(LOOK==='gradient')return {cx:.5,cy:.5,ext:2*(.17+.17*(g.p.gradient.size??.5))}}catch(e){}return null}
 function liveSize(px){livePx=px;LV.setSize(px,px,1);LV.camera.position.z=4.7}   /* a little closer than the lab's view: the blob is all this canvas shows */
-function syncLive(){const q=liveReq;liveReq=null;if(!q||!LV){liveC.style.display='none';liveOn=false;return}
+function syncLive(){const q=liveReq;liveReq=null;if(!q||!LV){liveC.style.display='none';liveOn=false;numSync(null);return}
  const mo=!!q.t.morph,o=mo?MORPH:iconOf(q.t),lp=q.o&&q.o.lookP||null,wk=S.scr==='work'?WORK:'',k=JSON.stringify(o)+JSON.stringify(lp)+wk,st=liveC.style;let dirty=false;liveWk=wk;
  try{if(!livePx)liveSize(384);
   if(k!==liveKey){liveKey=k;const P=mo?{axes:MORPH.axes,appearance:MORPH.appearance,yaw:.3,pitch:.12,roll:0}:SK.lab(o,'gloss');LV.setAxes(P.axes);LV.setAppearance({inner:null,morph:0,...P.appearance,background:'dark',shadow:false,lookP:lp,beat:wk==='d'?1:0,flow:wk==='a'?1:0,...(mo?{}:TH.live||{})});LV.setRotation(P.yaw,P.pitch,P.roll);LV.p0=P;
    const w=LV.backgrounds&&LV.backgrounds.white;if(w&&w.isColor){const v=TH.bgv||0;LV.scene.background=w.clone().setRGB(v,v,v)}
    LV.setMotion(false);LV.setTime(0);LV.render();LV.fit=(mo?null:lookFit())||liveFit(LV)||{cx:.5,cy:.52,ext:.5};LV.setMotion(!STILL);dirty=true}
-  const f=LV.fit,D=LOOK==='gradient'&&!mo?q.sz/f.ext:Math.min(mo?1100:780,q.sz*.92/f.ext);st.display='block';st.left=(q.cx-f.cx*D)/8+'%';st.top=(q.cy-f.cy*D)/8+'%';st.width=st.height=D/8+'%';
+  const f=LV.fit,D=LOOK==='gradient'&&!mo?q.sz/f.ext:Math.min(mo?1100:780,q.sz*.92/f.ext);st.display='block';st.left=(q.cx-f.cx*D)/8+'%';st.top=(q.cy-f.cy*D)/8+'%';st.width=st.height=D/8+'%';if(numSync({l:q.cx-f.cx*D,t:q.cy-f.cy*D,D,bx:q.cx,by:q.cy,br:q.sz/2}))dirty=true;
   const px=Math.max(192,Math.min(D>900?704:576,Math.round(liveC.getBoundingClientRect().width*Math.min(window.devicePixelRatio||1,2)/32)*32));if(px!==livePx){liveSize(px);dirty=true}
- }catch(e){console.warn('live blob',e);st.display='none';liveOn=false;return}
+ }catch(e){console.warn('live blob',e);st.display='none';liveOn=false;numSync(null);return}
  if(STILL){if(dirty){LV.setTime(0);LV.render()}}else if(!liveOn){liveOn=true;requestAnimationFrame(liveLoop)}}
 let liveWk='';
+/* ---------- the number behind the blob ----------
+   One drawing of the number (a mask, 1024 px for the 800-unit screen) feeds two places: the part of the screen outside the live canvas is
+   painted from it on #numc, and the part inside goes onto a sheet standing behind the blob in the blob's own scene, where the glass bends it.
+   Both are added onto the field (screen), and the sheet's colour is measured once from a real frame so the two parts meet without a seam. */
+const numEl=document.getElementById('numc'),mkC=()=>{const c=document.createElement('canvas');c.width=c.height=1024;return c};
+let NUMP=false,NUMK='',NFULL=null,NTMP=null,NTEX=null;const NUMCAL={};
+function numMask(n,R){const k=1.28,X=NFULL.getContext('2d');X.setTransform(1,0,0,1,0,0);X.globalCompositeOperation='source-over';X.clearRect(0,0,1024,1024);
+ const txt=(c,bl)=>{c.save();c.setTransform(k,0,0,k,0,0);c.filter=bl?`blur(${bl}px)`:'none';c.font=`${n.nf.w} ${f1(n.z)}px ${n.nf.fam},system-ui,sans-serif`;c.textAlign='center';c.textBaseline='alphabetic';try{c.letterSpacing=f1(-n.z*.04)+'px'}catch(e){}
+  if(n.nf.outline){c.lineWidth=Math.max(2,n.z*.018);c.lineJoin='round';c.strokeStyle='#fff';c.strokeText(n.t,400,n.y)}else{c.fillStyle='#fff';c.fillText(n.t,400,n.y)}c.restore()};
+ txt(X,0);
+ if(NX==='c'&&R){const B=NTMP.getContext('2d'),disc=c=>{const g=c.createRadialGradient(R.bx,R.by,R.br*.3,R.bx,R.by,R.br*1.5);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');c.save();c.setTransform(k,0,0,k,0,0);c.fillStyle=g;c.fillRect(0,0,800,800);c.restore()};
+  B.setTransform(1,0,0,1,0,0);B.globalCompositeOperation='source-over';B.clearRect(0,0,1024,1024);txt(B,11);B.globalCompositeOperation='destination-in';disc(B);
+  X.globalCompositeOperation='destination-out';disc(X);X.globalCompositeOperation='lighter';X.drawImage(NTMP,0,0);X.globalCompositeOperation='source-over'}}
+/* paint the mask in one colour onto a canvas: cut = the square (screen units) to take from the mask and stretch over the whole canvas */
+function numPaint(cv,col,cut,back){const c=cv.getContext('2d'),k=1.28;c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.clearRect(0,0,1024,1024);
+ if(cut){const x0=Math.max(0,cut.l),y0=Math.max(0,cut.t),x1=Math.min(800,cut.l+cut.D),y1=Math.min(800,cut.t+cut.D),q=1024/cut.D;if(x1>x0&&y1>y0)c.drawImage(NFULL,x0*k,y0*k,(x1-x0)*k,(y1-y0)*k,(x0-cut.l)*q,(y0-cut.t)*q,(x1-x0)*q,(y1-y0)*q)}else c.drawImage(NFULL,0,0);
+ c.globalCompositeOperation='source-in';c.fillStyle=col;c.fillRect(0,0,1024,1024);if(back){c.globalCompositeOperation='destination-over';c.fillStyle=back;c.fillRect(0,0,1024,1024)}c.globalCompositeOperation='source-over'}
+/* R = where the live canvas is on the screen (l, t, D) and where its blob is (bx, by, br), or null when no blob is drawn live. Returns true when the blob's scene changed. */
+function numSync(R){const n=NUMREQ,inGl=!!(n&&R&&LV&&NX!=='a');let ch=false;
+ if(!n){numEl.style.display='none';if(NUMP){LV&&LV.setBackdrop&&LV.setBackdrop(null);NUMP=false;ch=true}NUMK='';return ch}
+ if(!NFULL){NFULL=mkC();NTMP=mkC();NTEX=mkC()}
+ const col=PAL.nb,k=[n.t,n.y,f1(n.z),n.nf.fam,n.nf.w,n.nf.outline,col,NX,FONTV,inGl?[f1(R.l),f1(R.t),f1(R.D),f1(R.bx),f1(R.by),f1(R.br)].join(','):'-'].join('|');
+ if(k===NUMK)return false;NUMK=k;numMask(n,inGl?R:null);let seen=col;
+ try{if(inGl&&LV.setBackdrop){
+   if(!NUMCAL[col]){const x=NTEX.getContext('2d');x.globalCompositeOperation='source-over';x.fillStyle=col;x.fillRect(0,0,1024,1024);LV.setBackdrop(NTEX);LV.render();const t=document.createElement('canvas');t.width=t.height=4;const g2=t.getContext('2d',{willReadFrequently:true});g2.drawImage(liveC,2,2,6,6,0,0,4,4);const px=g2.getImageData(1,1,1,1).data;NUMCAL[col]=`rgb(${px[0]},${px[1]},${px[2]})`}
+   seen=NUMCAL[col];numPaint(NTEX,col,R,'#000');LV.setBackdrop(NTEX);NUMP=true;ch=true}
+  else if(NUMP){LV.setBackdrop&&LV.setBackdrop(null);NUMP=false;ch=true}}catch(e){console.warn('number sheet',e);try{LV.setBackdrop(null)}catch(_){}NUMP=false}
+ numPaint(numEl,seen,null,null);if(inGl&&NUMP){const c=numEl.getContext('2d');c.clearRect(R.l*1.28,R.t*1.28,R.D*1.28,R.D*1.28)}
+ numEl.style.display='block';return ch}
 function liveLoop(ts){if(!liveOn||!LV)return;if(ts-liveT>=30&&!document.hidden){liveT=ts;if(LV.appearance&&LV.appearance.morph)LV.setRotation(.3+ts/11000,.12,0);else if(liveWk==='b'&&LV.p0)LV.setRotation(LV.p0.yaw+ts/4800,LV.p0.pitch,LV.p0.roll);
   if(!FX)liveC.style.transform=liveWk==='c'?`scale(${(1+.045*Math.sin(ts/1000*Math.PI*2/7)).toFixed(4)})`:'';LV.setTime(ts/1000);LV.render()}requestAnimationFrame(liveLoop)}
 
@@ -891,33 +970,105 @@ const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),m=Math.floor(s/60);return 
 const hexOf=t=>iconOf(t).hex||AC;
 const hueOf=t=>{const x=String(iconOf(t).hex||'');if(!/^#[0-9a-f]{6}$/i.test(x))return AXES[t.axis]?AXES[t.axis].h:250;const r=parseInt(x.slice(1,3),16)/255,g=parseInt(x.slice(3,5),16)/255,b=parseInt(x.slice(5,7),16)/255,mx=Math.max(r,g,b),d=mx-Math.min(r,g,b);
  if(!d)return AXES[t.axis]?AXES[t.axis].h:250;let h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;return h<0?h+360:h};
-const ground=()=>`<rect width="800" height="800" fill="${PAL.g}"/>`;
+/* ids for gradients made per screen (kept apart from the static ones so a snapshot of a screen can carry its own) */
+const gid=()=>'d'+(TP++);
+const rgU=(id,cx,cy,r,col,a0,a1=0)=>`<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${r}"><stop offset="0" stop-color="${col}" stop-opacity="${a0}"/><stop offset="1" stop-color="${col}" stop-opacity="${a1}"/></radialGradient>`;
+const rgB=(id,col,a0)=>`<radialGradient id="${id}"><stop offset="0" stop-color="${col}" stop-opacity="${a0}"/><stop offset=".55" stop-color="${col}" stop-opacity="${f1(a0*.4)}"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient>`;
+/* the field: never one flat colour. The screen's tone, with light falling from above and a second glow rising from the bottom rim */
+const ground=()=>{const a=gid(),b=gid();return `<defs>${rgU(a,400,150,600,PAL.t2,.9)}${rgU(b,400,930,560,PAL.t1,.95)}</defs><rect width="800" height="800" fill="${PAL.g}"/><rect width="800" height="800" fill="url(#${a})"/><rect width="800" height="800" fill="url(#${b})"/>`};
+/* glass: a clear pane with a bright upper edge */
+const glass=(x,y,w,h,r)=>`<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="${f1(r??h/2)}" fill="url(#gl)" stroke="url(#gs)" stroke-width="1.5"/>`;
 const cap=(x,y,t,col=DIMT,sz=19)=>T(x,y,sz,t,col,W().ttl,`class="cap" letter-spacing="${F().track}"`);
 const ttl=(x,y,s,t,col=PAL.tx)=>T(x,y,s,t,col,W().ttl,'class="ttl" letter-spacing="-.5"');
 /* the number that matters on a screen, huge, lying behind the blob */
-const huge=(y,s,t,col=PAL.t1,ex='')=>T(400,y,s,t,col,W().big,`class="num" letter-spacing="${f1(-s*.04)}" ${ex}`);
+let NUMREQ=null;
+const huge=(y,s,t)=>{const nf=numFace();NUMREQ={y,z:s*nf.sc,t:String(t),nf};return ''};
 /* words written along the rim, upright at the bottom as well as at the top */
 let TP=0;
 function arcText(txt,aMid,r,size,col,w=600){const id='tp'+(TP++),h=80,low=aMid>90&&aMid<270,[x0,y0]=P(low?aMid+h:aMid-h,r),[x1,y1]=P(low?aMid-h:aMid+h,r);
  return `<path id="${id}" d="M${f1(x0)} ${f1(y0)}A${r} ${r} 0 0 ${low?0:1} ${f1(x1)} ${f1(y1)}" fill="none"/><text font-size="${size}" fill="${col}" font-weight="${w}"><textPath href="#${id}" startOffset="50%" text-anchor="middle">${esc(txt)}</textPath></text>`}
-/* the main button of a screen: a half-moon that fills the bottom of the round display (flat on top, the screen's own curve below) */
-function moon(label,act,o={}){const y=o.y||628,id='mn'+(TP++);HITS.push({below:1,y,act});
- return `<clipPath id="${id}"><rect x="0" y="${y}" width="800" height="${800-y}"/></clipPath><circle cx="400" cy="400" r="378" fill="${o.fill||PAL.ac}" clip-path="url(#${id})"/>`+T(400,y+(o.dy||68),o.size||36,label,o.ink||PAL.on,W().ttl,'class="ttl"')}
-/* choices: equal wedges along the bottom edge, first at the left. Numbers stand upright in them; words wrap to two lines. */
-function wedges(labels,sel,act,o={}){const n=labels.length,tot=o.tot||(n>=5?146:n===4?140:n===3?132:96),gap=4,sp=tot/n,r0=o.r0||262,r1=372,start=180+tot/2;
- return labels.map((l,i)=>{const a1=start-i*sp-gap/2,a0=a1-sp+gap,on=i===sel,m=(a0+a1)/2,[x,y]=P(m,(r0+r1)/2),fill=on?PAL.ac:o.fill||PAL.t2,ink=on?PAL.on:PAL.tx;
-  HITS.push({seg:1,r0:r0-10,r1:400,a0:a0-gap/2,a1:a1+gap/2,act:()=>act(i)});
-  const[xa,ya]=P(a0,r1),[xb,yb]=P(a1,r1),[xc,yc]=P(a1,r0),[xd,yd]=P(a0,r0);
-  let s=`<path d="M${f1(xa)} ${f1(ya)}A${r1} ${r1} 0 0 1 ${f1(xb)} ${f1(yb)}L${f1(xc)} ${f1(yc)}A${r0} ${r0} 0 0 0 ${f1(xd)} ${f1(yd)}Z" fill="${fill}" stroke="${fill}" stroke-width="14" stroke-linejoin="round"/>`;
-  if(o.marks)s+=`<circle cx="${f1(P(m,r0+24)[0])}" cy="${f1(P(m,r0+24)[1])}" r="9" fill="${o.marks[i]}"/>`;
-  if(/^\d$/.test(l))return s+T(x,y+15,42,l,ink,W().big,NUM);
-  const ko=/[가-힣]/.test(l),lines=wrap(l,ko?5:n>=4?7:10).slice(0,2),sz=ko?(n>=4?28:33):(n>=4?27:31);
-  return s+lines.map((t,j)=>T(x,y+sz*.36+(j-(lines.length-1)/2)*sz*1.12+(o.marks?10:0),sz,t,ink,W().ttl,'class="ttl"')).join('')}).join('')}
+/* the main button of a screen: the accent colour rising out of the bottom rim, with no hard upper edge */
+function moon(label,act,o={}){const y=o.y||628,id='mn'+(TP++),gd=gid(),col=o.fill||PAL.ac,y0=y-110;HITS.push({below:1,y:y-30,act});
+ return `<defs><clipPath id="${id}"><rect x="0" y="${y0}" width="800" height="${800-y0}"/></clipPath><linearGradient id="${gd}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${y0}" y2="800"><stop offset="0" stop-color="${col}" stop-opacity="0"/><stop offset=".45" stop-color="${col}" stop-opacity=".5"/><stop offset="1" stop-color="${col}" stop-opacity="1"/></linearGradient></defs><circle cx="400" cy="400" r="400" fill="url(#${gd})" clip-path="url(#${id})"/>`+(o.sign?o.sign(400,y+(o.dy||62),o.ink||PAL.on):T(400,y+(o.dy||74),o.size||36,label,o.ink||PAL.on,W().ttl,'class="ttl"'))}
+/* the check-in invites itself: the colour field it opens rises from the bottom rim and a ring drifts on it; nothing is written */
+function invite(act){const c=gid(),g=gid(),m=gid();HITS.push({below:1,y:560,act});
+ return `<defs><clipPath id="${c}"><circle cx="400" cy="400" r="400"/></clipPath><linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="470" y2="800"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="1"/></linearGradient><mask id="${m}"><rect x="0" y="470" width="800" height="330" fill="url(#${g})"/></mask></defs>`
+ +`<g clip-path="url(#${c})"><rect x="0" y="470" width="800" height="330" fill="url(#gh)" mask="url(#${m})"/></g>`
+ +`<g style="animation:drA 6s ease-in-out infinite alternate;transform-origin:400px 690px"><circle cx="400" cy="690" r="27" fill="none" stroke="#fff" stroke-width="4.5" opacity=".92"/><circle cx="400" cy="690" r="11" fill="#fff"/></g>`}
+/* signs that stand where a word used to: a full, a half and an empty circle for the three verdicts (none of them is a warning), a crescent for the evening */
+const vSign=(i,x,y,r,col)=>i===0?`<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="${col}"/>`
+ :`<circle cx="${f1(x)}" cy="${f1(y)}" r="${r-2}" fill="none" stroke="${col}" stroke-width="4"/>`+(i===1?`<path d="M${f1(x)},${f1(y-r)} a${r},${r} 0 0 1 0,${2*r}Z" fill="${col}"/>`:'');
+const crescent=(x,y,r,col)=>`<path d="M${f1(x+r*.3)},${f1(y-r*.95)} A${r},${r} 0 1 0 ${f1(x+r*.3)},${f1(y+r*.95)} A${f1(r*1.05)},${f1(r*1.05)} 0 0 1 ${f1(x+r*.3)},${f1(y-r*.95)}Z" fill="${col}"/>`;
+/* the six check-in fields: each is the whole round screen as one gradient that changes without steps as v goes from 0 to 1.
+   They ask what the app asks in words: warmth of mood, charge, bright moments, tightness, room, the wish to reach out. */
+const lerp=(a,b,t)=>a+(b-a)*t,fldV=y=>clamp((690-y)/540);
+const FLD={
+ a(v){const g=gid(),r=gid();return `<defs><linearGradient id="${g}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${hslc(lerp(236,350,v),lerp(58,70,v),lerp(18,36,v))}"/><stop offset="1" stop-color="${hslc(lerp(214,390,v)%360,88,lerp(42,62,v))}"/></linearGradient><radialGradient id="${r}" gradientUnits="userSpaceOnUse" cx="400" cy="640" r="470"><stop offset="0" stop-color="${hslc(lerp(196,404,v)%360,96,lerp(62,76,v))}" stop-opacity="${f2(lerp(.3,.85,v))}"/><stop offset="1" stop-color="${hslc(lerp(214,390,v)%360,90,56)}" stop-opacity="0"/></radialGradient></defs><circle cx="400" cy="400" r="400" fill="url(#${g})"/><circle cx="400" cy="400" r="400" fill="url(#${r})"/>`},
+ b(v){const g=gid(),y0=lerp(730,96,v);return `<defs><linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${f1(y0-130)}" y2="800"><stop offset="0" stop-color="${hslc(lerp(196,150,v),92,70)}" stop-opacity="0"/><stop offset=".16" stop-color="${hslc(lerp(196,150,v),92,68)}" stop-opacity=".92"/><stop offset="1" stop-color="${hslc(lerp(232,176,v),82,38)}" stop-opacity=".8"/></linearGradient></defs><circle cx="400" cy="400" r="400" fill="${hslc(232,40,9)}"/><rect x="0" y="${f1(y0-130)}" width="800" height="${f1(930-y0)}" fill="url(#${g})"/><ellipse cx="400" cy="${f1(y0)}" rx="430" ry="54" fill="#fff" opacity=".2"/>`},
+ c(v){const g=gid();return `<defs><radialGradient id="${g}" gradientUnits="userSpaceOnUse" cx="400" cy="400" r="${f1(lerp(110,480,v))}"><stop offset="0" stop-color="#fff7dc" stop-opacity="${f2(lerp(.45,1,v))}"/><stop offset=".3" stop-color="${hslc(38,100,64)}" stop-opacity="${f2(lerp(.3,.92,v))}"/><stop offset=".7" stop-color="${hslc(14,92,52)}" stop-opacity="${f2(lerp(.08,.45,v))}"/><stop offset="1" stop-color="${hslc(350,80,40)}" stop-opacity="0"/></radialGradient></defs><circle cx="400" cy="400" r="400" fill="${hslc(258,36,8)}"/><circle cx="400" cy="400" r="400" fill="url(#${g})"/>`},
+ d(v){const g=gid();return `<defs><radialGradient id="${g}" gradientUnits="userSpaceOnUse" cx="400" cy="400" r="${f1(lerp(430,46,Math.pow(v,.75)))}" spreadMethod="reflect"><stop offset="0" stop-color="${hslc(lerp(206,364,v)%360,84,lerp(48,62,v))}"/><stop offset="1" stop-color="${hslc(lerp(236,332,v),lerp(60,74,v),lerp(24,15,v))}"/></radialGradient></defs><circle cx="400" cy="400" r="400" fill="url(#${g})"/>`},
+ e(v){const g=gid(),k=lerp(.08,.9,v);return `<defs><radialGradient id="${g}" gradientUnits="userSpaceOnUse" cx="400" cy="400" r="400"><stop offset="0" stop-color="${hslc(184,92,lerp(72,84,v))}"/><stop offset="${f2(k)}" stop-color="${hslc(204,86,lerp(50,62,v))}"/><stop offset="${f2(Math.min(1,k+.24))}" stop-color="${hslc(236,46,10)}"/><stop offset="1" stop-color="${hslc(236,46,8)}"/></radialGradient></defs><circle cx="400" cy="400" r="400" fill="url(#${g})"/>`},
+ f(v){const g=gid();return `<defs><radialGradient id="${g}"><stop offset="0" stop-color="#f2fff6"/><stop offset=".4" stop-color="${hslc(150,86,64)}" stop-opacity=".82"/><stop offset="1" stop-color="${hslc(170,80,40)}" stop-opacity="0"/></radialGradient></defs><circle cx="400" cy="400" r="400" fill="${hslc(200,40,8)}"/><ellipse cx="400" cy="800" rx="${f1(lerp(190,330,v))}" ry="${f1(lerp(150,780,v))}" fill="url(#${g})"/>`}};
+const ringAt=(x,y)=>`<circle cx="${f1(x)}" cy="${f1(y)}" r="30" fill="none" stroke="#fff" stroke-width="5"/><circle cx="${f1(x)}" cy="${f1(y)}" r="13" fill="#fff"/>`;
+/* small line signs used where a word used to stand */
+const sign=(x,y,d,o=.88,ex='')=>`<g transform="translate(${x} ${y})" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="${o}">${d}${ex}</g>`;
+const grab=()=>`<rect x="368" y="30" width="64" height="7" rx="3.5" fill="#fff" opacity=".34"/>`;
+/* one answer on a continuous scale: a glass band along the bottom rim, small at the left end and large at the right, with a thumb that follows the finger */
+const BAND={tot:150,r0:262,r1:372,a0:255};
+const bandV=a=>a>BAND.a0&&a<=360||a<20?(a>BAND.a0?0:1):clamp((BAND.a0-a)/BAND.tot);
+function band(v,on){const{tot,r0,r1,a0}=BAND,rm=(r0+r1)/2,wd=r1-r0,gd=gid(),gt=gid(),pad=wd/2/rm*57.3*.6,xL=P(a0,rm)[0],xR=P(a0-tot,rm)[0],[tx,ty]=P(a0-pad-v*(tot-2*pad),rm),[lx,ly]=P(a0-pad,rm),[hx,hy]=P(a0-tot+pad,rm);
+ return `<defs><linearGradient id="${gd}" gradientUnits="userSpaceOnUse" x1="${f1(xL)}" x2="${f1(xR)}" y1="0" y2="0"><stop offset="0" stop-color="${PAL.t2}" stop-opacity=".95"/><stop offset=".5" stop-color="${PAL.ac}" stop-opacity=".42"/><stop offset="1" stop-color="${PAL.ac}" stop-opacity=".96"/></linearGradient><radialGradient id="${gt}"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".55" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`
+ +`<path d="${arcD(rm,a0-tot+pad,a0-pad)}" fill="none" stroke="url(#${gd})" stroke-width="${wd}" stroke-linecap="round"/><path d="${arcD(r0+5,a0-tot+pad*.4,a0-pad*.4)}" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2" stroke-linecap="round"/>`
+ +`<circle cx="${f1(lx)}" cy="${f1(ly)}" r="6" fill="${PAL.tx}" opacity=".55"/><circle cx="${f1(hx)}" cy="${f1(hy)}" r="17" fill="${PAL.on}" opacity=".5"/>`
+ +`<g ${on?'':'style="animation:sway 1.9s ease-in-out infinite alternate;transform-origin:400px 400px"'}><circle cx="${f1(tx)}" cy="${f1(ty)}" r="${wd/2+16}" fill="url(#${gt})" opacity="${on?.5:.28}"/><circle cx="${f1(tx)}" cy="${f1(ty)}" r="${wd/2-12}" fill="#fff" opacity="${on?.96:.62}"/></g>`}
+/* the six pictures: each is one thing that changes without steps as v goes from 0 to 1 (the same six things the app asks about in words) */
+const PIC={
+ a(v){const g1=gid(),g2=gid(),cl=Math.pow(1-v,.8),rn=clamp((.36-v)/.36);
+  return `<defs><radialGradient id="${g1}"><stop offset="0" stop-color="#fff6d0" stop-opacity="${f2(.3+.7*v)}"/><stop offset=".42" stop-color="#ffb65c" stop-opacity="${f2(.14+.66*v)}"/><stop offset="1" stop-color="#ff8a4d" stop-opacity="0"/></radialGradient><radialGradient id="${g2}"><stop offset="0" stop-color="#e6e9f8" stop-opacity=".95"/><stop offset=".7" stop-color="#aab0cf" stop-opacity=".7"/><stop offset="1" stop-color="#8c93b5" stop-opacity="0"/></radialGradient></defs>`
+  +`<circle cx="400" cy="${f1(306-34*v)}" r="${f1(84+86*v)}" fill="url(#${g1})"/><circle cx="400" cy="${f1(306-34*v)}" r="${f1(34+22*v)}" fill="#fff3c8" opacity="${f2(.18+.8*v)}"/>`
+  +`<g opacity="${f2(cl)}">`+[[-86,30,118,64],[26,4,150,86],[118,42,104,58]].map(([x,y,w,h],i)=>`<ellipse cx="${f1(400+x+(i-1)*70*v)}" cy="${f1(292+y+26*v)}" rx="${w}" ry="${h}" fill="url(#${g2})"/>`).join('')+`</g>`
+  +`<g stroke="#cfd6f6" stroke-width="5" stroke-linecap="round" opacity="${f2(rn*.8)}">`+[-110,-56,0,58,112].map((x,i)=>`<path d="M${400+x},${388+(i%2)*14} l-12,34"/>`).join('')+`</g>`},
+ b(v){const g=gid(),c=gid(),H=250,W2=124,x=400-W2/2,y=180,h=Math.max(0,(H-16)*v);
+  return `<defs><linearGradient id="${g}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".16" stop-color="${hslc(250-215*v,86,66)}" stop-opacity=".96"/><stop offset="1" stop-color="${hslc(262-150*v,80,56)}" stop-opacity=".5"/></linearGradient><clipPath id="${c}"><rect x="${x+8}" y="${y+8}" width="${W2-16}" height="${H-16}" rx="${W2/2-8}"/></clipPath></defs>`
+  +`<rect x="${x}" y="${y}" width="${W2}" height="${H}" rx="${W2/2}" fill="url(#gl)" stroke="url(#gs)" stroke-width="2.5"/>`
+  +`<g clip-path="url(#${c})"><rect x="${x}" y="${f1(y+H-8-h)}" width="${W2}" height="${f1(h+40)}" fill="url(#${g})"/><ellipse cx="400" cy="${f1(y+H-8-h)}" rx="70" ry="${f1(10+8*v)}" fill="#fff" opacity="${f2(.25+.45*v)}"/></g>`
+  +`<ellipse cx="400" cy="${f1(y+H-8-h/2)}" rx="${f1(90+60*v)}" ry="${f1(40+90*v)}" fill="${hslc(250-215*v,86,66)}" opacity="${f2(.06+.16*v)}"/>`},
+ c(v){const g=gid(),st=(x,y,s,o)=>`<path transform="translate(${x} ${y}) scale(${f2(s)})" d="M0,-22 Q0,0 22,0 Q0,0 0,22 Q0,0 -22,0 Q0,0 0,-22Z" fill="#fff6dc" opacity="${f2(o)}"/>`;
+  return `<defs><radialGradient id="${g}"><stop offset="0" stop-color="#fff1c2" stop-opacity="${f2(.35+.65*v)}"/><stop offset=".4" stop-color="#ff9d4d" stop-opacity="${f2(.2+.6*v)}"/><stop offset="1" stop-color="#ff5d3a" stop-opacity="0"/></radialGradient></defs>`
+  +`<circle cx="400" cy="318" r="${f1(46+104*v)}" fill="url(#${g})"/><circle cx="400" cy="318" r="${f1(12+16*v)}" fill="#fff4d0" opacity="${f2(.3+.7*v)}"/>`
+  +[[-118,-76,.9],[104,-98,1.2],[-58,-150,.7],[150,-10,.8],[-160,10,1.05],[40,-176,.85],[-96,84,.75],[112,76,.95]].map(([x,y,s],i)=>{const o=clamp(v*8.6-i);return st(400+x,318+y,s*(.5+.5*o),o*.95)}).join('')},
+ d(v){const g=gid(),N=520,f=(1.5+6.5*v)*Math.PI*2/300,A=12+30*v,c1=hslc(222-214*v,84,68),c2=hslc(262-230*v,88,72);let d='';
+  for(let i=0;i<=N;i++){const u=-150+300*i/N,x=400+u*(1-.22*v)+34*v*Math.sin(u*f*1.9+1),y=310+A*Math.sin(u*f)*(1-.25*Math.cos(u*.03))+20*v*v*Math.sin(u*f*2.3+.6);d+=(i?'L':'M')+f1(x)+','+f1(y)}
+  return `<defs><linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="240" x2="560" y1="0" y2="0"><stop offset="0" stop-color="${c1}" stop-opacity=".5"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="${c2}" stop-opacity=".5"/></linearGradient></defs><path d="${d}" fill="none" stroke="${c2}" stroke-width="${f1(24-6*v)}" stroke-linecap="round" stroke-linejoin="round" opacity=".3"/><path d="${d}" fill="none" stroke="url(#${g})" stroke-width="${f1(8-2*v)}" stroke-linecap="round" stroke-linejoin="round"/>`},
+ e(v){const B=[[0,58,34],[-62,40,30],[60,36,32],[-28,-4,30],[34,-10,28],[-88,-14,24],[92,-20,24],[4,-64,26]],H=[232,262,334,28,286,208,350,44];let df='',o2='';
+  B.forEach(([x,y,r],i)=>{const o=clamp(v*8.5-i);if(o<=0)return;const g=gid();df+=`<radialGradient id="${g}" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".98"/><stop offset=".4" stop-color="${hslc(H[i],88,70)}" stop-opacity=".95"/><stop offset="1" stop-color="${hslc(H[i]+16,70,44)}" stop-opacity=".9"/></radialGradient>`;o2+=`<circle cx="${400+x}" cy="${f1(322+y-(1-o)*46)}" r="${f1(r*(.6+.4*o))}" fill="url(#${g})" opacity="${f2(o)}"/>`});
+  return `<defs>${df}</defs>`+o2+`<path d="M246,296 Q246,430 400,430 Q554,430 554,296" fill="url(#gl)" stroke="url(#gs)" stroke-width="3"/><ellipse cx="400" cy="296" rx="154" ry="16" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2"/>`},
+ f(v){const g=gid(),h=30+190*v,lf=clamp(v*1.5-.25),top=420-h,leaf=(sx)=>`<path transform="translate(400 ${f1(top+10)}) rotate(${f1(sx*(18+44*lf))}) scale(${f2(sx*lf)} ${f2(lf)})" d="M0,0 Q46,-30 92,-6 Q50,26 0,0Z" fill="url(#${g})"/>`;
+  return `<defs><linearGradient id="${g}" x1="0" x2="1" y1="1" y2="0"><stop offset="0" stop-color="#6fe0a8"/><stop offset="1" stop-color="#eafff2"/></linearGradient></defs>`
+  +`<ellipse cx="400" cy="428" rx="${f1(150-40*v)}" ry="${f1(34-12*v)}" fill="#fff" opacity="${f2(.2-.08*v)}"/><ellipse cx="400" cy="424" rx="${f1(64-20*v)}" ry="${f1(30-10*v)}" fill="url(#gl)" stroke="url(#gs)" stroke-width="2"/>`
+  +`<path d="M400,424 Q${f1(400+26*Math.sin(v*3))},${f1(424-h*.5)} 400,${f1(top)}" fill="none" stroke="url(#${g})" stroke-width="${f1(9+4*v)}" stroke-linecap="round"/>`+(lf>0?leaf(1)+leaf(-1):'')
+  +`<circle cx="400" cy="${f1(top)}" r="${f1(7+7*v)}" fill="#f2fff6" opacity="${f2(.5+.5*v)}"/>`}};
+/* choices: one unbroken band of glass along the bottom rim, its colour running from the first choice to the last (a scale reads low to high,
+   a verdict runs through the three verdict colours). There are no separate pieces; a touch picks the place under it. */
+function wedges(labels,sel,act,o={}){const n=labels.length,tot=o.tot||(n>=5?146:n===4?140:n===3?132:96),sp=tot/n,r0=o.r0||262,r1=372,rm=(r0+r1)/2,wd=r1-r0,start=180+tot/2,gd=gid(),pad=wd/2/rm*57.3*.6,
+  xL=P(start,rm)[0],xR=P(start-tot,rm)[0],num=labels.every(l=>/^\d$/.test(l));
+ const stops=o.marks?o.marks.map((c,i)=>`<stop offset="${f1(100*(i+.5)/n)}%" stop-color="${c}" stop-opacity=".82"/>`).join('')
+  :`<stop offset="0" stop-color="${PAL.t2}" stop-opacity=".95"/><stop offset=".5" stop-color="${PAL.ac}" stop-opacity=".42"/><stop offset="1" stop-color="${PAL.ac}" stop-opacity=".96"/>`;
+ let s=`<defs><linearGradient id="${gd}" gradientUnits="userSpaceOnUse" x1="${f1(xL)}" x2="${f1(xR)}" y1="0" y2="0">${stops}</linearGradient></defs>`
+  +`<path d="${arcD(rm,start-tot+pad,start-pad)}" fill="none" stroke="url(#${gd})" stroke-width="${wd}" stroke-linecap="round"/><path d="${arcD(r0+5,start-tot+pad*.4,start-pad*.4)}" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2" stroke-linecap="round"/>`;
+ return s+labels.map((l,i)=>{const a1=start-i*sp,a0=a1-sp,m=(a0+a1)/2,[x,y]=P(m,rm),k=n>1?i/(n-1):1,ink=o.marks?PAL.on:k>.5?PAL.on:PAL.tx;
+  HITS.push({seg:1,r0:r0-10,r1:400,a0,a1,act:()=>act(i)});
+  if(o.signs)return vSign(i,x,y,21,ink);
+  if(/^\d$/.test(l))return T(x,y+15,42,l,ink,W().big,NUM);
+  const ko=/[가-힣]/.test(l),lines=wrap(l,ko?5:n>=4?7:10).slice(0,2),sz0=ko?(n>=4?28:33):(n>=4?27:31),lean=Math.abs(x-C)/rm,room=Math.min(sp*rm*.01745,lean>.3?wd/lean:999)-18,sz=Math.min(sz0,Math.max(18,room/(Math.max(...lines.map(t=>t.length))*(ko?1.02:.6))));
+  return lines.map((t,j)=>T(x,y+sz*.36+(j-(lines.length-1)/2)*sz*1.12,sz,t,ink,W().ttl,'class="ttl"')).join('')}).join('')}
 /* a smaller button, and a small label on a coloured tag */
-const pill=(x,y,w,h,label,act,o={})=>{HITS.push({rect:1,x:x-8,y:y-8,w:w+16,h:h+16,act});const z=o.size||28;return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}" fill="${o.fill||PAL.t2}"/>`+T(x+w/2,y+h/2+z*.36,z,label,o.ink||PAL.tx,W().ttl,'class="ttl"')};
-const tag=(x,y,label,fill,ink,z=20)=>{const w=Math.max(84,[...label].reduce((a,c)=>a+(/[가-힣]/.test(c)?1:.6),0)*z+36);return `<rect x="${f1(x-w/2)}" y="${f1(y-z*.95)}" width="${f1(w)}" height="${f1(z*1.9)}" rx="${f1(z*.95)}" fill="${fill}"/>`+T(x,y+z*.36,z,label,ink,W().ttl,'class="ttl"')};
+const pill=(x,y,w,h,label,act,o={})=>{HITS.push({rect:1,x:x-8,y:y-8,w:w+16,h:h+16,act});const z=o.size||28;return glass(x,y,w,h)+T(x+w/2,y+h/2+z*.36,z,label,o.ink||PAL.tx,W().ttl,'class="ttl"')};
+const tag=(x,y,label,fill,ink,z=20)=>{const w=Math.max(84,[...label].reduce((a,c)=>a+(/[가-힣]/.test(c)?1:.6),0)*z+36);return glass(x-w/2,y-z*.95,w,z*1.9)+T(x,y+z*.36,z,label,PAL.tx,W().ttl,'class="ttl"')};
+/* a task's minutes on a glass chip, with its axis beside it as that axis' primitive */
+const axChip=(x,y,t)=>im(axTok(t.axis),x,y+2,54,{id:'axc',z:85,snap:1});
 /* working: the field's lighter colour rises like water as the time goes; e = share of the time gone */
-const waveY=e=>560-500*Math.max(0,Math.min(1,e));
+const waveY=e=>770-760*Math.max(0,Math.min(1,e));
 const WAVE='M-800 0'+' q100 -26 200 0 t200 0'.repeat(7)+' V900 H-800Z';
 const clkParts=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return [String(Math.floor(s/60)),':'+String(s%60).padStart(2,'0')]};
 /* mood colour: valence runs blue, violet, pink, orange; arousal lifts or deepens it. The check-in field and the evening orbs share it. */
@@ -972,7 +1123,7 @@ const undecided=()=>MORPH;
 /* letting go takes the piece when it was lifted clear of the heap; lower than that it falls back */
 const dropOk=D=>D.y<452||D.y<D.y0-120;
 function slot(near,rest){const{x,y,r}=SLOT;return big(MORPH,x,y,2*r+30)+(near?`<circle cx="${x}" cy="${y}" r="${r+22}" fill="none" stroke="${PAL.ac}" stroke-width="5"/>`:'')}
-function putIn(id){const t=byId(id);if(!t)return;DRAG=null;S.box=t.id;S.el=0;S.mins=t.min;S.motiv=null;log('box.in',nm(t));go('start')}
+function putIn(id){const t=byId(id);if(!t)return;DRAG=null;S.box=t.id;S.el=0;S.mins=t.min;S.motiv=null;log('box.in',nm(t));log('box.start',`${nm(t)} · ${S.mins}${L(' min','분')}`);go('start')}
 /* ---------- taking a task: one timeline that carries the screen from the pile to the start ----------
    The old screen stays underneath (#old), the start screen is drawn above it and uncovered through a growing shape (#rv), the piece flies as a still (#fx),
    and the blob that was in the middle fades as a still (#ghost) while the live one comes in. */
@@ -983,10 +1134,10 @@ window.__fx=ms=>{if(FX)fxSet(FX.t+ms);return !!FX};
 function startTask(id,from){const t=byId(id);if(!t)return;if(STILL||!from||FX){putIn(id);return}
  const T0=target(),tg={x:T0.x,y:T0.y},sz0=pr(t,1)*3.3,k=FXK,gh=document.getElementById('ghost'),old=document.getElementById('old'),fx=document.getElementById('fx'),rv=document.getElementById('rv');
  const sp=SP.get('p:'+id)||null,rest=[...SP.values()].filter(q=>q!==sp);for(const q of SP.values()){q.fx=1;q.o0=q.op;q.y0=q.y}if(sp){sp.x=from.x;sp.y=from.y;sp.s=sz0;sp.el.style.zIndex=90}
- DRAG={id,x:from.x,y:from.y,x0:from.x,y0:from.y,hide:1};const sq=SREQ;render();old.innerHTML=g.innerHTML.replace(/ id="[^"]*"/g,'');
+ DRAG={id,x:from.x,y:from.y,x0:from.x,y0:from.y,hide:1};const sq=SREQ;render();old.innerHTML=g.innerHTML.replace(/ id="((?:tp|mn|d)\d+)"/g,' data-k="$1"').replace(/ id="[^"]*"/g,'').replace(/ data-k="([^"]*)"/g,' id="o-$1"').replace(/(url\(#|url\(&quot;#|href="#)((?:tp|mn|d)\d+)/g,'$1o-$2');
  let shot='';try{if(LV&&liveC.style.display!=='none'){LV.render();shot=liveC.toDataURL()}}catch(e){}
  if(shot){gh.src=shot;for(const q of['left','top','width','height'])gh.style[q]=liveC.style[q];gh.style.mixBlendMode=TH.blend;gh.style.opacity='1';gh.style.transform='';gh.style.display='block'}
- DRAG=null;HSEL=null;S.box=t.id;S.el=0;S.mins=t.min;S.motiv=null;log('box.in',nm(t));S.scr='start';dispMins=null;save();render();if(sp)sp.el.style.zIndex=90;
+ DRAG=null;HSEL=null;S.box=t.id;S.el=0;S.mins=t.min;S.motiv=null;log('box.in',nm(t));log('box.start',`${nm(t)} · ${S.mins}${L(' min','분')}`);S.scr='start';dispMins=null;save();render();if(sp)sp.el.style.zIndex=90;
  const c=k==='c'?{x:from.x,y:from.y}:tg,R=Math.max(...[[0,0],[800,0],[0,800],[800,800]].map(q=>Math.hypot(q[0]-c.x,q[1]-c.y)))*.76+20;
  rv.innerHTML=k==='b'?`<path d="${WAVE}"/>`:`<circle cx="${f1(c.x)}" cy="${f1(c.y)}" r="0"/>`;g.setAttribute('clip-path','url(#rv)');
  fx.innerHTML=k==='c'?[0,1].map(()=>`<circle cx="${f1(c.x)}" cy="${f1(c.y)}" r="0" fill="none" stroke="${PAL.ac}" stroke-width="4"/>`).join(''):'';
@@ -1002,10 +1153,10 @@ function startTask(id,from){const t=byId(id);if(!t)return;if(STILL||!from||FX){p
   else{const p=io(ez(u,80,520));put(lr(from.x,400,p),lr(from.y,250,p),lr(sz0,BIG,p),1-ez(u,500,680));
    go=1-ez(u,0,200);clip.setAttribute('r',f1(R*o3(ez(u,40,700))));rings.forEach((r,i)=>{const q=ez(u,i*110,620+i*110);r.setAttribute('r',f1(R*o3(q)*(1.04+.05*i)));r.setAttribute('opacity',(.7*(1-q)).toFixed(3))});lo=ez(u,430,620)}
   gh.style.opacity=go.toFixed(3);gh.style.transform=`scale(${gs.toFixed(3)})`;liveC.style.opacity=lo.toFixed(3);liveC.style.transform=ls===1?'':`scale(${ls.toFixed(3)})`;
-  const d=k==='a'?0:40;if(inN)inN.setAttribute('opacity',ez(u,420+d,760+d).toFixed(3));
+  const d=k==='a'?0:40;numEl.style.opacity=ez(u,300+d,560+d).toFixed(3);
   if(inT){const q=ez(u,520+d,860+d);inT.setAttribute('opacity',q.toFixed(3));inT.setAttribute('transform',`translate(0 ${f1(18*(1-o3(q)))})`)}
   if(inW)inW.setAttribute('transform',`translate(0 ${f1(170*(1-o3(ez(u,560+d,1000))))})`)};
-fxRun(steps,1000,()=>{for(const q of [...SP.values()])if(q.fx){q.el.remove();SP.delete(q.id)}old.innerHTML='';fx.innerHTML='';rv.innerHTML='';g.removeAttribute('clip-path');gh.style.display='none';gh.removeAttribute('src');liveC.style.transition='';liveC.style.opacity='1';liveC.style.transform='';
+fxRun(steps,1000,()=>{for(const q of [...SP.values()])if(q.fx){q.el.remove();SP.delete(q.id)}old.innerHTML='';fx.innerHTML='';rv.innerHTML='';g.removeAttribute('clip-path');gh.style.display='none';gh.removeAttribute('src');liveC.style.transition='';liveC.style.opacity='1';liveC.style.transform='';numEl.style.opacity='';
   for(const e of[inN,inT,inW])if(e){e.removeAttribute('opacity');e.removeAttribute('transform')}})}
 
 /* ---------- screens ----------
@@ -1015,21 +1166,25 @@ home:{get where(){return HOME==='a'?['Home: a blob that is not a task yet sits i
   :HOME==='c'?['Home: the next task on its own colour, its minutes behind it. The half-moon starts it. "Other tasks" at the top opens the pile.','홈: 다음 할 일이 그 일의 색 위에 있고, 예정 시간이 뒤에 깔려 있어요. 아래 반달을 누르면 시작해요. 위의 "다른 일"은 더미를 열어요.']
   :['Home: the time lies huge behind a blob that is not a task yet. The half-moon at the bottom opens the pile (the check-in comes first if it is still due). "Today" at the top opens today\'s review. Left alone, only the clock and the blob stay.','홈: 시각이 크게 깔리고, 그 앞의 덩어리는 아직 어떤 일도 아니에요. 아래 반달을 누르면 더미가 열려요(체크인을 아직 안 했으면 거기부터). 위의 "오늘"은 오늘 돌아보기. 한동안 안 만지면 시계와 덩어리만 남아요.']},
  face(){const d=new Date(),clock=`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`,u=undecided(),a=HOME==='a';
-  return ground()+huge(318,clock.length>4?208:250,clock,PAL.gh)+(u?big(u,400,a?HS.y:372,a?310:400):'')},
- today(){return pill(322,HOME==='a'?56:74,156,50,L('Today','오늘'),()=>go(S.ck[S.phase]?'eve':'grid'),{size:21,fill:PAL.t1,ink:PAL.dim})},
+  return ground()+(this.idle()?huge(318,clock.length>4?208:250,clock):'')+(u?big(u,400,a?HS.y:372,a?310:400):'')},
+ /* the face with the clock shows when nothing can be picked: before the check-in, in the evening, with an empty pile, or after being left alone.
+    Whenever tasks can be picked (also right after a verdict or after putting one back) this is the pile screen, without the clock. */
+ idle(){return HOME!=='a'||asleep||!S.ck[S.phase]||S.phase==='pm'||!pile().length},
+ today(){const y=HOME==='a'?56:74,V=S.verdicts.slice(-5),n=Math.max(3,V.length),w=40+n*24;HITS.push({rect:1,x:400-w/2-10,y:y-10,w:w+20,h:62,act:()=>go(S.ck[S.phase]?'eve':'grid')});
+  return glass(400-w/2,y,w,42)+Array.from({length:n},(_,i)=>{const v=V[i],x=400+(i-(n-1)/2)*24;return v?vSign(v.v==='Done'?0:v.v==='Doing'?1:2,x,y+21,8,TH.verd[v.v==='Done'?0:v.v==='Doing'?1:2]):`<circle cx="${x}" cy="${y+21}" r="3.5" fill="${PAL.dim}" opacity=".7"/>`}).join('')},
  draw(){const due=!S.ck[S.phase],pm=S.phase==='pm',nx=pile()[0];
   if(HOME==='c'&&!due&&!pm&&nx){const t=nx,mm=Math.round(t.min/5)*5;
    return ground()+huge(336,mm>=100?260:330,String(mm))+big(t,400,250,300)+ttl(400,440,36,short(nm(t)))+T(400,480,22,L(`${mm} min · Next up`,`${mm}분 · 다음 할 일`),PAL.dim,600)
    +`<g id="chrome" opacity="${asleep?0:1}">`+pill(302,62,196,50,L('Other tasks','다른 일'),()=>go('pick'),{size:21,fill:PAL.t1,ink:PAL.dim})+moon(L('Start','시작'),()=>startTask(t.id,{x:400,y:250}))+`</g>`}
   let s=this.face()+`<g id="chrome" opacity="${asleep?0:1}">`;const PL=pile();
   if(HOME!=='a'||due||pm||!PL.length){
-   s+=this.today()+(HOME==='a'&&!due&&!pm?T(400,520,24,L('Nothing is left for today','오늘 할 일이 남아 있지 않아요'),PAL.dim,600):'')
-    +moon(due?L('Check in','체크인'):pm?L('Review','돌아보기'):HOME==='a'?L('Wrap up','마무리'):L('Start','시작'),()=>SCR.home.center());return s+`</g>`}
+   s+=this.today()
+    +(due&&CK!=='w'?invite(()=>SCR.home.center()):moon(due?L('Check in','체크인'):'',()=>SCR.home.center(),due?{}:{sign:(x,y,c)=>crescent(x,y,24,c)}));return s+`</g>`}
   const dg=DRAG&&!DRAG.hide?DRAG:null,H=heap(dg?PL.filter(t=>t.id!==dg.id):PL),near=!!dg&&dropOk(dg);
   if(near)s+=`<circle cx="${HS.x}" cy="${HS.y+14}" r="${HS.r-8}" fill="none" stroke="${PAL.ac}" stroke-width="5" opacity=".9"/>`;
   if(!asleep)for(const p of H){s+=im(p.t,p.x,p.y,p.r*2.7,{id:'p:'+p.t.id,drop:1,op:dg?.6:1});HITS.push({c:1,x:p.x,y:p.y,r:p.r,act:()=>startTask(p.t.id,{x:p.x,y:p.y})})}
-  if(dg){const t=byId(dg.id),sp=t&&TH.tone(hueOf(t));if(t)s+=im(t,dg.x,dg.y,pr(t,1)*3.5,{id:'p:'+t.id,snap:1,z:80})+ttl(400,78,28,short(nm(t),L(24,14)))+tag(400,112,L(`${t.min} min · ${AXES[t.axis].label}`,`${t.min}분 · ${AXES[t.axis].ko}`),sp.ac,sp.on)}
-  else s+=this.today()+(PL.length>12?T(400,770,15,L(`+${PL.length-12} more`,`외 ${PL.length-12}개`),PAL.faint,700):'');
+  if(dg){const t=byId(dg.id);if(t)s+=im(t,dg.x,dg.y,pr(t,1)*3.5,{id:'p:'+t.id,snap:1,z:80})+ttl(400,78,28,short(nm(t),L(24,14)))+axChip(400,116,t)}
+  else s+=this.today();
   if(S.stage>=3){s+=`<circle cx="672" cy="262" r="30" fill="${PAL.t1}"/><circle cx="672" cy="262" r="10" fill="${PAL.ac}"/>`;HITS.unshift({c:1,x:672,y:262,r:40,act:()=>go('disc')})}
   return s+`</g>`},
  piles(){return HOME==='a'&&S.ck[S.phase]&&S.phase!=='pm'&&pile().length>0},
@@ -1043,16 +1198,32 @@ home:{get where(){return HOME==='a'?['Home: a blob that is not a task yet sits i
   /* the middle blob is "whatever comes next": tapping it takes the piece lying on top of the heap */
   const p=heap(PL).find(p=>p.t.id===PL[0].id);if(p)startTask(p.t.id,{x:p.x,y:p.y})}},
 grid:{where:['Check-in step 1: the affect grid. The whole circle is a colour field. Left is unpleasant, right is pleasant, up is active, down is calm. Tap once where your mood is now. Swipe down to skip.','체크인 1단계: 정동 격자. 원 전체가 색 면이에요. 왼쪽은 불쾌, 오른쪽은 쾌, 위는 활성, 아래는 차분. 지금 기분 자리를 한 번 눌러요. 위에서 아래로 쓸면 건너뛰기.'],
- draw(){const m=S.mood[S.phase];HITS.push({pad:1,r:330,act:(x,y)=>{S.mood[S.phase]=[+((x-C)/330).toFixed(2),+((C-y)/330).toFixed(2)];log('checkin.grid',`${S.phase} v=${S.mood[S.phase][0]} a=${S.mood[S.phase][1]}`);render();setTimeout(()=>{if(S.scr==='grid')go('ask')},380)}});
+ draw(){const m=S.mood[S.phase];HITS.push({pad:1,r:330,act:(x,y)=>{S.mood[S.phase]=[+((x-C)/330).toFixed(2),+((C-y)/330).toFixed(2)];log('checkin.grid',`${S.phase} v=${S.mood[S.phase][0]} a=${S.mood[S.phase][1]}`);render();setTimeout(()=>{if(S.scr!=='grid')return;if(CK==='a'){S.ck[S.phase]='done';go(S.phase==='am'?'pick':'eve')}else{S.cv=null;go('ask')}},CK==='w'?380:620)}});
   const e='letter-spacing="3"',w='#ffffff';
   return ground()+`<circle cx="400" cy="400" r="326" fill="url(#gh)"/><circle cx="400" cy="400" r="326" fill="url(#${LOOK==='gradient'?'gvl':'gv'})"/>`
-  +arcText(S.phase==='am'?L('MORNING · TAP WHERE YOUR MOOD IS NOW','아침 · 지금 기분 자리를 한 번 눌러요'):L('EVENING · TAP WHERE YOUR MOOD IS NOW','저녁 · 지금 기분 자리를 한 번 눌러요'),0,344,20,MID,700)
+  +(CK==='w'?''
+   +arcText(S.phase==='am'?L('MORNING · TAP WHERE YOUR MOOD IS NOW','아침 · 지금 기분 자리를 한 번 눌러요'):L('EVENING · TAP WHERE YOUR MOOD IS NOW','저녁 · 지금 기분 자리를 한 번 눌러요'),0,344,20,MID,700)
   +T(400,116,L(17,19),L('ACTIVE','활성'),w,700,e+' opacity=".85"')+T(400,704,L(17,19),L('CALM','차분'),w,700,e+' opacity=".8"')+T(L(166,116),406,L(17,19),L('UNPLEASANT','불쾌'),w,700,e+' opacity=".85"')+T(L(650,686),406,L(17,19),L('PLEASANT','쾌'),w,700,e+' opacity=".85"')
+  :[[400,150,1.1],[300,210,1.5],[520,230,1.7],[230,330,2.6],[590,360,2.9],[410,400,3.4],[300,500,4.6],[540,520,5.2],[400,620,6.6],[250,600,7.4]].map(([x,y,t],i)=>`<circle cx="${x}" cy="${y}" r="${i%3?5:7}" fill="#fff" opacity=".5" style="animation:mote ${t}s linear infinite"/>`).join('')
+   +grab())
   +(m?`<circle cx="${C+m[0]*330}" cy="${C-m[1]*330}" r="30" fill="none" stroke="#fff" stroke-width="5"/><circle cx="${C+m[0]*330}" cy="${C-m[1]*330}" r="13" fill="#fff"/>`:'')
-  +arcText(L('SWIPE DOWN TO SKIP','위에서 아래로 쓸면 건너뛰기'),180,374,L(15,16),FAINT)},
+  +(CK==='w'?arcText(L('SWIPE DOWN TO SKIP','위에서 아래로 쓸면 건너뛰기'),180,374,L(15,16),FAINT):'')},
  back(){skipCheckin()}},
 ask:{where:['Check-in step 2: six questions. One question per screen; tap a piece at the bottom to answer. The dots at the top show how far you are. On a day you want to answer in words, use the phone.','체크인 2단계: 질문 여섯 개. 질문 하나에 화면 하나, 아래 조각을 눌러 답해요. 위의 점이 어디까지 왔는지 보여 줘요. 글로 답하고 싶은 날은 폰에서.'],
- draw(){const ord=[0,1,2,3,4,5].map(i=>(i+S.day+(S.phase==='pm'?3:0))%6),k=KEYS[ord[S.qi]],q=(LANG==='ko'?POOL_KO:POOL)[k][S.phase==='am'?0:1],lh=L(46,50),lines=wrap(q.q,L(22,11)).slice(0,4),y0=L(296,290)-(lines.length-1)*lh/2;
+ cur(){const ord=[0,1,2,3,4,5].map(i=>(i+S.day+(S.phase==='pm'?3:0))%6),k=KEYS[ord[S.qi]],q=POOL[k][S.phase==='am'?0:1];return {k,n:q.n5?5:q.opts.length}},
+ next(){S.qi++;S.cv=null;S.cp=null;if(S.qi>=6){S.ck[S.phase]='done';go(S.phase==='am'?'pick':'eve')}else render()},
+ /* letting go of the band is the answer: it is kept both as the continuous value and as the step the app's worded scale would give */
+ commit(v){const{k,n}=this.cur();S.cv=v;log('checkin.answer',`${S.phase} ${k}=${Math.round(v*(n-1))+1}/${n} v=${v.toFixed(2)}`);render();save();const q=S.qi;setTimeout(()=>{if(S.scr==='ask'&&S.qi===q)SCR.ask.next()},520)},
+ dragStart(x,y,r,a){return CK==='p'?(r>=BAND.r0-16&&a>90&&a<270?'band':null):CK==='g'&&y>=170?'fld':null},
+ drag(mode,x,y,r,a,ph){const v=mode==='band'?bandV(a):fldV(y);S.cp=[x,y];if(ph==='end')this.commit(v);else{S.cv=v;render()}},
+ draw(){const dots=c=>[0,1,2,3,4,5].map(i=>`<circle cx="${400+(i-2.5)*28}" cy="92" r="${i===S.qi?9:6}" fill="${c||(i<S.qi?PAL.ac:i===S.qi?PAL.tx:PAL.t2)}" ${c?`opacity="${i<S.qi?.95:i===S.qi?.95:.35}"`:''}/>`).join('');
+  if(CK==='p'){const{k}=this.cur(),on=S.cv!=null,v=on?S.cv:.5;HITS.push({seg:1,r0:BAND.r0-16,r1:400,a0:90,a1:270,act:(x,y)=>SCR.ask.commit(bandV(polar(x,y)[1]))});
+   return ground()+dots()+grab()+`<g opacity="${on?1:.82}" transform="translate(400 306) scale(1.26) translate(-400 -306)">${PIC[k](v)}</g>`+band(v,on)}
+  if(CK!=='w'){const{k}=this.cur(),on=S.cv!=null,cl=gid(),cp=S.cp||[400,400];HITS.push({pad:1,r:400,act:(x,y)=>{if(y<170)return;S.cp=[x,y];SCR.ask.commit(fldV(y))}});
+   /* untouched, the field drifts between a low and a high state and the ring rides up and down: that is the whole invitation */
+   return `<defs><clipPath id="${cl}"><circle cx="400" cy="400" r="400"/></clipPath></defs><g clip-path="url(#${cl})" class="fin">`+(on?FLD[k](S.cv):FLD[k](.24)+`<g style="animation:xf 2.4s ease-in-out infinite alternate">${FLD[k](.78)}</g>`)+`</g>`
+    +dots('#fff')+grab()+(on?ringAt(cp[0],cp[1]):`<g style="animation:updn 2.4s ease-in-out infinite alternate">${ringAt(400,420)}</g>`)}
+  const ord=[0,1,2,3,4,5].map(i=>(i+S.day+(S.phase==='pm'?3:0))%6),k=KEYS[ord[S.qi]],q=(LANG==='ko'?POOL_KO:POOL)[k][S.phase==='am'?0:1],lh=L(46,50),lines=wrap(q.q,L(22,11)).slice(0,4),y0=L(296,290)-(lines.length-1)*lh/2;
   const labels=q.n5?['1','2','3','4','5']:q.opts;
   return ground()+[0,1,2,3,4,5].map(i=>`<circle cx="${400+(i-2.5)*28}" cy="118" r="${i===S.qi?9:6}" fill="${i<S.qi?PAL.ac:i===S.qi?PAL.tx:PAL.t2}"/>`).join('')
   +lines.map((l,i)=>ttl(400,y0+i*lh,L(36,39),l)).join('')
@@ -1061,12 +1232,12 @@ ask:{where:['Check-in step 2: six questions. One question per screen; tap a piec
   +wedges(labels,-1,i=>{log('checkin.answer',`${S.phase} ${k}=${i+1}/${labels.length}`);S.qi++;if(S.qi>=6){S.ck[S.phase]='done';toast(L('Thanks, that took about 40 seconds','고마워요, 40초쯤 걸렸어요'));go(S.phase==='am'?'pick':'eve')}else render()})},
  back(){skipCheckin()}},
 pick:{where:['The pile: today\'s tasks lie heaped at the bottom, as in the app. Tap one to see its name. Drag it up into the slot (or tap the slot) to take it; the motivation question comes next, then it starts. Hold the middle to wrap up the day. Swipe down from the top for the start screen.','더미: 오늘 할 일이 앱처럼 아래에 쌓여 있어요. 하나를 누르면 이름이 보여요. 위쪽 칸으로 끌어다 넣으면(또는 칸을 누르면) 그 일을 잡아요. 이어서 동기를 묻고, 답하면 시작해요. 가운데를 길게 누르면 하루 마무리, 위에서 아래로 쓸면 시작 화면.'],
- draw(){const PL=pile(),n=PL.length;if(!n)return ground()+ttl(400,340,40,L('The pile is empty','더미가 비었어요'))+T(400,386,22,L('Nothing is left for today','오늘 할 일이 남아 있지 않아요'),PAL.dim,600)+moon(L('Wrap up','마무리'),()=>SCR.pick.long());
+ draw(){const PL=pile(),n=PL.length;if(!n)return ground()+moon('',()=>SCR.pick.long(),{sign:(x,y,c)=>crescent(x,y,24,c)});
   if(!PL.some(t=>t.id===S.sel))S.sel=PL[0].id;const H=heap(PL),sel=byId(S.sel),sp=TH.tone(hueOf(sel)),near=!!DRAG&&!DRAG.hide&&dropOk(DRAG);
   let s=ground()+slot(near,!DRAG);
   for(const p of H){const on=p.t.id===S.sel;if(DRAG&&DRAG.id===p.t.id)continue;
    s+=im(p.t,p.x,p.y,p.r*(on&&!DRAG?3.05:2.7),{id:'p:'+p.t.id,drop:1,op:on||DRAG?1:.8});HITS.push({c:1,x:p.x,y:p.y,r:p.r,act:()=>{S.sel=p.t.id;render()}})}
-  s+=ttl(400,372,36,short(nm(sel)))+tag(400,414,L(`${sel.min} min · ${AXES[sel.axis].label}`,`${sel.min}분 · ${AXES[sel.axis].ko}`),sp.ac,sp.on);
+  s+=ttl(400,372,36,short(nm(sel)))+axChip(400,416,sel);
   if(DRAG&&!DRAG.hide){const t=byId(DRAG.id);if(t)s+=im(t,DRAG.x,DRAG.y,pr(t,1)*3.3,{id:'p:'+t.id,snap:1,z:80})}
   HITS.push({c:1,x:SLOT.x,y:SLOT.y,r:SLOT.r+12,act:()=>SCR.pick.center()});
   if(S.stage>=3){s+=`<circle cx="640" cy="214" r="32" fill="${PAL.t1}"/><circle cx="640" cy="214" r="11" fill="${PAL.ac}"/>`;HITS.unshift({c:1,x:640,y:214,r:42,act:()=>go('disc')})}
@@ -1077,37 +1248,37 @@ pick:{where:['The pile: today\'s tasks lie heaped at the bottom, as in the app. 
  center(){const PL=pile();if(!PL.length)return;const p=heap(PL).find(p=>p.t.id===S.sel);startTask(S.sel,p?{x:p.x,y:p.y}:null)},
  long(){S.phase='pm';log('day.evening',L('wrap up the day','하루 마무리'));go(S.ck.pm?'eve':'grid')},
  back(){go('home')}},
-start:{where:['Taken: the screen turns the task\'s own colour and its minutes lie huge behind it. One motivation rating at the bottom; the clock starts when you answer. From stage 2, drag along the upper arc to set the work time first (the lighter stretch is the range the AI allows). Swipe down to put it back on the pile.','잡은 뒤: 화면이 그 일의 색으로 바뀌고, 예정 시간이 크게 깔려요. 아래에서 동기 하나를 답하면 그때 시계가 돌아요. 단계 2부터는 먼저 위쪽 호를 끌어 작업 시간을 정할 수 있어요(밝은 구간 = AI가 허용한 범위). 위에서 아래로 쓸면 더미로 돌려놓기.'],
+start:{where:['Taken: the screen turns the task\'s own colour and its minutes lie huge behind it. The clock is already running, as in the app; one motivation rating at the bottom takes you to the work screen. From stage 2, drag along the upper arc to set the work time first (the lighter stretch is the range the AI allows). Swipe down to put it back on the pile.','잡은 뒤: 화면이 그 일의 색으로 바뀌고, 예정 시간이 크게 깔려요. 앱처럼 잡는 순간부터 시계가 돌고, 아래에서 동기 하나를 답하면 일하는 화면으로 가요. 단계 2부터는 먼저 위쪽 호를 끌어 작업 시간을 정할 수 있어요(밝은 구간 = AI가 허용한 범위). 위에서 아래로 쓸면 더미로 돌려놓기.'],
  draw(){const t=box();if(!t)return '';const m=dispMins??S.mins,mm=Math.round(m/5)*5;let s=ground()+`<g id="inN">`+huge(336,mm>=100?260:330,String(mm))+`</g>`;
   if(S.stage>=2){const[lo,hi]=range(t),[kx,ky]=P(angOfMin(m),352);s+=`<path d="${arcD(352,300,60)}" fill="none" stroke="${PAL.t1}" stroke-width="16" stroke-linecap="round"/><path d="${arcD(352,angOfMin(lo),angOfMin(hi))}" fill="none" stroke="${PAL.t2}" stroke-width="16" stroke-linecap="round"/>`
    +`<circle cx="${f1(kx)}" cy="${f1(ky)}" r="23" fill="${PAL.ac}"/>`}
-  return s+big(t,400,250,300)+`<g id="inT">`+ttl(400,440,36,short(nm(t)))+T(400,480,22,L(`${mm} min · How motivated are you?`,`${mm}분 · 동기는 어느 정도예요?`),PAL.dim,600)+`</g><g id="inW">`
-  +wedges(['1','2','3','4','5'],-1,i=>{S.motiv=i+1;S.el=0;log('box.motiv',`${i+1}/5`);log('box.start',`${nm(t)} · ${S.mins}${L(' min','분')}`);go('work')})+`</g>`},
- dragStart(x,y,r,a){return S.stage>=2&&r>=270&&(a>=292||a<=68)?'time':null},
- drag(mode,x,y,r,a,ph){const t=box();if(!t)return;const[lo,hi]=range(t);let raw=Math.min(125,Math.max(0,minOfAng(a)));
+  return s+big(t,400,250,300)+`<g id="inT">`+ttl(400,452,36,short(nm(t)))+`</g><g id="inW">`+band(S.mv??.5,S.mv!=null)+`</g>`+(HITS.push({seg:1,r0:BAND.r0-16,r1:400,a0:90,a1:270,act:(x,y)=>SCR.start.motiv(bandV(polar(x,y)[1]))}),'')},
+ motiv(v){S.mv=v;S.motiv=Math.round(v*4)+1;log('box.motiv',`${S.motiv}/5 v=${v.toFixed(2)}`);render();setTimeout(()=>{if(S.scr==='start'){S.mv=null;go('work')}},380)},
+ dragStart(x,y,r,a){return S.stage>=2&&r>=270&&(a>=292||a<=68)?'time':r>=BAND.r0-16&&a>90&&a<270?'band':null},
+ drag(mode,x,y,r,a,ph){const t=box();if(!t)return;if(mode==='band'){const v=bandV(a);if(ph==='end')this.motiv(v);else{S.mv=v;render()}return}const[lo,hi]=range(t);let raw=Math.min(125,Math.max(0,minOfAng(a)));
   if(ph==='end'){S.mins=Math.round(Math.min(hi,Math.max(lo,raw))/5)*5;dispMins=null;log('box.mins',L(`${S.mins} min (allowed ${lo}–${hi})`,`${S.mins}분 (허용 ${lo}–${hi})`));save();render();return}
   dispMins=raw<lo?lo-(lo-raw)*.25:raw>hi?hi+(raw-hi)*.25:raw;render()},
  back(){const t=box();if(t)log('box.out',nm(t));S.box=null;go('pick')}},
-work:{where:['Working: only the blob, and the task\'s colour rising like water as the time goes. The time left is written in the water. Tap the screen and the name shows for a moment. Hold the centre to end early and go to the verdict.','일하는 중: 덩어리만 있고, 시간이 갈수록 그 일의 색이 물처럼 차올라요. 남은 시간은 물 안에 적혀 있어요. 화면을 누르면 이름이 잠깐 보였다 사라져요. 가운데를 길게 누르면 일찍 끝내고 판정으로.'],
- draw(){const t=box();if(!t)return '';const e=S.el/(S.mins*60000),[cm,cs]=clkParts(leftMs());
-  return ground()+`<g id="lvl" transform="translate(0 ${f1(waveY(e))})"><path class="wave" d="${WAVE}" fill="${PAL.t1}"/></g>`
-  +big(t,400,326,470,'class="float"')
-  +`<text x="400" y="706" font-size="${150*(F().numS||1)}" fill="${PAL.ac}" font-weight="${W().big}" text-anchor="middle" class="num" letter-spacing="-5"><tspan id="clkm">${cm}</tspan><tspan id="clks" font-size="${56*(F().numS||1)}" dx="6" letter-spacing="-1">${cs}</tspan></text>`
-  +`<g id="chrome" opacity="${asleep?0:1}">`+ttl(400,112,26,short(nm(t),L(26,16)),PAL.dim)+cap(400,752,L('HOLD TO END','길게 누르면 끝내기'),PAL.dim,15)+`</g>`},
+work:{where:['Working: no blob. The task\'s colour rises from the bottom as one soft gradient while the time goes, and the time left stands in the middle. Tap the screen and the name and the end button show for a moment. Tap End (or hold the middle) to stop and give the verdict; after the verdict you are back at the pile.','일하는 중: 덩어리는 없어요. 시간이 갈수록 그 일의 색이 아래에서 부드러운 그라데이션으로 차오르고, 남은 시간이 가운데에 있어요. 화면을 누르면 이름과 끝내기 버튼이 잠깐 보여요. 끝내기를 누르면(또는 가운데를 길게 누르면) 멈추고 판정으로 가고, 판정한 뒤에는 무더기 화면으로 돌아가요.'],
+ draw(){const t=box();if(!t)return '';const e=S.el/(S.mins*60000),[cm,cs]=clkParts(leftMs()),a=gid(),b=gid(),c=gid(),z=F().numS||1;
+  return ground()+`<defs><linearGradient id="${a}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${PAL.ac}" stop-opacity="0"/><stop offset=".09" stop-color="${PAL.ac}" stop-opacity=".2"/><stop offset=".3" stop-color="${PAL.ac}" stop-opacity=".4"/><stop offset="1" stop-color="${PAL.ac}" stop-opacity=".62"/></linearGradient>${rgB(b,PAL.ac,.5)}${rgB(c,'#ffffff',.2)}</defs>`
+  +`<g id="lvl" transform="translate(0 ${f1(waveY(e))})"><rect x="-100" y="-170" width="1000" height="1800" fill="url(#${a})"/><circle class="drA" cx="230" cy="150" r="330" fill="url(#${b})"/><circle class="drB" cx="600" cy="330" r="300" fill="url(#${c})"/><circle class="drB" cx="330" cy="560" r="360" fill="url(#${b})"/></g>`
+  +`<text x="400" y="452" font-size="${190*z}" fill="${PAL.tx}" font-weight="${W().big}" text-anchor="middle" class="num" letter-spacing="-6"><tspan id="clkm">${cm}</tspan><tspan id="clks" font-size="${68*z}" dx="8" letter-spacing="-1" fill-opacity=".75">${cs}</tspan></text>`
+  +`<g id="chrome" opacity="${asleep?0:1}">`+ttl(400,236,30,short(nm(t),L(26,16)),PAL.tx)+(HITS.push({c:1,x:400,y:600,r:56,act:()=>SCR.work.long()}),'')+`<circle cx="400" cy="600" r="40" fill="url(#gl)" stroke="url(#gs)" stroke-width="1.5"/><rect x="387" y="587" width="26" height="26" rx="7" fill="${PAL.tx}"/></g>`},
  long(){log('box.end',L('ended early','일찍 끝냄'));go('verdict')}},
 verdict:{where:['Verdict: three equal pieces at the bottom. Done, Doing, Discarded. Discarded is a normal outcome too, so it is the same size as the others. Tapping one returns to the start screen.','판정: 아래에 같은 크기의 조각 세 개. Done, Doing, Discarded. Discarded도 정상 결과라 나머지와 같은 크기예요. 누르면 시작 화면으로 돌아가요.'],
  draw(){const t=box();if(!t)return '';const V=['Done','Doing','Discarded'];
-  return ground()+big(t,400,222,330)+ttl(400,420,38,L('How did it go?','어땠어요?'))+T(400,458,22,short(nm(t),L(30,18)),PAL.dim,600)
-  +wedges(V,-1,i=>verdict(V[i]),{tot:168,r0:244,marks:TH.verd})}},
+  return ground()+big(t,400,222,330)+ttl(400,432,32,short(nm(t),L(30,18)))
+  +wedges(V,-1,i=>verdict(V[i]),{tot:168,r0:244,marks:TH.verd,signs:1})}},
 disc:{where:['Balance disc (stage 3+): drag the dot and the mix of the pile shifts. In stage 3 only inside the dotted circle; from 4 the axis blobs move too; in 5 double-tap an axis to go inside. Swipe down to close.','균형 원판 (단계 3+): 점을 끌면 더미의 섞임이 바뀌어요. 단계 3은 점선 원 안에서만, 4부터 축 덩어리도 옮겨요, 5에선 축을 두 번 눌러 안으로. 위에서 아래로 쓸면 닫기.'],
- draw(){const a=S.inner;let s=ground()+`<circle cx="400" cy="400" r="318" fill="${PAL.t1}"/>`;
+ draw(){const a=S.inner;let s=ground()+`<circle cx="400" cy="400" r="318" fill="url(#gl)" stroke="url(#gs)" stroke-width="1.5"/>`;
   const dot=kp=>`<circle cx="${f1(kp[0])}" cy="${f1(kp[1])}" r="34" fill="none" stroke="${AC}" stroke-width="4" opacity=".45"/><circle cx="${f1(kp[0])}" cy="${f1(kp[1])}" r="18" fill="${AC}"/>`;
   if(a){const iw=innerW(a)||norm(Object.fromEntries(SUBS[a].map(p=>[p.id,1]))),kp=S.ipos[a]||[C,C];
-   SUBS[a].forEach((p,i)=>{const[x,y]=subPos(a,i);s+=im({axis:a,proj:p.id,burden:.45},x,y,104)+T(x,y+(y<C?-66:82),22,`${lb(p)} ${Math.round(iw[p.id]*100)}%`,PAL.tx,700)});
-   return s+cap(400,62,L(`INSIDE ${AXES[a].label}`.toUpperCase(),`${AXES[a].ko} 안쪽`))+dot(kp)+arcText(L('SWIPE DOWN FOR THE OUTER DISC','위에서 아래로 쓸면 바깥 원판'),180,374,L(15,16),FAINT)}
+   SUBS[a].forEach((p,i)=>{const[x,y]=subPos(a,i);s+=im({axis:a,proj:p.id,burden:.45},x,y,70+150*iw[p.id])+T(x,y+(y<C?-74:90),20,lb(p),PAL.dim,600)});
+   return s+im(axTok(a),400,96,64,{id:'axi'})+dot(kp)+grab()}
   const w=weights(),kp=knob();if(S.stage===3){const[ax,ay]=aiPoint();s+=`<circle cx="${f1(ax)}" cy="${f1(ay)}" r="80" fill="none" stroke="${AC}" stroke-width="3" stroke-dasharray="3 10" stroke-linecap="round"/>`}
-  AX.forEach(k=>{const[x,y]=axPos(k),rep={axis:k,proj:null,burden:.5,icon:window.TMBlob&&TMBlob.axisBlob?TMBlob.axisBlob(k,hsl2hex(AXES[k].h,62,66)):null};s+=im(rep,x,y,108)+T(x,y+(y<C-20?-66:84),22,`${lb(AXES[k])} ${Math.round(w[k]*100)}%`,PAL.tx,700)});
-  return s+cap(400,62,L('BALANCE BETWEEN TYPES','유형 간 균형'))+dot(kp)+arcText(S.stage>=5?L('DOUBLE-TAP AN AXIS: INSIDE · SWIPE DOWN TO CLOSE','축 두 번 탭: 안쪽 · 아래로 쓸면 닫기'):L('SWIPE DOWN TO CLOSE','위에서 아래로 쓸면 닫기'),180,374,L(15,16),FAINT)},
+  AX.forEach(k=>{const[x,y]=axPos(k);s+=im(axTok(k),x,y,74+170*w[k],{id:'ax:'+k})});
+  return s+dot(kp)+grab()},
  dragStart(x,y){const a=S.inner,kp=a?(S.ipos[a]||[C,C]):knob();if(Math.hypot(x-kp[0],y-kp[1])<70)return 'knob';
   if(!a&&S.stage>=4){const k=AX.find(k=>{const[p,q]=axPos(k);return Math.hypot(x-p,y-q)<66});if(k)return 'ax:'+k}
   if(a&&S.stage>=5){const i=SUBS[a].findIndex((p,i)=>{const[u,v]=subPos(a,i);return Math.hypot(x-u,y-v)<66});if(i>=0)return 'in:'+i}return null},
@@ -1124,14 +1295,14 @@ eve:{where:['Today\'s review: the blobs judged today stand in a row, in the orde
   V.forEach((v,i)=>{const t=byId(v.id);if(!t)return;const r=(i/per)|0,nr=Math.min(per,V.length-r*per),x=400+((i%per)-(nr-1)/2)*84,y=(rows>1?128:176)+r*92,col=TH.verd[v.v==='Done'?0:v.v==='Doing'?1:2];
    s+=im(t,x,y,88,{id:'v:'+t.id,op:v.v==='Discarded'?.4:1})+`<circle cx="${x}" cy="${y+46}" r="6" fill="${col}"/>`});
   const c=k=>S.verdicts.filter(v=>v.v===k).length,orb=(m,x)=>m?`<circle cx="${x}" cy="536" r="19" fill="${moodCol(m)}"/>`:`<circle cx="${x}" cy="536" r="17" fill="none" stroke="${PAL.t2}" stroke-width="4"/>`;
-  return s+(V.length?'':T(400,190,24,L('Nothing judged yet today','오늘 판정한 일이 아직 없어요'),PAL.dim,600))+huge(430,118,`${c('Done')} · ${c('Doing')} · ${c('Discarded')}`,PAL.tx)+cap(400,472,L('DONE · DOING · DISCARDED','끝냄 · 하는 중 · 버림'))
-  +orb(S.mood.am,356)+orb(S.mood.pm,444)+T(356,586,L(15,17),L('AM','아침'),DIMT,700,'class="cap"')+T(444,586,L(15,17),L('PM','저녁'),DIMT,700,'class="cap"')
-  +moon(S.phase==='am'?L('Wrap up','마무리'):L('Close the day','하루 닫기'),()=>SCR.eve.long())},
+  return s+['Done','Doing','Discarded'].map((k,i)=>T(270+i*130,420,104,String(c(k)),PAL.tx,W().big,`class="num" letter-spacing="-3"`)+vSign(i,270+i*130,462,10,TH.verd[i])).join('')
+  +orb(S.mood.am,356)+orb(S.mood.pm,444)
+  +moon('',()=>SCR.eve.long(),{sign:(x,y,c)=>crescent(x,y,24,c)})},
  long(){if(S.phase==='am'){S.phase='pm';log('day.evening',L('wrap up the day','하루 마무리'));go(S.ck.pm?'eve':'grid');return}
   log('day.close',L(`day ${S.day}, ${S.verdicts.length} verdicts`,`${S.day}일차 판정 ${S.verdicts.length}개`));S.day++;S.verdicts=[];S.ck={am:null,pm:null};S.mood={am:null,pm:null};S.phase='am';S.off=0;toast(L(`Now on day ${S.day}`,`${S.day}일차로 넘어갔어요`));go('home')},
  back(){go('home')}},
 };
-function skipCheckin(){S.ck[S.phase]='skip';log('checkin.skip',S.phase);toast(L('That is fine, enough for today','괜찮아요, 오늘은 여기까지만'));go(S.phase==='am'?'pick':'eve')}
+function skipCheckin(){S.ck[S.phase]='skip';log('checkin.skip',S.phase);S.cv=null;if(CK==='w')toast(L('That is fine, enough for today','괜찮아요, 오늘은 여기까지만'));go(S.phase==='am'?'pick':'eve')}
 function verdict(v){const t=box();if(!t)return;S.verdicts.push({id:t.id,v,at:Date.now(),mins:S.mins,motiv:S.motiv});log('box.verdict',`${nm(t)} · ${v}`);S.box=null;S.el=0;S.nV++;
  if(S.nV%2===0&&S.stage<5){S.stage++;log('stage.up',L(`stage ${S.stage}`,`단계 ${S.stage}`));toast(STAGE_MSG(S.stage))}go('home')}
 function go(n){DRAG=null;if(n==='pick'&&HOME==='a')n='home';if(n!=='home')HSEL=null;S.scr=n;if(n==='ask')S.qi=0;if(n!=='disc')S.inner=null;dispMins=null;save();render()}
@@ -1142,7 +1313,7 @@ const g=document.getElementById('g'),svg=document.getElementById('scr');
 document.addEventListener('tm-look',()=>{IMG.clear();applyTheme();render()});
 /* puts the look's ground, toast, hold ring and blob blending in place; the page chrome follows html[data-tm-look] in the stylesheet */
 function applyTheme(){pickTheme();document.documentElement.dataset.tmLook=LOOK;document.getElementById('gnd').innerHTML='';liveC.style.mixBlendMode=TH.blend;if(LV)LV.lookPaper=TH.paper;liveKey=''}
-function render(){if(!SCR[S.scr]||((S.scr==='start'||S.scr==='work'||S.scr==='verdict')&&!box()))S.scr=box()?'work':'home';HITS=[];TP=0;liveReq=null;
+function render(){if(!SCR[S.scr]||((S.scr==='start'||S.scr==='work'||S.scr==='verdict')&&!box()))S.scr=box()?'work':'home';HITS=[];TP=0;liveReq=null;NUMREQ=null;
  /* a screen about one task takes that task's colour; the rest stay on the neutral field */
  const one=(S.scr==='start'||S.scr==='work'||S.scr==='verdict')?box():S.scr==='home'&&HOME==='c'&&S.ck[S.phase]&&S.phase!=='pm'?pile()[0]:null;setPal(one?TH.tone(hueOf(one)):TH.base);
  document.getElementById('lp').setAttribute('stroke',PAL.ac);document.getElementById('dim').setAttribute('fill',PAL.g);
@@ -1150,29 +1321,29 @@ function render(){if(!SCR[S.scr]||((S.scr==='start'||S.scr==='work'||S.scr==='ve
 function applyLang(){document.documentElement.lang=LANG;document.title=L('Task Matter round device','Task Matter 원형 기기');
  svg.setAttribute('aria-label',L('Round device screen. Arrow keys move the pile, Enter taps the centre, Esc goes back','원형 기기 화면. 화살표로 더미 넘기기, Enter로 가운데 누르기, Esc로 뒤로'));
  document.querySelectorAll('[data-ko]').forEach(e=>{if(e.dataset.en==null)e.dataset.en=e.textContent;e.textContent=LANG==='ko'?e.dataset.ko:e.dataset.en})}
-function setLang(l,tell){if(l!=='ko'&&l!=='en')return;LANG=l;if(tell){try{if(window.TMLang)window.TMLang.set(l);else{localStorage.setItem('tm-lang',l);document.dispatchEvent(new CustomEvent('tm-lang',{detail:l}))}}catch(e){}}applyLang();render()}
-document.addEventListener('tm-lang',e=>{const l=(e.detail&&e.detail.lang)||e.detail||getLang();if(l&&l!==LANG)setLang(l)});
-addEventListener('storage',e=>{if(e.key==='tm-lang'&&e.newValue&&e.newValue!==LANG)setLang(e.newValue)});
+function setLang(l,tell){if(l!=='ko'&&l!=='en')return;LANG=l;if(tell){try{localStorage.setItem('tm-device-lang',l)}catch(e){}}applyLang();render()}
+addEventListener('storage',e=>{if(e.key==='tm-device-lang'&&(e.newValue==='ko'||e.newValue==='en')&&e.newValue!==LANG)setLang(e.newValue);if(e.key===AX_KEY){AXP=axPick();liveKey='';render()}});
+document.addEventListener('tm-axes',()=>{liveKey='';render()});
 function setFont(k){if(!FONTS[k])return;FKEY=k;try{localStorage.setItem('tm-device-font2',k)}catch(e){}applyFont();render()}
 function setHome(k){if(!HOMES[k]||FX)return;HOME=k;try{localStorage.setItem('tm-device-home2',k)}catch(e){}if(S.scr==='pick'&&k==='a')S.scr='home';liveKey='';wake();render()}
 function setWork(k){if(!WORKS[k])return;WORK=k;try{localStorage.setItem('tm-device-work',k)}catch(e){}liveKey='';wake();render()}
 function setFx(k){if(!FXS[k]||FX)return;FXK=k;try{localStorage.setItem('tm-device-fx2',k)}catch(e){}wake();render()}
 function side(){
  const seg=(id,tbl,cur,at)=>{document.getElementById(id).innerHTML=Object.entries(tbl).map(([k,o])=>`<button data-${at}="${k}" class="${k===cur?'on':''}" aria-pressed="${k===cur}">${k.toUpperCase()} · ${esc(o.n[LANG==='ko'?1:0])}</button>`).join('')};
- seg('homes',HOMES,HOME,'h');document.getElementById('homenote').textContent=HOMES[HOME].note[LANG==='ko'?1:0];seg('fxs',FXS,FXK,'x');document.getElementById('fxnote').textContent=FXS[FXK].note[LANG==='ko'?1:0];seg('works',WORKS,WORK,'w');document.getElementById('worknote').textContent=WORKS[WORK].note[LANG==='ko'?1:0];
+ seg('homes',HOMES,HOME,'h');document.getElementById('homenote').textContent=HOMES[HOME].note[LANG==='ko'?1:0];seg('fxs',FXS,FXK,'x');document.getElementById('fxnote').textContent=FXS[FXK].note[LANG==='ko'?1:0];seg('works',WORKS,WORK,'w');seg('cks',CKS,CK,'ck');document.getElementById('cknote').textContent=CKS[CK].note[LANG==='ko'?1:0];seg('nxs',NUMX,NX,'nx');document.getElementById('nxnote').textContent=NUMX[NX].note[LANG==='ko'?1:0];seg('nfs',NUMF,NF,'nf');document.getElementById('nfnote').textContent=NUMF[NF].note[LANG==='ko'?1:0];document.getElementById('worknote').textContent=WORKS[WORK].note[LANG==='ko'?1:0];
  document.getElementById('langs').innerHTML=[['en','English'],['ko','한국어']].map(([k,n])=>`<button data-l="${k}" class="${k===LANG?'on':''}" aria-pressed="${k===LANG}">${n}</button>`).join('');
  document.getElementById('fonts').innerHTML=Object.entries(FONTS).map(([k,f])=>`<button data-f="${k}" class="${k===FKEY?'on':''}" aria-pressed="${k===FKEY}">${k==='p'?'':k.toUpperCase()+' · '}${esc(f.name)}</button>`).join('');
  document.getElementById('fontnote').textContent=F().note[LANG==='ko'?1:0];
  document.getElementById('where').textContent=SCR[S.scr].where[LANG==='ko'?1:0];
  document.getElementById('stages').innerHTML=[1,2,3,4,5].map(i=>`<button data-s="${i}" class="${i===S.stage?'on':''}" aria-pressed="${i===S.stage}">${i}</button>`).join('');
  document.getElementById('log').innerHTML=S.log.length?S.log.map(([t,k,v])=>`<li>${esc(t)} <b>${esc(k)}</b> ${esc(v)}</li>`).join(''):`<li>${L('Nothing yet','아직 없음')}</li>`;paintAcct()}
-let toastT=0;function toast(m){document.getElementById('tt').textContent=m;document.getElementById('tr').setAttribute('fill',PAL.ac);document.getElementById('tt').setAttribute('fill',PAL.on);const w=Math.min(600,m.length*(/[\uac00-\ud7a3]/.test(m)?25:13.5)+70);const r=document.getElementById('tr');r.setAttribute('width',w);r.setAttribute('x',400-w/2);document.getElementById('toast').setAttribute('opacity','1');clearTimeout(toastT);toastT=setTimeout(()=>document.getElementById('toast').setAttribute('opacity','0'),2600)}
+let toastT=0;function toast(m){if(QS.get('words')!=='1'){const r=document.getElementById('rimp');r.style.animation='none';void r.getBoundingClientRect();r.style.animation='rimp 1.1s ease-out 1';return}document.getElementById('tt').textContent=m;document.getElementById('tr').setAttribute('fill',PAL.ac);document.getElementById('tt').setAttribute('fill',PAL.on);const w=Math.min(600,m.length*(/[\uac00-\ud7a3]/.test(m)?25:13.5)+70);const r=document.getElementById('tr');r.setAttribute('width',w);r.setAttribute('x',400-w/2);document.getElementById('toast').setAttribute('opacity','1');clearTimeout(toastT);toastT=setTimeout(()=>document.getElementById('toast').setAttribute('opacity','0'),2600)}
 const lpEl=document.getElementById('lp');const lpStart=()=>{lpEl.classList.remove('on');void lpEl.getBoundingClientRect();lpEl.classList.add('on')};const lpReset=()=>lpEl.classList.remove('on');
 
 /* ---------- gestures: center tap, ring rotate, ring segment tap, long press, swipe down, double tap ---------- */
 const pt=e=>{const r=svg.getBoundingClientRect();return [(e.clientX-r.left)/r.width*800,(e.clientY-r.top)/r.height*800]};
 let G=null,lastTap=null;
-svg.addEventListener('pointerdown',e=>{if(FX)return;const was=asleep;wake();if(was&&S.scr==='home')return;const[x,y]=pt(e),[r,a]=polar(x,y);if(r>400)return;try{svg.setPointerCapture(e.pointerId)}catch(_){}
+svg.addEventListener('pointerdown',e=>{if(FX)return;const was=asleep;wake();if(was&&(S.scr==='home'||S.scr==='work'))return;const[x,y]=pt(e),[r,a]=polar(x,y);if(r>400)return;try{svg.setPointerCapture(e.pointerId)}catch(_){}
  const sc=SCR[S.scr];G={x0:x,y0:y,r0:r,a,moved:false,mode:sc.dragStart?sc.dragStart(x,y,r,a):null};
  if(!G.mode&&sc.long&&r<230){G.lp=setTimeout(()=>{if(G){G.lpFired=true;lpReset();sc.long()}},650);lpStart()}});
 svg.addEventListener('pointermove',e=>{if(!G)return;const[x,y]=pt(e),[r,a]=polar(x,y),sc=SCR[S.scr],dx=x-G.x0,dy=y-G.y0;
@@ -1183,7 +1354,7 @@ svg.addEventListener('pointermove',e=>{if(!G)return;const[x,y]=pt(e),[r,a]=polar
 svg.addEventListener('pointerup',e=>{if(!G)return;const g0=G;G=null;clearTimeout(g0.lp);lpReset();if(g0.lpFired)return;const[x,y]=pt(e),[r,a]=polar(x,y),sc=SCR[S.scr];
  if(g0.moved){if(g0.mode==='rot')sc.rotate(0,'end');else if(g0.mode==='swipe'){if(y-g0.y0>100)sc.back()}else if(g0.mode&&sc.drag)sc.drag(g0.mode,x,y,r,a,'end');return}
  const now=performance.now();if(sc.dbl&&lastTap&&now-lastTap.t<340&&Math.hypot(x-lastTap.x,y-lastTap.y)<60){lastTap=null;sc.dbl(x,y);return}lastTap={t:now,x,y};
- for(const h of HITS){if(h.c&&Math.hypot(x-h.x,y-h.y)<h.r){h.act(x,y);save();return}if(h.rect&&x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h){h.act();save();return}if(h.below&&y>=h.y){h.act();save();return}if(h.seg&&r>=h.r0&&r<=h.r1&&angIn(a,h.a0,h.a1)){h.act();save();return}if(h.pad&&r<h.r){h.act(x,y);save();return}}
+ for(const h of HITS){if(h.c&&Math.hypot(x-h.x,y-h.y)<h.r){h.act(x,y);save();return}if(h.rect&&x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h){h.act();save();return}if(h.below&&y>=h.y){h.act();save();return}if(h.seg&&r>=h.r0&&r<=h.r1&&angIn(a,h.a0,h.a1)){h.act(x,y);save();return}if(h.pad&&r<h.r){h.act(x,y);save();return}}
  if(r<230&&sc.center)sc.center()});
 svg.addEventListener('pointercancel',()=>{if(G){clearTimeout(G.lp);lpReset();G=null}});
 svg.addEventListener('keydown',e=>{if(FX)return;const sc=SCR[S.scr],was=asleep;wake();if(was&&S.scr==='home'){e.preventDefault();return}
@@ -1191,7 +1362,7 @@ svg.addEventListener('keydown',e=>{if(FX)return;const sc=SCR[S.scr],was=asleep;w
  else if(e.key==='Enter'||e.key===' '){if(sc.center)sc.center();e.preventDefault()}
  else if(e.key==='Escape'&&sc.back)sc.back();
  else if(e.key==='l'&&sc.long)sc.long()});
-function wake(){lastAct=performance.now();asleep=false;document.getElementById('dim').setAttribute('opacity','0');liveC.style.opacity='1';sprs.style.opacity='1';const c=document.getElementById('chrome');if(c)c.setAttribute('opacity','1')}
+function wake(){const was=asleep;lastAct=performance.now();asleep=false;if(was&&S.scr==='home'&&!FX)setTimeout(()=>{if(!FX&&S.scr==='home')render()},0);document.getElementById('dim').setAttribute('opacity','0');liveC.style.opacity='1';sprs.style.opacity='1';const c=document.getElementById('chrome');if(c)c.setAttribute('opacity','1')}
 
 /* ---------- side panel ---------- */
 document.getElementById('stages').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;S.stage=+b.dataset.s;S.inner=null;if(S.stage<3&&S.scr==='disc')S.scr='pick';log('stage.set',L(`stage ${S.stage}`,`단계 ${S.stage}`));save();render()});
@@ -1202,16 +1373,19 @@ document.getElementById('langs').addEventListener('click',e=>{const b=e.target.c
 document.getElementById('fonts').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(b)setFont(b.dataset.f)});
 document.getElementById('homes').addEventListener('click',e=>{const b=e.target.closest('button[data-h]');if(b)setHome(b.dataset.h)});
 document.getElementById('fxs').addEventListener('click',e=>{const b=e.target.closest('button[data-x]');if(b)setFx(b.dataset.x)});
+document.getElementById('cks').addEventListener('click',e=>{const b=e.target.closest('button[data-ck]');if(b&&CKS[b.dataset.ck]){CK=b.dataset.ck;try{localStorage.setItem('tm-device-ck2',CK)}catch(_){}S.cv=null;wake();render()}});
+document.getElementById('nxs').addEventListener('click',e=>{const b=e.target.closest('button[data-nx]');if(b&&NUMX[b.dataset.nx]){NX=b.dataset.nx;try{localStorage.setItem('tm-device-nx',NX)}catch(_){}NUMK='';wake();render()}});
+document.getElementById('nfs').addEventListener('click',e=>{const b=e.target.closest('button[data-nf]');if(b&&NUMF[b.dataset.nf]){NF=b.dataset.nf;try{localStorage.setItem('tm-device-nf',NF)}catch(_){}applyNumFont();NUMK='';wake();render()}});
 document.getElementById('reset').addEventListener('click',()=>{S=fresh();save();toast(L('Starting over','처음부터'));render()});
 
 /* ---------- clock ---------- */
 let prev=performance.now(),idleMin=-1;
 setInterval(()=>{const now=performance.now(),dt=now-prev;prev=now;
- if(S.scr==='work'&&box()){S.el+=dt*(fast?60:1);const left=leftMs(),lv=document.getElementById('lvl'),cm=document.getElementById('clkm'),cs=document.getElementById('clks'),[a,b]=clkParts(left);if(cm)cm.textContent=a;if(cs)cs.textContent=b;
+ if((S.scr==='work'||S.scr==='start')&&box()&&!FX){S.el+=dt*(fast?60:1);const left=leftMs(),lv=document.getElementById('lvl'),cm=document.getElementById('clkm'),cs=document.getElementById('clks'),[a,b]=clkParts(left);if(cm)cm.textContent=a;if(cs)cs.textContent=b;
   if(lv)lv.setAttribute('transform',`translate(0 ${f1(waveY(S.el/(S.mins*60000)))})`);
   if(left<=0){log('box.timeup',nm(box()));wake();go('verdict')}}
  /* left alone, the home becomes the idle face (clock and blob) and the work screen keeps only the blob and the rim */
- const idle=now-lastAct;if(!asleep&&!AWAKE&&((S.scr==='home'&&idle>12000)||(S.scr==='work'&&idle>6000))){asleep=true;const c=document.getElementById('chrome'),hm=S.scr==='home';if(c)c.setAttribute('opacity','0');document.getElementById('dim').setAttribute('opacity',hm?'.3':'0');liveC.style.opacity=hm?'.75':'1';sprs.style.opacity='0'}
+ const idle=now-lastAct;if(!asleep&&!AWAKE&&((S.scr==='home'&&idle>12000)||(S.scr==='work'&&idle>6000))){asleep=true;const c=document.getElementById('chrome'),hm=S.scr==='home';if(c)c.setAttribute('opacity','0');document.getElementById('dim').setAttribute('opacity','0');liveC.style.opacity='1';sprs.style.opacity='0';if(hm&&!DRAG&&!FX)render()}
  const m=new Date().getMinutes();if(S.scr==='home'&&m!==idleMin&&!DRAG&&!FX){idleMin=m;render()}
 
  if(Math.random()<.05)save()},200);
@@ -1230,7 +1404,7 @@ function paintAcct(){const box=document.getElementById('acctbox');if(!box)return
 function retask(own,src){if(setTasks(own,src)&&!DRAG&&!FX)render()}
 async function acctTasks(){if(!ACCT.user)return;let tk=null;try{tk=await ACCT.clerk.session.getToken()}catch(_){}
  try{if(!tk)throw 0;const r=await fetch('/api/planner?tasks=1',{headers:{Authorization:'Bearer '+tk}});if(!r.ok)throw 0;const j=await r.json();if(!ACCT.user)return;
-  ACCT.err=false;ACCT.n=(j.tasks||[]).length;if(window.TMBlob&&TMBlob.setPicks&&j.prefs&&j.prefs.shapes)TMBlob.setPicks(j.prefs.shapes);retask(openOwn(j.tasks),'account')}catch(_){ACCT.err=true}
+  ACCT.err=false;ACCT.n=(j.tasks||[]).length;if(j.prefs&&j.prefs.shapes)axSet(j.prefs.shapes);retask(openOwn(j.tasks),'account')}catch(_){ACCT.err=true}
  paintAcct()}
 function acctChange(){const id=ACCT.clerk&&ACCT.clerk.user?ACCT.clerk.user.id:null,was=ACCT.user&&ACCT.user.id;ACCT.user=id?{id}:null;
  if(id!==was){ACCT.n=null;ACCT.err=false;if(id)acctTasks();else retask(guestTasks(),'guest')}paintAcct()}
@@ -1248,6 +1422,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('storage',e=>{if(e.key==='tm-guest-tasks'&&!ACCT.user)retask(guestTasks(),'guest')});
 applyTheme();
 applyLang();
+applyNumFont();
 render();
 acctInit();
 </script>
