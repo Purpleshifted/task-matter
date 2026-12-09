@@ -90,7 +90,7 @@ if(!L[0].R){$('stage').innerHTML='<div style="position:absolute;inset:22%;border
 const lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t*t*(3-2*t);
 const hex=c=>{c=(c||'#888888').replace('#','');return [0,2,4].map(i=>parseInt(c.slice(i,i+2),16))},toHex=a=>'#'+a.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
 const mixC=(a,b,t)=>toHex(hex(a).map((v,i)=>lerp(v,hex(b)[i],t)));
-function paint(Lr,ax,ap,yaw,pitch,roll){const R=Lr.R;R.setAxes(ax);R.setAppearance({...ap,background:'dark',shadow:false});
+function paint(Lr,ax,ap,yaw,pitch,roll){const R=Lr.R;R.setAxes(ax);R.setAppearance({...ap,look:'lab',background:'dark',shadow:false});
   const bg=R.scene&&R.scene.background;if(bg&&bg.isColor)bg.setRGB(0,0,0);R.setRotation(yaw,pitch,roll)}
 
 let cur=randomTarget(),from=null,to=null,seg0=0,SEG=3400,FADE=1300,front=0,mode='morph',lastGeo=0,yaw=0;
