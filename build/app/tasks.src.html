@@ -336,7 +336,7 @@ function saveGuest(){if(S.acct==='in')return;try{localStorage.setItem(GUEST,JSON
 async function persist(list){if(S.acct!=='in'){saveGuest();return true}const r=await api('POST',list.length===1?{task:pack(list[0])}:{tasks:list.map(pack)});if(!r){toast('저장하지 못했어요. 잠시 뒤 다시 해 주세요.');if(S.scr==='list')draw()}return !!r}
 /* ---------- shapes made in the lab → tasks here ----------
    The lab saves records (task text, kind, final {mood, axes, geo, appearance}) in this browser and, signed in, to the account
-   (/api/records). Each one not yet brought over shows on the list; taking it makes a task that keeps the lab values (t.lab), so its
+   (/api/records), where the server also makes the task (id 'L'+record id, the same id as here, so the two never double). Each one not yet brought over shows on the list; taking it makes a task that keeps the lab values (t.lab), so its
    icon here and in the planner is drawn from exactly what was made in the lab. */
 const RAPI=PAPI.replace('/api/planner','/api/records'),LAB_REC_KEY='task-matter:records:v1';
 const LAB_NEAR={blob:'cluster',pebble:'capsule',pillar:'capsule',crystal:'gem',star:'sparkle'};
@@ -364,8 +364,8 @@ function syncLabs(){if(S.acct!=='in'&&S.acct!=='out')return;const ch=[],skip=lab
 const pendingLabs=()=>(S.labs||[]).filter(r=>!S.tasks.some(t=>t.from===r.id));
 function fromLab(r){const f=r.final,g=f.geo,m=f.mood||{},ap=f.appearance||{},q=v=>Math.max(0,Math.min(4,Math.round((Number.isFinite(v)?v:.5)*4)));
  const ax=axList(),axis=ax.some(a=>a.id===r.kind)?r.kind:ax[0].id,shape=SH[g.prim]?g.prim:SH[r.family?.choice]?r.family.choice:(LAB_NEAR[g.prim]||'peanut');
- const hx=/^#[0-9a-fA-F]{6}$/,lab={mood:{...m},axes:{...(f.axes||{})},geo:{...g},appearance:{...ap}};
- return {id:rid(),at:Date.now(),name:r.task.trim().slice(0,80),axis,mins:Number.isFinite(m.time)?[10,25,45,90,180][Math.min(4,Math.floor(m.time*5))]:25,shape,pa:Number.isFinite(g.pa)?g.pa:.5,pb:Number.isFinite(g.pb)?g.pb:.5,bend:0,taper:0,tflip:false,ratio:.5,facet:0,trans:0,rough:null,core:'none',
+ const hx=/^#[0-9a-fA-F]{6}$/,lab={mood:{...m},axes:{...(f.axes||{})},geo:{...g},appearance:{...ap},...(r.axis&&r.axis.base?{axis:{kind:r.axis.kind,base:r.axis.base,picked:!!r.axis.picked,kept:r.axis.kept!==false,...(r.axis.deform||{})}}:{})};
+ return {id:('L'+r.id).slice(0,40),at:Date.now(),name:r.task.trim().slice(0,80),axis,mins:Number.isFinite(m.time)?[10,25,45,90,180][Math.min(4,Math.floor(m.time*5))]:25,shape,pa:Number.isFinite(g.pa)?g.pa:.5,pb:Number.isFinite(g.pb)?g.pb:.5,bend:0,taper:0,tflip:false,ratio:.5,facet:0,trans:0,rough:null,core:'none',
   surf:SURFS.some(x=>x.id===ap.material)?ap.material:'none',grow:.5,...(hx.test(ap.color||'')?{hex:ap.color.toLowerCase()}:{}),...(hx.test(ap.color2||'')?{hex2:ap.color2.toLowerCase()}:{}),
   col:axCol(axis),mind:{w:q(m.weight),a:q(m.pull),t:q(m.tension),u:q(m.urgency),o:q(m.cohesion)},fix:{bend:0},status:'open',lab,from:r.id}}
 function unlab(e){if(e&&e.lab){e.lab=null}}

@@ -22,9 +22,28 @@ export function ensureSchema() {
     await q`CREATE INDEX IF NOT EXISTS tm_records_user_at ON tm_records (user_id, at DESC)`;
     await q`ALTER TABLE tm_records ADD COLUMN IF NOT EXISTS kind text`;
     await q`ALTER TABLE tm_records ADD COLUMN IF NOT EXISTS chip text`;
+    /* what the lab keeps next to the values: the base shape picked for the task type + how it was bent, which values the person moved */
+    await q`ALTER TABLE tm_records ADD COLUMN IF NOT EXISTS extra jsonb`;
     /* Published snapshots for the demo planner: per task type, a few pictures with their task text. Read by id only. */
     await q`CREATE TABLE IF NOT EXISTS tm_kits (id text PRIMARY KEY, user_id text, kit jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`;
   })().catch(e => { ready = null; throw e; }));
+}
+/* The planner's tables (state + prefs per person, check-ins, tasks). Lab records also write tasks, so this lives here. */
+let plannerReady = null;
+export function plannerSchema() {
+  return (plannerReady ||= (async () => {
+    await ensureSchema();
+    const q = sql();
+    await q`CREATE TABLE IF NOT EXISTS tm_planner (
+      user_id text PRIMARY KEY, state jsonb, prefs jsonb, updated_at timestamptz NOT NULL DEFAULT now())`;
+    await q`CREATE TABLE IF NOT EXISTS tm_checkins (
+      user_id text NOT NULL, id text NOT NULL, at bigint NOT NULL, day int, slot text, data jsonb NOT NULL, texts jsonb,
+      updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (user_id, id))`;
+    await q`CREATE INDEX IF NOT EXISTS tm_checkins_user_at ON tm_checkins (user_id, at DESC)`;
+    await q`CREATE TABLE IF NOT EXISTS tm_tasks (
+      user_id text NOT NULL, id text NOT NULL, at bigint NOT NULL, data jsonb NOT NULL,
+      updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (user_id, id))`;
+  })().catch(e => { plannerReady = null; throw e; }));
 }
 export async function userIdFrom(req) {
   const h = req.headers.authorization || '';
