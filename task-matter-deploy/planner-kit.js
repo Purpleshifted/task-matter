@@ -13,7 +13,9 @@
  */
 (() => {
   const LAB_ORIGIN = 'https://task-matter-psi.vercel.app';
-  const LAB = location.origin === LAB_ORIGIN ? '' : LAB_ORIGIN;
+  /* served from the page's own site (the lab, or one of its preview deployments): its own /api. Only a page elsewhere calls the lab's site. */
+  const OWN_SITE = (() => { try { return new URL(document.currentScript.src).origin === location.origin; } catch { return false; } })();
+  const LAB = OWN_SITE || location.origin === LAB_ORIGIN ? '' : LAB_ORIGIN;
   const K = { kit: null, source: null, clerk: null, user: null, count: 0, busy: false };
   const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
   const grams = s => { s = String(s || '').replace(/\s+/g, ''); const o = new Set(); for (let i = 0; i < s.length - 1; i++) o.add(s.slice(i, i + 2)); if (s.length === 1) o.add(s); return o; };
