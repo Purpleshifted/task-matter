@@ -121,11 +121,11 @@
       <h3 id="look-h" data-ko="보는 방식 (세 곳 공통)" data-en="Look (all three)"></h3>
       <div class="looks" role="group">
         <button type="button" data-look="lab"><i></i><span data-ko="지금 랩" data-en="Lab"></span></button>
-        <button type="button" data-look="sphere"><i></i><span data-ko="구 속 덩어리" data-en="Sphere"></span></button>
+        <!-- the sphere look is switched off (Hesse 2026-12-09); its button: <button type="button" data-look="sphere"><i></i><span data-ko="구 속 덩어리" data-en="Sphere"></span></button> -->
         <button type="button" data-look="gradient"><i></i><span data-ko="그라데이션" data-en="Gradient"></span></button>
         <!-- chromatography is switched off for now (Hesse 2026-12-09); its button: <button type="button" data-look="chroma"><i></i><span data-ko="크로마토그래피" data-en="Chromatography"></span></button> -->
       </div>
-      <p class="hint" data-ko="세부 조절(번짐, 서리 등)은 랩의 ‘보는 방식’ 카드에서 해요." data-en="Fine controls (spread, frost…) are in the lab's Look card."></p>
+      <p class="hint" data-ko="세부 조절(번짐, 알갱이 등)은 랩의 ‘보는 방식’ 카드에서 해요." data-en="Fine controls (spread, grain…) are in the lab's Look card."></p>
     </section>
   </main>
   <footer data-ko="하루 보내기의 단계별 안내는 앱 화면 위쪽의 ‘데모’에서 볼 수 있어요." data-en="A step-by-step tour of the day is under ‘Demo’ at the top of the app."></footer>
@@ -136,7 +136,7 @@
     const lang=()=>get(LK)==='en'?'en':'ko',look=()=>{try{return JSON.parse(get(VK)||'null')||{look:'lab'}}catch(_){return {look:'lab'}}};
     function paint(){const l=lang();document.documentElement.lang=l;for(const el of document.querySelectorAll('[data-ko]'))el.textContent=el.dataset[l];
       for(const b of document.querySelectorAll('.lang button'))b.setAttribute('aria-pressed',String(b.dataset.l===l));
-      const v0=look().look,v=v0==='sphere'||v0==='gradient'?v0:'lab';/* anything else, a switched-off look included, shows as the lab look */document.documentElement.dataset.tmLook=v;if(v==='chroma'&&!document.getElementById('tm-serif')){const k=document.createElement('link');k.id='tm-serif';k.rel='stylesheet';k.href='https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap';document.head.appendChild(k)}for(const b of document.querySelectorAll('.looks button'))b.setAttribute('aria-pressed',String(b.dataset.look===v))}
+      const v0=look().look,v=v0==='gradient'?v0:'lab';/* anything else, a switched-off look included, shows as the lab look */document.documentElement.dataset.tmLook=v;if(v==='chroma'&&!document.getElementById('tm-serif')){const k=document.createElement('link');k.id='tm-serif';k.rel='stylesheet';k.href='https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap';document.head.appendChild(k)}for(const b of document.querySelectorAll('.looks button'))b.setAttribute('aria-pressed',String(b.dataset.look===v))}
     for(const b of document.querySelectorAll('.lang button'))b.onclick=()=>{put(LK,b.dataset.l);paint()};
     for(const b of document.querySelectorAll('.looks button'))b.onclick=()=>{const o=look();o.look=b.dataset.look;put(VK,JSON.stringify(o));paint()};
     addEventListener('storage',e=>{if(e.key===LK||e.key===VK)paint()});paint()})();

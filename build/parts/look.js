@@ -5,11 +5,12 @@
      gradient 그라데이션     the blob becomes a grainy colour blur on paper; 무게 lets the colour sag, 끌림 widens the haze
      chroma   크로마토그래피 the blob is an ink mark whose colours separate into bands as they bleed; 무게 = drip, 끌림 = wider bleed
    The setting lives in localStorage (tm-look-v2), so every page on the site reads the same one, and a change on one page reaches
-   the others (storage event). window.TMLook.get/set/on; ?look=sphere|gradient|lab in a page's URL sets it on load.
+   the others (storage event). window.TMLook.get/set/on; ?look=gradient|lab in a page's URL sets it on load.
    A renderer can still be told one look for itself with appearance.look (e.g. to compare two side by side). */
 /* Chromatography is switched off for now (Hesse 2026-12-09: "크로마토그래피는 일단 빼"): it is not offered anywhere, ?look=chroma is ignored and a
-   stored choice of it falls back to the lab look. Its shader, defaults and page styles are still here; put "chroma" back in this list to bring it back. */
-var TM_LOOKS=["lab","sphere","gradient"],
+   stored choice of it falls back to the lab look. Its shader, defaults and page styles are still here; put "chroma" back in this list to bring it back.
+   The sphere look ("버블") is off the same way (Hesse 2026-12-09: "버블은 버리고"); put "sphere" back in this list to bring it back. */
+var TM_LOOKS=["lab","gradient"],
 TM_LOOK_DEF={sphere:{size:.5,frost:.25,film:.5,rim:.5,sink:1,heat:.5,bg:0},gradient:{comp:0,shape:0,count:0,apart:.25,wob:.15,depth:.5,offset:.6,angle:.5,drag:.2,edge:.5,pulse:.5,size:.5,hue:.5,order:0,sat:.5,contrast:.5,soft:.28,grain:.3,inner:.55,gdir:0,flow:.28,flowd:.3,merge:.4,spray:.14,thru:0,bg:0},chroma:{spread:.5,bands:.5,ink:.6,fiber:.5,drip:.5,dir:0,texture:.3333,crisp:.3,layers:0,cut:0,bg:0}},
 TM_LOOK_KEY="tm-look-v2",
 TMLook=(()=>{const W=typeof window!=="undefined"?window:null,copy=o=>JSON.parse(JSON.stringify(o));let fns=[],cur;
