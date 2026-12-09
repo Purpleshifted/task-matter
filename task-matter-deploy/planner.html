@@ -495,39 +495,15 @@ function coreMeshes(kind,hex,hex2){const out=[],c2=new THREE.Color(hex2||hex);
    - kit + 겉 → the lab material, 비침 → see, 표면 거칠기 → rough, 속 → the lab cores, colours → the lab's custom colours;
    - LAB_ICON tidies a little (the lab chip's .85 flattened every task to the same clean icon; .4 keeps the lab's organic feel).
    Alpha comes from a white and a black render (as the lab chip does), then the token is cropped by visible area. */
-const LAB_PRIMS=['blob','pebble','box','pillar','cone','ring','crystal','star','capsule','arch','coil','knot','link','peanut','cluster','ribbed','gem','stack','twistbar','sparkle','burst','flower','frame','honeycomb'];
-const LAB_KIT={gloss:{material:'plastic',rough:.26},matte:{material:'ceramic',rough:.85},flock:{material:'flock'},ceramic:{material:'ceramic',rough:.42}};
-const LAB_CORE={ember:'glow',grains:'beads',thread:'knot'};
-const LAB_ICON=.4;
+/* The task → renderer translation itself lives in matter-core (window.TMBlob, build/parts/task-blob.js) so the app, the lab and the
+   device draw a task the same way. Kept here: the renderer instance, read-back and caching. */
 let lab=null;
 function labRenderer(){if(lab!==null)return lab;
   try{if(typeof window.MatterRenderer!=='function')return lab=false;const c=document.createElement('canvas');lab=new window.MatterRenderer(c,{onError:e=>{console.warn('lab renderer lost',e);lab=false}});lab.setMotion(false);lab.setTime(0);lab.quality=64;return lab}
   catch(e){console.warn('lab renderer unavailable',e);return lab=false}}
-function labPatch(o,kit){const num=(v,d)=>v==null||v===''||!Number.isFinite(+v)?d:+v,m=o.mind||{},q=k=>Math.max(0,Math.min(1,num(m[k],2)/4));
-  const prim=Math.max(0,LAB_PRIMS.indexOf(o.shape)),pa=num(o.pa,.5),pb=num(o.pb,.5);
-  /* same split as deform(): old saves had one 'bend' doing both */
-  const twist=o.twist==null?num(o.bend,0):num(o.twist,0),bend=o.twist==null?num(o.bend,0)*.35:num(o.bend,0),taper=num(o.taper,0);
-  let ang=.18;if(o.shape==='box')ang=.15+.7*(1-pb);else if(o.shape==='cone'&&pb>.5)ang=.5+.4*pb;else if(o.shape==='gem')ang=.55;
-  const axes={angularity:ang,regularity:.62,entanglement:0,porosity:0,texture:.05,
-    weight:q('w'),pull:q('a'),tension:q('t'),urgency:q('u'),cohesion:q('o')*.7,
-    prim,fold:0,flip:0,twist:Math.min(1,twist*.6),bend:bend*1.1,taper:o.tflip?.5-taper/2:.5+taper/2,stretch:num(o.ratio,.5),facet:kit==='matte'?Math.max(.3,num(o.facet,0)):num(o.facet,0),pa,pb,icon:LAB_ICON};  /* 무광 기하 = 면이 보이는 무광: a few real cuts */
-  const K=LAB_KIT[kit]||LAB_KIT.gloss,surf=o.surf&&o.surf!=='none'?o.surf:null,trans=num(o.trans,0),rough=o.rough==null||o.rough===''?(surf?null:K.rough??null):num(o.rough,null);
-  const two=!!(o.hex2&&o.hex2!==o.hex);
-  const appearance={material:surf||K.material,pattern:'gradient',palette:'material',color:o.hex||'#8FA2E8',color2:two?o.hex2:'',background:'white',shadow:false,blur:0,contrast:two?1:.8,
-    core:(trans>.15||SEE.includes(surf))&&LAB_CORE[o.core]?LAB_CORE[o.core]:'none',see:trans>0?trans:null,rough,furLength:num(o.grow,.55),cut:false};
-  /* the kit camera looked from up-right (2.6, 2, 4.2); the lab camera looks straight on, so the same saved angle is turned by that much */
-  return {axes,appearance,yaw:num(o.yaw,VIEW0.yaw)-.55,pitch:num(o.pitch,VIEW0.pitch)+.38,roll:num(o.roll,VIEW0.roll)}}
+const labPatch=(o,kit)=>window.TMBlob.fromTask(o,kit);
 let labBlack=null,labWhite=null;
-/* A shape made in the lab and brought over as a task (o.lab = the record's final {mood, axes, geo, appearance}): drawn with the
-   lab's own values instead of the app mapping, so the icon is the shape that was made there. The task's own colour (o.hex/hex2,
-   set when it is changed here), 마음 (o.mind) and view angle still apply. */
-function labDirect(o){const L=o.lab,num=(v,d)=>v==null||v===''||!Number.isFinite(+v)?d:+v,g=L.geo||{},m={...(L.mood||{})};
-  if(o.mind)for(const[k,n]of[['w','weight'],['a','pull'],['t','tension'],['u','urgency'],['o','cohesion']])if(Number.isFinite(o.mind[k]))m[n]=o.mind[k]/4;
-  const prim=Math.max(0,LAB_PRIMS.indexOf(g.prim));
-  const axes={...(L.axes||{}),...m,prim,fold:num(g.fold,0),flip:g.flip?1:0,twist:num(g.twist,0),bend:num(g.bend,0),taper:num(g.taper,.5),stretch:num(g.stretch,.5),facet:num(g.facet,0),pa:num(g.pa,.5),pb:num(g.pb,.5),icon:Math.max(num(g.icon,0),LAB_ICON)};
-  const ap={...(L.appearance||{}),background:'white',shadow:false,blur:0};
-  if(o.hex){ap.color=o.hex;ap.color2=o.hex2&&o.hex2!==o.hex?o.hex2:''}
-  return {axes,appearance:ap,yaw:num(o.yaw,VIEW0.yaw)-.55,pitch:num(o.pitch,VIEW0.pitch)+.38,roll:num(o.roll,VIEW0.roll)}}
+const labDirect=o=>window.TMBlob.fromLab(o);
 /* The lab composites in linear HDR and tone-maps last, so alpha has to come from the linear buffer: reading the 8-bit output
    (as before) bent every see-through pixel (fur tips, glass) and left fur dull and grey. We read the HDR source target on a
    white and a black backdrop, take alpha and straight colour there, then apply the same exposure + ACES + sRGB the lab uses. */
@@ -550,20 +526,21 @@ function labLinear(L,N,gx,out){const bg=L.scene.background;labWhite=labWhite||bg
     if(a>.5){area++;if(u<x0)x0=u;if(u>x1)x1=u;if(v<y0)y0=v;if(v>y1)y1=v}}
   return {x0,y0,x1,y1,area}}
 /* fallback for GPUs without float read-back: the old 8-bit white/black difference */
-function labBytes(L,N,gx,out){const gl=L.renderer,exp=gl.toneMappingExposure,cv=L.canvas;
+function labBytes(L,N,gx,out){const gl=L.renderer,exp=gl.toneMappingExposure,cv=L.canvas,lk=L.lookName()!=='lab';
   const grab=()=>{gx.clearRect(0,0,N,N);gx.drawImage(cv,0,0,N,N);return gx.getImageData(0,0,N,N).data};
   const bg=L.scene.background,W=bg.clone().setRGB(24,24,24),K=bg.clone().setRGB(0,0,0);
-  gl.toneMappingExposure=.45;L.scene.background=W;L.render();const A=grab();L.scene.background=K;L.render();const B=grab();L.scene.background=bg;gl.toneMappingExposure=exp;
+  if(lk){L.lookMix=true;L.lookPaper='#ffffff';L.render();var A=grab();L.lookPaper='#000000';L.render();var B=grab();L.lookPaper=null;L.lookMix=false}
+  else{gl.toneMappingExposure=.45;L.scene.background=W;L.render();var A=grab();L.scene.background=K;L.render();var B=grab();L.scene.background=bg;gl.toneMappingExposure=exp}
   const d=out.data;let x0=N,y0=N,x1=-1,y1=-1,area=0;
   for(let i=0;i<N*N;i++){const j=i*4,a=1-Math.max(A[j]-B[j],A[j+1]-B[j+1],A[j+2]-B[j+2])/255;if(a<.02)continue;
     d[j]=Math.min(255,B[j]/a);d[j+1]=Math.min(255,B[j+1]/a);d[j+2]=Math.min(255,B[j+2]/a);d[j+3]=Math.round(255*a);
-    if(a>.5){area++;const u=i%N,v=(i/N)|0;if(u<x0)x0=u;if(u>x1)x1=u;if(v<y0)y0=v;if(v>y1)y1=v}}
+    if(a>(lk?.12:.5)){area++;const u=i%N,v=(i/N)|0;if(u<x0)x0=u;if(u>x1)x1=u;if(v<y0)y0=v;if(v>y1)y1=v}}
   return {x0,y0,x1,y1,area}}
 function labURL(o,kit,size){const L=labRenderer();if(!L)return null;
   try{const P=o.lab?labDirect(o):labPatch(o,kit),N=size;if(L.width!==N||L.height!==N)L.setSize(N,N,1);
     L.setAxes(P.axes);L.setAppearance(P.appearance);L.setRotation(P.yaw,P.pitch,P.roll);
     const g=document.createElement('canvas');g.width=g.height=N;const gx=g.getContext('2d',{willReadFrequently:true});
-    let out=gx.createImageData(N,N),box=labLinear(L,N,gx,out);if(!box){out=gx.createImageData(N,N);box=labBytes(L,N,gx,out)}
+    let out=gx.createImageData(N,N),box=L.lookName()==='lab'?labLinear(L,N,gx,out):null;if(!box){out=gx.createImageData(N,N);box=labBytes(L,N,gx,out)}
     const {x0,y0,x1,y1,area}=box;if(x1<x0)return null;
     gx.putImageData(out,0,0);const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');
     const s=Math.min(Math.sqrt(N*N*.34/area),N*.86/Math.max(x1-x0+1,y1-y0+1)),cx=(x0+x1)/2,cy=(y0+y1)/2;
@@ -578,8 +555,11 @@ function store(k,u){if(u.length>60000)return;try{localStorage.setItem(STORE+k,u)
   while(L.length>90)localStorage.removeItem(STORE+L.shift());localStorage.setItem(STORE+'#',JSON.stringify(L))}catch(_){}}
 
 const cache=new Map();
+/* the look is one setting for the whole site (matter-core TMLook): when it changes here or on another page, drop the drawn tokens and
+   tell the page (event 'tm-look'), which draws its blobs again */
+if(window.TMLook)TMLook.on(()=>{cache.clear();document.dispatchEvent(new Event('tm-look'))});
 const f2=v=>v==null||v===''?'-':(+v).toFixed(2);
-function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch),f2(o.roll),['w','a','t','u','o'].map(k=>o.mind?.[k]??'-').join(''),o.lab?labSig(o.lab):''].join('|')}
+function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch),f2(o.roll),['w','a','t','u','o'].map(k=>o.mind?.[k]??'-').join(''),o.lab?labSig(o.lab):'',o.burden??'',o.inner?1:'',window.TMLook?TMLook.sig():'lab'].join('|')}
 const labSig=l=>{const t=JSON.stringify(l);let h=7;for(let i=0;i<t.length;i++)h=h*31+t.charCodeAt(i)|0;return 'L'+(h>>>0).toString(36)}
 function shapeURL(o,kit,size){size=size>300?512:R;
   const k=keyOf(o,kit)+'|'+size; if(cache.has(k)){const u=cache.get(k);cache.delete(k);cache.set(k,u);return u}
@@ -602,7 +582,7 @@ function shapeURL(o,kit,size){size=size>300?512:R;
 }
 function fallbackSVG(o){return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="${o.hex}"/></svg>`)}
 
-return {SHAPES,SH,FAMS,PAL,MIND,KITS,CORES,SURFS,SURF_P,SEE,VIEW0,url:(o,kit,size)=>shapeURL(o,kit||'gloss',size),ok:()=>!!labRenderer()||(initKit(),!!renderer)};
+return {SHAPES,SH,FAMS,PAL,MIND,KITS,CORES,SURFS,SURF_P,SEE,VIEW0,url:(o,kit,size)=>shapeURL(o,kit||'gloss',size),lab:(o,kit)=>window.TMBlob.of(o,kit),ok:()=>!!labRenderer()||(initKit(),!!renderer)};
 })();
 /* ===== end shape kit ===== */
 /* ---------- model: axis = shape, project = hue inside the axis band, minutes = size, burden = material ---------- */
@@ -745,10 +725,16 @@ const iwOf=a=>{const w=S.innerW?.[a],g=subsOf(a)||[];return w&&g.length&&g.every
 /* Task Matter lab hook: the person's own chunk for this task when planner-kit.js has one (see that file), else the placeholder. */
 /* a task saved on /tasks keeps the icon the person tuned there (style kit and palette from the account) */
 const ownTok=(t,size)=>t.icon?`<img draggable="false" alt="${esc(t.name)}" style="width:${size}px;height:${size}px;object-fit:contain" src="${SK.url({...t.icon,hex:t.icon.hex||(t.icon.lab?null:SK.PAL[SYNC.pal]?.[t.icon.col]||SK.PAL.vivid[0])},SYNC.kit)}">`:null;
-const tok=(t,size)=>ownTok(t,size)||window.TMKit?.tok?.(t,size,esc)||`<img draggable="false" alt="${t.name}" style="width:${size}px;height:${size}px" src="${tokenURL(axOf(t.axis).shape,hsl(hueOf(t)),t.burden)}">`;
+/* every other task is drawn as the new blob (matter-core TMBlob, same rules as the lab and the device): the axis gives the shell,
+   the hue its colour, the burden the kind of inside, the minutes its size (sizeOf below); the look follows the site-wide setting */
+const SKSHAPE={ball:'peanut',cone:'cone',box:'box',sparkle:'sparkle'};
+const blobIcon=t=>{const A=axOf(t.axis),h=hueOf(t);return {shape:SKSHAPE[A.shape]||'blob',pa:.5,pb:.5,hex:hsl(h),hex2:hsl((h+40)%360),surf:'glass',burden:t.burden??.5,mins:t.min,mind:t.mind,inner:1}};
+const blobTok=(t,size)=>{if(!window.TMBlob)return null;const u=SK.url(blobIcon(t),SYNC.kit);return u?`<img draggable="false" alt="${esc(t.name)}" style="width:${size}px;height:${size}px;object-fit:contain" src="${u}">`:null};
+const tok=(t,size)=>ownTok(t,size)||window.TMKit?.tok?.(t,size,esc)||blobTok(t,size)||`<img draggable="false" alt="${t.name}" style="width:${size}px;height:${size}px" src="${tokenURL(axOf(t.axis).shape,hsl(hueOf(t)),t.burden)}">`;
+document.addEventListener('tm-look',()=>{try{render()}catch(e){}});
 /* an axis on the disc: in App mode with own tasks, the shape most of its tasks have (in the axis hue); else the lab chunk or placeholder */
 function axIcon(a){const A=axOf(a);if(OWN()){const c={};TASKS.forEach(t=>{if(t.axis===a&&!shut(t))c[t.icon.shape]=(c[t.icon.shape]||0)+1});const s=Object.keys(c).sort((x,y)=>c[y]-c[x])[0];
-  if(s)return SK.url({shape:s,pa:.45,pb:.45,hex:hsl(A.h)},SYNC.kit)}return window.TMKit?.axis?.(a)||tokenURL(A.shape,hsl(A.h),.4)}
+  if(s)return SK.url({shape:s,pa:.45,pb:.45,hex:hsl(A.h)},SYNC.kit)}return window.TMKit?.axis?.(a)||(window.TMBlob&&SK.url({shape:SKSHAPE[A.shape]||'blob',pa:.45,pb:.45,hex:hsl(A.h),hex2:hsl((A.h+40)%360),surf:'glass',burden:.4,inner:1},SYNC.kit))||tokenURL(A.shape,hsl(A.h),.4)}
 const sizeOf=m=>(34+30*(1-Math.exp(-m/40)))*1.35;
 
 /* ---------- balance → pile mix ---------- */

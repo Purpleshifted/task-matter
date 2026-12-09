@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f1f0f5">
-  <meta name="description" content="할 일에 형태를 입히는 랩, 그 형태로 하루를 꾸리는 ADHD 플래너, 그리고 책상 위 원형 기기 화면.">
+  <meta name="description" content="Task Matter: the lab (shape factory), the app (phone) and the round desk device, one system.">
   <title>Task Matter</title>
   <style>
     :root{color-scheme:light;--ink:#262633;--muted:#747481;--purple:#7661bb;--line:#e5e3eb;--card:#fff;--bg:#f1f0f5;
@@ -28,34 +28,71 @@
     .door.main .tag{color:#c9bdf0}.door.main p{color:#b9b8c8}
     .door.main:hover{border-color:var(--ink)}
     footer{max-width:920px;margin:0 auto;padding:0 16px 28px;width:100%;color:#a3a1b0;font-size:12px}
+    .top{display:flex;justify-content:space-between;align-items:center}
+    .lang{display:inline-flex;padding:2px;border-radius:10px;background:#fff;border:1px solid var(--line)}
+    .lang button{border:0;background:none;font:inherit;font-size:12px;font-weight:600;color:#8a8498;padding:5px 10px;border-radius:8px;cursor:pointer}
+    .lang button[aria-pressed="true"]{background:var(--ink);color:#fff}
+    .look{margin-top:28px}.look h3{margin:0 0 10px;font-size:13px;color:var(--muted);font-weight:600}
+    .looks{display:flex;flex-wrap:wrap;gap:8px}
+    .looks button{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px 6px 6px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+    .looks button i{width:22px;height:22px;border-radius:50%;background:#1a1826}
+    .looks button[data-look="lab"] i{background:radial-gradient(circle at 50% 45%,#d6c8ff 0 25%,#8fd8d0 45%,#14131c 70%)}
+    .looks button[data-look="sphere"] i{background:radial-gradient(circle at 50% 58%,#b8a5ff 0 25%,#fff 26% 60%,#cfc9e2 62%)}
+    .looks button[data-look="gradient"] i{background:radial-gradient(circle,#ff8fc0 0,#9a8cff 40%,#ebe9e4 72%)}
+    .looks button[data-look="chroma"] i{background:radial-gradient(circle,#3b3346 0 22%,#e7a3c1 24% 40%,#f3d39a 42% 58%,#b9dcc8 60% 72%,#f3f1ea 74%)}
+    .looks button[aria-pressed="true"]{border-color:var(--purple);box-shadow:0 0 0 2px #7661bb33}
+    .hint{margin:10px 0 0;color:var(--muted);font-size:13px}
   </style>
 </head>
 <body>
   <main>
-    <div class="wordmark">Task Matter</div>
-    <h1>할 일 하나에 형태를 입히고, 그 형태로 하루를 꾸려요</h1>
-    <p class="lede">웹 버전 랩, 폰 화면 앱, 책상 위 원형 기기 화면이 따로 있어요. 랩과 앱은 같은 계정을 써요.</p>
+    <div class="top"><div class="wordmark">Task Matter</div>
+      <div class="lang" role="group" aria-label="Language / 언어"><button type="button" data-l="ko">한</button><button type="button" data-l="en">EN</button></div></div>
+    <h1 data-ko="할 일 하나에 형태를 입히고, 그 형태로 하루를 꾸려요" data-en="Give a task a shape, then spend the day with it"></h1>
+    <p class="lede" data-ko="세 곳이 한 덩어리로 묶여 있어요. 랩에서 만든 덩어리가 폰과 원형 기기에 그대로 나타나고, 보는 방식과 언어도 한 번 바꾸면 세 곳이 같이 바뀌어요." data-en="Three places, one system. A blob made in the lab shows up on the phone and on the round device, and the look and the language you pick here apply to all three."></p>
     <div class="doors">
       <a class="door" href="/lab">
-        <span class="tag">웹</span>
-        <h2>랩</h2>
-        <p>웹 버전 실험실이에요. 할 일 한 줄을 적으면 AI가 형태를 제안하고, 값을 세밀하게 다듬어 저장해요.</p>
-        <span class="go">랩 열기 →</span>
+        <span class="tag" data-ko="랩 · 모양 만들기 공장" data-en="Lab · the shape factory"></span>
+        <h2 data-ko="랩" data-en="Lab"></h2>
+        <p data-ko="할 일 한 줄을 적고, 다섯 값(무게·끌림·긴장·급함·뭉침)과 속(부담의 종류)을 정해 덩어리를 만들어요. 보는 방식도 여기서 다듬어요." data-en="Write one task, set its five values (weight, pull, tension, urgency, cohesion) and its inside (the kind of burden), and the blob is made. Tune the look here too."></p>
+        <span class="go" data-ko="랩 열기 →" data-en="Open the lab →"></span>
       </a>
       <a class="door main" href="/planner">
-        <span class="tag">앱</span>
-        <h2>앱</h2>
-        <p>앱 안에 <b>형태 만들기</b>와 <b>하루 보내기</b>가 있어요. 로그인하면 만든 형태와 하루 기록이 계정에 저장돼요.</p>
-        <span class="go">앱 열기 →</span>
+        <span class="tag" data-ko="앱 · 폰 버전" data-en="App · phone"></span>
+        <h2 data-ko="앱" data-en="App"></h2>
+        <p data-ko="체크인, 오늘의 더미, 고르기, 타이머, 판정. 랩에서 만든 덩어리로 하루를 보내요. 로그인하면 계정에 저장돼요." data-en="Check in, today's pile, pick one, timer, verdict. Spend the day with the blobs made in the lab. Signed in, it saves to your account."></p>
+        <span class="go" data-ko="앱 열기 →" data-en="Open the app →"></span>
       </a>
       <a class="door" href="/device">
-        <span class="tag">기기</span>
-        <h2>디바이스</h2>
-        <p>책상 위 원형 화면 시험판이에요. <b>하루 보내기</b>를 터치로 해 볼 수 있어요. 기록은 아직 이 브라우저에만 남아요.</p>
-        <span class="go">디바이스 열기 →</span>
+        <span class="tag" data-ko="디바이스 · 원형 버전" data-en="Device · round screen"></span>
+        <h2 data-ko="디바이스" data-en="Device"></h2>
+        <p data-ko="책상 위 원형 화면 시험판이에요. 고르기, 일하는 중, 판정만 해요. 만들기는 랩과 폰에서 해요." data-en="Trial of the round desk screen. Only doing: pick, work, verdict. Making happens in the lab and on the phone."></p>
+        <span class="go" data-ko="디바이스 열기 →" data-en="Open the device →"></span>
       </a>
     </div>
+    <section class="look" aria-labelledby="look-h">
+      <h3 id="look-h" data-ko="보는 방식 (세 곳 공통)" data-en="Look (all three)"></h3>
+      <div class="looks" role="group">
+        <button type="button" data-look="lab"><i></i><span data-ko="지금 랩" data-en="Lab"></span></button>
+        <button type="button" data-look="sphere"><i></i><span data-ko="구 속 덩어리" data-en="Sphere"></span></button>
+        <button type="button" data-look="gradient"><i></i><span data-ko="그라데이션" data-en="Gradient"></span></button>
+        <button type="button" data-look="chroma"><i></i><span data-ko="크로마토그래피" data-en="Chromatography"></span></button>
+      </div>
+      <p class="hint" data-ko="세부 조절(번짐, 서리, 띠 수 등)은 랩의 ‘보는 방식’ 카드에서 해요." data-en="Fine controls (spread, frost, bands…) are in the lab's Look card."></p>
+    </section>
   </main>
-  <footer>하루 보내기의 단계별 안내는 앱 화면 위쪽의 ‘데모’에서 볼 수 있어요.</footer>
+  <footer data-ko="하루 보내기의 단계별 안내는 앱 화면 위쪽의 ‘데모’에서 볼 수 있어요." data-en="A step-by-step tour of the day is under ‘Demo’ at the top of the app."></footer>
+  <script>
+  /* the same two site-wide settings matter-core uses (TMLang: tm-lang, TMLook: tm-look-v1); this page has no renderer, so it reads and writes them directly */
+  (()=>{const LK='tm-lang',VK='tm-look-v1',get=k=>{try{return localStorage.getItem(k)}catch(_){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
+    const q=new URLSearchParams(location.search).get('lang');if(q==='en'||q==='ko')put(LK,q);
+    const lang=()=>get(LK)==='en'?'en':'ko',look=()=>{try{return JSON.parse(get(VK)||'null')||{look:'lab'}}catch(_){return {look:'lab'}}};
+    function paint(){const l=lang();document.documentElement.lang=l;for(const el of document.querySelectorAll('[data-ko]'))el.textContent=el.dataset[l];
+      for(const b of document.querySelectorAll('.lang button'))b.setAttribute('aria-pressed',String(b.dataset.l===l));
+      const v=look().look||'lab';for(const b of document.querySelectorAll('.looks button'))b.setAttribute('aria-pressed',String(b.dataset.look===v))}
+    for(const b of document.querySelectorAll('.lang button'))b.onclick=()=>{put(LK,b.dataset.l);paint()};
+    for(const b of document.querySelectorAll('.looks button'))b.onclick=()=>{const o=look();o.look=b.dataset.look;put(VK,JSON.stringify(o));paint()};
+    addEventListener('storage',e=>{if(e.key===LK||e.key===VK)paint()});paint()})();
+  </script>
 </body>
 </html>

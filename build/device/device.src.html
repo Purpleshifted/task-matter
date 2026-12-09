@@ -252,7 +252,7 @@ function img(t,size){const o=iconOf(t),k=JSON.stringify(o)+'|'+size;if(IMG.has(k
 const liveC=document.getElementById('live'),STILL=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let LV=null,liveReq=null,liveKey='',livePx=0,liveOn=false,liveT=0;
 function liveR(){if(LV!==null)return LV;
- try{if(typeof window.MatterRenderer!=='function'||!SK.lab)return LV=false;LV=new window.MatterRenderer(liveC,{onError:e=>{console.warn('live blob lost',e);LV=false;liveOn=false;render()}});LV.quality=64;LV.setMotion(!STILL);return LV}
+ try{if(typeof window.MatterRenderer!=='function'||!SK.lab)return LV=false;LV=new window.MatterRenderer(liveC,{onError:e=>{console.warn('live blob lost',e);LV=false;liveOn=false;render()}});LV.quality=64;LV.setMotion(!STILL);/* the site-wide look (TMLook) draws its paper black here */LV.lookPaper='#000000';return LV}
  catch(e){console.warn('live blob unavailable',e);return LV=false}}
 /* asks for the live blob at (cx,cy); falls back to the still picture when the renderer is not there */
 const big=(t,cx,cy,sz,ex='')=>{if(liveR()){liveReq={t,cx,cy,sz};return ''}return im(t,cx,cy,sz,512,ex)};
@@ -449,6 +449,8 @@ function go(n){S.scr=n;if(n==='ask')S.qi=0;if(n!=='disc')S.inner=null;dispMins=n
 
 /* ---------- render ---------- */
 const g=document.getElementById('g'),svg=document.getElementById('scr');
+/* the look is one setting for the whole site: when it changes (here, in the lab or in the app), draw the blobs again */
+document.addEventListener('tm-look',()=>{IMG.clear();render()});
 function render(){if(!SCR[S.scr]||((S.scr==='start'||S.scr==='work'||S.scr==='verdict')&&!box()))S.scr=box()?'work':'home';HITS=[];TP=0;liveReq=null;g.innerHTML=SCR[S.scr].draw();syncLive();side()}
 function applyLang(){document.documentElement.lang=LANG;document.title=L('Task Matter round device','Task Matter 원형 기기');
  svg.setAttribute('aria-label',L('Round device screen. Arrow keys move the pile, Enter taps the centre, Esc goes back','원형 기기 화면. 화살표로 더미 넘기기, Enter로 가운데 누르기, Esc로 뒤로'));

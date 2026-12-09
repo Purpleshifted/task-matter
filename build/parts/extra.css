@@ -83,6 +83,33 @@
 .palette-ocean{background:linear-gradient(135deg,#0f5c8c,#4fc1c9 55%,#c8f0ee)}
 .palette-candy{background:linear-gradient(135deg,#ff7eb6,#7ee0ff 50%,#fff07a)}
 .palette-ink{background:linear-gradient(135deg,#1d1d22,#6b6b78 55%,#d8d8de)}
+.palette-ug_hazel{background:linear-gradient(135deg,#77a1d3,#79cbca 50%,#e684ae)}
+.palette-ug_montecarlo{background:linear-gradient(135deg,#cc95c0,#dbd4b4 50%,#7aa1d2)}
+.palette-ug_atlas{background:linear-gradient(135deg,#feac5e,#c779d0 50%,#4bc0c8)}
+.palette-ug_radar{background:linear-gradient(135deg,#a770ef,#cf8bf3 50%,#fdb99b)}
+.palette-ug_relay{background:linear-gradient(135deg,#3a1c71,#d76d77 50%,#ffaf7b)}
+.palette-ug_lunada{background:linear-gradient(135deg,#5433ff,#20bdff 50%,#a5fecb)}
+.palette-ug_azurlane{background:linear-gradient(135deg,#7f7fd5,#86a8e7 50%,#91eae4)}
+.palette-ug_jshine{background:linear-gradient(135deg,#12c2e9,#c471ed 50%,#f64f59)}
+.palette-ug_megatron{background:linear-gradient(135deg,#c6ffdd,#fbd786 50%,#f7797d)}
+.palette-ug_unicornrainbow{background:linear-gradient(135deg,#f7f0ac,#acf7f0 50%,#f0acf7)}
+.palette-ug_weddingdayblues{background:linear-gradient(135deg,#40e0d0,#ff8c00 50%,#ff0080)}
+.palette-ug_redsunset{background:linear-gradient(135deg,#355c7d,#6c5b7b 50%,#c06c84)}
+/* borrowed gradients: offered where the look is made of colour only; a pressed one stays visible anywhere */
+.palette-fg_venus{background:linear-gradient(135deg,#ff7bca,#f22fb0 50%,#ffc56f)}
+.palette-fg_nebulae{background:linear-gradient(135deg,#ff29c3,#174aff 50%,#00c2ff)}
+.palette-fg_alfheim{background:linear-gradient(135deg,#00fff0,#00ff85 50%,#ff004d)}
+.palette-fg_saturn{background:linear-gradient(135deg,#ff5858,#cccbff 50%,#ff7a00)}
+.palette-fg_poseidon{background:linear-gradient(135deg,#42ddff,#f22fb0 50%,#1170ff)}
+.palette-fg_butterfly{background:linear-gradient(135deg,#78ff86,#575eff 50%,#e478ff)}
+.palette-fg_light01{background:linear-gradient(135deg,#00e5ff,#6233a9 50%,#ff6dc1)}
+.palette-fg_light09{background:linear-gradient(135deg,#ffe198,#ff3278 50%,#82fff9)}
+.palette-fg_light12{background:linear-gradient(135deg,#00b0ff,#0038ff 50%,#ff4880)}
+.palette-fg_boreal{background:linear-gradient(135deg,#ef88cc,#ff7d45 50%,#f585ff)}
+.palette-fg_harmony{background:linear-gradient(135deg,#fdff85,#00c9d2 50%,#ff7d45)}
+.palette-fg_pastel{background:linear-gradient(135deg,#40ffdc,#00d4d4 50%,#b6d89c)}
+.appearance-option[data-value^="ug_"]:not([aria-pressed="true"]),.appearance-option[data-value^="fg_"]:not([aria-pressed="true"]){display:none}
+body[data-look="gradient"] .appearance-option[data-value^="ug_"],body[data-look="gradient"] .appearance-option[data-value^="fg_"]{display:inline-flex}
 .palette-jev{background:conic-gradient(from 200deg,#4f8dff,#3fbf8f,#f4d03f,#ff8a5b,#f08bd1,#4f8dff);box-shadow:inset 0 0 0 2px #fff}
 .palette-own{background:linear-gradient(135deg,#ffffff,#c9c3d6);border:1px dashed #8a7fa0}
 /* colour: the judged colour and hue / lightness / vividness sliders */
@@ -355,3 +382,41 @@
 .homebtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:10px;background:#fff;color:#1B1E25;font-weight:600;font-size:12.5px;text-decoration:none;box-shadow:0 1px 2px rgba(27,30,37,.06),0 4px 14px -6px rgba(27,30,37,.12);flex:none}
 .homebtn:hover{box-shadow:0 0 0 2px #1B1E25}.homebtn:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
 @media(max-width:520px){.homebtn{padding:0 10px}.topbar .brand>span:not(.brand-mark){display:none}}
+
+/* 보는 방식 (look): one setting shared with the app and the device */
+.look-card{margin-top:22px;padding:18px;background:#ffffffb8;border:1px solid #e5e1ee;border-radius:14px}
+.look-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}.look-head h2{margin:0;font-size:1.02rem}.look-head p{margin:4px 0 0;font-size:.8rem;color:#787286;line-height:1.5}
+.look-paper{display:flex;gap:4px;flex:none}.look-paper button{border:1px solid #ddd8e8;background:#fff;border-radius:999px;padding:6px 11px;font:inherit;font-size:.75rem;color:#5d5770;cursor:pointer}
+.look-paper button[aria-pressed="true"]{background:#2a2738;border-color:#2a2738;color:#fff}.look-paper[hidden]{display:none}
+.look-options{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.look-option{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:1px solid #e3deec;background:#fff;border-radius:12px;padding:10px 12px;font:inherit;cursor:pointer;color:#2a2738}
+.look-option b{font-size:.86rem;font-weight:650}.look-option span{font-size:.72rem;color:#8a8498;line-height:1.35}
+.look-option i{display:block;width:100%;height:34px;border-radius:8px;margin-bottom:6px;background:#1a1826}
+.look-option[data-look="sphere"] i{background:radial-gradient(circle at 50% 55%,#c9b8ff 0 18%,transparent 19%),radial-gradient(circle at 50% 50%,#ffffff 0 34%,#d9d4ea 35% 37%,transparent 38%),#e8e5ef}
+.look-option[data-look="gradient"] i{background:radial-gradient(circle at 45% 50%,#ff8fc0 0,#9a8cff 22%,transparent 46%),#ebe9e4}
+.look-option[data-look="chroma"] i{background:radial-gradient(circle at 50% 50%,#3b3346 0 12%,#e7a3c1 13% 19%,#f3d39a 20% 27%,#b9dcc8 28% 34%,transparent 35%),#f3f1ea}
+.look-option[data-look="lab"] i{background:radial-gradient(circle at 50% 48%,#d6c8ff 0 14%,#8fd8d0 20%,transparent 30%),radial-gradient(ellipse at 50% 100%,#3a3660,#14131c)}
+.look-option[aria-pressed="true"]{border-color:#7d63d8;box-shadow:0 0 0 2px #7d63d833}
+.look-desc{margin:12px 0 0;font-size:.8rem;color:#5f596e;line-height:1.55}
+.look-sliders{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 22px;margin-top:10px}.look-sliders:empty{display:none}
+.look-slider label{display:flex;justify-content:space-between;font-size:.78rem;color:#4b4659;margin-top:6px}.look-slider label output{color:#8a8498;font-variant-numeric:tabular-nums}
+.look-slider input{width:100%;accent-color:#7d63d8;margin:4px 0 0}.look-reset{grid-column:1/-1;justify-self:end;margin-top:4px}
+@media(max-width:700px){.look-options{grid-template-columns:repeat(2,1fr)}.look-sliders{grid-template-columns:1fr}.look-head{flex-direction:column}}
+.canvas-shell.paper-light~.stage-bottom,.stage.paper-light .stage-bottom{color:#5d5770}
+.langbtn{display:inline-flex;align-items:center;height:32px;padding:2px;border:0;border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(27,30,37,.06),0 4px 14px -6px rgba(27,30,37,.12);cursor:pointer;flex:none;margin-left:6px;font:inherit}
+.langbtn span{display:inline-flex;align-items:center;height:28px;padding:0 9px;border-radius:8px;font-size:12px;font-weight:600;color:#8a8498}
+html[lang="ko"] .langbtn span[data-l="ko"],html[lang="en"] .langbtn span[data-l="en"]{background:#1B1E25;color:#fff}
+/* each look shows only the controls that act in it: the lab's surface controls are hidden in the other looks, which bring their own */
+body[data-look="sphere"] .lab-only,body[data-look="gradient"] .lab-only,body[data-look="chroma"] .lab-only{display:none!important}
+body[data-look="gradient"] .core-row,body[data-look="chroma"] .core-row{display:none!important}
+/* the gradient look draws no 3D object: everything that only shapes or turns that object is hidden there */
+body[data-look="gradient"] .geo-section,body[data-look="gradient"] #shape-section,body[data-look="gradient"] .orbit-hint,body[data-look="gradient"] #toggle-cut,body[data-look="gradient"] #reset-view,
+body[data-look="gradient"] .rules-panel,body[data-look="gradient"] .partial-kinds [data-kind="shape"],body[data-look="gradient"] #appearance-summary,body[data-look="gradient"] .stage-badge,body[data-look="gradient"] .examples,body[data-look="gradient"] .panel-note,body[data-look="gradient"] .appearance-heading,body[data-look="gradient"] #suggest-shape,body[data-look="gradient"] .suggest-note{display:none!important}
+.look-panel{margin:0 0 22px;padding:16px 16px 12px;border:1.5px solid #7d63d8;border-radius:14px;background:#faf8ff;box-shadow:0 6px 20px -12px #7d63d855}
+.look-panel h3{margin:0;font-size:.92rem}.look-panel>p{margin:4px 0 4px;font-size:.76rem;color:#787286;line-height:1.5}
+.look-panel .look-sliders{grid-template-columns:1fr;gap:2px}
+
+.look-by{font-style:normal;font-size:.68rem;color:#7d63d8;background:#efeafd;border-radius:6px;padding:1px 6px;margin-left:auto;margin-right:8px;align-self:center}
+.look-group{grid-column:1/-1;margin:14px 0 2px;padding-top:10px;border-top:1px dashed #ddd7e8;font-size:.72rem;color:#8a8498;letter-spacing:.02em}
+.look-chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 4px}.look-chips button{font:inherit;font-size:.74rem;padding:5px 9px;border-radius:8px;border:1px solid #ddd7e8;background:#fff;color:#4b4659;cursor:pointer}
+.look-chips button[aria-pressed="true"]{background:#1B1E25;color:#fff;border-color:#1B1E25}

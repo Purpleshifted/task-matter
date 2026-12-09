@@ -92,9 +92,13 @@
       {id:'none',label:'비어 있음',hint:''},
       {id:'glow',label:'작은 불씨',hint:'안에 남아 있는 작은 동기예요. 끌릴수록 따뜻하게, 급할수록 빠르게 깜빡여요.'},
       {id:'beads',label:'여러 알갱이',hint:'안에 담긴 작은 마음들이에요.'},
-      {id:'knot',label:'엉킨 실타래',hint:'겉은 단순해 보여도 속이 얽혀 있는 일이에요.'}
+      {id:'knot',label:'엉킨 실타래',hint:'겉은 단순해 보여도 속이 얽혀 있는 일이에요.'},
+      {id:'frost',label:'서리',hint:'가장 가벼운 부담이에요. 서리 낀 유리 너머로 빛이 비쳐요.'},
+      {id:'smoke',label:'연기',hint:'흐릿하게 맴도는 부담이에요.'},
+      {id:'marble',label:'마블',hint:'섞여서 쉽게 풀리지 않는 무거운 부담이에요.'},
+      {id:'crystal',label:'수정',hint:'가장 무겁고 단단하게 굳은 부담이에요.'}
     ],
-    palette:[{id:'jev',label:'판별 색'},{id:'own',label:'직접 고른 색'},{id:'material',label:'재질 기본'},{id:'mood',label:'마음 색'},{id:'dawn',label:'새벽'},{id:'sunset',label:'노을'},{id:'forest',label:'숲'},{id:'ocean',label:'바다'},{id:'candy',label:'사탕'},{id:'ink',label:'먹'}],
+    palette:[{id:'jev',label:'판별 색'},{id:'own',label:'직접 고른 색'},{id:'material',label:'재질 기본'},{id:'mood',label:'마음 색'},{id:'dawn',label:'새벽'},{id:'sunset',label:'노을'},{id:'forest',label:'숲'},{id:'ocean',label:'바다'},{id:'candy',label:'사탕'},{id:'ink',label:'먹'},{id:'fg_venus',label:'Sunset on Venus'},{id:'fg_nebulae',label:'Distance Nebulae'},{id:'fg_alfheim',label:'Alfheim Forest'},{id:'fg_saturn',label:'Fragment of Saturn'},{id:'fg_poseidon',label:'Poseidon\'s Realm'},{id:'fg_butterfly',label:'Cosmic Butterfly'},{id:'fg_light01',label:'Light 01'},{id:'fg_light09',label:'Light 09'},{id:'fg_light12',label:'Light 12'},{id:'fg_boreal',label:'Boreal'},{id:'fg_harmony',label:'Harmony'},{id:'fg_pastel',label:'Pastel'},{id:'ug_hazel',label:'Hazel'},{id:'ug_montecarlo',label:'Monte Carlo'},{id:'ug_atlas',label:'Atlas'},{id:'ug_radar',label:'Radar'},{id:'ug_relay',label:'Relay'},{id:'ug_lunada',label:'Lunada'},{id:'ug_azurlane',label:'Azur Lane'},{id:'ug_jshine',label:'JShine'},{id:'ug_megatron',label:'MegaTron'},{id:'ug_unicornrainbow',label:'Unicorn Rainbow'},{id:'ug_weddingdayblues',label:'Wedding Day Blues'},{id:'ug_redsunset',label:'Red Sunset'}],
     pattern:[{id:'gradient',label:'그라데이션'},{id:'patches',label:'큰 색 얼룩'},{id:'solid',label:'단색'},{id:'stripes',label:'줄무늬'},{id:'dots',label:'점박이'},{id:'grid',label:'격자'},{id:'fractal',label:'프랙탈 결'}],
     background:[{id:'dark',label:'어두운 배경'},{id:'light',label:'밝은 배경'},{id:'white',label:'흰 배경'}]
   };
@@ -182,6 +186,9 @@
     result.see=typeof src.see==='number'&&Number.isFinite(src.see)?clamp(src.see,0,1):null;
     result.rough=typeof src.rough==='number'&&Number.isFinite(src.rough)?clamp(src.rough,0,1):null;
     result.color2=typeof src.color2==='string'&&/^#[0-9a-f]{6}$/i.test(src.color2)?src.color2.toLowerCase():'';
+    /* what Jev read from the task for the flat looks (kept with the shape so the app and the device draw the same picture) */
+    const lj=src.lookJ&&typeof src.lookJ==='object'?src.lookJ.gradient:null;
+    if(lj&&typeof lj==='object')result.lookJ={gradient:{comp:String(lj.comp||'').slice(0,12),dot:String(lj.dot||'').slice(0,12),apart:typeof lj.apart==='number'?clamp(lj.apart,0,1):null,colours:typeof lj.colours==='number'?clamp(lj.colours,0,1):null,key:String(lj.key||'').slice(0,160)}};
     return result;
   }
   function applyConfiguration(data){
@@ -301,6 +308,96 @@
   function syncAxis(key,preserveNumeric=false){const value=Math.round(state.axes[key]*100),range=$(`axis-${key}`);range.value=value;range.style.setProperty('--value',value+'%');range.setAttribute('aria-valuetext',value+' / 100');if(!preserveNumeric)$(`number-${key}`).value=value;}
 
   /* ---------- Surface, core, palette, fur ---------- */
+  /* 보는 방식: the look is one setting in matter-core (window.TMLook, shared by lab, app and device); the lab only shows and edits it */
+  const T=(ko,en)=>window.TMLang?TMLang.t(ko,en):ko;
+  const LOOKS=[
+    {id:'lab',name:['지금 랩','Lab'],sub:['원래 랩 그대로','the lab as it was'],desc:['지금까지의 랩 화면 그대로예요. 겉 재질과 속을 직접 골라 다듬어요.','The lab as it has always looked. Pick the shell material and the inside yourself.'],sliders:[]},
+    {id:'sphere',name:['구 속 덩어리','Sphere'],sub:['유리 구 안의 덩어리','blob inside glass'],desc:['얇은 유리 구 안에 덩어리가 떠 있어요. 무거운 일은 바닥에 가라앉고, 다섯 값은 속(부담의 종류)에서 움직여요.','The blob floats in a thin glass sphere. Heavy tasks sink to the bottom; the five values move the inside (the kind of burden).'],
+      panel:[['구와 속','Sphere and inside'],['유리 구와 그 안의 덩어리를 조절해요. 속의 종류는 아래 ‘속’에서 골라요. 겉 재질·무늬·번짐·배경은 이 방식에서 쓰이지 않아 숨겼어요.','Tune the glass sphere and the blob inside it. Pick the kind of inside under ‘속 (Inside)’ below. Shell material, pattern, edge blur and background do not act in this look, so they are hidden.']],
+      sliders:[
+        ['sink',['가라앉음','Sinking'],['떠 있게','floats'],['바닥까지','to the bottom'],{by:['무게','weight']}],
+        ['heat',['테 달아오름','Rim heat'],['없음','none'],['뜨겁게','hot'],{by:['급함','urgency']}],
+        ['size',['덩어리 크기','Blob size'],['작게','small'],['크게','large']],
+        {free:1},
+        ['frost',['서리','Frost'],['맑게','clear'],['뿌옇게','misty']],['film',['무지개빛','Iridescence'],['없음','none'],['강하게','strong']],['rim',['유리 가장자리','Glass edge'],['희미하게','faint'],['또렷하게','crisp']]]},
+    {id:'gradient',name:['그라데이션','Gradient'],sub:['겹친 잉크 점','stacked ink dots'],desc:['덩어리를 그리지 않고, 부드러운 잉크 점 몇 개를 겹쳐 과업을 그려요. 점을 어떻게 짜고 점 하나가 어떤 모양일지는 제브가 할 일을 읽고 골라요. 부담이 클수록 앞 점이 짙고 커지고, 무거우면 아래로 치우쳐요. 끌리면 뒤로 길게 끌리고, 긴장하면 가장자리가 또렷해지고, 급하면 앞 점이 뛰어요. 하나됨이 낮으면 점들이 따로 떨어져요.','No blob is drawn: the task becomes a few soft ink dots stacked on each other. Jev reads the task and picks how the dots are arranged and what one dot looks like. More burden makes the front dot deeper and larger; weight shifts it down; pull drags the body out behind; tension makes edges crisp; urgency makes the front dot beat; low oneness lets the dots sit apart.'],
+      panel:[['겹친 잉크 점','Stacked ink dots'],['점을 어떻게 짜고, 점 하나가 어떤 모양이고, 서로 얼마나 떨어져 있는지 조절해요. 이 방식에서 쓰이지 않는 조절(기하 요소, 형태의 성격, 겉 재질, 속, 무늬, 배경)은 모두 숨겼어요. 색은 아래 ‘색 팔레트’에서 와요.','How the dots are arranged, what one dot looks like and how far apart they sit. Every control this look does not use (geometry, shape character, shell material, inside, pattern, background) is hidden. Colours come from the palette below.']],
+      sliders:[
+        ['comp',['짜임','Arrangement'],null,null,{by:['제브','Jev'],auto:'comp',choices:[['과업 따라','by task'],['치우친 핵','off-centre'],['겹겹','nested'],['꼬리','tail'],['알약','capsule'],['납작','flat'],['두 점','two dots']]}],
+        ['shape',['점 모양','Dot shape'],null,null,{by:['제브','Jev'],auto:'dot',choices:[['과업 따라','by task'],['원','round'],['타원','oval'],['물방울','drop'],['둥근 네모','soft square'],['둥근 세모','soft triangle']]}],
+        ['apart',['서로 떨어짐','Apart'],['겹쳐서','nested'],['따로따로','separate'],{by:['하나됨','oneness']}],
+        ['hue',['색 벌어짐','Hue spread'],['한 색 계열','one family'],['먼 색끼리','contrasting'],{by:['제브','Jev']}],
+        ['depth',['앞 점 짙기','Front dot depth'],['옅고 작게','pale, small'],['짙고 크게','deep, large'],{by:['부담','burden']}],
+        ['offset',['치우침','Offset'],['한가운데','centred'],['가장자리까지','to the edge'],{by:['무게','weight']}],
+        ['angle',['치우친 방향','Direction'],['왼쪽','left'],['오른쪽','right'],{by:['무게','weight']}],
+        ['drag',['끌린 길이','Drag'],['없음','none'],['길게','long'],{by:['끌림','pull']}],
+        ['edge',['가장자리','Edges'],['흐리게','blurred'],['또렷하게','crisp'],{by:['긴장','tension']}],
+        ['pulse',['박동','Beat'],['약하게','faint'],['크게','strong'],{by:['급함','urgency']}],
+        {free:1},
+        ['count',['점 개수','Dots'],null,null,{choices:[['짜임대로','as arranged'],['둘','2'],['셋','3'],['넷','4']]}],
+        ['wob',['윤곽 흔들림','Outline wobble'],['매끈하게','smooth'],['울퉁불퉁','blotchy']],
+        ['inner',['점 안 번짐','Bleed inside a dot'],['한 색 그대로','flat colour'],['번지며 옅어짐','runs and thins']],['gdir',['번지는 방향','Bleed direction'],null,null,{choices:[['아래로','down'],['오른쪽으로','right'],['위로','up'],['왼쪽으로','left']]}],
+        ['order',['색 순서','Colour order'],null,null,{choices:[['옅은 색이 바깥','pale outside'],['짙은 색이 바깥','deep outside']]}],
+        ['sat',['채도','Saturation'],['차분하게','muted'],['선명하게','vivid']],['contrast',['명암 차','Depth contrast'],['비슷하게','close'],['크게','wide']],
+        ['size',['크기','Size'],['작게','small'],['크게','large']],['soft',['흐림','Blur'],['또렷','sharp'],['흐릿','soft']],['grain',['입자','Grain'],['없음','none'],['거칠게','coarse']]]},
+    {id:'chroma',name:['크로마토그래피','Chromatography'],sub:['잉크가 띠로 번짐','ink bleeding into bands'],desc:['덩어리 자리에 잉크가 앉고, 색이 번지면서 띠로 갈라져요. 무거우면 아래로 흘러내리고, 끌릴수록 멀리 번지고, 뭉칠수록 띠가 또렷해요.','Ink sits where the blob is and its colours separate into bands as they bleed. Weight makes it run down, pull bleeds it further, cohesion keeps the bands crisp.'],
+      panel:[['잉크와 띠','Ink and bands'],['번짐 거리, 띠, 잉크, 종이 결, 흘러내림을 조절해요. 겉 재질·속·무늬·배경은 이 방식에서 쓰이지 않아 숨겼어요. 띠 색은 아래 ‘색 팔레트’에서 와요.','Tune the bleed, the bands, the ink, the paper fibre and the drip. Shell material, inside, pattern and background do not act in this look, so they are hidden. Band colours come from the palette below.']],
+      sliders:[
+        ['dir',['번짐 방향','Direction'],['아래로 흘러내림','runs down'],['위로 피어오름','rises'],{by:['무게·끌림','weight · pull']}],
+        ['drip',['흘러내림 길이','Drip'],['조금','little'],['많이','long'],{by:['무게','weight']}],
+        ['spread',['번짐 거리','Bleed'],['가깝게','near'],['멀리','far'],{by:['끌림','pull']}],
+        ['texture',['번짐 결','Bleed grain'],null,null,{by:['긴장','tension'],choices:[['매끈','smooth'],['섬유','fibre'],['점','dots'],['주름','frill']]}],
+        ['fiber',['결 세기','Grain strength'],['약하게','soft'],['강하게','strong'],{by:['긴장','tension']}],
+        ['crisp',['띠 또렷함','Band edges'],['흐리게','soft'],['또렷하게','crisp'],{by:['하나됨','oneness']}],
+        ['layers',['겹쳐 찍기','Layered prints'],['한 장','one'],['네 장','four'],{by:['얽힘','tangle']}],
+        ['cut',['윤곽 자르기','Cut outline'],['번진 윤곽','bled'],['칼 윤곽','knife-cut'],{by:['하나됨','oneness']}],
+        {free:1},
+        ['bands',['띠 수','Bands'],['두 줄','two'],['다섯 줄','five']],['ink',['잉크 진하기','Ink'],['옅게','pale'],['진하게','dense']]]}];
+  const tx=a=>Array.isArray(a)?T(a[0],a[1]):a;
+  function createLookControls(){
+    const L=window.TMLook;if(!L){$('look-card').hidden=true;return}
+    const box=$('look-options');
+    for(const o of LOOKS){const b=document.createElement('button');b.type='button';b.className='look-option';b.dataset.look=o.id;b.setAttribute('aria-pressed','false');
+      b.innerHTML='<i aria-hidden="true"></i><b></b><span></span>';
+      b.addEventListener('click',()=>L.set({look:o.id}));box.append(b)}
+    for(const b of $('look-paper').querySelectorAll('button'))b.addEventListener('click',()=>{const c=L.get();if(c.look!=='lab')L.set({p:{[c.look]:{bg:+b.dataset.bg}}})});
+    L.on(()=>{syncLook();renderNow()});
+    /* language: one site-wide setting (TMLang); the lab's own copy is Korean for now, the parts below follow it */
+    const lb=$('tm-lang');if(window.TMLang){lb&&lb.addEventListener('click',()=>TMLang.set(TMLang.get()==='en'?'ko':'en'));TMLang.on(()=>{lookShown='';syncLook();syncLangBits()});document.documentElement.lang=TMLang.get()||'ko';syncLangBits()}else if(lb)lb.hidden=true;
+    syncLook()}
+  function syncLangBits(){const en=window.TMLang&&TMLang.get()==='en';for(const el of document.querySelectorAll('[data-ko][data-en]'))el.textContent=en?el.dataset.en:el.dataset.ko}
+  let lookShown='';
+  function lookTexts(){const flat=window.TMLook&&TMLook.get().look==='gradient',sw=(el,a,b)=>{if(el)el.textContent=flat?b:a};
+      sw(document.querySelector('#colour-label small'),'할 일·마음·형태로 판별','할 일과 마음 값으로 판별');
+      sw(document.querySelector('.llm-head span'),'현재 마음·기하·형태·재질 값을 그대로 보내 새 행동을 만들어요.','현재 마음 값을 그대로 보내 새 행동을 만들어요.');
+      sw(document.querySelector('[data-appearance="palette"][data-value="material"] span:last-child'),'재질 기본','기본 색');}
+  function syncLook(){
+    const L=window.TMLook,c=L.get(),o=LOOKS.find(x=>x.id===c.look)||LOOKS[0],P=c.p[c.look]||{};
+    for(const b of $('look-options').children)b.setAttribute('aria-pressed',String(b.dataset.look===c.look));
+    for(const b of $('look-options').children){const x=LOOKS.find(y=>y.id===b.dataset.look);b.querySelector('b').textContent=tx(x.name);b.querySelector('span').textContent=tx(x.sub)}
+    $('look-desc').textContent=tx(o.desc);const pp=$('look-paper');pp.hidden=c.look==='lab';
+    for(const b of pp.querySelectorAll('button'))b.setAttribute('aria-pressed',String((P.bg>=.5?1:0)===+b.dataset.bg));
+    $('stage').classList.toggle('paper-light',c.look!=='lab'&&!(P.bg>=.5));
+    {const st=$('auto-shape-status'),D=['할일을 적으면 마음·형태·재질·색을 한 번에 제안해요. 저장한 기록이 쌓일수록 제안이 내 취향을 따라가요.','할 일을 적으면 마음 값과 색을 제안하고, 제브가 그 할 일을 읽어 짜임과 점 모양을 골라요.'];if(st&&D.includes(st.textContent))st.textContent=D[c.look==='gradient'?1:0];}
+    lookTexts();
+    document.body.dataset.look=c.look;const lp=$('look-panel');lp.hidden=c.look==='lab';if(o.panel){$('look-panel-h').textContent=tx(o.panel[0]);$('look-panel-p').textContent=tx(o.panel[1])}
+    const wrap=$('look-sliders');
+    if(lookShown!==c.look){lookShown=c.look;wrap.textContent='';
+      for(const it of o.sliders){
+        if(!Array.isArray(it)){const h=document.createElement('div');h.className='look-group';h.textContent=T('보는 방식만 바꾸는 조절','Look only');wrap.append(h);continue}
+        const [k,name,lo,hi,op={}]=it,d=document.createElement('div');d.className='look-slider';
+        if(op.choices){d.innerHTML=`<label><span></span><i class="look-by"></i></label><div class="look-chips" role="group"></div>`;const box=d.querySelector('.look-chips');
+          op.choices.forEach((ch,i)=>{const b=document.createElement('button');b.type='button';b.textContent=tx(ch);b.dataset.v=String(i/(op.choices.length-1));if(!i&&op.auto){b.dataset.auto=op.auto;b.dataset.base=tx(ch)}b.addEventListener('click',()=>L.set({p:{[c.look]:{[k]:+b.dataset.v}}}));box.append(b)});d.id='look-'+k}
+        else{d.innerHTML=`<label for="look-${k}"><span></span><i class="look-by"></i><output></output></label><input id="look-${k}" type="range" min="0" max="100" step="1"><div class="axis-ends"><span></span><span></span></div>`;
+          const ends=d.querySelectorAll('.axis-ends span');ends[0].textContent=tx(lo);ends[1].textContent=tx(hi);
+          const r=d.querySelector('input');r.addEventListener('input',()=>L.set({p:{[c.look]:{[k]:r.value/100}}}))}
+        d.querySelector('label span').textContent=tx(name);const by=d.querySelector('.look-by');if(op.by){by.textContent='← '+tx(op.by);by.title=T('이 과업 값이 함께 움직여요','This task value moves it too')}else by.remove();
+        wrap.append(d)}
+      if(o.sliders.length){const rb=document.createElement('button');rb.type='button';rb.className='text-button look-reset';rb.textContent=T('이 방식 기본값으로','Reset this look');rb.addEventListener('click',()=>L.reset(L.get().look));wrap.append(rb)}}
+    for(const it of o.sliders){if(!Array.isArray(it))continue;const k=it[0],el=$('look-'+k);if(!el)continue;const pv=P[k]??TMLook.defaults[c.look]?.[k]??0;
+      if(el.classList.contains('look-slider')){for(const b of el.querySelectorAll('.look-chips button'))b.setAttribute('aria-pressed',String(Math.abs(+b.dataset.v-pv)<.01));continue}
+      const v=Math.round(pv*100);if(document.activeElement!==el)el.value=v;el.parentElement.querySelector('output').textContent=v}
+    if(typeof syncLookAuto==='function')requestAnimationFrame(()=>syncLookAuto(true))}
   function createAppearanceControls(){
     for(const [key,options]of Object.entries(APPEARANCE_OPTIONS)){
       const container=$('appearance-'+key);
@@ -335,7 +432,7 @@
   function appearanceLabel(key){return APPEARANCE_OPTIONS[key].find(option=>option.id===state.appearance[key]).label;}
   function coreVisible(){return state.appearance.core==='none'||seeValue()>.3||state.appearance.cut||state.axes.porosity>.25||state.geo.prim==='ring';}
   function syncAppearance(){
-    for(const button of document.querySelectorAll('[data-appearance]'))button.setAttribute('aria-pressed',String(state.appearance[button.dataset.appearance]===button.dataset.value));
+    for(const button of document.querySelectorAll('[data-appearance]'))button.setAttribute('aria-pressed',String(state.appearance[button.dataset.appearance]===button.dataset.value));lookTexts();
     $('stage').dataset.background=state.appearance.background;
     $('appearance-summary').textContent=PRIMS.find(p=>p.id===state.geo.prim).label+' · '+appearanceLabel('material')+' · '+(state.appearance.core==='none'?'속 비어 있음':'속에 '+appearanceLabel('core'));
     const mat=APPEARANCE_OPTIONS.material.find(o=>o.id===state.appearance.material);let hint=mat.hint+(mat.feel?' '+FEEL_NOTES[mat.feel]:'');
@@ -611,7 +708,7 @@
     }else if(kind==='color'){
       const a=state.appearance;
       for(const{r}of nb){const f=r.final.appearance;if(f.color&&f.color!==a.color)push('기록의 색','비슷한 기록 '+short(r.task),{appearance:{color:f.color,color2:f.color2||'',pattern:f.pattern,palette:'own'}});else if(!f.color&&f.palette!==a.palette)push(APPEARANCE_OPTIONS.palette.find(o=>o.id===f.palette)?.label||f.palette,'비슷한 기록 '+short(r.task),{appearance:{color:'',color2:'',palette:f.palette,pattern:f.pattern}});}
-      if(COLOUR&&(a.palette!=='jev'||a.color!==COLOUR.hex))push('판별 색',(COLOUR.source==='jev'?'Jev가':'브라우저가')+' 할 일·마음·형태로 고른 '+COLOUR.name,{appearance:{color:'',color2:'',palette:'jev'}});
+      if(COLOUR&&(a.palette!=='jev'||a.color!==COLOUR.hex))push('판별 색',(COLOUR.source==='jev'?'Jev가':'브라우저가')+(flatLook()?' 할 일과 마음 값으로 고른 ':' 할 일·마음·형태로 고른 ')+COLOUR.name,{appearance:{color:'',color2:'',palette:'jev'}});
       const mc=moodColour(state.mood);
       push('마음에 맞춘 두 색','긴장·급함은 색상, 끌림은 밝기로',{appearance:{color:mc[0],color2:shiftHue(mc[0],40),pattern:'gradient',contrast:1,palette:'own'}});
       push('단색','형태가 가장 또렷하게 읽혀요',{appearance:{color:mc[1],color2:'',pattern:'solid',palette:'own'}});
@@ -806,7 +903,7 @@
     try{const a=state.appearance;
       if(a.palette==='jev'&&COLOUR&&(a.color!==COLOUR.hex||a.color2!==(a.pattern==='solid'?'':COLOUR.hex2))){a.color=COLOUR.hex;a.color2=a.pattern==='solid'?'':COLOUR.hex2;invalidate();persist();}
       if(COLOUR){$('colour-swatch').style.background='linear-gradient(135deg,'+COLOUR.hex+','+COLOUR.hex2+')';$('colour-name').textContent=COLOUR.name;
-        $('colour-why').textContent=(COLOUR.source==='jev'?(/clef/i.test(FAMILY?.model||'')?'Clef':'Jev')+'가 할 일·마음·형태를 함께 보고 고른 색':'브라우저: 긴장·급함 → 색조, 끌림·무게 → 밝기, 마음 세기 → 선명도')+(COLOUR.probs.length?' ('+COLOUR.probs.map(([k,p])=>(HUES[k]?.[1]||k)+' '+Math.round(p*100)+'%').join(' · ')+')':'');}
+        $('colour-why').textContent=(COLOUR.source==='jev'?(/clef/i.test(FAMILY?.model||'')?'Clef':'Jev')+(flatLook()?'가 할 일과 마음 값을 보고 고른 색':'가 할 일·마음·형태를 함께 보고 고른 색'):'브라우저: 긴장·급함 → 색조, 끌림·무게 → 밝기, 마음 세기 → 선명도')+(COLOUR.probs.length?' ('+COLOUR.probs.map(([k,p])=>(HUES[k]?.[1]||k)+' '+Math.round(p*100)+'%').join(' · ')+')':'');}
       $('colour-use').hidden=a.palette==='jev';
       const[L,C,H]=currentLch(),set=(id,v,txt)=>{const el=$(id);el.value=v;el.style.setProperty('--value',((v-el.min)/(el.max-el.min)*100)+'%');$(id+'-value').textContent=txt;};
       set('colour-h',Math.round(H)%360,HUES[nearestHue(H)][1]);set('colour-l',Math.round(L*100),Math.round(L*100));set('colour-c',Math.round(C/.18*100),Math.round(C/.18*100));
@@ -828,7 +925,40 @@
   function syncFamily(){clearTimeout(familyTimer);const seq=++jevSeq;familyTimer=setTimeout(async()=>{const f=nameShape();if(!f)return;paintFamily(f);await new Promise(r=>setTimeout(r,650));if(seq!==jevSeq)return;
     const key=renderer.geometryKey+'|'+JSON.stringify(modifiersNow())+'|'+taskKey()+'|'+state.appearance.material;const j=await askJev(key,f);if(j&&seq===jevSeq){const jf=nameShape(j);if(jf)paintFamily(jf);}},260);}
   const familyKey=()=>renderer.geometryKey+'|'+taskKey()+'|'+state.appearance.material;
-  function checkFamily(){if(!renderer||previewing)return;const k=familyKey();if(k!==lastFamilyKey){lastFamilyKey=k;syncFamily();}}
+  /* ---------- Jev for the looks without 3D ----------
+     In the gradient look nothing of the old shape model is asked or read (no base shape, no geometry summary, no material).
+     Jev is asked about the look's own picture, straight from the task: its text, its type and the five felt values →
+     the arrangement of the dots, the shape of one dot, how far apart they sit, how far the colours spread, and the colour.
+     Until it answers (or when it can't be reached) the renderer reads the same things from the five values alone (tmGradRead). */
+  const GRAD_KO={core:['치우친 핵','off-centre'],nested:['겹겹','nested'],tail:['꼬리','tail'],pill:['알약','capsule'],flat:['납작','flat'],two:['두 점','two dots'],round:['원','round'],oval:['타원','oval'],drop:['물방울','drop'],square:['둥근 네모','soft square'],triangle:['둥근 세모','soft triangle']};
+  const jevLookCache=new Map();let jevLookSeq=0,lookJevKey='',lookJevTimer=null,lookAutoShown='';
+  const flatLook=()=>window.TMLook&&TMLook.get().look==='gradient'?'gradient':'';
+  const moodStrength=()=>{const m=state.mood,dev=MOOD.reduce((a,d)=>a+Math.abs(m[d.key]-.5)*2,0)/MOOD.length,ar=Math.max(m.tension,m.urgency,m.weight,1-m.pull);return STRENGTHS[Math.min(3,Math.floor((.55*dev+.45*ar)*4))];};
+  async function askJevLook(look,key){
+    if(location.protocol==='file:'||jevOff)return null;if(jevLookCache.has(key))return jevLookCache.get(key);
+    try{const res=await fetch('/api/classify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({look,task:{text:state.task.trim().slice(0,80),kind:kindNow(),mood:{...state.mood}},colour:true})});
+      const data=await res.json().catch(()=>({}));if(!res.ok){if(res.status===502||res.status===503)jevOff=/403|401|503|인증/.test(data.error||'');console.info('Jev:',data.error||res.status);return null;}
+      const L=data.look;if(!L||L.id!==look||!GRAD_KO[L.comp])return null;
+      const r={read:{comp:L.comp,dot:GRAD_KO[L.dot]?L.dot:'',apart:typeof L.apart==='number'?L.apart:null,colours:typeof L.colours==='number'?L.colours:null},probs:Array.isArray(L.compProbs)?L.compProbs:[],dotProbs:Array.isArray(L.dotProbs)?L.dotProbs:[],
+        colour:data.colour&&HUES[data.colour.hue]?{hue:data.colour.hue,lightness:data.colour.lightness,vividness:data.colour.vividness,probs:Array.isArray(data.colour.probs)?data.colour.probs:[]}:null,model:typeof data.model==='string'?data.model:''};
+      jevLookCache.set(key,r);return r;}catch{return null;}
+  }
+  /* the chip under the stage and the "by task" chips say what was read, and who read it */
+  function paintLookRead(j){const el=$('family-chip'),g=renderer&&renderer.gradInfo;if(!el||!g)return;
+    const jr=state.appearance.lookJ&&state.appearance.lookJ.gradient,by=jr&&jr.key===taskKey(),rd=by?jr:g.read,who=by?(/clef/i.test(j?.model||'')?'Clef':'Jev'):T('마음 값','felt values');
+    el.dataset.band='base';el.dataset.source=by?'jev':'local';el.querySelector('.fam-label').textContent=who;el.querySelector('.fam-name').textContent=tx(GRAD_KO[rd.comp]||GRAD_KO.core)+' · '+tx(GRAD_KO[rd.dot]||GRAD_KO.round);
+    el.querySelector('.fam-p').textContent=j&&j.probs[0]?Math.round(j.probs[0][1]*100)+'%':'';const tk=el.querySelector('.fam-task');if(tk)tk.textContent='';
+    el.title=by?T('제브가 할 일과 마음 값을 읽고 고른 짜임과 점 모양이에요.','Jev read the task and its felt values and picked this arrangement and dot shape.')+(j&&j.probs.length?'\n'+j.probs.map(([k,p])=>tx(GRAD_KO[k]||[k,k])+' '+Math.round(p*100)+'%').join(' · '):''):T('제브의 답이 오기 전이에요. 마음 값 다섯 개만으로 고른 짜임과 점 모양이에요.','Jev has not answered yet: picked from the five felt values alone.');
+    syncLookAuto(true);}
+  function syncLookAuto(force){const g=renderer&&renderer.gradInfo;if(!g||!flatLook())return;const k=g.comp+'|'+g.dot+'|'+(window.TMLang?TMLang.get():'');if(!force&&k===lookAutoShown)return;lookAutoShown=k;
+    for(const b of document.querySelectorAll('#look-sliders [data-auto]')){const id=b.dataset.auto==='comp'?['core','nested','tail','pill','flat','two'][g.comp-1]:['round','oval','drop','square','triangle'][g.dot-1];b.textContent=b.dataset.base+(b.getAttribute('aria-pressed')==='true'&&GRAD_KO[id]?' · '+tx(GRAD_KO[id]):'');}}
+  function checkLookJev(){const lk=flatLook(),key=lk+'|'+taskKey();if(key===lookJevKey){syncLookAuto();return;}lookJevKey=key;const seq=++jevLookSeq;
+    const a=state.appearance,old=a.lookJ&&a.lookJ[lk];if(old&&old.key!==taskKey()){a.lookJ=null;invalidate();}
+    COLOUR=colourOf(null,moodStrength());syncColour();paintLookRead(null);
+    clearTimeout(lookJevTimer);lookJevTimer=setTimeout(async()=>{const j=await askJevLook(lk,key);if(!j||seq!==jevLookSeq)return;
+      state.appearance.lookJ={[lk]:{...j.read,key:taskKey()}};if(j.colour){COLOUR=colourOf(j.colour,moodStrength());syncColour();}
+      invalidate();persist();requestAnimationFrame(()=>paintLookRead(j));},700);}
+  function checkFamily(){if(!renderer||previewing)return;if(flatLook())return checkLookJev();lookJevKey='';const k=familyKey();if(k!==lastFamilyKey){lastFamilyKey=k;syncFamily();}}
   function oldSyncFamily(){clearTimeout(familyTimer);familyTimer=setTimeout(()=>{const f=nameShape();if(!f)return;FAMILY=f;const el=$('family-chip');if(!el)return;
     el.dataset.band=f.band;el.querySelector('.fam-name').textContent=f.name;el.querySelector('.fam-p').textContent=(f.near?f.near+' ':'')+Math.round(f.p*100)+'%';
     el.title='어느 기본 도형으로 보이는지: '+f.probs.map(([k,p])=>primLabel(k)+' '+Math.round(p*100)+'%').join(' · ');},260);}
@@ -842,7 +972,7 @@
 
   /* ---------- Final save: record (data) / image / JSON ---------- */
   function baseFor(text){if(AUTO.base&&AUTO.base.task===text)return AUTO.base.form;const keep=snapshot(),h=heuristicForm(text);state.appearance={...state.appearance,color:'',color2:''};state.mood=h.mood;state.geo={...BASE_GEO,prim:h.prim};suggestFromMood(true);suggestLook(true);state.appearance.blur=h.blur;const b=snapshot();Object.assign(state,keep);return b;}
-  function openSave(){const t=state.task.trim()||'이름 없는 과업',f=FAMILY||nameShape();{const prev=RECORDS.find(r=>r.task===t);SAVE_KIND=prev?kindOf(prev):guessKind(t);paintKinds();}$('save-task').textContent=t+(f?'  ·  '+f.full+' '+Math.round(f.p*100)+'%':'');$('save-thumb').src=grabThumb(192);$('save-dialog').showModal?$('save-dialog').showModal():$('save-dialog').setAttribute('open','');}
+  function openSave(){const t=state.task.trim()||'이름 없는 과업',f=flatLook()?null:(FAMILY||nameShape());{const prev=RECORDS.find(r=>r.task===t);SAVE_KIND=prev?kindOf(prev):guessKind(t);paintKinds();}$('save-task').textContent=t+(f?'  ·  '+f.full+' '+Math.round(f.p*100)+'%':'');$('save-thumb').src=grabThumb(192);$('save-dialog').showModal?$('save-dialog').showModal():$('save-dialog').setAttribute('open','');}
   function closeSave(){const d=$('save-dialog');d.close?d.close():d.removeAttribute('open');}
   function confirmSave(){
     const text=state.task.trim()||'이름 없는 과업',done=[];
@@ -1020,7 +1150,7 @@
     try{if(file.size>100000)throw new Error('설정 파일은 100KB 이하여야 합니다.');const data=JSON.parse(await file.text());applyConfiguration(data);syncUI();invalidate();persist();toast('과업의 마음과 형태, 재질을 불러왔어요.');}
     catch(error){toast('불러오기 실패: '+error.message);}finally{event.target.value='';}
   });
-  restore();createMoodControls();createGeoControls();createControls();createPresets();createAppearanceControls();createColourControls();createLibrary();createAutoShape();createFlow();createExplain();initAccount();setupOrbit();initRenderer();syncUI();
+  restore();createLookControls();createMoodControls();createGeoControls();createControls();createPresets();createAppearanceControls();createColourControls();createLibrary();createAutoShape();createFlow();createExplain();initAccount();setupOrbit();initRenderer();syncUI();
   new ResizeObserver(resize).observe($('canvas-shell'));
   window.addEventListener('beforeunload',()=>{if(IS_QA)return;try{localStorage.setItem(STORAGE_KEY,JSON.stringify(serialise()));}catch{}});
   window.TaskMatter={getState:serialise,

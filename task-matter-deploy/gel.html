@@ -106,7 +106,7 @@ function frame(){if(!R||!size)return;R.setSize(size,size,1);R.camera.position.z=
 function fit(){if(!R)return;const px=Math.round(disc.clientWidth);if(!px||px===size)return;size=px;frame()}
 function apply(){if(!R)return;const v=S.v;
  R.setAxes({angularity:.18*(1-S.smooth),regularity:.62+.38*S.smooth,entanglement:0,porosity:0,texture:.05,weight:.3,pull:v.pull,tension:v.tension,urgency:v.urgency,cohesion:.2,prim:S.prim,fold:0,flip:0,twist:0,bend:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:0});
- R.setAppearance({material:'glass',pattern:'gradient',palette:'material',color:S.c1,color2:S.c2,background:'dark',shadow:false,blur:0,core:'mix',mix:S.mix,gel:S.gel,film:S.film,inner:{weight:v.weight,pull:v.pull,cohesion:v.cohesion}});
+ R.setAppearance({look:'lab',material:'glass',pattern:'gradient',palette:'material',color:S.c1,color2:S.c2,background:'dark',shadow:false,blur:0,core:'mix',mix:S.mix,gel:S.gel,film:S.film,inner:{weight:v.weight,pull:v.pull,cohesion:v.cohesion}});
  const w=R.backgrounds&&R.backgrounds.white;if(w&&w.isColor)R.scene.background=w.clone().setRGB(0,0,0);
  R.setRotation(yaw,pitch,0);R.setMotion(!!S.move);dirty=true;if(framed!==S.prim+'|'+S.smooth)frame()}
 let last=0;function loop(ts){if(R&&!document.hidden&&(S.move?ts-last>=30:dirty)){last=ts;dirty=false;R.setTime(ts/1000);try{R.render()}catch(e){console.warn(e);fail()}}requestAnimationFrame(loop)}

@@ -94,6 +94,33 @@ const LIGHTNESS = [
 const VIVIDNESS = [
   { label: 'muted', description: '회색빛 차분한 색' }, { label: 'soft', description: '부드러운 색' }, { label: 'clear', description: '맑은 색' }, { label: 'vivid', description: '선명한 원색' },
 ];
+/* Gradient look (body.look === 'gradient'): the task is drawn as a few soft ink dots, with no 3D object at all. Jev is asked about that
+   picture directly, from the task alone; nothing of the shape model (base shapes, geometry, material) is sent or asked. */
+const GRAD_ARR_Q = 'Gradient look. The task is drawn as a few soft ink dots on paper. Using only state.task (the task text, its type, the five felt values), which arrangement of dots carries this task best? Read each option as the kind of action it stands for.';
+const GRAD_DOT_Q = 'Gradient look. Using only state.task, what should one ink dot look like?';
+const GRAD_APART_Q = 'Gradient look. Using only state.task, how far apart should the dots sit? One clearly defined action is fused into one body; several separate things, or a task that is still raw and undefined, sit apart as separate drops.';
+const GRAD_COLOURS_Q = 'Gradient look. Using only state.task, how far should the colours of the dots spread? A calm, single-minded task stays within one hue family; mixed feelings, many parts or high arousal call for hues further apart.';
+const GRAD_ARR = {
+  core: 'core · 치우친 핵: one dense dot sitting off-centre inside a pale one, touching its edge; one clear thing that weighs on one side',
+  nested: 'nested · 겹겹: dots inside dots, like rings; layered work that goes deeper step by step',
+  tail: 'tail · 꼬리: a dot with a long trail behind it, as if moving; sending, leaving, going somewhere, a deadline rushing in',
+  pill: 'pill · 알약: one straight capsule; the simplest single action, done in one go',
+  flat: 'flat · 납작: a low, wide oval lying down; settled, heavy, long postponed',
+  two: 'two · 두 점: two dots side by side, partly overlapping; two things or people joined, do this then that, or a task that is not yet one thing',
+};
+const GRAD_DOT = {
+  round: 'round · 원: a plain round drop; whole, neutral, calm',
+  oval: 'oval · 타원: a wide resting drop; settled, slow, heavy',
+  drop: 'drop · 물방울: a teardrop with a pointed tail; flowing, on its way, wanted',
+  square: 'square · 둥근 네모: a soft square; tidy, contained, a check-off item',
+  triangle: 'triangle · 둥근 세모: a soft triangle; pointed, decisive, tense or urgent',
+};
+const GRAD_APART = [
+  { label: 'fused', description: '한 덩어리로 겹쳐 있음' }, { label: 'close', description: '거의 붙어 있음' }, { label: 'loose', description: '조금씩 떨어져 있음' }, { label: 'separate', description: '따로 떨어진 방울들' },
+];
+const GRAD_COLOURS = [
+  { label: 'one', description: '한 색 계열의 짙고 옅음' }, { label: 'near', description: '이웃한 색 두셋' }, { label: 'contrast', description: '대비되는 두 색' }, { label: 'many', description: '서로 먼 여러 색' },
+];
 const KINDS = { project: '프로젝트 (a multi-step project)', weekly: '주간 (weekly admin: mail, meetings, money, plans)', chores: '집안일 (household chores)', classes: '수업 (classes, coursework, study)' };
 const STRENGTH = [
   { label: 'still', description: '마음이 거의 드러나지 않아도 됨 — 깨끗한 기본 도형' },
@@ -183,13 +210,14 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   // GET /api/classify?check=1 asks about one fixed sample (a twisted pillar + a task) so the connection can be checked without the app;
   // ?check=task asks the same task alone (task-only mode, restricted to the planner's drawable shapes).
-  const check = req.method === 'GET' && req.query && (req.query.check === '1' || req.query.check === 'task') ? req.query.check : null;
+  const check = req.method === 'GET' && req.query && ['1', 'task', 'look'].includes(req.query.check) ? req.query.check : null;
   if (req.method !== 'POST' && !check) { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'POST만 받아요.' }); }
   const origin = req.headers.origin;
   if (origin) { try { if (new URL(origin).host !== req.headers.host) return res.status(403).json({ error: '다른 사이트에서는 쓸 수 없어요.' }); } catch { return res.status(403).json({ error: '잘못된 요청이에요.' }); } }
   const sampleTask = { text: '꼬여 버린 계획 바로잡기', kind: 'project', mood: { weight: 0.7, pull: 0.3, tension: 0.7, urgency: 0.5, cohesion: 0.4 }, local: { twistbar: 0.5, knot: 0.3 } };
   let body = check === '1' ? { built_from: 'pillar', modifiers: { twist: 0.4, fold: 0 }, descriptor: { holes: 0, parts: 1, pca: [0.35, 0.33], radial: 0.2, compact: 1.4, normalEntropy: 0.6 }, local: { pillar: 0.7, twistbar: 0.2 }, task: sampleTask, colour: true, appearance: { material: 'pearl' } }
     : check === 'task' ? { task: { ...sampleTask, choices: ['capsule', 'arch', 'ring', 'coil', 'knot', 'link', 'peanut', 'cluster', 'ribbed', 'box', 'gem', 'cone', 'stack', 'twistbar', 'sparkle', 'burst', 'flower', 'frame', 'honeycomb'] } }
+    : check === 'look' ? { look: 'gradient', task: { text: sampleTask.text, kind: sampleTask.kind, mood: sampleTask.mood }, colour: true }
     : req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
   if (!body || typeof body !== 'object') return res.status(400).json({ error: '형태 정보가 없어요.' });
@@ -230,6 +258,7 @@ function makePlan(b) {
 function basePlan(b) {
   const task = buildTask(b.task), allowed = task ? allowedOf(b.task) : null;
   const hasDescriptor = b.descriptor && typeof b.descriptor === 'object', hasObject = hasDescriptor || SHAPES[b.built_from];
+  if (task && b.look === 'gradient') { delete task.local_task_shape_guess; return { mode: 'look', look: 'gradient', state: { task }, names: ['grad_arrangement', 'grad_dot', 'grad_apart', 'grad_colours'] }; }
   if (task && allowed) task.only_these_shapes = allowed;
   if (!task) return hasObject ? { mode: 'shape', state: { object: buildState(b) }, names: ['family', 'variation'] } : null;
   if (hasDescriptor) return { mode: 'layered', state: { object: buildState(b), task }, names: ['family', 'variation', 'task_shape', 'mood_strength', 'fit'], allowed };
@@ -253,6 +282,10 @@ function questionList(plan) {
     colour_hue: { type: 'choice', instructions: COLOUR_Q, options: HUES },
     colour_lightness: { type: 'score', instructions: LIGHT_Q, levels: LIGHTNESS },
     colour_vividness: { type: 'score', instructions: VIVID_Q, levels: VIVIDNESS },
+    grad_arrangement: { type: 'choice', instructions: GRAD_ARR_Q, options: GRAD_ARR },
+    grad_dot: { type: 'choice', instructions: GRAD_DOT_Q, options: GRAD_DOT },
+    grad_apart: { type: 'score', instructions: GRAD_APART_Q, levels: GRAD_APART },
+    grad_colours: { type: 'score', instructions: GRAD_COLOURS_Q, levels: GRAD_COLOURS },
   };
   return plan.names.map(name => ({ name, ...Q[name] }));
 }
@@ -274,7 +307,7 @@ function parseAnswer(data, fallbackModel, via, plan) {
   if (!d || !d.answers) return null;
   const answers = Array.isArray(d.answers) ? d.answers : Object.entries(d.answers).map(([name, a]) => ({ name, ...a }));
   const get = n => answers.find(a => a.name === n);
-  const out = { source: 'jev', via, model: d.model || fallbackModel, mode: plan.mode, choice: null, p: null, confidence: null, probs: [], variation: null, variationConfidence: null, task: null, fit: null, colour: null };
+  const out = { source: 'jev', via, model: d.model || fallbackModel, mode: plan.mode, choice: null, p: null, confidence: null, probs: [], variation: null, variationConfidence: null, task: null, fit: null, colour: null, look: null };
   if (plan.names.includes('family')) {
     const fam = get('family') || {}, vari = get('variation');
     if (!SHAPES[fam.choice]) return null;
@@ -312,6 +345,16 @@ function parseAnswer(data, fallbackModel, via, plan) {
       probs: Object.entries(ch.probabilities || {}).filter(([k]) => HUES[k]).map(([k, v]) => [k, num(v) ?? 0]).sort((a, b) => b[1] - a[1]).slice(0, 3),
       lightness: lv ? lv.label : null, vividness: vv ? vv.label : null,
     };
+  }
+  /* Look layer: the picture's own parameters. Without an arrangement there is no answer. */
+  if (plan.mode === 'look') {
+    const ar = get('grad_arrangement'), dt = get('grad_dot');
+    const top = (a, O) => Object.entries((a && a.probabilities) || {}).filter(([k]) => O[k]).map(([k, v]) => [k, num(v) ?? 0]).sort((x, y) => y[1] - x[1]);
+    const arAll = top(ar, GRAD_ARR), comp = ar && GRAD_ARR[ar.choice] ? ar.choice : arAll[0]?.[0];
+    if (!comp) return null;
+    const dtAll = top(dt, GRAD_DOT), dot = dt && GRAD_DOT[dt.choice] ? dt.choice : dtAll[0]?.[0] || null;
+    const step = (a, levels) => { const l = scoreLevel(a, levels); return l ? levels.indexOf(l) / (levels.length - 1) : null; };
+    out.look = { id: plan.look, comp, compProbs: arAll.slice(0, 3), dot, dotProbs: dtAll.slice(0, 3), apart: step(get('grad_apart'), GRAD_APART), colours: step(get('grad_colours'), GRAD_COLOURS) };
   }
   return out;
 }
