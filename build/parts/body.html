@@ -28,7 +28,6 @@
       <footer class="visual-footer"><span>모양은 과업의 평가가 아니라, 당신의 해석이에요.</span><span class="wordmark">MADE OF POSSIBILITIES</span></footer>
     </section>
     <aside class="control-panel" aria-label="과업의 마음, 기하 요소, 형태, 재질 컨트롤">
-      <div class="look-panel" id="look-panel" hidden><h3 id="look-panel-h"></h3><p id="look-panel-p"></p><div class="look-sliders" id="look-sliders"></div></div>
       <ol class="flow-steps" id="flow-steps" aria-label="만드는 순서"><li data-step="1">할 일</li><li data-step="2">전체 제안</li><li data-step="3">살짝 다듬기</li><li data-step="4">부분 제안</li><li data-step="5">저장</li></ol>
       <div class="task-field"><label for="task-name">어떤 일을 떠올리고 있나요?</label><input id="task-name" type="text" maxlength="80" value="스케치에 선 하나 긋기" placeholder="예: 문장의 마지막 단어 정하기" autocomplete="off"><div class="autoshape"><button type="button" class="autoshape-btn" id="auto-shape"><span aria-hidden="true">✦</span> 전체 제안 받기</button><label class="autoshape-toggle"><input type="checkbox" id="auto-shape-toggle" checked> 입력하면 자동으로</label></div><p class="autoshape-status" id="auto-shape-status" aria-live="polite">할일을 적으면 마음·형태·재질·색을 한 번에 제안해요. 저장한 기록이 쌓일수록 제안이 내 취향을 따라가요.</p></div>
       <section class="partial" aria-labelledby="partial-heading"><h2 id="partial-heading">다듬다 막히면 <small>이 부분만 다시 제안받기</small></h2>
@@ -40,11 +39,14 @@
         <div class="controls-heading"><h2 id="mood-heading">이 일은 어떤 일인가요</h2><span>내가 느끼는 대로 · 정답 없음</span></div>
         <p class="section-lede">할 일을 적으면 추측한 값이 먼저 채워져요. 맞으면 그대로 두고, 다르면 고치세요.</p>
         <div class="assess-kind"><span class="assess-label">유형</span><div class="save-kinds" id="assess-kinds" role="radiogroup" aria-label="유형"></div></div>
+        <div class="axis-shape lab-only"><div class="axis-shape-head"><span class="assess-label" id="axis-shape-of">기본 도형</span><small>유형마다 내 도형을 하나 골라 두면, 아래 값들이 그 도형을 변형해요.</small></div><div class="axis-shapes" id="axis-shapes" role="radiogroup" aria-labelledby="axis-shape-of"></div></div>
         <div id="mood"></div>
         <details class="mood-more"><summary>더 다듬기 <small>긴장 · 하나됨</small></summary><div id="mood-more"></div></details>
         <button type="button" class="suggest-button" id="suggest-shape"><span aria-hidden="true">✦</span> 이 마음에 맞춰 형태 제안받기</button>
         <p class="suggest-note">형태·감정 연구에서 보고된 경향을 출발점으로 기하 요소와 형태 축을 바꿔요. 이후엔 자유롭게 고쳐 보세요.</p>
       </section>
+      <!-- a look's own controls come after the task and its five values, so the task box stays at the top in every look -->
+      <div class="look-panel" id="look-panel" hidden><h3 id="look-panel-h"></h3><p id="look-panel-p"></p><div class="look-sliders" id="look-sliders"></div></div>
 
       <section class="geo-section" aria-labelledby="geo-heading">
         <div class="controls-heading"><h2 id="geo-heading">기하 요소</h2><span>바탕 형태 · 대칭 · 변형</span></div>
@@ -74,19 +76,20 @@
         <div class="see-block rough-block lab-only"><div class="contrast-row see-row"><label for="rough">표면 거칠기</label><input id="rough" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="rough-ends"><output id="rough-value" for="rough"></output></div><div class="axis-ends" id="rough-ends"><span>매끈하고 반짝이는</span><span>거칠고 빛을 먹는</span></div></div>
         <p class="material-hint lab-only" id="material-hint">곡면을 따라 은은하게 달라지는 진주빛을 살펴보세요.</p>
         <div class="appearance-row palette-row"><h3 id="palette-label">색 팔레트</h3><div class="appearance-options" id="appearance-palette" role="group" aria-labelledby="palette-label"></div></div>
-        <div class="appearance-row colour-row" id="colour-row"><h3 id="colour-label">색 고르기 <small>할 일·마음·형태로 판별</small></h3>
+        <div class="appearance-row colour-row" id="colour-row"><h3 id="colour-label">색 고르기 <small>직접 고르거나, 판별한 색 쓰기</small></h3>
+          <div class="colour-wells"><label class="colour-well">색 1<input type="color" id="colour-a" value="#8fa2e8"></label><label class="colour-well" id="colour-b-wrap">색 2<input type="color" id="colour-b" value="#c9b6ff"></label></div>
           <div class="colour-pick"><span class="colour-swatch" id="colour-swatch" aria-hidden="true"></span><div class="colour-text"><b id="colour-name">…</b><small id="colour-why"></small></div><button type="button" class="text-button" id="colour-use">이 색 쓰기</button></div>
           <div class="contrast-row"><label for="colour-h">색조</label><input id="colour-h" class="axis-range colour-range" type="range" min="0" max="359" step="1"><output id="colour-h-value" for="colour-h"></output></div>
           <div class="contrast-row"><label for="colour-l">밝기</label><input id="colour-l" class="axis-range colour-range" type="range" min="35" max="93" step="1"><output id="colour-l-value" for="colour-l"></output></div>
           <div class="contrast-row"><label for="colour-c">선명도</label><input id="colour-c" class="axis-range colour-range" type="range" min="0" max="100" step="1"><output id="colour-c-value" for="colour-c"></output></div>
         </div>
-        <div class="appearance-row pattern-row lab-only"><h3 id="pattern-label">색 분포 <small>무늬</small></h3><div class="appearance-options" id="appearance-pattern" role="group" aria-labelledby="pattern-label"></div>
-          <div class="contrast-row"><label for="pattern-contrast">무늬 대비</label><input id="pattern-contrast" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="contrast-ends"><output id="contrast-value" for="pattern-contrast"></output></div><div class="axis-ends" id="contrast-ends"><span>은은한</span><span>또렷한</span></div>
+        <div class="appearance-row pattern-row lab-only"><h3 id="pattern-label">색 넣기 <small>단색 · 그라데이션</small></h3><div class="appearance-options" id="appearance-pattern" role="group" aria-labelledby="pattern-label"></div>
+          <div id="contrast-block"><div class="contrast-row"><label for="pattern-contrast">두 색 차이</label><input id="pattern-contrast" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="contrast-ends"><output id="contrast-value" for="pattern-contrast"></output></div><div class="axis-ends" id="contrast-ends"><span>은은한</span><span>또렷한</span></div></div>
           <p class="pattern-note" id="pattern-note" hidden></p></div>
         <div class="appearance-row blur-row lab-only"><h3 id="blur-label">윤곽 <small>번짐</small></h3>
           <div class="contrast-row"><label for="edge-blur">경계 번짐</label><input id="edge-blur" class="axis-range" type="range" min="0" max="100" step="1" aria-describedby="blur-ends"><output id="blur-value" for="edge-blur"></output></div><div class="axis-ends" id="blur-ends"><span>또렷한 윤곽</span><span>외곽 색이 넓게 번지는</span></div>
           <p class="pattern-note">중심 형태는 남기고 윤곽과 바깥 색만 번져요. 아직 흐릿한 일, 손에 잡히지 않은 일에 어울려요.</p></div>
-        <button type="button" class="suggest-button lab-only" id="suggest-look"><span aria-hidden="true">✦</span> 이 마음에 맞춰 색·무늬·재질 제안받기</button>
+        <button type="button" class="suggest-button lab-only" id="suggest-look"><span aria-hidden="true">✦</span> 이 마음에 맞춰 색·재질 제안받기</button>
         <div class="appearance-secondary lab-only"><div class="appearance-row"><h3 id="background-label">배경</h3><div class="appearance-options" id="appearance-background" role="group" aria-labelledby="background-label"></div></div></div>
       </section>
       <div class="panel-note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg><p>과업 하나를 <b>하나의 단위</b>로 표현해요. <b>무게</b>는 내려앉는 정도, <b>끌림</b>은 색의 온도, <b>뾰족한 방향</b>은 형태가 솟는지 내리누르는지를 바꿔요.</p></div>
