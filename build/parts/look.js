@@ -4,11 +4,11 @@
      sphere   구 속 덩어리   the blob floats in a thin glass sphere; 무게 sinks it, the five values act on the inside
      gradient 그라데이션     the blob becomes a grainy colour blur on paper; 무게 lets the colour sag, 끌림 widens the haze
      chroma   크로마토그래피 the blob is an ink mark whose colours separate into bands as they bleed; 무게 = drip, 끌림 = wider bleed
-   The setting lives in localStorage (tm-look-v1), so every page on the site reads the same one, and a change on one page reaches
+   The setting lives in localStorage (tm-look-v2), so every page on the site reads the same one, and a change on one page reaches
    the others (storage event). window.TMLook.get/set/on; ?look=sphere|gradient|chroma|lab in a page's URL sets it on load.
    A renderer can still be told one look for itself with appearance.look (e.g. to compare two side by side). */
 var TM_LOOKS=["lab","sphere","gradient","chroma"],
-TM_LOOK_DEF={sphere:{size:.5,frost:.25,film:.5,rim:.5,sink:1,heat:.5,bg:0},gradient:{comp:0,shape:0,count:0,apart:.25,wob:.15,depth:.5,offset:.6,angle:.5,drag:.2,edge:.5,pulse:.5,size:.5,hue:.5,order:0,sat:.5,contrast:.5,soft:.28,grain:.3,inner:.55,gdir:0,bg:0},chroma:{spread:.5,bands:.5,ink:.6,fiber:.5,drip:.5,dir:0,texture:.3333,crisp:.3,layers:0,cut:0,bg:0}},
+TM_LOOK_DEF={sphere:{size:.5,frost:.25,film:.5,rim:.5,sink:1,heat:.5,bg:0},gradient:{comp:0,shape:0,count:0,apart:.25,wob:.15,depth:.5,offset:.6,angle:.5,drag:.2,edge:.5,pulse:.5,size:.5,hue:.5,order:0,sat:.5,contrast:.5,soft:.28,grain:.3,inner:.55,gdir:0,flow:.28,flowd:.3,merge:.4,spray:.2,thru:0,bg:0},chroma:{spread:.5,bands:.5,ink:.6,fiber:.5,drip:.5,dir:0,texture:.3333,crisp:.3,layers:0,cut:0,bg:0}},
 TM_LOOK_KEY="tm-look-v2",
 TMLook=(()=>{const W=typeof window!=="undefined"?window:null,copy=o=>JSON.parse(JSON.stringify(o));let fns=[],cur;
   const clean=o=>{const c={look:TM_LOOKS.includes(o&&o.look)?o.look:"lab",p:{}};for(const k in TM_LOOK_DEF){c.p[k]={};for(const j in TM_LOOK_DEF[k]){const v=o&&o.p&&o.p[k]?o.p[k][j]:null;c.p[k][j]=v!=null&&v!==""&&Number.isFinite(+v)?Math.min(1,Math.max(0,+v)):TM_LOOK_DEF[k][j]}}return c};
@@ -92,12 +92,23 @@ if(uMode<1.5){
      an ellipse with a linear gradient to a second or a transparent colour, a layer blur of a quarter to all of its size, a noise tile on top.
      uQ = offset direction (xy), the shape of one dot (z: 1 round, 2 oval, 3 drop, 4 soft square, 5 soft triangle), outline wobble (w). */
   vec2 p=(uv-uDisc.xy)*vec2(uAspect,1.)/max(uDisc.z,1e-3);vec3 col=uPaper;
+  /* three things taken from running the gradient plug-ins Hesse pointed to (Generative Gradients, MeshFlow Gradients, Gradient Morph):
+     sprayed edge = every pixel looks up the picture a little to one side, by a fixed random step, so edges break into specks (uP.w);
+     flow = the place a dot is looked up at is pushed along a smooth noise field, and each dot in front is pushed again on top of the one
+     behind it, so the back dot stays calm and the front ones bend and stream (uP.x how far, uP.y how fine the bends, uR.x the task's own seed);
+     melting together = where two dots come near, both swell toward each other and join by a neck (uJ.w), a smooth union of their outlines. */
+  p+=(vec2(h2(gl_FragCoord.xy+vec2(3.1,7.7)),h2(gl_FragCoord.yx*1.31+vec2(17.7,1.9)))-.5)*uP.w;
+  vec2 qv[4];float dd[4];vec2 pw=p;float fq=mix(.5,2.4,uP.y),fa=uP.x/(.6+.55*fq),fo=uR.x*9.7+uT*.05;
+  for(int i=0;i<4;i++){float fi=float(i);if(uP.x>.001){vec2 x=pw*fq+vec2(fo+fi*3.7,fi*1.9-fo);pw+=fa*(i==0?.45:1.)*(vec2(n2(x)+.35*n2(x*2.03+7.1),n2(x+vec2(31.7,11.3))+.35*n2(x*2.03+vec2(4.3,23.9)))-.675);}
+    vec2 q=pw-vec2(uG[i*12],uG[i*12+1]);q.x/=max(uG[i*12+10],.2);qv[i]=q;dd[i]=uJ.w>.001&&uG[i*12+7]>.002?gDot(q,uG[i*12+2],fi):9.;}
   for(int i=0;i<4;i++){vec4 a=vec4(uG[i*12],uG[i*12+1],uG[i*12+2],uG[i*12+3]),b=vec4(uG[i*12+4],uG[i*12+5],uG[i*12+6],uG[i*12+7]),c=vec4(uG[i*12+8],uG[i*12+9],uG[i*12+10],uG[i*12+11]);
-    if(b.w<.002)continue;vec2 q=p-a.xy;q.x/=max(c.z,.2);vec4 e=vec4(uH[i*4],uH[i*4+1],uH[i*4+2],uH[i*4+3]);float tg=clamp(.5+dot(q,uJ.xy)/(2.*max(a.z,1e-3)),0.,1.)*uJ.z;
-    vec2 dv=c.xy;float dl=length(dv),cov,sd=float(i);
-    if(c.w>.001){float h=dl>1e-4?clamp(dot(q,-dv)/(dl*dl),0.,1.):0.,d=gDot(q+dv*h,a.z,sd)+a.z,ss=max(a.w*(1.+h*min(dl,.6)*4.*c.w),.004);cov=(1.-smoothstep(a.z-ss,a.z+ss,d))*(1.-c.w*pow(h,2.2))*b.w;}
-    else{float d=gDot(q,a.z,sd)+a.z,side=dl>1e-4?max(0.,dot(q/max(length(q),1e-4),-dv/dl)):0.,rr=a.z+side*side*dl*.8,ss=max(a.w+side*dl*.6,.004);cov=(1.-smoothstep(rr-ss,rr+ss,d))*(1.-side*side*min(dl,1.6)*.55)*b.w;}
-    cov=clamp(cov,0.,1.)*(1.-e.w*tg);vec3 lc=mix(b.rgb,e.rgb,tg);
+    if(b.w<.002)continue;vec2 q=qv[i];vec4 e=vec4(uH[i*4],uH[i*4+1],uH[i*4+2],uH[i*4+3]);float tg=clamp(.5+dot(q,uJ.xy)/(2.*max(a.z,1e-3)),0.,1.)*uJ.z;
+    vec2 dv=c.xy;float dl=length(dv),cov,sd=float(i),nk=0.,fd=1.;
+    /* the neck: a dot swells only where the pixel is outside its neighbour, and in the neck its colour gives way to the neighbour's half way across */
+    if(uJ.w>.001){float k=uJ.w*.6;for(int j=0;j<4;j++){if(j==i||dd[j]>8.)continue;float h=max(k-abs(dd[i]-dd[j]),0.)/k;nk=max(nk,h*h*k*.25*smoothstep(-.03,.1,dd[j]));if(j<i)fd*=smoothstep(-k*.5,k*.5,dd[j]-dd[i]);}fd=mix(1.,fd,smoothstep(0.,.05,dd[i]));}
+    if(c.w>.001){float h=dl>1e-4?clamp(dot(q,-dv)/(dl*dl),0.,1.):0.,d=gDot(q+dv*h,a.z,sd)+a.z-nk,ss=max(a.w*(1.+h*min(dl,.6)*4.*c.w),.004);cov=(1.-smoothstep(a.z-ss,a.z+ss,d))*(1.-c.w*pow(h,2.2))*b.w;}
+    else{float d=gDot(q,a.z,sd)+a.z-nk,side=dl>1e-4?max(0.,dot(q/max(length(q),1e-4),-dv/dl)):0.,rr=a.z+side*side*dl*.8,ss=max(a.w+side*dl*.6,.004);cov=(1.-smoothstep(rr-ss,rr+ss,d))*(1.-side*side*min(dl,1.6)*.55)*b.w;}
+    cov=clamp(cov,0.,1.)*(1.-e.w*tg)*fd;vec3 lc=mix(b.rgb,e.rgb,tg);
     col=uNight>.5&&i==0?mix(col,lc,cov*.92):mix(col,lc,cov);}
   /* grain laid over as in the borrowed files (a noise tile in Overlay): it shows in the colour and leaves the paper clean */
   float gg=.5+grain*(.04+.5*uP.z);o=mix(2.*col*gg,1.-2.*(1.-col)*(1.-gg),step(.5,col));
@@ -136,7 +147,9 @@ var TM_GRAD_COMPS=["core","nested","tail","pill","flat","two"],TM_GRAD_DOTS=["ro
    Nothing here goes through the old 3D model (base shape, kind of inside). */
 function tmGradRead(A){const w=A.weight||0,pl=A.pull||0,tn=A.tension||0,ur=A.urgency||0,co=A.cohesion||0,
   S={core:.5+.5*tn+.3*ur,nested:.62+.2*w,tail:.95*pl+.45*ur-.45*w,pill:.9*co+.3*(1-tn)-.35*w,flat:.85*w+.45*(1-pl)-.4*ur,two:1.05*(1-co)-.1};
-  return{comp:Object.keys(S).reduce((a,k)=>S[k]>S[a]?k:a,"core"),dot:tn>.7?"triangle":pl>.72?"drop":w>.72?"oval":co>.8&&tn<.35?"square":"round"}}
+  const c01=x=>Math.min(1,Math.max(0,x));
+  /* flow = how open and drifting the task is, link = how much its parts hang together, haze = how unclear it still is: Jev answers these from the text; without Jev they are guessed from the five felt values */
+  return{comp:Object.keys(S).reduce((a,k)=>S[k]>S[a]?k:a,"core"),dot:tn>.7?"triangle":pl>.72?"drop":w>.72?"oval":co>.8&&tn<.35?"square":"round",flow:c01(.15+.6*pl-.35*tn+.25*(1-co)),link:c01(.25+.6*co),haze:c01(.1+.55*(1-co)+.25*w-.3*tn)}}
 function tmGradLayers(o){const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mx=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),W=[1,1,1],lum=c=>.299*c[0]+.587*c[1]+.114*c[2],
   sat=(c,k)=>{const l=lum(c);return c.map(v=>cl(l+(v-l)*k))},
   hsl=c=>{const M=Math.max(...c),m=Math.min(...c),l=(M+m)/2,d=M-m;if(d<1e-5)return[0,0,l];const s=d/(1-Math.abs(2*l-1)+1e-6);let h=M===c[0]?((c[1]-c[2])/d)%6:M===c[1]?(c[2]-c[0])/d+2:(c[0]-c[1])/d+4;return[(h*60+360)%360,cl(s),l]},
@@ -173,8 +186,10 @@ function tmGradLayers(o){const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mx=(a,b
   /* inside a dot: the back dot runs into the third colour (or, when that is far off in hue, a neighbour of its own, so the run stays clean) and thins to half, the others thin out to nothing at one end */
   const fin=c=>{let k=c;if(hue<.5){const q=hsl(c1),tint=rgb([q[0],Math.max(q[1],.35),cl(lum(c),.12,.92)]);k=mx(c,tint,(.5-hue)*2)}return sat(k,sk)},hd=((hsl(c3)[0]-hsl(cols[0])[0]+540)%360)-180,c3f=Math.abs(hd)<=100?fin(mx(c3,W,.12)):mx(turn(cols[0],hd<0?-45:45),W,.12),h=[],ga=(.75+.75*(P.gdir||0))*6.2832;
   for(let i=0;i<4;i++){if(!L[i]){h.push(0,0,0,0);continue}const k=i?cols[i]:c3f;h.push(k[0],k[1],k[2],i?(i===n-1?.85:1):.5)}
-  const g=[];for(let i=0;i<4;i++){const l=L[i];if(!l){g.push(0,0,0,0,0,0,0,0,0,0,1,0);continue}const k=cols[i];g.push(l.c[0]+(i?jit(i):0),l.c[1]+(i?jit(i+3):0),l.r,Math.max(.004,l.s),k[0],k[1],k[2],.96,l.d[0],l.d[1],l.a||1,l.f||0)}
-  return{g,h,gd:[Math.cos(ga),Math.sin(ga)],dir:[dx,dy],comp,dot,sep,read:own}}
+  const g=[];for(let i=0;i<4;i++){const l=L[i];if(!l){g.push(0,0,0,0,0,0,0,0,0,0,1,0);continue}const k=cols[i];g.push(l.c[0]+(i?jit(i):0),l.c[1]+(i?jit(i+3):0),l.r,Math.max(.004,l.s),k[0],k[1],k[2],i?.96-.5*(P.thru||0):.96,l.d[0],l.d[1],l.a||1,l.f||0)}
+  /* flow, melting together and sprayed edges: the slider sets how far each may go, the reading of the task (Jev's, else the five felt values) how much of that is used */
+  const rd=(k)=>R[k]!=null?R[k]:own[k],flow=cl((P.flow??.3)*1.5*(.15+1.1*rd("flow")),0,.75),merge=cl((P.merge??.4)*1.6*(.15+1.1*rd("link")),0,.9),spray=cl((P.spray??.2)*1.1*(.1+1.2*rd("haze")),0,.7);
+  return{g,h,gd:[Math.cos(ga),Math.sin(ga)],dir:[dx,dy],comp,dot,sep,read:own,flow,flowd:P.flowd??.3,merge,spray}}
 /* paper colours (display space) for each look: light and night */
 var TM_LOOK_PAPER={sphere:["#e8e5ef","#09090c"],gradient:["#f2f2f4","#0c0c0f"],chroma:["#f3f1ea","#0d0d10"]};
 /* scene background that tone-maps to a given display colour (so the sphere's paper matches page colour exactly) */

@@ -83,8 +83,8 @@
   </main>
   <footer data-ko="하루 보내기의 단계별 안내는 앱 화면 위쪽의 ‘데모’에서 볼 수 있어요." data-en="A step-by-step tour of the day is under ‘Demo’ at the top of the app."></footer>
   <script>
-  /* the same two site-wide settings matter-core uses (TMLang: tm-lang, TMLook: tm-look-v1); this page has no renderer, so it reads and writes them directly */
-  (()=>{const LK='tm-lang',VK='tm-look-v1',get=k=>{try{return localStorage.getItem(k)}catch(_){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
+  /* the same two site-wide settings matter-core uses (TMLang: tm-lang, TMLook: tm-look-v2); this page has no renderer, so it reads and writes them directly */
+  (()=>{const LK='tm-lang',VK='tm-look-v2',get=k=>{try{return localStorage.getItem(k)}catch(_){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
     const q=new URLSearchParams(location.search).get('lang');if(q==='en'||q==='ko')put(LK,q);
     const lang=()=>get(LK)==='en'?'en':'ko',look=()=>{try{return JSON.parse(get(VK)||'null')||{look:'lab'}}catch(_){return {look:'lab'}}};
     function paint(){const l=lang();document.documentElement.lang=l;for(const el of document.querySelectorAll('[data-ko]'))el.textContent=el.dataset[l];

@@ -188,7 +188,7 @@
     result.color2=typeof src.color2==='string'&&/^#[0-9a-f]{6}$/i.test(src.color2)?src.color2.toLowerCase():'';
     /* what Jev read from the task for the flat looks (kept with the shape so the app and the device draw the same picture) */
     const lj=src.lookJ&&typeof src.lookJ==='object'?src.lookJ.gradient:null;
-    if(lj&&typeof lj==='object')result.lookJ={gradient:{comp:String(lj.comp||'').slice(0,12),dot:String(lj.dot||'').slice(0,12),apart:typeof lj.apart==='number'?clamp(lj.apart,0,1):null,colours:typeof lj.colours==='number'?clamp(lj.colours,0,1):null,key:String(lj.key||'').slice(0,160)}};
+    if(lj&&typeof lj==='object')result.lookJ={gradient:{comp:String(lj.comp||'').slice(0,12),dot:String(lj.dot||'').slice(0,12),apart:typeof lj.apart==='number'?clamp(lj.apart,0,1):null,colours:typeof lj.colours==='number'?clamp(lj.colours,0,1):null,...Object.fromEntries(['flow','link','haze'].filter(k=>typeof lj[k]==='number').map(k=>[k,clamp(lj[k],0,1)])),key:String(lj.key||'').slice(0,160)}};
     return result;
   }
   function applyConfiguration(data){
@@ -336,6 +336,10 @@
         {free:1},
         ['count',['점 개수','Dots'],null,null,{choices:[['짜임대로','as arranged'],['둘','2'],['셋','3'],['넷','4']]}],
         ['wob',['윤곽 흔들림','Outline wobble'],['매끈하게','smooth'],['울퉁불퉁','blotchy']],
+        ['flow',['흐름','Flow'],['곧게','still'],['휘어 흐름','bends and streams'],{by:['제브','Jev']}],['flowd',['흐름 결','Flow grain'],['크게 한두 번','a few wide bends'],['잘게 여러 번','many small bends']],
+        ['merge',['녹아 붙음','Melting together'],['따로','apart'],['이어 붙음','joined by a neck'],{by:['제브','Jev']}],
+        ['spray',['뿌린 결','Sprayed edge'],['매끈하게','clean'],['흩뿌린 듯','sprayed'],{by:['제브','Jev']}],
+        ['thru',['비침','See-through'],['덮음','covers'],['비쳐 섞임','shows through']],
         ['inner',['점 안 번짐','Bleed inside a dot'],['한 색 그대로','flat colour'],['번지며 옅어짐','runs and thins']],['gdir',['번지는 방향','Bleed direction'],null,null,{choices:[['아래로','down'],['오른쪽으로','right'],['위로','up'],['왼쪽으로','left']]}],
         ['order',['색 순서','Colour order'],null,null,{choices:[['옅은 색이 바깥','pale outside'],['짙은 색이 바깥','deep outside']]}],
         ['sat',['채도','Saturation'],['차분하게','muted'],['선명하게','vivid']],['contrast',['명암 차','Depth contrast'],['비슷하게','close'],['크게','wide']],
@@ -939,7 +943,7 @@
     try{const res=await fetch('/api/classify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({look,task:{text:state.task.trim().slice(0,80),kind:kindNow(),mood:{...state.mood}},colour:true})});
       const data=await res.json().catch(()=>({}));if(!res.ok){if(res.status===502||res.status===503)jevOff=/403|401|503|인증/.test(data.error||'');console.info('Jev:',data.error||res.status);return null;}
       const L=data.look;if(!L||L.id!==look||!GRAD_KO[L.comp])return null;
-      const r={read:{comp:L.comp,dot:GRAD_KO[L.dot]?L.dot:'',apart:typeof L.apart==='number'?L.apart:null,colours:typeof L.colours==='number'?L.colours:null},probs:Array.isArray(L.compProbs)?L.compProbs:[],dotProbs:Array.isArray(L.dotProbs)?L.dotProbs:[],
+      const r={read:{comp:L.comp,dot:GRAD_KO[L.dot]?L.dot:'',apart:typeof L.apart==='number'?L.apart:null,colours:typeof L.colours==='number'?L.colours:null,...Object.fromEntries(['flow','link','haze'].filter(k=>typeof L[k]==='number').map(k=>[k,L[k]]))},probs:Array.isArray(L.compProbs)?L.compProbs:[],dotProbs:Array.isArray(L.dotProbs)?L.dotProbs:[],
         colour:data.colour&&HUES[data.colour.hue]?{hue:data.colour.hue,lightness:data.colour.lightness,vividness:data.colour.vividness,probs:Array.isArray(data.colour.probs)?data.colour.probs:[]}:null,model:typeof data.model==='string'?data.model:''};
       jevLookCache.set(key,r);return r;}catch{return null;}
   }

@@ -100,6 +100,20 @@ const GRAD_ARR_Q = 'Gradient look. The task is drawn as a few soft ink dots on p
 const GRAD_DOT_Q = 'Gradient look. Using only state.task, what should one ink dot look like?';
 const GRAD_APART_Q = 'Gradient look. Using only state.task, how far apart should the dots sit? One clearly defined action is fused into one body; several separate things, or a task that is still raw and undefined, sit apart as separate drops.';
 const GRAD_COLOURS_Q = 'Gradient look. Using only state.task, how far should the colours of the dots spread? A calm, single-minded task stays within one hue family; mixed feelings, many parts or high arousal call for hues further apart.';
+/* Three more readings for the gradient look, each asked about the task itself and each tied to one control of the picture:
+   flow (how much the dots bend and stream), link (how far separate dots melt into each other), haze (how far edges break into spray). */
+const GRAD_FLOW_Q = 'Gradient look. Using only state.task, how open and drifting is this task? A fixed procedure with known steps stays still; exploring, writing, thinking something through or waiting on others drifts and streams.';
+const GRAD_LINK_Q = 'Gradient look. Using only state.task, how much do the parts of this task hang on each other? Parts that can be done in any order stay apart; parts where one feeds the next, or that must be held in mind together, melt into each other.';
+const GRAD_HAZE_Q = 'Gradient look. Using only state.task, how clearly is this task defined right now? A task with a concrete first move and a visible end has clean edges; one with no clear first move, an unknown size or an unclear end is hazy and sprayed out.';
+const GRAD_FLOW = [
+  { label: 'still', description: '정해진 순서대로 하는 일' }, { label: 'steady', description: '대체로 정해져 있음' }, { label: 'drifting', description: '하면서 방향이 바뀜' }, { label: 'streaming', description: '탐색하거나 흘러가는 일' },
+];
+const GRAD_LINK = [
+  { label: 'apart', description: '따로 해도 되는 부분들' }, { label: 'touching', description: '조금 이어져 있음' }, { label: 'joined', description: '앞의 것이 뒤의 것으로 이어짐' }, { label: 'melted', description: '한꺼번에 붙들고 있어야 함' },
+];
+const GRAD_HAZE = [
+  { label: 'clear', description: '첫 동작과 끝이 분명함' }, { label: 'mostly', description: '대체로 분명함' }, { label: 'hazy', description: '어디서 시작할지 흐릿함' }, { label: 'fog', description: '무엇인지조차 막막함' },
+];
 const GRAD_ARR = {
   core: 'core · 치우친 핵: one dense dot sitting off-centre inside a pale one, touching its edge; one clear thing that weighs on one side',
   nested: 'nested · 겹겹: dots inside dots, like rings; layered work that goes deeper step by step',
@@ -258,7 +272,7 @@ function makePlan(b) {
 function basePlan(b) {
   const task = buildTask(b.task), allowed = task ? allowedOf(b.task) : null;
   const hasDescriptor = b.descriptor && typeof b.descriptor === 'object', hasObject = hasDescriptor || SHAPES[b.built_from];
-  if (task && b.look === 'gradient') { delete task.local_task_shape_guess; return { mode: 'look', look: 'gradient', state: { task }, names: ['grad_arrangement', 'grad_dot', 'grad_apart', 'grad_colours'] }; }
+  if (task && b.look === 'gradient') { delete task.local_task_shape_guess; return { mode: 'look', look: 'gradient', state: { task }, names: ['grad_arrangement', 'grad_dot', 'grad_apart', 'grad_colours', 'grad_flow', 'grad_link', 'grad_haze'] }; }
   if (task && allowed) task.only_these_shapes = allowed;
   if (!task) return hasObject ? { mode: 'shape', state: { object: buildState(b) }, names: ['family', 'variation'] } : null;
   if (hasDescriptor) return { mode: 'layered', state: { object: buildState(b), task }, names: ['family', 'variation', 'task_shape', 'mood_strength', 'fit'], allowed };
@@ -286,6 +300,9 @@ function questionList(plan) {
     grad_dot: { type: 'choice', instructions: GRAD_DOT_Q, options: GRAD_DOT },
     grad_apart: { type: 'score', instructions: GRAD_APART_Q, levels: GRAD_APART },
     grad_colours: { type: 'score', instructions: GRAD_COLOURS_Q, levels: GRAD_COLOURS },
+    grad_flow: { type: 'score', instructions: GRAD_FLOW_Q, levels: GRAD_FLOW },
+    grad_link: { type: 'score', instructions: GRAD_LINK_Q, levels: GRAD_LINK },
+    grad_haze: { type: 'score', instructions: GRAD_HAZE_Q, levels: GRAD_HAZE },
   };
   return plan.names.map(name => ({ name, ...Q[name] }));
 }
@@ -354,7 +371,7 @@ function parseAnswer(data, fallbackModel, via, plan) {
     if (!comp) return null;
     const dtAll = top(dt, GRAD_DOT), dot = dt && GRAD_DOT[dt.choice] ? dt.choice : dtAll[0]?.[0] || null;
     const step = (a, levels) => { const l = scoreLevel(a, levels); return l ? levels.indexOf(l) / (levels.length - 1) : null; };
-    out.look = { id: plan.look, comp, compProbs: arAll.slice(0, 3), dot, dotProbs: dtAll.slice(0, 3), apart: step(get('grad_apart'), GRAD_APART), colours: step(get('grad_colours'), GRAD_COLOURS) };
+    out.look = { id: plan.look, comp, compProbs: arAll.slice(0, 3), dot, dotProbs: dtAll.slice(0, 3), apart: step(get('grad_apart'), GRAD_APART), colours: step(get('grad_colours'), GRAD_COLOURS), flow: step(get('grad_flow'), GRAD_FLOW), link: step(get('grad_link'), GRAD_LINK), haze: step(get('grad_haze'), GRAD_HAZE) };
   }
   return out;
 }
