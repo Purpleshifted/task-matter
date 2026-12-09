@@ -136,6 +136,56 @@ const GRAD_COLOURS = [
   { label: 'one', description: '한 색 계열의 짙고 옅음' }, { label: 'near', description: '이웃한 색 두셋' }, { label: 'contrast', description: '대비되는 두 색' }, { label: 'many', description: '서로 먼 여러 색' },
 ];
 const KINDS = { project: '프로젝트 (a multi-step project)', weekly: '주간 (weekly admin: mail, meetings, money, plans)', chores: '집안일 (household chores)', classes: '수업 (classes, coursework, study)' };
+/* The person's read of a task, guessed from the text alone before they correct it (Hesse 2026-12-09): type, felt burden, how long it
+   feels it will take, how near the due is, whether it is a kind of thing they look forward to; plus the two finer felt values. */
+const A_PRE = 'Task read. state.task.text is one line a person typed into an ADHD planner. Guess how a typical person would feel about THIS task before starting it; they will correct the guess. ';
+const A_KIND_Q = A_PRE + 'Which type of task is it?';
+const A_BURDEN_Q = A_PRE + 'How heavy does it feel to face (felt burden, not real effort)?';
+const A_TIME_Q = A_PRE + 'How long does it feel it will take (the felt length, not a measured one)?';
+const A_DUE_Q = A_PRE + 'How near is its due? Use any time words in the text (today, tomorrow, this week, a date, "someday"); with no time words, judge by what kind of task it is.';
+const A_LIKE_Q = A_PRE + 'Is it a kind of thing people look forward to, or a kind they dislike and put off?';
+const A_TENSE_Q = A_PRE + 'How tense does the body get thinking of it?';
+const A_WHOLE_Q = A_PRE + 'How clearly is it one defined action?';
+const A_BURDEN = [
+  { label: 'feather', description: '거의 부담 없음 — 지나가다 할 수 있는 일' },
+  { label: 'light', description: '가벼움' },
+  { label: 'middling', description: '보통의 부담' },
+  { label: 'heavy', description: '무거움 — 시작하려면 마음을 먹어야 함' },
+  { label: 'boulder', description: '바위 같음 — 떠올리기만 해도 눌림' },
+];
+const A_TIME = [
+  { label: 'moment', description: '10분쯤 — 전화 한 통, 답장 하나' },
+  { label: 'short', description: '25분쯤' },
+  { label: 'sitting', description: '45분쯤 — 한 번 앉아서 끝냄' },
+  { label: 'long', description: '90분쯤' },
+  { label: 'halfday', description: '반나절 이상, 또는 여러 날' },
+];
+const A_DUE = [
+  { label: 'someday', description: '언젠가 — 기한이 없음' },
+  { label: 'later', description: '이번 달 안쯤' },
+  { label: 'week', description: '이번 주 안' },
+  { label: 'soon', description: '내일이나 모레' },
+  { label: 'today', description: '오늘, 지금' },
+];
+const A_LIKE = [
+  { label: 'dreaded', description: '싫어하는 종류 — 피하고 미루게 됨' },
+  { label: 'reluctant', description: '내키지 않음' },
+  { label: 'neutral', description: '좋지도 싫지도 않음' },
+  { label: 'pleasant', description: '할 만하고 약간 기대됨' },
+  { label: 'eager', description: '좋아하는 종류 — 기대됨' },
+];
+const A_TENSE = [
+  { label: 'calm', description: '평온' },
+  { label: 'slight', description: '약간 신경 쓰임' },
+  { label: 'tense', description: '긴장됨' },
+  { label: 'breathless', description: '숨이 막힘' },
+];
+const A_WHOLE = [
+  { label: 'raw', description: '막연함 — 무엇부터 할지 모름' },
+  { label: 'loose', description: '여러 갈래가 섞여 있음' },
+  { label: 'clear', description: '할 일이 대체로 보임' },
+  { label: 'one', description: '또렷한 하나의 행동' },
+];
 const STRENGTH = [
   { label: 'still', description: '마음이 거의 드러나지 않아도 됨 — 깨끗한 기본 도형' },
   { label: 'light', description: '마음이 살짝 묻어남' },
@@ -216,13 +266,14 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   // GET /api/classify?check=1 asks about one fixed sample (a twisted pillar + a task) so the connection can be checked without the app;
   // ?check=task asks the same task alone (task-only mode, restricted to the planner's drawable shapes).
-  const check = req.method === 'GET' && req.query && ['1', 'task', 'look'].includes(req.query.check) ? req.query.check : null;
+  const check = req.method === 'GET' && req.query && ['1', 'task', 'look', 'assess'].includes(req.query.check) ? req.query.check : null;
   if (req.method !== 'POST' && !check) { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'POST만 받아요.' }); }
   const origin = req.headers.origin;
   if (origin) { try { if (new URL(origin).host !== req.headers.host) return res.status(403).json({ error: '다른 사이트에서는 쓸 수 없어요.' }); } catch { return res.status(403).json({ error: '잘못된 요청이에요.' }); } }
   const sampleTask = { text: '꼬여 버린 계획 바로잡기', kind: 'project', mood: { weight: 0.7, pull: 0.3, tension: 0.7, urgency: 0.5, cohesion: 0.4 }, local: { twistbar: 0.5, knot: 0.3 } };
   let body = check === '1' ? { built_from: 'pillar', modifiers: { twist: 0.4, fold: 0 }, descriptor: { holes: 0, parts: 1, pca: [0.35, 0.33], radial: 0.2, compact: 1.4, normalEntropy: 0.6 }, local: { pillar: 0.7, twistbar: 0.2 }, task: sampleTask, colour: true, appearance: { material: 'pearl' } }
     : check === 'task' ? { task: { ...sampleTask, choices: ['capsule', 'arch', 'ring', 'coil', 'knot', 'link', 'peanut', 'cluster', 'ribbed', 'box', 'gem', 'cone', 'stack', 'twistbar', 'sparkle', 'burst', 'flower', 'frame', 'honeycomb'] } }
+    : check === 'assess' ? { assess: true, task: { text: typeof req.query.text === 'string' && req.query.text.trim() ? req.query.text : '치과 예약 전화하기' } }
     : check === 'look' ? { look: 'gradient', task: { text: sampleTask.text, kind: sampleTask.kind, mood: sampleTask.mood }, colour: true }
     : req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
@@ -264,6 +315,7 @@ function makePlan(b) {
 function basePlan(b) {
   const task = buildTask(b.task), allowed = task ? allowedOf(b.task) : null;
   const hasDescriptor = b.descriptor && typeof b.descriptor === 'object', hasObject = hasDescriptor || SHAPES[b.built_from];
+  if (task && b.assess === true) return task.text ? { mode: 'assess', state: { task: { text: task.text } }, names: ['a_kind', 'a_burden', 'a_time', 'a_due', 'a_like', 'a_tense', 'a_whole'] } : null;
   if (task && b.look === 'gradient') { delete task.local_task_shape_guess; return { mode: 'look', look: 'gradient', state: { task }, names: ['grad_arrangement', 'grad_dot', 'grad_apart', 'grad_colours', 'grad_flow', 'grad_link', 'grad_haze'] }; }
   if (task && allowed) task.only_these_shapes = allowed;
   if (!task) return hasObject ? { mode: 'shape', state: { object: buildState(b) }, names: ['family', 'variation'] } : null;
@@ -295,6 +347,13 @@ function questionList(plan) {
     grad_flow: { type: 'score', instructions: GRAD_FLOW_Q, levels: GRAD_FLOW },
     grad_link: { type: 'score', instructions: GRAD_LINK_Q, levels: GRAD_LINK },
     grad_haze: { type: 'score', instructions: GRAD_HAZE_Q, levels: GRAD_HAZE },
+    a_kind: { type: 'choice', instructions: A_KIND_Q, options: KINDS },
+    a_burden: { type: 'score', instructions: A_BURDEN_Q, levels: A_BURDEN },
+    a_time: { type: 'score', instructions: A_TIME_Q, levels: A_TIME },
+    a_due: { type: 'score', instructions: A_DUE_Q, levels: A_DUE },
+    a_like: { type: 'score', instructions: A_LIKE_Q, levels: A_LIKE },
+    a_tense: { type: 'score', instructions: A_TENSE_Q, levels: A_TENSE },
+    a_whole: { type: 'score', instructions: A_WHOLE_Q, levels: A_WHOLE },
   };
   return plan.names.map(name => ({ name, ...Q[name] }));
 }
@@ -316,7 +375,15 @@ function parseAnswer(data, fallbackModel, via, plan) {
   if (!d || !d.answers) return null;
   const answers = Array.isArray(d.answers) ? d.answers : Object.entries(d.answers).map(([name, a]) => ({ name, ...a }));
   const get = n => answers.find(a => a.name === n);
-  const out = { source: 'jev', via, model: d.model || fallbackModel, mode: plan.mode, choice: null, p: null, confidence: null, probs: [], variation: null, variationConfidence: null, task: null, fit: null, colour: null, look: null };
+  const out = { source: 'jev', via, model: d.model || fallbackModel, mode: plan.mode, choice: null, p: null, confidence: null, probs: [], variation: null, variationConfidence: null, task: null, fit: null, colour: null, look: null, assess: null };
+  /* Task read: type + the felt values as steps of 0..1. Fewer than three answers is no answer. */
+  if (plan.mode === 'assess') {
+    const kd = get('a_kind'), step = (n, levels) => { const l = scoreLevel(get(n), levels); return l ? levels.indexOf(l) / (levels.length - 1) : null; };
+    const kp = Object.entries((kd && kd.probabilities) || {}).filter(([k]) => KINDS[k]).map(([k, v]) => [k, num(v) ?? 0]).sort((x, y) => y[1] - x[1]);
+    const a = { kind: kd && KINDS[kd.choice] ? kd.choice : kp[0]?.[0] || null, kindProbs: kp.slice(0, 3), weight: step('a_burden', A_BURDEN), time: step('a_time', A_TIME), urgency: step('a_due', A_DUE), pull: step('a_like', A_LIKE), tension: step('a_tense', A_TENSE), cohesion: step('a_whole', A_WHOLE) };
+    if (['weight', 'time', 'urgency', 'pull'].filter(k => a[k] !== null).length < 3) return null;
+    out.assess = a; return out;
+  }
   if (plan.names.includes('family')) {
     const fam = get('family') || {}, vari = get('variation');
     if (!SHAPES[fam.choice]) return null;

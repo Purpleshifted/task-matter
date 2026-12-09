@@ -6,6 +6,7 @@
     { "src": "/lab", "dest": "/index.html" },
     { "src": "/tasks", "dest": "/tasks.html" },
     { "src": "/planner", "dest": "/planner.html" },
+    { "src": "/start", "dest": "/start.html" },
     { "src": "/device", "dest": "/device.html" },
     { "src": "/gel", "dest": "/gel.html" },
     { "handle": "filesystem" }
