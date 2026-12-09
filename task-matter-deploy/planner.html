@@ -211,7 +211,8 @@ body.m-app .guide{display:none}body.m-app .wrap{grid-template-columns:auto}
 .ico{width:16px;height:16px;display:inline-block;vertical-align:-3px}
 @media (prefers-reduced-motion: reduce){.hint,.box.hint:after,.run:before{animation:none}.hint{box-shadow:0 0 0 3px var(--hint)}.box.hint:after{box-shadow:0 0 0 3px var(--hint)}}
 /* ===== look ui: the app's own screens follow the chosen look. matter-core's TMLook (and the one-line script in the head, so the
-   first paint is already right) sets html[data-tm-look]; "lab" matches nothing here, so the pages stay exactly as they were.
+   first paint is already right) sets html[data-tm-look]. In the "lab" look the page chrome stays as it was; only the places where a blob sits become the lab's
+   dark stage (see "lab look" at the end), because the lab's blobs are lit 3D things that go flat on a pale ground.
    Both app pages share this file (build/app/look-ui.css): build.py puts it into tasks.html and into planner.src.html.
    sphere = glass: lilac ground, translucent rounded cards with a top highlight.
    gradient = colour on paper: white borderless cards with a pink-violet glow, pills, the pink-violet-teal run on what is "on".
@@ -271,6 +272,40 @@ html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"
 /* chroma tokens carry a faint square of paper fibre with them: fade their edge so only the mark sits on the page's paper */
 html[data-tm-look="chroma"] :is(.pile img,.box img,.row img,img.ico){-webkit-mask-image:radial-gradient(circle,#000 50%,transparent 70%);mask-image:radial-gradient(circle,#000 50%,transparent 70%)}
 /* ===== end look ui ===== */
+
+/* ===== lab look: a dark stage wherever a blob sits (Hesse 2026-12-09). Text, buttons and cards keep the light page. =====
+   --tm-stage is the lab stage's ground: near-black with a blue haze low on the left and a violet one high on the right. */
+html[data-tm-look="lab"]{--tm-stage:radial-gradient(70% 90% at 14% 78%,rgba(52,78,176,.36),transparent 70%),radial-gradient(60% 80% at 88% 22%,rgba(118,64,160,.3),transparent 70%),linear-gradient(180deg,#0e0e16,#08080c);
+  --tm-floor:radial-gradient(58% 46% at 50% 100%,rgba(156,146,255,.26),transparent 72%);--tm-rim:inset 0 0 0 1px rgba(255,255,255,.07)}
+/* planner, today: the slot is a dark well with one light from above, the pile stands on a stage that runs to the bottom of the screen */
+html[data-tm-look="lab"] .box{background:radial-gradient(62% 54% at 50% 34%,rgba(150,160,255,.3),transparent 72%),var(--tm-stage);
+  box-shadow:var(--tm-rim),inset 0 12px 26px rgba(0,0,0,.6),0 10px 22px -14px rgba(20,22,40,.6)}
+html[data-tm-look="lab"] .box.over{box-shadow:inset 0 0 0 2px #a99cff,inset 0 12px 26px rgba(0,0,0,.6),0 0 0 4px rgba(124,108,255,.28)}
+html[data-tm-look="lab"] .box.full img{filter:drop-shadow(0 8px 12px rgba(0,0,0,.55))}
+html[data-tm-look="lab"] .pile::before{content:"";position:absolute;left:-10px;right:-10px;top:-18px;bottom:-22px;border-radius:30px 30px 0 0;
+  background:var(--tm-floor),var(--tm-stage);box-shadow:var(--tm-rim);pointer-events:none}
+html[data-tm-look="lab"] .ghost{filter:drop-shadow(0 12px 16px rgba(10,10,30,.5))}
+/* planner, evening: each started task's token on a small dark tile */
+html[data-tm-look="lab"] .vt>img{background:var(--tm-stage);border-radius:10px;box-sizing:content-box;padding:4px;margin:-2px 0}
+/* tasks: list tokens on dark tiles, the big preview and the lab-made shapes on the stage */
+html[data-tm-look="lab"] .tokw{width:50px;height:50px;border-radius:15px;background:var(--tm-stage);box-shadow:var(--tm-rim)}
+html[data-tm-look="lab"] .preview{background:var(--tm-floor),var(--tm-stage);box-shadow:var(--tm-rim);color:#fff}
+html[data-tm-look="lab"] .preview :is(.nm,.jev){color:#fff}
+html[data-tm-look="lab"] .preview :is(.vhint,.tl){color:rgba(255,255,255,.62)}
+html[data-tm-look="lab"] .labbox .lb{background:var(--tm-stage);color:#fff;box-shadow:var(--tm-rim)}
+
+/* ===== lab look: a dark stage wherever a blob sits (Hesse 2026-12-09). Text, buttons and cards keep the light page. =====
+   --tm-stage is the lab stage's ground: near-black with a blue haze low on the left and a violet one high on the right. */
+html[data-tm-look="lab"]{--tm-stage:radial-gradient(70% 90% at 14% 78%,rgba(52,78,176,.36),transparent 70%),radial-gradient(60% 80% at 88% 22%,rgba(118,64,160,.3),transparent 70%),linear-gradient(180deg,#0e0e16,#08080c);
+  --tm-floor:radial-gradient(58% 46% at 50% 100%,rgba(156,146,255,.26),transparent 72%);--tm-rim:inset 0 0 0 1px rgba(255,255,255,.07)}
+/* planner, today: the slot is a dark well with one light from above, the pile stands on a stage that runs to the bottom of the screen */
+html[data-tm-look="lab"] .box{background:radial-gradient(62% 54% at 50% 34%,rgba(150,160,255,.3),transparent 72%),var(--tm-stage);
+  box-shadow:var(--tm-rim),inset 0 12px 26px rgba(0,0,0,.6),0 10px 22px -14px rgba(20,22,40,.6)}
+html[data-tm-look="lab"] .box.over{box-shadow:inset 0 0 0 2px #a99cff,inset 0 12px 26px rgba(0,0,0,.6),0 0 0 4px rgba(124,108,255,.28)}
+html[data-tm-look="lab"] .box.full img{filter:drop-shadow(0 8px 12px rgba(0,0,0,.55))}
+html[data-tm-look="lab"] .pile::before{content:"";position:absolute;left:-10px;right:-10px;top:-18px;bottom:-22px;border-radius:30px 30px 0 0;
+  background:var(--tm-floor),var(--tm-stage);box-shadow:var(--tm-rim);pointer-events:none}
+html[data-tm-look="lab"] .ghost{filter:drop-shadow(0 12px 16px rgba(10,10,30,.5))}
 </style>
 </head>
 <body class="m-home">

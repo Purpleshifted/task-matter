@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
+/* a token in a list row stands in its own holder, so a look can put a ground under it (the lab look: a dark tile) */.tokw{display:grid;place-items:center;flex:none}
 .labbox{background:var(--soft);border-radius:14px;padding:12px 12px 10px;margin:4px 0 14px}
 .labbox .lb-h{display:flex;align-items:center;gap:8px;font-size:13px}.labbox .lb-h .sub{flex:1}
 .labbox .lb-row{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px}
@@ -203,7 +204,8 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 .btn:disabled{opacity:.5}
 .foot a.btn{display:grid;place-items:center;text-decoration:none}
 /* ===== look ui: the app's own screens follow the chosen look. matter-core's TMLook (and the one-line script in the head, so the
-   first paint is already right) sets html[data-tm-look]; "lab" matches nothing here, so the pages stay exactly as they were.
+   first paint is already right) sets html[data-tm-look]. In the "lab" look the page chrome stays as it was; only the places where a blob sits become the lab's
+   dark stage (see "lab look" at the end), because the lab's blobs are lit 3D things that go flat on a pale ground.
    Both app pages share this file (build/app/look-ui.css): build.py puts it into tasks.html and into planner.src.html.
    sphere = glass: lilac ground, translucent rounded cards with a top highlight.
    gradient = colour on paper: white borderless cards with a pink-violet glow, pills, the pink-violet-teal run on what is "on".
@@ -263,6 +265,27 @@ html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"
 /* chroma tokens carry a faint square of paper fibre with them: fade their edge so only the mark sits on the page's paper */
 html[data-tm-look="chroma"] :is(.pile img,.box img,.row img,img.ico){-webkit-mask-image:radial-gradient(circle,#000 50%,transparent 70%);mask-image:radial-gradient(circle,#000 50%,transparent 70%)}
 /* ===== end look ui ===== */
+
+/* ===== lab look: a dark stage wherever a blob sits (Hesse 2026-12-09). Text, buttons and cards keep the light page. =====
+   --tm-stage is the lab stage's ground: near-black with a blue haze low on the left and a violet one high on the right. */
+html[data-tm-look="lab"]{--tm-stage:radial-gradient(70% 90% at 14% 78%,rgba(52,78,176,.36),transparent 70%),radial-gradient(60% 80% at 88% 22%,rgba(118,64,160,.3),transparent 70%),linear-gradient(180deg,#0e0e16,#08080c);
+  --tm-floor:radial-gradient(58% 46% at 50% 100%,rgba(156,146,255,.26),transparent 72%);--tm-rim:inset 0 0 0 1px rgba(255,255,255,.07)}
+/* planner, today: the slot is a dark well with one light from above, the pile stands on a stage that runs to the bottom of the screen */
+html[data-tm-look="lab"] .box{background:radial-gradient(62% 54% at 50% 34%,rgba(150,160,255,.3),transparent 72%),var(--tm-stage);
+  box-shadow:var(--tm-rim),inset 0 12px 26px rgba(0,0,0,.6),0 10px 22px -14px rgba(20,22,40,.6)}
+html[data-tm-look="lab"] .box.over{box-shadow:inset 0 0 0 2px #a99cff,inset 0 12px 26px rgba(0,0,0,.6),0 0 0 4px rgba(124,108,255,.28)}
+html[data-tm-look="lab"] .box.full img{filter:drop-shadow(0 8px 12px rgba(0,0,0,.55))}
+html[data-tm-look="lab"] .pile::before{content:"";position:absolute;left:-10px;right:-10px;top:-18px;bottom:-22px;border-radius:30px 30px 0 0;
+  background:var(--tm-floor),var(--tm-stage);box-shadow:var(--tm-rim);pointer-events:none}
+html[data-tm-look="lab"] .ghost{filter:drop-shadow(0 12px 16px rgba(10,10,30,.5))}
+/* planner, evening: each started task's token on a small dark tile */
+html[data-tm-look="lab"] .vt>img{background:var(--tm-stage);border-radius:10px;box-sizing:content-box;padding:4px;margin:-2px 0}
+/* tasks: list tokens on dark tiles, the big preview and the lab-made shapes on the stage */
+html[data-tm-look="lab"] .tokw{width:50px;height:50px;border-radius:15px;background:var(--tm-stage);box-shadow:var(--tm-rim)}
+html[data-tm-look="lab"] .preview{background:var(--tm-floor),var(--tm-stage);box-shadow:var(--tm-rim);color:#fff}
+html[data-tm-look="lab"] .preview :is(.nm,.jev){color:#fff}
+html[data-tm-look="lab"] .preview :is(.vhint,.tl){color:rgba(255,255,255,.62)}
+html[data-tm-look="lab"] .labbox .lb{background:var(--tm-stage);color:#fff;box-shadow:var(--tm-rim)}
 </style>
 </head>
 <body>
@@ -772,7 +795,7 @@ const minChips=(cur,act)=>`<div class="chips">${[10,25,45,90].map(m=>`<button cl
 function acctLine(){return S.acct==='in'?`계정에 저장됨 · ${S.tasks.length}개`:S.acct==='out'?'로그인 전이라 이 브라우저에만 저장돼요 · 로그인하면 계정에 따로 저장돼요':'계정 확인 중…'}
 function sList(){const ax=axList(),closed=S.tasks.filter(t=>t.status&&t.status!=='open'),T=S.tasks.filter(t=>!closed.includes(t)),groups=ax.map(a=>({a,ts:T.filter(t=>t.axis===a.id)})),lost=T.filter(t=>!ax.some(a=>a.id===t.axis));
  if(lost.length)groups.push({a:{id:'',ko:'지운 축',h:0,gone:true},ts:lost});
- const row=t=>`<button class="row" data-act="open" data-v="${t.id}">${iconOf(t,42)}<div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="mt">${t.status&&t.status!=='open'?`${t.status==='done'?'끝냄':'버림'}${t.doneAt?' · '+new Date(t.doneAt).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'}):''}`:`${t.mins}분`}${t.starts?` · ${t.starts}번 시작`:''} · <span class="jev">${esc(jevText(t))}</span></div></div></button>`;
+ const row=t=>`<button class="row" data-act="open" data-v="${t.id}"><span class="tokw">${iconOf(t,42)}</span><div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="mt">${t.status&&t.status!=='open'?`${t.status==='done'?'끝냄':'버림'}${t.doneAt?' · '+new Date(t.doneAt).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'}):''}`:`${t.mins}분`}${t.starts?` · ${t.starts}번 시작`:''} · <span class="jev">${esc(jevText(t))}</span></div></div></button>`;
  return `<div class="hd"><div style="flex:1;min-width:0"><div class="sub">${acctLine()}</div><h2 style="margin-top:2px">할 일</h2></div><button class="hbtn" data-act="go" data-v="dex">도감</button><button class="hbtn" data-act="go" data-v="kit">키트</button></div>
  <div class="scroll" style="padding-bottom:100px">${labBox()}${T.length?groups.filter(g=>g.ts.length).map(g=>`<div class="grp"><span class="dot" style="background:${g.a.gone?'#B9BFCC':hexOfHue(g.a.h)}"></span>${esc(g.a.ko)}<b>${g.ts.length}</b></div><div class="rows">${g.ts.map(row).join('')}</div>`).join('')+(closed.length?`<div class="grp"><span class="dot" style="background:#B9BFCC"></span>끝낸 일 · 버린 일<b>${closed.length}</b></div><div class="rows" style="opacity:.62">${closed.map(row).join('')}</div>`:'')
   :`<div class="empty"><div class="big">+</div>아직 할 일이 없어요.<br>+ 를 누르면 랩에서 모양을 만들어요.<br>만든 모양은 여기로 들어와요.</div>`}</div>
