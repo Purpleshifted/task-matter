@@ -658,8 +658,10 @@ const cache=new Map();
 /* the look is one setting for the whole site (matter-core TMLook): when it changes here or on another page, drop the drawn tokens and
    tell the page (event 'tm-look'), which draws its blobs again */
 if(window.TMLook)TMLook.on(()=>{cache.clear();document.dispatchEvent(new Event('tm-look'))});
+/* a type's base shape was picked or changed (here, in another tab, or read from the account): every blob of that type is drawn again */
+document.addEventListener('tm-axes',()=>{cache.clear();document.dispatchEvent(new Event('tm-look'))});
 const f2=v=>v==null||v===''?'-':(+v).toFixed(2);
-function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch),f2(o.roll),['w','a','t','u','o'].map(k=>o.mind?.[k]??'-').join(''),o.lab?labSig(o.lab):'',o.burden??'',o.inner?1:'',window.TMLook?TMLook.sig():'lab'].join('|')}
+function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch),f2(o.roll),['w','a','t','u','o'].map(k=>o.mind?.[k]??'-').join(''),o.lab?labSig(o.lab):'',window.TMBlob&&TMBlob.basePrim&&TMBlob.basePrim(o.axis||(o.lab&&o.lab.axis&&o.lab.axis.kind))||'',o.burden??'',o.inner?1:'',window.TMLook?TMLook.sig():'lab'].join('|')}
 const labSig=l=>{const t=JSON.stringify(l);let h=7;for(let i=0;i<t.length;i++)h=h*31+t.charCodeAt(i)|0;return 'L'+(h>>>0).toString(36)}
 function shapeURL(o,kit,size){size=size>300?512:R;
   const k=keyOf(o,kit)+'|'+size; if(cache.has(k)){const u=cache.get(k);cache.delete(k);cache.set(k,u);return u}
@@ -748,25 +750,15 @@ const PROJS=SUBS.project;
    hues split inside the axis band. Demo keeps the sample projects. */
 const OWN=()=>!!TASKS[0]?.icon;
 function subsOf(a){if(!OWN())return SUBS[a]||null;const c={};TASKS.forEach(t=>{if(t.axis===a&&!shut(t))c[t.icon.shape]=(c[t.icon.shape]||0)+1});
- let ids=Object.keys(c).sort((x,y)=>c[y]-c[x]);if(ids.length<2)return null;const h=axOf(a).h,etc=ids.length>4;if(etc)ids=ids.slice(0,3);
+ let ids=Object.keys(c).sort((x,y)=>c[y]-c[x]);if(ids.length<2||window.TMBlob?.basePrim)return null;/* a type has one base shape now, so its tasks no longer split into shape groups */const h=axOf(a).h,etc=ids.length>4;if(etc)ids=ids.slice(0,3);
  const g=ids.map(s=>({id:'sh_'+s,ko:SK.SH[s]?.ko||s,shape:s}));if(etc)g.push({id:'sh_etc',ko:'기타',shape:'peanut'});
  return g.map((x,i)=>({...x,h:h+(i-(g.length-1)/2)*24}))}
 const groupOf=t=>{const g=subsOf(t.axis);return g?(g.find(x=>x.id==='sh_'+t.icon?.shape)||g.find(x=>x.id==='sh_etc'))?.id:null};
 const subOf=id=>S.axes.flatMap(a=>(OWN()&&subsOf(a))||[]).find(x=>x.id===id)||Object.values(SUBS).flat().find(x=>x.id===id);
-const TASKS=[
- {id:'a1',name:'논문 3장 초안',axis:'project',proj:'thesis',min:90,burden:.88},
- {id:'a2',name:'포트폴리오 사진 고르기',axis:'project',proj:'port',min:45,burden:.42},
- {id:'a3',name:'사이드 앱 버그 하나',axis:'project',proj:'side',min:30,burden:.58},
- {id:'b1',name:'주간 회고 쓰기',axis:'weekly',proj:'review',min:25,burden:.3},
- {id:'b2',name:'이메일 답장 3개',axis:'weekly',proj:'mail',min:20,burden:.72},
- {id:'b3',name:'다음 주 계획 세우기',axis:'weekly',proj:'plan',min:20,burden:.36},
- {id:'c1',name:'빨래 개기',axis:'chores',proj:'laundry',min:15,burden:.08},
- {id:'c2',name:'세탁기 필터 청소',axis:'chores',proj:'clean',min:10,burden:.22},
- {id:'c3',name:'장보기 목록 쓰기',axis:'chores',proj:'shop',min:10,burden:.12},
- {id:'d1',name:'수업 읽기 자료',axis:'classes',proj:'read',min:40,burden:.62},
- {id:'d2',name:'과제 2번 문제',axis:'classes',proj:'assign',min:35,burden:.7},
- {id:'d3',name:'중간고사 복습',axis:'classes',proj:'exam',min:50,burden:.8},
-];
+/* Until the person has tasks of their own, the example person stands in (TMBlob.persona in matter-core: one made-up person's
+   task types, picked base shapes and tasks, the same data anyone's own tasks carry). `ptask` is that task; a fixture has no
+   `icon`, which is how OWN() tells the person's own tasks apart. */
+const TASKS=((window.TMBlob&&TMBlob.persona&&TMBlob.persona.tasks)||[]).filter(p=>p.status==='open').map(p=>({id:p.id.slice(-2),name:p.name,axis:p.axis,proj:p.proj,min:p.mins,burden:p.lab.mood.weight,mind:p.mind,ptask:p}));
 const FIXTURES=[...TASKS];
 const matOf=b=>Math.min(5,Math.floor(b*6));
 /* Generative check-in (slide 21): six indices a-f asked as a short chat. Each index has a bank of seven sentences that
@@ -876,13 +868,14 @@ const ownTok=(t,size)=>t.icon?SK.live({...t.icon,hex:t.icon.hex||(t.icon.lab?nul
 /* every other task is drawn as the new blob (matter-core TMBlob, same rules as the lab and the device): the axis gives the shell,
    the hue its colour, the burden the kind of inside, the minutes its size (sizeOf below); the look follows the site-wide setting */
 const SKSHAPE={ball:'peanut',cone:'cone',box:'box',sparkle:'sparkle'};
-const blobIcon=t=>{const A=axOf(t.axis),h=hueOf(t);return {shape:SKSHAPE[A.shape]||'blob',pa:.5,pb:.5,hex:hsl(h),hex2:hsl((h+40)%360),surf:'glass',burden:t.burden??.5,mins:t.min,mind:t.mind,inner:1}};
+const blobIcon=t=>{if(t.ptask)return t.ptask;const A=axOf(t.axis),h=hueOf(t);return {axis:t.axis,shape:SKSHAPE[A.shape]||'blob',pa:.5,pb:.5,hex:hsl(h),hex2:hsl((h+40)%360),surf:'glass',burden:t.burden??.5,mins:t.min,mind:t.mind,inner:1}};
 const blobTok=(t,size)=>window.TMBlob?SK.live(blobIcon(t),SYNC.kit,size,{alt:t.name}):null;
 const tok=(t,size)=>ownTok(t,size)||window.TMKit?.tok?.(t,size,esc)||blobTok(t,size)||`<img draggable="false" alt="${t.name}" style="width:${size}px;height:${size}px" src="${tokenURL(axOf(t.axis).shape,hsl(hueOf(t)),t.burden)}">`;
 document.addEventListener('tm-look',()=>{try{render()}catch(e){}});
 /* an axis on the disc: in App mode with own tasks, the shape most of its tasks have (in the axis hue); else the lab chunk or placeholder */
-function axIcon(a){const A=axOf(a);if(OWN()){const c={};TASKS.forEach(t=>{if(t.axis===a&&!shut(t))c[t.icon.shape]=(c[t.icon.shape]||0)+1});const s=Object.keys(c).sort((x,y)=>c[y]-c[x])[0];
-  if(s)return SK.url({shape:s,pa:.45,pb:.45,hex:hsl(A.h)},SYNC.kit)}return window.TMKit?.axis?.(a)||(window.TMBlob&&SK.url({shape:SKSHAPE[A.shape]||'blob',pa:.45,pb:.45,hex:hsl(A.h),hex2:hsl((A.h+40)%360),surf:'glass',burden:.4,inner:1},SYNC.kit))||tokenURL(A.shape,hsl(A.h),.4)}
+function axIcon(a){const A=axOf(a);/* an axis is its base shape (the one picked for this type in the lab), in the axis colour */
+  if(window.TMBlob&&TMBlob.axisBlob){const u=SK.url(TMBlob.axisBlob(a,TMBlob.hslHex(A.h,62,66)),SYNC.kit);if(u)return u}
+  return window.TMKit?.axis?.(a)||tokenURL(A.shape,hsl(A.h),.4)}
 const sizeOf=m=>(34+30*(1-Math.exp(-m/40)))*1.35;
 
 /* ---------- balance → pile mix ---------- */
@@ -1343,7 +1336,7 @@ function logCheckin(p){if(!SYNC.on||SYNC.hold||MODE!=='app'||!S.set)return;
   texts:SYNC.keepText?notes.map(n=>n.text):null}})}
 async function onAccount(){const id=window.Clerk?.user?.id||null;if(id===SYNC.uid)return;SYNC.uid=id;SYNC.on=false;SYNC.saved=null;dataBtn(false);if(DATA.open){DATA.open=false;render()}
  if(!id){SYNC.tasks=[];useTasks();if(MODE==='app'){restart(true);render()}return}
- const j=await papi('GET');if(!j||SYNC.uid!==id)return;SYNC.on=true;dataBtn(true);SYNC.tasks=j.tasks||[];SYNC.kit=j.prefs?.kit||'gloss';SYNC.pal=j.prefs?.pal||'vivid';useTasks();SYNC.keepText=!!j.prefs?.keepText;SYNC.saved=j.state||null;
+ const j=await papi('GET');if(!j||SYNC.uid!==id)return;SYNC.on=true;dataBtn(true);SYNC.tasks=j.tasks||[];SYNC.kit=j.prefs?.kit||'gloss';SYNC.pal=j.prefs?.pal||'vivid';if(window.TMBlob&&TMBlob.setPicks&&j.prefs?.shapes)TMBlob.setPicks(j.prefs.shapes);useTasks();SYNC.keepText=!!j.prefs?.keepText;SYNC.saved=j.state||null;
  if(MODE==='app'){if(SYNC.saved)S=revive(SYNC.saved);else saveNow();render()}}
 /* "내 데이터": export the account's planner records as JSON, then delete either the typed sentences or everything.
    Works in both modes while signed in; lab shapes and kits are not touched here. */

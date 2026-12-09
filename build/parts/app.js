@@ -211,6 +211,7 @@
     const axes=cleanAxes(data.axes),mood=cleanMood(data.mood),geo=cleanGeo(data.geo),appearance=data.version===1?{...DEFAULT_APPEARANCE}:cleanAppearance(data.appearance);
     state.axes=axes;state.mood=mood;state.geo=geo;state.appearance=appearance;
     if(typeof data.task==='string')state.task=data.task.slice(0,80);
+    if(typeof data.kind==='string'&&KINDS[data.kind]){SAVE_KIND=data.kind;KIND_SET=true;}
     if(typeof data.motion==='boolean'&&!IS_QA)state.motion=data.motion&&!REDUCED_MOTION;
     state.yaw=Number.isFinite(data.yaw)?data.yaw%(Math.PI*2):.28;
     state.pitch=Number.isFinite(data.pitch)?clamp(data.pitch,-1.35,1.35):-.12;
@@ -218,7 +219,7 @@
     state.preset=null;
   }
   function restore(){if(IS_QA)return;for(const key of [STORAGE_KEY,...LEGACY_KEYS]){try{const saved=JSON.parse(localStorage.getItem(key));if(saved){applyConfiguration(saved);return;}}catch{/* An unreadable save must never block the controls; try the next one. */}}}
-  function serialise(){return {version:5,task:state.task,mood:{...state.mood},geo:{...state.geo},axes:{...state.axes},appearance:{...state.appearance},motion:state.motion,yaw:state.yaw,pitch:state.pitch,roll:state.roll||0};}
+  function serialise(){return {version:5,task:state.task,kind:SAVE_KIND,mood:{...state.mood},geo:{...state.geo},axes:{...state.axes},appearance:{...state.appearance},motion:state.motion,yaw:state.yaw,pitch:state.pitch,roll:state.roll||0};}
   function persist(){if(IS_QA)return;clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(serialise()));}catch{$('save-status').textContent='설정 내보내기로 보관하세요';}},200);}
   function toast(message,ms=3300){clearTimeout(toastTimer);$('toast').textContent=message;$('toast').hidden=false;toastTimer=setTimeout(()=>{$('toast').hidden=true;},ms);}
   const changed=()=>{if(STEP===2||STEP===4||STEP===5)setStep(3);state.preset=null;syncPresets();invalidate();persist();scheduleLibrary();};
@@ -245,7 +246,7 @@
   const moodDef=k=>k==='time'?TIME:MOOD.find(d=>d.key===k);
   function paintGuess(){for(const k of ASKED){const el=$('mood-'+k);if(el)el.closest('.mood-axis').dataset.guess=GUESSED&&!TOUCH[k]?'1':'0';}const g=$('assess-kinds');if(g){g.dataset.guess=GUESSED&&!TOUCH.kind?'1':'0';g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.kind===SAVE_KIND)));}paintKinds();paintAxisShapes();}
   function createMoodControls(){
-    const g=$('assess-kinds');for(const[k,v]of Object.entries(KINDS)){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.dataset.kind=k;b.textContent=v;b.addEventListener('click',()=>{SAVE_KIND=k;KIND_SET=true;TOUCH.kind=true;applyAxisShape('all');syncUI();changed();});g.appendChild(b);}
+    const g=$('assess-kinds');for(const[k,v]of Object.entries(KINDS)){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.dataset.kind=k;b.innerHTML='<img alt=""><span></span>';b.querySelector('span').textContent=v;b.addEventListener('click',()=>{SAVE_KIND=k;KIND_SET=true;TOUCH.kind=true;applyAxisShape('all');syncUI();changed();});g.appendChild(b);}
     createAxisShapes();
     const add=(box,def)=>anchorSlider(box,def,'mood',v=>{state.mood[def.key]=clamp(v,0,1);if(ASKED.includes(def.key)){TOUCH[def.key]=true;applyAxisShape(def.key);syncGeo();paintGuess();}syncAnchorSlider(def,'mood',state.mood[def.key]);syncMoodCaption();changed();});
     for(const k of ASKED)add($('mood'),moodDef(k));for(const k of['tension','cohesion'])add($('mood-more'),moodDef(k));
@@ -268,9 +269,10 @@
       b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${prim.icon}</svg><span>${prim.label}</span>`;
       b.addEventListener('click',()=>{state.geo.prim=prim.id;syncGeo();changed();});$('geo-prim').appendChild(b);
     }
+    if(!IS_QA){document.body.classList.add('axis-lock');$('geo-prim').style.display='none';const n=document.createElement('p');n.id='prim-locked';n.className='prim-locked';$('geo-prim').after(n);}
     const own=document.createElement('div');own.id='geo-own';own.className='geo-own';
     own.innerHTML=['pa','pb'].map(k=>`<div class="contrast-row own-row" data-k="${k}"><label for="geo-${k}" id="geo-${k}-label"><span class="own-name"></span></label><input id="geo-${k}" class="axis-range" type="range" min="0" max="100" step="1"><output id="geo-${k}-value" for="geo-${k}"></output></div>`).join('');
-    $('geo-prim').after(own);
+    ($('prim-locked')||$('geo-prim')).after(own);
     for(const k of ['pa','pb'])$('geo-'+k).addEventListener('input',e=>{state.geo[k]=Number(e.target.value)/100;syncOwn();changed();});
     for(const n of FOLDS){
       const b=document.createElement('button');b.type='button';b.className='fold-option';b.dataset.fold=n;b.setAttribute('aria-pressed','false');
@@ -283,7 +285,7 @@
   }
   function syncOwn(){const prim=PRIMS.find(p=>p.id===state.geo.prim),names=prim.params||[];$('geo-own').hidden=!names.length;
     ['pa','pb'].forEach((k,i)=>{const row=$('geo-own').querySelector(`[data-k="${k}"]`),n=names[i];row.hidden=!n||n==='-';if(row.hidden)return;$('geo-'+k+'-label').querySelector('.own-name').textContent=prim.label+' · '+n;const v=Math.round((state.geo[k]??.5)*100);$('geo-'+k).value=v;$('geo-'+k).style.setProperty('--value',v+'%');$('geo-'+k+'-value').textContent=v;});}
-  function syncGeo(){syncOwn();if(typeof syncFoldRelevance==='function')syncFoldRelevance();
+  function syncGeo(){lockPrim();{const n=$('prim-locked');if(n){const s=AX_SHAPES.find(x=>x[0]===state.geo.prim);n.textContent=T(KINDS[SAVE_KIND]+'의 기본 도형 · '+(s?s[1]:state.geo.prim)+' (위 유형에서 바꿔요)',({project:'Project',weekly:'Weekly',chores:'Chores',classes:'Classes'})[SAVE_KIND]+' base shape: '+(s?s[2]:state.geo.prim)+' (change it under Type above)');}}syncOwn();if(typeof syncFoldRelevance==='function')syncFoldRelevance();
     document.querySelectorAll('.prim-option').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.prim===state.geo.prim)));
     document.querySelectorAll('.fold-option').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.fold)===state.geo.fold)));
     $('geo-flip').setAttribute('aria-pressed',String(state.geo.flip));
@@ -591,7 +593,17 @@
     m.time=has(t,['보고서','논문','이사','대청소','발표 준비','포트폴리오','기획서','시험 공부'])?.8:has(t,['과제','정리','장보기','청소','회의','미팅','운동','공부','빨래'])?.5:has(t,['전화','문자','답장','예약','보내기','누르기','끄기','열기','마시기','버리기','물 주기','한 줄','하나'])?.08:.3;
     return {mood:m,prim,blur};
   }
-  const snapshot=()=>JSON.parse(JSON.stringify({mood:state.mood,axes:state.axes,geo:state.geo,appearance:state.appearance}));
+  /* A task is its type's base shape, bent only by what was asked about it. So the geometry values are split three ways:
+       the type owns   the primitive, kept plain and smooth: no rotational symmetry, flip or twist, the primitive's own two values
+                       in the middle, and the five form axes at rest (smooth, regular, not tangled, no holes, no grain)
+       the task moves  stretch (부담감), taper (기대), facet (듀 임박) inside their ranges, and its size (걸릴 것 같음)
+       free            colour, material and what is inside (they are not geometry)
+     A suggestion, a preset or a record made before this rule may bring other values in; they are put back before anything is drawn
+     or saved. Not in the fixed test view, and not in the gradient look (it reads the form axes in its own way). */
+  const LOCK_AXES={angularity:.18,regularity:.9,entanglement:0,porosity:0,texture:.05};
+  function lockPrim(){if(IS_QA||flatLook())return;const g=state.geo,p=axisPrim(SAVE_KIND);g.prim=p;g.fold=0;g.flip=false;g.twist=0;g.pa=.5;g.pb=.5;
+    g.stretch=clamp(g.stretch??.5,.3,.6);g.taper=clamp(g.taper??.5,.26,.74);g.facet=clamp(g.facet??0,0,.5);Object.assign(state.axes,LOCK_AXES);}
+  const snapshot=()=>{lockPrim();return JSON.parse(JSON.stringify({mood:state.mood,axes:state.axes,geo:state.geo,appearance:state.appearance}));};
   function setAutoStatus(text,undo){const el=$('auto-shape-status');el.replaceChildren(document.createTextNode(text));if(undo&&AUTO.undo){const b=document.createElement('button');b.type='button';b.className='text-button autoshape-undo';b.textContent='되돌리기';b.addEventListener('click',()=>{Object.assign(state,AUTO.undo);AUTO.undo=null;state.preset=null;syncUI();invalidate();persist();setAutoStatus('이전 값으로 되돌렸어요.');});el.append(' ',b);}}
   function formFromLLM(f){const s=f.assess||{};return {kind:KINDS[s.kind]?s.kind:null,mood:{...state.mood,...f.mood,time:typeof s.time==='number'?s.time:heuristicForm(state.task.trim()).mood.time},axes:{...state.axes,...f.axes},geo:{...BASE_GEO,...f.geo},appearance:{...state.appearance,palette:'jev',color:'',color2:'',material:f.look.material,core:f.look.core,pattern:f.look.pattern,blur:typeof f.look.blur==='number'?f.look.blur:0}};}
   function applyBase(text,base,note){
@@ -670,10 +682,11 @@
   const AX_THUMB={};
   function paintAxisShapes(){const box=$('axis-shapes');if(!box)return;const cur=axisPrim(SAVE_KIND);box.dataset.guess=axisPicked(SAVE_KIND)?'0':'1';
     $('axis-shape-of').textContent=T(KINDS[SAVE_KIND]+'의 기본 도형',{project:'Project',weekly:'Weekly',chores:'Chores',classes:'Classes'}[SAVE_KIND]+': base shape');
-    for(const b of box.querySelectorAll('button')){b.setAttribute('aria-checked',String(b.dataset.prim===cur));const s=AX_SHAPES.find(x=>x[0]===b.dataset.prim);b.querySelector('span').textContent=T(s[1],s[2]);if(AX_THUMB[b.dataset.prim]&&!b.querySelector('img').src)b.querySelector('img').src=AX_THUMB[b.dataset.prim];}}
+    for(const b of box.querySelectorAll('button')){b.setAttribute('aria-checked',String(b.dataset.prim===cur));const s=AX_SHAPES.find(x=>x[0]===b.dataset.prim);b.querySelector('span').textContent=T(s[1],s[2]);if(AX_THUMB[b.dataset.prim]&&!b.querySelector('img').src)b.querySelector('img').src=AX_THUMB[b.dataset.prim];}
+    document.querySelectorAll('#assess-kinds button,#save-kinds button').forEach(b=>{const im=b.querySelector('img'),u=AX_THUMB[axisPrim(b.dataset.kind)];if(im&&u&&im.getAttribute('src')!==u)im.src=u;});}
   function createAxisShapes(){const box=$('axis-shapes');if(!box)return;
     for(const[p]of AX_SHAPES){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.dataset.prim=p;b.innerHTML='<img alt=""><span></span>';
-      b.addEventListener('click',()=>{AX_PICK={...AX_PICK,[SAVE_KIND]:p};try{localStorage.setItem(AX_KEY,JSON.stringify(AX_PICK));}catch{}pushPicks();applyAxisShape('all');syncUI();changed();});box.appendChild(b);}
+      b.addEventListener('click',()=>{AX_PICK={...AX_PICK,[SAVE_KIND]:p};try{localStorage.setItem(AX_KEY,JSON.stringify(AX_PICK));}catch{}window.TMBlob&&TMBlob.setPicks&&TMBlob.setPicks(AX_PICK);pushPicks();applyAxisShape('all');syncUI();changed();});box.appendChild(b);}
     paintAxisShapes();
     /* the little pictures are the lab renderer's own, drawn once when the page is idle (not in the fixed test view) */
     if(IS_QA||typeof MatterRenderer!=='function')return;
@@ -771,7 +784,7 @@
   const primLabel=id=>PRIMS.find(p=>p.id===id)?.label||id,matLabel=id=>APPEARANCE_OPTIONS.material.find(o=>o.id===id)?.label||id;
   function partialOptions(kind){
     const text=state.task.trim(),nb=neighbours(text,5),base=AUTO.base&&AUTO.base.task===text?AUTO.base.form:null,opts=[],seen=new Set();
-    const push=(label,why,patch)=>{const k=patch.geo&&patch.geo.prim?'prim:'+patch.geo.prim:patch.appearance&&patch.appearance.material&&Object.keys(patch.appearance).length===1?'mat:'+patch.appearance.material:JSON.stringify(patch);if(seen.has(k))return;seen.add(k);opts.push({label,why,patch});};
+    const push=(label,why,patch)=>{if(!IS_QA&&patch.geo&&patch.geo.prim)return;const k=patch.geo&&patch.geo.prim?'prim:'+patch.geo.prim:patch.appearance&&patch.appearance.material&&Object.keys(patch.appearance).length===1?'mat:'+patch.appearance.material:JSON.stringify(patch);if(seen.has(k))return;seen.add(k);opts.push({label,why,patch});};
     const short=t=>'‘'+t.slice(0,10)+(t.length>10?'…':'')+'’';
     if(kind==='shape'){
       const cur=state.geo.prim;
@@ -1144,6 +1157,32 @@
       if(mine)pushPicks();
     }catch(e){toast(T('계정 기록을 불러오지 못했어요: ','Could not load your account records: ')+e.message);}
     finally{ACCOUNT.busy--;paintAccount();}}
+  /* ---- the example person (TMBlob.persona in task-blob.js) ----
+     Put into this browser's records and, signed in, into the account (records, the tasks made from them with their progress, and
+     the base shape picks), so the app and the device have a full set to show. Only adds: nothing that is there is removed. */
+  async function seedPersona(){const P=window.TMBlob&&TMBlob.persona,btn=$('records-persona');if(!P||typeof MatterRenderer!=='function')return toast(T('지금은 넣을 수 없어요.','Cannot add it right now.'));btn.disabled=true;
+    try{AX_PICK={...AX_PICK,...P.shapes};try{localStorage.setItem(AX_KEY,JSON.stringify(AX_PICK));}catch{}TMBlob.setPicks(AX_PICK);
+      /* each one is drawn by a renderer of its own, off the page, so what is on the stage is left alone */
+      const all=Object.fromEntries(TOUCH_KEYS.map(k=>[k,true])),made=[],nm=t=>T(t.name,t.en),L=new MatterRenderer(document.createElement('canvas'),{}),cv=document.createElement('canvas');cv.width=cv.height=128;
+      L.setMotion(false);L.setTime(0);L.quality=40;L.setSize(176,176,1);L.setRotation(.28,-.12,0);
+      for(const t of P.tasks){const A=t.lab,fin={mood:cleanMood(A.mood),axes:cleanAxes(A.axes),geo:cleanGeo({...BASE_GEO,...A.geo}),appearance:cleanAppearance({...DEFAULT_APPEARANCE,...A.appearance})},{kind,base,picked,kept,...deform}=A.axis;
+        L.setAxes(axesFor(fin));L.setAppearance(fin.appearance);L.render();cv.getContext('2d').drawImage(L.canvas,0,0,L.canvas.width,L.canvas.height,0,0,128,128);
+        made.push({id:t.from,task:nm(t),kind:t.axis,at:t.at,base:JSON.parse(JSON.stringify(fin)),final:fin,axis:{kind,base,picked,kept,deform},touched:all,thumb:cv.toDataURL('image/jpeg',.82)});}
+      L.destroy();applyAxisShape('all');syncUI();invalidate();
+      RECORDS=[...made,...RECORDS.filter(r=>!made.some(m=>m.id===r.id))].sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,REC_MAX);saveRecords();renderRecords();
+      if(signedIn()){await acct('/api/records','POST',{records:made.map(cloudRec)});
+        await acct('/api/planner','POST',{prefs:{shapes:Object.fromEntries(Object.entries(AX_PICK).filter(([k])=>axisPicked(k)))},tasks:P.tasks.map(({en,proj,...t})=>({...t,name:nm(t)}))});
+        toast(T('예시 사람 '+P.name.ko+'의 할 일 '+made.length+'개를 계정에 넣었어요. 앱과 기기에서 보여요.','Added '+made.length+' tasks of the example person '+P.name.en+' to your account. They show in the app and on the device.'),5200);}
+      else toast(T('예시 사람 '+P.name.ko+'의 할 일 '+made.length+'개를 이 브라우저에 넣었어요.','Added '+made.length+' tasks of the example person '+P.name.en+' to this browser.'),5200);
+    }catch(e){toast(T('넣지 못했어요: ','Could not add it: ')+e.message);}finally{btn.disabled=false;}}
+  /* every record this person made, gone: this browser's and, signed in, the account's (with the tasks that came from them) */
+  let CLEAR_ARM=0;
+  async function clearRecords(){const b=$('records-clear');
+    if(Date.now()>CLEAR_ARM){CLEAR_ARM=Date.now()+5000;b.textContent=T('한 번 더 누르면 모두 지워요','Press again to remove all');b.classList.add('is-armed');setTimeout(()=>{if(Date.now()>=CLEAR_ARM){b.textContent=T('모두 지우기','Remove all');b.classList.remove('is-armed');}},5100);return;}
+    CLEAR_ARM=0;b.textContent=T('모두 지우기','Remove all');b.classList.remove('is-armed');const n=RECORDS.length;RECORDS=[];REC_EDIT=null;saveRecords();renderRecords();
+    try{const d=signedIn()?await acct('/api/records?all=1','DELETE'):null;
+      toast(d?T('계정의 기록 '+d.records+'개와 거기서 만든 할 일 '+d.tasks+'개를 지웠어요.','Removed '+d.records+' records and the '+d.tasks+' tasks made from them from your account.'):T('이 브라우저의 기록 '+n+'개를 지웠어요.','Removed '+n+' records from this browser.'),5200);
+    }catch(e){toast(T('계정에서는 지우지 못했어요: ','Could not remove them from your account: ')+e.message);}}
   function loadScript(src,attrs={}){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.async=true;s.crossOrigin='anonymous';for(const[k,v]of Object.entries(attrs))s.setAttribute(k,v);s.onload=ok;s.onerror=no;document.head.appendChild(s);});}
   async function initAccount(){paintAccount();
     if(location.protocol==='file:'||IS_QA)return;
@@ -1268,18 +1307,20 @@
     loadRecords();renderRecords();setStep(1);setTimeout(backfillChips,1800);
     $('rec-icon').addEventListener('input',e=>{state.geo.icon=clamp(Number(e.target.value)/100,0,1);paintRecEdit();syncUI();invalidate();persist();});
     $('rec-edit-apply').addEventListener('click',applyRecEdit);$('rec-edit-close').addEventListener('click',closeRecEdit);
-    {const g=$('save-kinds');for(const[k,v]of Object.entries(KINDS)){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.dataset.kind=k;b.textContent=v;b.addEventListener('click',()=>{SAVE_KIND=k;KIND_SET=true;TOUCH.kind=true;paintGuess();});g.appendChild(b);}}
+    {const g=$('save-kinds');for(const[k,v]of Object.entries(KINDS)){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.dataset.kind=k;b.innerHTML='<img alt=""><span></span>';b.querySelector('span').textContent=v;b.addEventListener('click',()=>{SAVE_KIND=k;KIND_SET=true;TOUCH.kind=true;applyAxisShape('all');syncUI();changed();renderNow();$('save-thumb').src=grabThumb(192);});g.appendChild(b);}}
     $('records-demo').addEventListener('click',sendToDemo);
     document.querySelectorAll('.partial-kinds button').forEach(b=>{b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>showPartial(b.dataset.kind));});
     $('final-save').addEventListener('click',openSave);$('save-cancel').addEventListener('click',closeSave);$('save-confirm').addEventListener('click',confirmSave);
     $('records-export').addEventListener('click',()=>{if(!RECORDS.length)return toast('내보낼 기록이 없어요.');downloadBlob(new Blob([JSON.stringify({kind:'task-matter-records',version:1,records:RECORDS},null,2)],{type:'application/json'}),'task-matter-기록.json');});
     $('records-import').addEventListener('click',()=>$('records-file').click());
+    $('records-persona').addEventListener('click',seedPersona);$('records-clear').addEventListener('click',clearRecords);
     $('records-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>8e6)throw new Error('파일이 너무 커요');const d=JSON.parse(await f.text()),list=(Array.isArray(d)?d:d.records||[]).filter(validRecord);let added=0;for(const r of list){if(RECORDS.some(x=>x.task===r.task))continue;RECORDS.push({id:r.id||Date.now().toString(36)+added,task:r.task.slice(0,80),at:r.at||Date.now(),base:r.base||r.final,final:r.final,thumb:typeof r.thumb==='string'&&r.thumb.startsWith('data:image/')?r.thumb:''});added++;}RECORDS=RECORDS.slice(0,REC_MAX);saveRecords();renderRecords();toast('기록 '+added+'개를 가져왔어요.');}catch(err){toast('가져오기 실패: '+err.message);}finally{e.target.value='';}});
     $('task-name').addEventListener('input',()=>{if(STEP!==1)setStep(1);});
   }
 
   /* ---------- Rendering ---------- */
-  function rendererAxes(){const g=state.geo;return {...state.axes,...state.mood,prim:PRIMS.findIndex(p=>p.id===g.prim),fold:g.fold,flip:g.flip?1:0,twist:g.twist,taper:g.taper,stretch:g.stretch,facet:g.facet,pa:g.pa??.5,pb:g.pb??.5,icon:g.icon||0};}
+  function rendererAxes(){lockPrim();return axesFor(state);}
+  function axesFor(f){const g=f.geo;return {...f.axes,...f.mood,prim:PRIMS.findIndex(p=>p.id===g.prim),fold:g.fold,flip:g.flip?1:0,twist:g.twist,taper:g.taper,stretch:g.stretch,facet:g.facet,pa:g.pa??.5,pb:g.pb??.5,icon:g.icon||0};}
   let lastFamilyKey='',previewing=false;
   function invalidate(){if(loopFrame!==null)return;if(frame===null)frame=requestAnimationFrame(()=>{frame=null;renderNow();});}
   function renderNow(){

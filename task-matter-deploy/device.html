@@ -473,8 +473,10 @@ const cache=new Map();
 /* the look is one setting for the whole site (matter-core TMLook): when it changes here or on another page, drop the drawn tokens and
    tell the page (event 'tm-look'), which draws its blobs again */
 if(window.TMLook)TMLook.on(()=>{cache.clear();document.dispatchEvent(new Event('tm-look'))});
+/* a type's base shape was picked or changed (here, in another tab, or read from the account): every blob of that type is drawn again */
+document.addEventListener('tm-axes',()=>{cache.clear();document.dispatchEvent(new Event('tm-look'))});
 const f2=v=>v==null||v===''?'-':(+v).toFixed(2);
-function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch),f2(o.roll),['w','a','t','u','o'].map(k=>o.mind?.[k]??'-').join(''),o.lab?labSig(o.lab):'',o.burden??'',o.inner?1:'',window.TM_TOKEN?JSON.stringify(window.TM_TOKEN):'',window.TMLook?TMLook.sig():'lab'].join('|')}
+function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch),f2(o.roll),['w','a','t','u','o'].map(k=>o.mind?.[k]??'-').join(''),o.lab?labSig(o.lab):'',window.TMBlob&&TMBlob.basePrim&&TMBlob.basePrim(o.axis||(o.lab&&o.lab.axis&&o.lab.axis.kind))||'',o.burden??'',o.inner?1:'',window.TM_TOKEN?JSON.stringify(window.TM_TOKEN):'',window.TMLook?TMLook.sig():'lab'].join('|')}
 const labSig=l=>{const t=JSON.stringify(l);let h=7;for(let i=0;i<t.length;i++)h=h*31+t.charCodeAt(i)|0;return 'L'+(h>>>0).toString(36)}
 function shapeURL(o,kit,size){size=size>300?512:R;
   const k=keyOf(o,kit)+'|'+size; if(cache.has(k)){const u=cache.get(k);cache.delete(k);cache.set(k,u);return u}
@@ -732,17 +734,6 @@ const SUBS={project:[{id:'thesis',label:'Thesis',ko:'논문',h:222},{id:'port',l
  weekly:[{id:'review',label:'Review',ko:'회고',h:14},{id:'mail',label:'Mail',ko:'연락',h:34},{id:'plan',label:'Plan',ko:'계획',h:52}],
  chores:[{id:'laundry',label:'Laundry',ko:'빨래',h:142},{id:'clean',label:'Cleaning',ko:'청소',h:166},{id:'shop',label:'Shopping',ko:'장보기',h:188}],
  classes:[{id:'read',label:'Reading',ko:'읽기',h:300},{id:'assign',label:'Assignment',ko:'과제',h:324},{id:'exam',label:'Exam',ko:'시험',h:346}]};
-const SAMPLE=[
- {id:'a1',name:'Thesis ch. 3 draft',ko:'논문 3장 초안',axis:'project',proj:'thesis',min:90,burden:.88,h2:36,mind:{w:4,u:1,o:3}},
- {id:'a2',name:'Pick portfolio photos',ko:'포트폴리오 사진 고르기',axis:'project',proj:'port',min:45,burden:.42,h2:330,mind:{a:4,w:1}},
- {id:'a3',name:'One side-app bug',ko:'사이드 앱 버그 하나',axis:'project',proj:'side',min:30,burden:.58,h2:190,mind:{t:3,o:1}},
- {id:'b1',name:'Weekly review',ko:'주간 회고 쓰기',axis:'weekly',proj:'review',min:25,burden:.3,h2:262,mind:{w:1}},
- {id:'b2',name:'Reply to 3 emails',ko:'이메일 답장 3개',axis:'weekly',proj:'mail',min:20,burden:.72,h2:48,mind:{u:4,t:3}},
- {id:'c1',name:'Fold the laundry',ko:'빨래 개기',axis:'chores',proj:'laundry',min:15,burden:.06,h2:200,mind:{w:0,a:3}},
- {id:'c2',name:'Clean washer filter',ko:'세탁기 필터 청소',axis:'chores',proj:'clean',min:10,burden:.22,h2:228},
- {id:'d1',name:'Class reading',ko:'수업 읽기 자료',axis:'classes',proj:'read',min:40,burden:.62,h2:262,mind:{o:0}},
- {id:'d3',name:'Midterm review',ko:'중간고사 복습',axis:'classes',proj:'exam',min:50,burden:.8,h2:20,mind:{w:4,u:3}},
-];
 /* felt burden picks the kind of inside, light to heavy */
 const KINDS=['frost','smoke','thread','grains','marble','crystal'];
 const coreOf=b=>KINDS[Math.min(5,Math.floor(Math.max(0,+b||0)*6))];
@@ -754,9 +745,12 @@ const nm=t=>t.ko?L(t.name,t.ko):t.name,lb=o=>L(o.label,o.ko);
    account block near the end), otherwise the ones made in this browser as a guest; the samples only stand in when there are none.
    No cap on how many are read; how many the heap can draw at once is the heap's own limit. */
 const mapTask=(t,i)=>({id:'g'+(t.id||i),name:String(t.name||L('Task','할 일')),axis:AXES[t.axis]?t.axis:'project',proj:null,min:Math.max(5,+t.mins||25),burden:.5,mine:true,
-  icon:{shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||(t.lab?null:SK.PAL.vivid[t.col|0]||SK.PAL.vivid[0]),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch,roll:t.roll,lab:t.lab||null}});
+  icon:{shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||(t.lab?null:SK.PAL.vivid[t.col|0]||SK.PAL.vivid[0]),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch,roll:t.roll,lab:t.lab||null,axis:t.axis,mind:t.mind}});
 const openOwn=list=>(Array.isArray(list)?list:[]).filter(t=>t&&SK.SH[t.shape]&&(!t.status||t.status==='open')).map(mapTask);
 function guestTasks(){try{const g=JSON.parse(localStorage.getItem('tm-guest-tasks')||'null');return g?openOwn(g.tasks):[]}catch(e){return []}}
+/* When nobody's own tasks are here, the example person stands in (TMBlob.persona in matter-core: one made-up person's task types,
+   picked base shapes and tasks). Same data shape as anyone's own, so nothing on this page is drawn by hand. */
+const SAMPLE=((window.TMBlob&&TMBlob.persona&&TMBlob.persona.tasks)||[]).filter(p=>p.status==='open').map(p=>({...mapTask(p),id:p.id.slice(-2),name:p.en,ko:p.name,proj:p.proj,mine:false}));
 const TASKS=[];let TASK_SRC='sample',TASK_SIG='';
 function setTasks(own,src){const list=own.length?own:SAMPLE,sig=JSON.stringify(list.map(t=>[t.id,t.name,t.min,t.axis,t.icon||0]));TASK_SRC=own.length?src:'sample';
  if(sig===TASK_SIG)return false;TASK_SIG=sig;TASKS.splice(0,TASKS.length,...list);return true}
@@ -764,7 +758,7 @@ setTasks(guestTasks(),'guest');
 const byId=id=>TASKS.find(t=>t.id===id);
 function iconOf(t){if(t.icon)return t.icon;const sub=(SUBS[t.axis]||[]).find(p=>p.id===t.proj),h=sub?sub.h:AXES[t.axis].h;
  /* clear glass shell in the axis' shape; the two colours are the project hue and the task's second hue; inner:1 sends the five values to the inside */
- return {shape:AXES[t.axis].shape,pa:.5,pb:.5,hex:hsl2hex(h,72,54),hex2:hsl2hex(t.h2??(h+40)%360,74,56),surf:'glass',core:coreOf(t.burden),grow:.5,mind:t.mind,inner:1}}
+ return {axis:t.axis,shape:AXES[t.axis].shape,pa:.5,pb:.5,hex:hsl2hex(h,72,54),hex2:hsl2hex(t.h2??(h+40)%360,74,56),surf:'glass',core:coreOf(t.burden),grow:.5,mind:t.mind,inner:1}}
 
 /* a handle for test scripts and design sheets: lets them render any task's blob on a chosen ground */
 window.TMDEV={SK,iconOf,get tasks(){return TASKS},get source(){return TASK_SRC}};
@@ -1089,7 +1083,7 @@ disc:{where:['Balance disc (stage 3+): drag the dot and the mix of the pile shif
    SUBS[a].forEach((p,i)=>{const[x,y]=subPos(a,i);s+=im({axis:a,proj:p.id,burden:.45},x,y,104)+T(x,y+(y<C?-66:82),22,`${lb(p)} ${Math.round(iw[p.id]*100)}%`,PAL.tx,700)});
    return s+cap(400,62,L(`INSIDE ${AXES[a].label}`.toUpperCase(),`${AXES[a].ko} 안쪽`))+dot(kp)+arcText(L('SWIPE DOWN FOR THE OUTER DISC','위에서 아래로 쓸면 바깥 원판'),180,374,L(15,16),FAINT)}
   const w=weights(),kp=knob();if(S.stage===3){const[ax,ay]=aiPoint();s+=`<circle cx="${f1(ax)}" cy="${f1(ay)}" r="80" fill="none" stroke="${AC}" stroke-width="3" stroke-dasharray="3 10" stroke-linecap="round"/>`}
-  AX.forEach(k=>{const[x,y]=axPos(k),rep=openTasks().find(t=>t.axis===k&&!t.mine)||{axis:k,proj:null,burden:.5};s+=im(rep,x,y,108)+T(x,y+(y<C-20?-66:84),22,`${lb(AXES[k])} ${Math.round(w[k]*100)}%`,PAL.tx,700)});
+  AX.forEach(k=>{const[x,y]=axPos(k),rep={axis:k,proj:null,burden:.5,icon:window.TMBlob&&TMBlob.axisBlob?TMBlob.axisBlob(k,hsl2hex(AXES[k].h,62,66)):null};s+=im(rep,x,y,108)+T(x,y+(y<C-20?-66:84),22,`${lb(AXES[k])} ${Math.round(w[k]*100)}%`,PAL.tx,700)});
   return s+cap(400,62,L('BALANCE BETWEEN TYPES','유형 간 균형'))+dot(kp)+arcText(S.stage>=5?L('DOUBLE-TAP AN AXIS: INSIDE · SWIPE DOWN TO CLOSE','축 두 번 탭: 안쪽 · 아래로 쓸면 닫기'):L('SWIPE DOWN TO CLOSE','위에서 아래로 쓸면 닫기'),180,374,L(15,16),FAINT)},
  dragStart(x,y){const a=S.inner,kp=a?(S.ipos[a]||[C,C]):knob();if(Math.hypot(x-kp[0],y-kp[1])<70)return 'knob';
   if(!a&&S.stage>=4){const k=AX.find(k=>{const[p,q]=axPos(k);return Math.hypot(x-p,y-q)<66});if(k)return 'ax:'+k}
@@ -1213,7 +1207,7 @@ function paintAcct(){const box=document.getElementById('acctbox');if(!box)return
 function retask(own,src){if(setTasks(own,src)&&!DRAG&&!FX)render()}
 async function acctTasks(){if(!ACCT.user)return;let tk=null;try{tk=await ACCT.clerk.session.getToken()}catch(_){}
  try{if(!tk)throw 0;const r=await fetch('/api/planner?tasks=1',{headers:{Authorization:'Bearer '+tk}});if(!r.ok)throw 0;const j=await r.json();if(!ACCT.user)return;
-  ACCT.err=false;ACCT.n=(j.tasks||[]).length;retask(openOwn(j.tasks),'account')}catch(_){ACCT.err=true}
+  ACCT.err=false;ACCT.n=(j.tasks||[]).length;if(window.TMBlob&&TMBlob.setPicks&&j.prefs&&j.prefs.shapes)TMBlob.setPicks(j.prefs.shapes);retask(openOwn(j.tasks),'account')}catch(_){ACCT.err=true}
  paintAcct()}
 function acctChange(){const id=ACCT.clerk&&ACCT.clerk.user?ACCT.clerk.user.id:null,was=ACCT.user&&ACCT.user.id;ACCT.user=id?{id}:null;
  if(id!==was){ACCT.n=null;ACCT.err=false;if(id)acctTasks();else retask(guestTasks(),'guest')}paintAcct()}
