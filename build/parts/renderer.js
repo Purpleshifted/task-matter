@@ -330,7 +330,7 @@ this.scene.background=bg0;e.toneMappingExposure=exp0}
 setSize(t,e,n=1){this.width=t,this.height=e,this.renderer.setPixelRatio(Math.min(n,1.5)),this.renderer.setSize(t,e,!1),this.camera.aspect=t/e,this.camera.position.z=this.camera.aspect<1?6.1/this.camera.aspect:6.1,this.camera.updateProjectionMatrix();let s=this.renderer.getDrawingBufferSize(new Ot);for(let[k,g]of Object.entries(this.targets)){let f=k==="source"||k==="mask"?1:k.startsWith("big")?.25:.5;g.setSize(Math.max(1,Math.round(s.x*f)),Math.max(1,Math.round(s.y*f)))}}
 ensureGeometry(){let Q=this.quality||54,key=TM_GEO.map(r=>(+this.axes[r]).toFixed(3)).join("|")+"|"+Q;
 if(key!==this.geometryKey){let r=performance.now(),C=this.geoCache||(this.geoCache=new Map),a=C.get(key);if(a)C.delete(key);else a=ph({...this.axes,res:Q,refine:Q>54});C.set(key,a);
-/* keep a few recent geometries so previews and undo don't rebuild */for(let[k,g]of C){if(C.size<=6)break;if(g!==a&&g!==this.mesh.geometry){g.dispose();C.delete(k)}else break}
+/* keep a few recent geometries so previews and undo don't rebuild */for(let[k,g]of C){if(C.size<=(this.geoKeep||6))break;if(g!==a&&g!==this.mesh.geometry){g.dispose();C.delete(k)}else break}
 this.mesh.geometry=a;for(let s of this.shells)s.geometry=a;this.geometryKey=key,this.lastGeometryMs=performance.now()-r;let bb=a.boundingBox;if(bb&&Number.isFinite(bb.min.y))this.bottom=bb.min.y,this.footprint=(bb.max.x-bb.min.x+bb.max.z-bb.min.z)/2;this.fitCore()}}
 renderLab(){this.ensureGeometry();this.fur.mesh.visible&&this.fur.bindSurface(this.mesh.geometry);
 this.updatePose();

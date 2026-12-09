@@ -707,7 +707,6 @@ THE SOFTWARE.
       <footer class="visual-footer"><span>모양은 과업의 평가가 아니라, 당신의 해석이에요.</span><span class="wordmark">MADE OF POSSIBILITIES</span></footer>
     </section>
     <aside class="control-panel" aria-label="과업의 마음, 기하 요소, 형태, 재질 컨트롤">
-      <div class="look-panel" id="look-panel" hidden><h3 id="look-panel-h"></h3><p id="look-panel-p"></p><div class="look-sliders" id="look-sliders"></div></div>
       <ol class="flow-steps" id="flow-steps" aria-label="만드는 순서"><li data-step="1">할 일</li><li data-step="2">전체 제안</li><li data-step="3">살짝 다듬기</li><li data-step="4">부분 제안</li><li data-step="5">저장</li></ol>
       <div class="task-field"><label for="task-name">어떤 일을 떠올리고 있나요?</label><input id="task-name" type="text" maxlength="80" value="스케치에 선 하나 긋기" placeholder="예: 문장의 마지막 단어 정하기" autocomplete="off"><div class="autoshape"><button type="button" class="autoshape-btn" id="auto-shape"><span aria-hidden="true">✦</span> 전체 제안 받기</button><label class="autoshape-toggle"><input type="checkbox" id="auto-shape-toggle" checked> 입력하면 자동으로</label></div><p class="autoshape-status" id="auto-shape-status" aria-live="polite">할일을 적으면 마음·형태·재질·색을 한 번에 제안해요. 저장한 기록이 쌓일수록 제안이 내 취향을 따라가요.</p></div>
       <section class="partial" aria-labelledby="partial-heading"><h2 id="partial-heading">다듬다 막히면 <small>이 부분만 다시 제안받기</small></h2>
@@ -724,6 +723,8 @@ THE SOFTWARE.
         <button type="button" class="suggest-button" id="suggest-shape"><span aria-hidden="true">✦</span> 이 마음에 맞춰 형태 제안받기</button>
         <p class="suggest-note">형태·감정 연구에서 보고된 경향을 출발점으로 기하 요소와 형태 축을 바꿔요. 이후엔 자유롭게 고쳐 보세요.</p>
       </section>
+      <!-- a look's own controls come after the task and its five values, so the task box stays at the top in every look -->
+      <div class="look-panel" id="look-panel" hidden><h3 id="look-panel-h"></h3><p id="look-panel-p"></p><div class="look-sliders" id="look-sliders"></div></div>
 
       <section class="geo-section" aria-labelledby="geo-heading">
         <div class="controls-heading"><h2 id="geo-heading">기하 요소</h2><span>바탕 형태 · 대칭 · 변형</span></div>
@@ -1398,13 +1399,20 @@ THE SOFTWARE.
     const text=state.task.trim();if(text.length<2)return;
     if(!force&&text===AUTO.last)return;AUTO.last=text;const seq=++AUTO.seq;
     $('auto-shape').disabled=true;setAutoStatus('‘'+text+'’의 전체 제안을 만드는 중…');
-    let form=null,note='';
+    let form=null,note='',read=null;
     if(location.protocol!=='file:'){
-      try{const res=await fetch('/api/shape',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task:text,examples:examplesFor(text)})});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||res.status);form=data;note=(data.reason||'').replace(/[.。]?$/,'.')+(/free/.test(data.model||'')?' (무료 모델)':'');}
-      catch(error){note='LLM을 쓰지 못해 키워드로 추정했어요 ('+error.message+').';}
+      /* two readers at once: the shape model proposes the whole form, Jev reads the task itself (type + the felt values). While the
+         shape model is the free stand-in (or does not answer), the five values the person sees come from Jev's read. */
+      const ask=(url,body)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(async res=>{const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||res.status);return data;});
+      const [sh,as]=await Promise.allSettled([ask('/api/shape',{task:text,examples:examplesFor(text)}),ask('/api/classify',{assess:true,task:{text:text.slice(0,80)}})]);
+      if(sh.status==='fulfilled'){form=sh.value;note=(form.reason||'').replace(/[.。]?$/,'.')+(/free/.test(form.model||'')?' (무료 모델)':'');}
+      else note='LLM을 쓰지 못해 키워드로 추정했어요 ('+sh.reason.message+').';
+      if(as.status==='fulfilled'&&as.value&&as.value.assess&&(!form||/free/.test(form.model||'')))read=as.value.assess;
     }else note='배포된 사이트가 아니라서 키워드로 추정했어요.';
     if(seq!==AUTO.seq)return;
     const base=form?formFromLLM(form):baseFor(text);
+    if(read){for(const k of ['weight','pull','tension','urgency','cohesion','time'])if(typeof read[k]==='number')base.mood[k]=read[k];if(KINDS[read.kind])base.kind=read.kind;
+      note=(form?note+' ':'')+T('다섯 항목은 Jev가 할 일을 읽고 추측했어요.','Jev read the task and guessed the five values.');}
     applyBase(text,base,note);
     $('auto-shape').disabled=false;
   }

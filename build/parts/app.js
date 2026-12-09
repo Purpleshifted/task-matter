@@ -611,13 +611,20 @@
     const text=state.task.trim();if(text.length<2)return;
     if(!force&&text===AUTO.last)return;AUTO.last=text;const seq=++AUTO.seq;
     $('auto-shape').disabled=true;setAutoStatus('‘'+text+'’의 전체 제안을 만드는 중…');
-    let form=null,note='';
+    let form=null,note='',read=null;
     if(location.protocol!=='file:'){
-      try{const res=await fetch('/api/shape',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task:text,examples:examplesFor(text)})});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||res.status);form=data;note=(data.reason||'').replace(/[.。]?$/,'.')+(/free/.test(data.model||'')?' (무료 모델)':'');}
-      catch(error){note='LLM을 쓰지 못해 키워드로 추정했어요 ('+error.message+').';}
+      /* two readers at once: the shape model proposes the whole form, Jev reads the task itself (type + the felt values). While the
+         shape model is the free stand-in (or does not answer), the five values the person sees come from Jev's read. */
+      const ask=(url,body)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(async res=>{const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||res.status);return data;});
+      const [sh,as]=await Promise.allSettled([ask('/api/shape',{task:text,examples:examplesFor(text)}),ask('/api/classify',{assess:true,task:{text:text.slice(0,80)}})]);
+      if(sh.status==='fulfilled'){form=sh.value;note=(form.reason||'').replace(/[.。]?$/,'.')+(/free/.test(form.model||'')?' (무료 모델)':'');}
+      else note='LLM을 쓰지 못해 키워드로 추정했어요 ('+sh.reason.message+').';
+      if(as.status==='fulfilled'&&as.value&&as.value.assess&&(!form||/free/.test(form.model||'')))read=as.value.assess;
     }else note='배포된 사이트가 아니라서 키워드로 추정했어요.';
     if(seq!==AUTO.seq)return;
     const base=form?formFromLLM(form):baseFor(text);
+    if(read){for(const k of ['weight','pull','tension','urgency','cohesion','time'])if(typeof read[k]==='number')base.mood[k]=read[k];if(KINDS[read.kind])base.kind=read.kind;
+      note=(form?note+' ':'')+T('다섯 항목은 Jev가 할 일을 읽고 추측했어요.','Jev read the task and guessed the five values.');}
     applyBase(text,base,note);
     $('auto-shape').disabled=false;
   }

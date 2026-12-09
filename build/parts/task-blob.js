@@ -22,7 +22,7 @@ var TMBlob=(()=>{
   const sizeOf=mins=>(150+170*(1-Math.exp(-Math.max(1,num(mins,25))/40)))/320;
   const look=()=>typeof TMLook!=='undefined'?TMLook.get().look:'lab';
   function inner(o,axes,ap){if(!o.inner){ap.inner=null;return}ap.inner={weight:axes.weight,pull:axes.pull,cohesion:axes.cohesion};axes.weight=.3;axes.cohesion=.2}
-  function fromTask(o,kit){const m=o.mind||{},q=k=>Math.max(0,Math.min(1,num(m[k],2)/4));
+  function fromTask(o,kit,live){const m=o.mind||{},q=k=>Math.max(0,Math.min(1,num(m[k],2)/4));
     const prim=Math.max(0,PRIMS.indexOf(o.shape)),pa=num(o.pa,.5),pb=num(o.pb,.5);
     const twist=o.twist==null?num(o.bend,0):num(o.twist,0),bend=o.twist==null?num(o.bend,0)*.35:num(o.bend,0),taper=num(o.taper,0);
     let ang=.18;if(o.shape==='box')ang=.15+.7*(1-pb);else if(o.shape==='cone'&&pb>.5)ang=.5+.4*pb;else if(o.shape==='gem')ang=.55;
@@ -35,21 +35,22 @@ var TMBlob=(()=>{
        in the new looks always (their shell is clear glass) */
     const kind=o.core&&o.core!=='none'?o.core:o.burden!=null?coreOf(o.burden):null,lk=look();
     const showCore=kind&&CORE[kind]&&(lk!=='lab'||trans>.15||SEE.includes(surf)||o.burden!=null);
-    const appearance={material:surf||K.material,pattern:'gradient',palette:'material',color:o.hex||'#8FA2E8',color2:two?o.hex2:'',background:'white',shadow:false,blur:0,contrast:two?1:.8,
+    const appearance={material:surf||K.material,pattern:'gradient',palette:'material',color:o.hex||'#8FA2E8',color2:two?o.hex2:'',background:live?'dark':'white',gradDots:null,shadow:false,blur:0,contrast:two?1:.8,
       core:showCore?CORE[kind]:'none',see:trans>0?trans:null,rough,furLength:num(o.grow,.55),cut:false,
       /* a task that carries a burden is a new-model blob: its inside is always the rich one */coreRich:o.burden!=null?true:null,
       /* for the looks without 3D: the felt burden as a number, and Jev's reading of the task when the task carries one */burden:o.burden!=null?+o.burden:null,lookJ:o.lookJ||null};
     inner(o,axes,appearance);
     /* the kit camera looked from up-right (2.6, 2, 4.2); the lab camera looks straight on, so the same saved angle is turned by that much */
     return {axes,appearance,yaw:num(o.yaw,VIEW0.yaw)-.55,pitch:num(o.pitch,VIEW0.pitch)+.38,roll:num(o.roll,VIEW0.roll),size:sizeOf(o.mins)}}
-  function fromLab(o){const L=o.lab,g=L.geo||{},m={...(L.mood||{})};
+  function fromLab(o,live){const L=o.lab,g=L.geo||{},m={...(L.mood||{})};
     if(o.mind)for(const[k,n]of[['w','weight'],['a','pull'],['t','tension'],['u','urgency'],['o','cohesion']])if(Number.isFinite(o.mind[k]))m[n]=o.mind[k]/4;
     const prim=Math.max(0,PRIMS.indexOf(g.prim));
-    const axes={...(L.axes||{}),...m,prim,fold:num(g.fold,0),flip:g.flip?1:0,twist:num(g.twist,0),bend:num(g.bend,0),taper:num(g.taper,.5),stretch:num(g.stretch,.5),facet:num(g.facet,0),pa:num(g.pa,.5),pb:num(g.pb,.5),icon:Math.max(num(g.icon,0),ICON)};
-    const ap={...(L.appearance||{}),background:'white',shadow:false,blur:0};
+    const axes={...(L.axes||{}),...m,prim,fold:num(g.fold,0),flip:g.flip?1:0,twist:num(g.twist,0),bend:num(g.bend,0),taper:num(g.taper,.5),stretch:num(g.stretch,.5),facet:num(g.facet,0),pa:num(g.pa,.5),pb:num(g.pb,.5),icon:live?num(g.icon,0):Math.max(num(g.icon,0),ICON)};
+    /* live (drawn where it sits, by the lab's renderer): the record's own stage, shadow and blur stay; the cut-out path needs a white ground */
+    const ap={gradDots:null,...(L.appearance||{}),...(live?{}:{background:'white',shadow:false,blur:0})};
     if(o.hex){ap.color=o.hex;ap.color2=o.hex2&&o.hex2!==o.hex?o.hex2:''}
     if(o.core&&o.core!=='none'&&CORE[o.core])ap.core=CORE[o.core];else if(o.burden!=null)ap.core=CORE[coreOf(o.burden)];
     ap.coreRich=o.burden!=null?true:null;ap.burden=o.burden!=null?+o.burden:null;if(o.lookJ)ap.lookJ=o.lookJ;inner(o,axes,ap);
     return {axes,appearance:ap,yaw:num(o.yaw,VIEW0.yaw)-.55,pitch:num(o.pitch,VIEW0.pitch)+.38,roll:num(o.roll,VIEW0.roll),size:sizeOf(o.mins)}}
-  const api={PRIMS,KIT,CORE,KINDS,SEE,VIEW0,coreOf,sizeOf,fromTask,fromLab,of:(o,kit)=>o&&o.lab?fromLab(o):fromTask(o,kit||'gloss')};
+  const api={PRIMS,KIT,CORE,KINDS,SEE,VIEW0,coreOf,sizeOf,fromTask,fromLab,of:(o,kit,live)=>o&&o.lab?fromLab(o,live):fromTask(o,kit||'gloss',live)};
   if(typeof window!=='undefined')window.TMBlob=api;return api})();
