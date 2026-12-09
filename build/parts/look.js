@@ -8,7 +8,7 @@
    the others (storage event). window.TMLook.get/set/on; ?look=sphere|gradient|chroma|lab in a page's URL sets it on load.
    A renderer can still be told one look for itself with appearance.look (e.g. to compare two side by side). */
 var TM_LOOKS=["lab","sphere","gradient","chroma"],
-TM_LOOK_DEF={sphere:{size:.5,frost:.25,film:.5,rim:.5,sink:1,heat:.5,bg:0},gradient:{comp:0,shape:0,count:0,apart:.25,wob:.15,depth:.5,offset:.6,angle:.5,drag:.2,edge:.5,pulse:.5,size:.5,hue:.5,order:0,sat:.5,contrast:.5,soft:.28,grain:.12,bg:0},chroma:{spread:.5,bands:.5,ink:.6,fiber:.5,drip:.5,dir:0,texture:.3333,crisp:.3,layers:0,cut:0,bg:0}},
+TM_LOOK_DEF={sphere:{size:.5,frost:.25,film:.5,rim:.5,sink:1,heat:.5,bg:0},gradient:{comp:0,shape:0,count:0,apart:.25,wob:.15,depth:.5,offset:.6,angle:.5,drag:.2,edge:.5,pulse:.5,size:.5,hue:.5,order:0,sat:.5,contrast:.5,soft:.28,grain:.3,inner:.55,gdir:0,bg:0},chroma:{spread:.5,bands:.5,ink:.6,fiber:.5,drip:.5,dir:0,texture:.3333,crisp:.3,layers:0,cut:0,bg:0}},
 TM_LOOK_KEY="tm-look-v2",
 TMLook=(()=>{const W=typeof window!=="undefined"?window:null,copy=o=>JSON.parse(JSON.stringify(o));let fns=[],cur;
   const clean=o=>{const c={look:TM_LOOKS.includes(o&&o.look)?o.look:"lab",p:{}};for(const k in TM_LOOK_DEF){c.p[k]={};for(const j in TM_LOOK_DEF[k]){const v=o&&o.p&&o.p[k]?o.p[k][j]:null;c.p[k][j]=v!=null&&v!==""&&Number.isFinite(+v)?Math.min(1,Math.max(0,+v)):TM_LOOK_DEF[k][j]}}return c};
@@ -38,7 +38,7 @@ TMLang=(()=>{const W=typeof window!=="undefined"?window:null,K="tm-lang";let fns
 TM_LOOK_FRAG=`precision highp float;varying vec2 vUv;
 uniform sampler2D srcMap;uniform sampler2D midMap;uniform sampler2D bigMap;
 uniform float uMode;uniform vec4 uP;uniform vec4 uQ;uniform vec3 uPaper;uniform float uNight;uniform vec3 cA;uniform vec3 cB;uniform vec3 cC;
-uniform float uMix;uniform float uG[48];uniform vec4 uR;uniform vec4 uS;uniform float uKind;uniform vec4 uV;uniform float uCoh;uniform float uT;uniform float uBeat;uniform vec2 uRes;uniform vec3 uDisc;uniform float uAspect;
+uniform float uMix;uniform float uG[48];uniform float uH[16];uniform vec4 uJ;uniform vec4 uR;uniform vec4 uS;uniform float uKind;uniform vec4 uV;uniform float uCoh;uniform float uT;uniform float uBeat;uniform vec2 uRes;uniform vec3 uDisc;uniform float uAspect;
 float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n2(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
@@ -86,15 +86,21 @@ if(uMode<1.5){
      sheet "30 gradient blurs" (139) is built. A dot = centre, radius, edge blur, colour, and a pull vector: the edge stays crisp
      on the side the vector points to and trails off on the other. With a fade number (last) the dot is instead swept back along
      the vector into a tail or a pill that fades by that much. The layers come from tmGradLayers() below (uG, 12 numbers each).
+     Inside a dot the colour can run from its own colour to a second one and thin out toward one end (uH: second colour and how far it
+     thins, 4 numbers a layer; uJ: the direction it runs in (xy) and how much (z)). That, the wide blur and the overlaid grain are how the
+     Figma files Hesse added build theirs (Dreamy Gradient Blur, Blobs Gradients and textures, Holographic Light Gradients):
+     an ellipse with a linear gradient to a second or a transparent colour, a layer blur of a quarter to all of its size, a noise tile on top.
      uQ = offset direction (xy), the shape of one dot (z: 1 round, 2 oval, 3 drop, 4 soft square, 5 soft triangle), outline wobble (w). */
   vec2 p=(uv-uDisc.xy)*vec2(uAspect,1.)/max(uDisc.z,1e-3);vec3 col=uPaper;
   for(int i=0;i<4;i++){vec4 a=vec4(uG[i*12],uG[i*12+1],uG[i*12+2],uG[i*12+3]),b=vec4(uG[i*12+4],uG[i*12+5],uG[i*12+6],uG[i*12+7]),c=vec4(uG[i*12+8],uG[i*12+9],uG[i*12+10],uG[i*12+11]);
-    if(b.w<.002)continue;vec2 q=p-a.xy;q.x/=max(c.z,.2);
+    if(b.w<.002)continue;vec2 q=p-a.xy;q.x/=max(c.z,.2);vec4 e=vec4(uH[i*4],uH[i*4+1],uH[i*4+2],uH[i*4+3]);float tg=clamp(.5+dot(q,uJ.xy)/(2.*max(a.z,1e-3)),0.,1.)*uJ.z;
     vec2 dv=c.xy;float dl=length(dv),cov,sd=float(i);
     if(c.w>.001){float h=dl>1e-4?clamp(dot(q,-dv)/(dl*dl),0.,1.):0.,d=gDot(q+dv*h,a.z,sd)+a.z,ss=max(a.w*(1.+h*min(dl,.6)*4.*c.w),.004);cov=(1.-smoothstep(a.z-ss,a.z+ss,d))*(1.-c.w*pow(h,2.2))*b.w;}
     else{float d=gDot(q,a.z,sd)+a.z,side=dl>1e-4?max(0.,dot(q/max(length(q),1e-4),-dv/dl)):0.,rr=a.z+side*side*dl*.8,ss=max(a.w+side*dl*.6,.004);cov=(1.-smoothstep(rr-ss,rr+ss,d))*(1.-side*side*min(dl,1.6)*.55)*b.w;}
-    col=uNight>.5&&i==0?mix(col,b.rgb,clamp(cov,0.,1.)*.92):mix(col,b.rgb,clamp(cov,0.,1.));}
-  o=col+grain*(.012+.16*uP.z);
+    cov=clamp(cov,0.,1.)*(1.-e.w*tg);vec3 lc=mix(b.rgb,e.rgb,tg);
+    col=uNight>.5&&i==0?mix(col,lc,cov*.92):mix(col,lc,cov);}
+  /* grain laid over as in the borrowed files (a noise tile in Overlay): it shows in the colour and leaves the paper clean */
+  float gg=.5+grain*(.04+.5*uP.z);o=mix(2.*col*gg,1.-2.*(1.-col)*(1.-gg),step(.5,col));
 }else{
   /* chromatography: dark ink where the blob is; its colours travel out and separate into bands with a tide line at each front.
      Variations from the references (sheet "크로마토그래피"): the bleed runs down (무게) or rises (번짐 방향, 끌림), its grain is smooth,
@@ -143,7 +149,7 @@ function tmGradLayers(o){const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mx=(a,b
     deep=mx(c1,[.11,.04,.2],cl((.22+.68*b)*(.5+(P.contrast??.5)))),bright=mx(c3,W,.25);
   let ang=-.6+((P.angle??.5)-.5)*6.2832;ang+=(-1.5708-ang)*w*.8+mo*.06*Math.sin(t*.7);const dx=Math.cos(ang),dy=Math.sin(ang);
   const off=(.16+.55*(P.offset??.6)+.25*w)*(1.3-.95*co)*(1+mo*.04*Math.sin(t*.9)),
-    sb=(.02+.26*(P.soft??.28))*(1.25-cl(tn*.9+((P.edge??.5)-.5)*1.2)),dg=(P.drag??.2)*1.2*(.25+1.3*pl),
+    sb=(.02+.2*(P.soft??.28)+.7*(P.soft??.28)*(P.soft??.28))*(1.25-cl(tn*.9+((P.edge??.5)-.5)*1.2)),dg=(P.drag??.2)*1.2*(.25+1.3*pl),
     pu=1+(.03+.2*(P.pulse??.5))*(o.beat||0)*ur,cr=(.36+.16*b)*pu,jit=i=>mo*tn*.012*Math.sin(t*(27+i*4)+i*2);
   const D=(k)=>[dx*dg*k,dy*dg*k];let L;
   if(comp===2)L=[{c:[0,0],r:1,s:sb*1.3,col:light,d:D(1)},{c:[dx*off*.3,dy*off*.3],r:.78,s:sb,col:mid,d:D(.5)},{c:[dx*off*.62,dy*off*.62],r:.56,s:sb*.8,col:deep,d:D(.3)},{c:[dx*off*.98,dy*off*.98],r:.29*pu,s:sb*.7,col:bright,d:D(.1)}];
@@ -164,8 +170,11 @@ function tmGradLayers(o){const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mx=(a,b
   let cols=L.map(l=>l.col);if((P.order||0)>=.5)cols.reverse();
   const hue=cl((P.hue??.5)+(R.colours!=null?(R.colours-.5)*.6:0)),TURN=[-62,28,0,150],sk=.4+1.2*(P.sat??.5);
   cols=cols.map((c,i)=>{let k=c;if(hue<.5){const q=hsl(c1),tint=rgb([q[0],Math.max(q[1],.35),cl(lum(c),.12,.92)]);k=mx(c,tint,(.5-hue)*2)}else if(hue>.5)k=turn(c,TURN[i===n-1&&n<4?2:i]*(hue-.5)*2);return sat(k,sk)});
+  /* inside a dot: the back dot runs into the third colour (or, when that is far off in hue, a neighbour of its own, so the run stays clean) and thins to half, the others thin out to nothing at one end */
+  const fin=c=>{let k=c;if(hue<.5){const q=hsl(c1),tint=rgb([q[0],Math.max(q[1],.35),cl(lum(c),.12,.92)]);k=mx(c,tint,(.5-hue)*2)}return sat(k,sk)},hd=((hsl(c3)[0]-hsl(cols[0])[0]+540)%360)-180,c3f=Math.abs(hd)<=100?fin(mx(c3,W,.12)):mx(turn(cols[0],hd<0?-45:45),W,.12),h=[],ga=(.75+.75*(P.gdir||0))*6.2832;
+  for(let i=0;i<4;i++){if(!L[i]){h.push(0,0,0,0);continue}const k=i?cols[i]:c3f;h.push(k[0],k[1],k[2],i?(i===n-1?.85:1):.5)}
   const g=[];for(let i=0;i<4;i++){const l=L[i];if(!l){g.push(0,0,0,0,0,0,0,0,0,0,1,0);continue}const k=cols[i];g.push(l.c[0]+(i?jit(i):0),l.c[1]+(i?jit(i+3):0),l.r,Math.max(.004,l.s),k[0],k[1],k[2],.96,l.d[0],l.d[1],l.a||1,l.f||0)}
-  return{g,dir:[dx,dy],comp,dot,sep,read:own}}
+  return{g,h,gd:[Math.cos(ga),Math.sin(ga)],dir:[dx,dy],comp,dot,sep,read:own}}
 /* paper colours (display space) for each look: light and night */
 var TM_LOOK_PAPER={sphere:["#e8e5ef","#09090c"],gradient:["#f2f2f4","#0c0c0f"],chroma:["#f3f1ea","#0d0d10"]};
 /* scene background that tone-maps to a given display colour (so the sphere's paper matches page colour exactly) */
