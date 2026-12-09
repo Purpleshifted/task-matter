@@ -1,5 +1,5 @@
 // Task Matter planner — the signed-in person's planner state and check-in log (the planner itself is served at /planner).
-// GET returns { state, prefs, checkins } (latest 120); GET ?export=1 returns every row for a JSON download; GET ?prefs=1 only the prefs.
+// GET returns { state, prefs, checkins } (latest 120); GET ?export=1 returns every row for a JSON download; GET ?prefs=1 only the prefs, GET ?tasks=1 the prefs and the tasks (the device reads this).
 // DELETE ?scope=texts clears typed sentences (check-ins and saved state) and turns text saving off; ?scope=all deletes every planner row.
 // POST takes any of { state, prefs, checkin, task, tasks, deleteTask }:
 //   state    the App's resumable state (stage, day, weights, verdicts, current check-in…), one row per person
@@ -97,6 +97,11 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, scope, checkins: c.length });
       }
       return res.status(400).json({ error: 'scope는 texts 또는 all이어야 해요.' });
+    }
+    if (req.method === 'GET' && req.query?.tasks) {
+      const [row] = await q`SELECT prefs FROM tm_planner WHERE user_id = ${user}`;
+      const tasks = await q`SELECT id, at, data FROM tm_tasks WHERE user_id = ${user} ORDER BY at DESC LIMIT ${MAX_TASKS}`;
+      return res.status(200).json({ prefs: { keepText: false, ...(row?.prefs || {}) }, tasks: tasks.map(t => ({ ...t.data, id: t.id, at: Number(t.at) })) });
     }
     if (req.method === 'GET' && req.query?.prefs) {
       const [row] = await q`SELECT prefs FROM tm_planner WHERE user_id = ${user}`;
