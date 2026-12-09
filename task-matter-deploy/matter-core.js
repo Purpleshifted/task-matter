@@ -5134,10 +5134,11 @@ if(kind!=="none"&&(this.appearance.coreRich||TM_CORES.indexOf(kind)>3)){let p=th
 this.richLit=[];for(let c of this.coreGroup.children){let m=c.material;if(m.isMeshStandardMaterial){m.emissive.copy(m.userData.lit||m.color);m.emissiveIntensity=m.userData.e0||0;this.richLit.push(m)}else if(m.uniforms&&(m.uniforms.uL||(m.uniforms.gain&&kind!=="glow")))this.richLit.push(m),m.userData.g0=m.uniforms.gain?m.uniforms.gain.value:1}
 if(kind!=="smoke"&&kind!=="frost"&&kind!=="glow"){let A=new Ct(p[0]),B=new Ct(p[1]),gl=new ee(tmBall(),tmGlowMat(A.clone().lerp(new Ct(1,1,1),.35),A.clone().lerp(B,.5),new Ct(0,0,0),0,1.5));gl.material.side=1;gl.material.uniforms.face.value=-1;gl.visible=!1;this.coreGroup.add(gl);this.richGlow=gl}
 this.shared.clear.value=.8;this.fitCore();return}
-this.shared.clear.value=0;this.shared.gel.value=0;this.shared.soak.value=0;this.fitCore();
+this.shared.clear.value=0;this.shared.gel.value=0;this.shared.soak.value=0;
 if(kind==="glow"){let m=new ee(tmCoreGeometry("sphere"),new ai({color:"#fff2dc",emissive:"#ffb15a",emissiveIntensity:2.2,roughness:.4}));m.scale.setScalar(.3),this.coreGroup.add(m),this.glow=m}
 else if(kind==="beads")for(let[x,y,z,c]of TM_BEADS){let m=new ee(tmCoreGeometry("sphere"),new oi({color:c,roughness:.16,clearcoat:1,clearcoatRoughness:.08}));m.scale.setScalar(.115),m.position.set(x,y,z),this.coreGroup.add(m)}
-else if(kind==="knot"){let m=new ee(tmCoreGeometry("knot"),new oi({color:"#ef6f86",roughness:.38,clearcoat:.6,clearcoatRoughness:.2}));m.scale.setScalar(.4),m.rotation.set(.5,.3,0),this.coreGroup.add(m)}}
+else if(kind==="knot"){let m=new ee(tmCoreGeometry("knot"),new oi({color:"#ef6f86",roughness:.38,clearcoat:.6,clearcoatRoughness:.2}));m.scale.setScalar(.4),m.rotation.set(.5,.3,0),this.coreGroup.add(m)}
+for(let c of this.coreGroup.children)c.userData.q0=[c.position.clone(),c.scale.x];this.fitCore()}
 setAppearance(t){let a={...this.appearance,...t},e=sl[a.material]?a.material:"pearl",n=TM_PATTERNS[a.pattern]!==void 0?a.pattern:"gradient",s=this.backgrounds[a.background]?a.background:"dark",c=TM_CORES.includes(a.core)?a.core:"none",ask=Object.prototype.hasOwnProperty.call(t||{},"coreRich")?t.coreRich:this.appearance.coreRichAsk,rich=ask==null?typeof window!=="undefined"&&!!window.TM_RICH_CORES||this.lookName(a)!=="lab":!!ask,pal=TM_PALETTES[a.palette]||a.palette==="mood"?a.palette:"material",old=this.appearance;
 this.appearance={...a,material:e,pattern:n,background:s,core:c,palette:pal,cut:!!a.cut,furLength:mh(a.furLength,$n.furLength),furDensity:mh(a.furDensity,$n.furDensity),contrast:mh(a.contrast,.8),blur:mh(a.blur,0),color:typeof a.color==="string"?a.color:"",color2:typeof a.color2==="string"?a.color2:"",see:typeof a.see==="number"?pi.clamp(a.see,0,1):null,rough:typeof a.rough==="number"?pi.clamp(a.rough,0,1):null,shadow:a.shadow!==!1,coreRich:rich,coreRichAsk:ask==null?null:!!ask};this.shadow&&(this.shadow.visible=this.appearance.shadow);this.renderer.toneMappingExposure=this.appearance.background==="white"?.8:1;this.shared.contrast.value=this.appearance.contrast;
 if(e!==old.material||!this.surfaceBuilt)this.buildSurface(),this.surfaceBuilt=!0;let ck=c+"|"+rich+"|"+this.appearance.color+"|"+this.appearance.color2+"|"+this.appearance.palette+"|"+e+(c==="mix"?"|"+JSON.stringify(tmMixRecipe(this.appearance.mix)):"");if(ck!==this.coreKey||!this.coreBuilt)this.buildCore(),this.coreBuilt=!0,this.coreKey=ck;
@@ -5145,11 +5146,26 @@ this.applySee(),this.fur.setAppearance(this.appearance),this.fur.uniforms.furPat
 this.shared.pattern.value=TM_PATTERNS[n],this.clipPlane.constant=this.appearance.cut?0:50,this.scene.background=this.backgrounds[s]}
 /* room inside the shell for a rich core: the largest ball that stays inside the surface. Looked for along the shape's three axes, and a lower
    spot wins a near tie, so in a peanut or a cone the inside rests in the wide bottom part instead of being squeezed into the middle. */
-fitCore(){let g=this.coreGroup;if(!this.rich){g.scale.setScalar(1);g.position.set(0,0,0);g.rotation.set(0,0,0);return}
-let geo=this.mesh.geometry,P=geo&&geo.attributes.position;if(!P||!P.count)return;geo.boundingBox||geo.computeBoundingBox();let b=geo.boundingBox,c=[(b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,(b.min.z+b.max.z)/2],e=[b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z],A=P.array,st=Math.max(1,Math.floor(P.count/900))*3,
-room=(x,y,z)=>{let m=1e9;for(let i=0;i+2<A.length;i+=st){let d=Math.hypot(A[i]-x,A[i+1]-y,A[i+2]-z);if(d<m)m=d}return m},best=[c[0],c[1],c[2]],br=room(c[0],c[1],c[2]);
-for(let ax=0;ax<3;ax++)for(let k=-3;k<=3;k++){if(!k)continue;let q=[c[0],c[1],c[2]];q[ax]+=k*.11*e[ax];let r=room(q[0],q[1],q[2]);if(r>br*1.04||(r>br*.97&&q[1]<best[1]-1e-4)){br=r;best=q}}
-let fs=pi.clamp(br*1.05,.2,1.4)*(this.appearance.morph?.5:1)*(1-.8*Math.min(.6,this.dispIn||0));g.scale.setScalar(fs);g.position.set(best[0],best[1],best[2]);this.coreFit={s:fs,x:best[0],y:best[1],z:best[2]};
+fitCore(){let g=this.coreGroup;if(!g.children.length){g.scale.setScalar(1);g.position.set(0,0,0);g.rotation.set(0,0,0);this.coreFit=null;return}
+let geo=this.mesh.geometry,P=geo&&geo.attributes.position;if(!P||!P.count)return;geo.boundingBox||geo.computeBoundingBox();let b=geo.boundingBox,c=[(b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,(b.min.z+b.max.z)/2],e=[b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z],A=P.array,NA=geo.attributes.normal&&geo.attributes.normal.array,st=Math.max(1,Math.floor(P.count/900))*3,
+/* room at a point = distance to the nearest surface point; NEGATIVE when the point is outside the shell (that surface point's outward normal looks at it). A ring's hole,
+   the gap between a knot's strands or the hollow of an arch has plenty of "room" but is not inside the jelly, and an inside must never be put there. */
+room=(x,y,z)=>{let m=1e18,j=0;for(let i=0;i+2<A.length;i+=st){let dx=A[i]-x,dy=A[i+1]-y,dz=A[i+2]-z,d=dx*dx+dy*dy+dz*dz;if(d<m)m=d,j=i}m=Math.sqrt(m);return NA&&m>1e-6&&(x-A[j])*NA[j]+(y-A[j+1])*NA[j+1]+(z-A[j+2])*NA[j+2]>0?-m:m},best=[c[0],c[1],c[2]],br=room(c[0],c[1],c[2]);
+for(let ax=0;ax<3;ax++)for(let k=-3;k<=3;k++){if(!k)continue;let q=[c[0],c[1],c[2]];q[ax]+=k*.11*e[ax];let r=room(q[0],q[1],q[2]);if(br<=0?r>br:r>br*1.04||(r>br*.97&&q[1]<best[1]-1e-4)){br=r;best=q}}
+/* the deepest places, found from the surface inward: from points spread over the surface, walk in against the normal until the room stops growing. These follow a tube's
+   middle line, a ring's core, each lobe of a cluster. One of them takes over when the middle of the shape is outside the jelly or much shallower. */
+let M=[];if(NA){let vs=Math.max(1,Math.floor(P.count/160))*3,h=.04*Math.max(e[0],e[1],e[2]);for(let i=0;i+2<A.length;i+=vs){let pr=0,pq=null;for(let k=1;k<=13;k++){let x=A[i]-NA[i]*h*k,y=A[i+1]-NA[i+1]*h*k,z=A[i+2]-NA[i+2]*h*k,r=room(x,y,z);if(r>pr)pr=r,pq=[x,y,z,r];else if(r<pr*.9)break}pq&&M.push(pq)}
+let mq=null;for(let m of M)if(!mq||m[3]>mq[3]*1.04||(m[3]>mq[3]*.97&&m[1]<mq[1]-1e-4))mq=m;if(mq&&(br<=0||mq[3]>br*1.25)){best=[mq[0],mq[1],mq[2]];br=mq[3]}}
+br=Math.max(br,.02);
+if(!this.rich){/* the lab's simple insides (ember, grains, thread) were drawn at the shape's origin at one size whatever the shell. They stay exactly so where they fit; otherwise they move
+   to the deepest place and shrink to its room, and in a thin shell (ring, knot, coil, flat stone) the grains string out along the inside instead of huddling as dust. */
+let ext=0;for(let ch of g.children){let q=ch.userData.q0;if(!q)continue;ch.position.copy(q[0]);ch!==this.glow&&ch.scale.setScalar(q[1]);let G=ch.geometry;G.boundingSphere||G.computeBoundingSphere();ext=Math.max(ext,q[0].length()+(ch===this.glow?.32:q[1])*G.boundingSphere.radius)}
+g.rotation.set(0,0,0);this.coreFit=null;if(room(0,0,0)>=ext*.98){g.scale.setScalar(1);g.position.set(0,0,0);return}
+let fs=Math.min(1,.92*br/ext),pcs=g.children.filter(ch=>ch.userData.q0&&ch!==this.glow);
+if(fs<.62&&pcs.length>2&&M.length>pcs.length){let C=M.filter(m=>m[3]>=.62*br),T=[[best[0],best[1],best[2],br]];while(T.length<pcs.length&&C.length){let bi=-1,bd=-1;for(let i=0;i<C.length;i++){let d=1e9;for(let t of T)d=Math.min(d,Math.hypot(C[i][0]-t[0],C[i][1]-t[1],C[i][2]-t[2]));d*=.6+.4*C[i][3]/br;if(d>bd)bd=d,bi=i}if(bd<br*.9)break;T.push(C[bi]);C.splice(bi,1)}
+if(T.length>=Math.min(pcs.length,4)){g.scale.setScalar(1);g.position.set(0,0,0);pcs.forEach((ch,i)=>{let t=T[i%T.length],k=Math.floor(i/T.length),rr=Math.min(ch.userData.q0[1]*1.25,.5*t[3])/(1+.5*k);ch.position.set(t[0],t[1]+(k?t[3]*.3:0),t[2]);ch.scale.setScalar(rr)});return}}
+g.scale.setScalar(fs);g.position.set(best[0],best[1],best[2]);return}
+let fs=(br*1.05>=.2?Math.min(1.4,br*1.05):Math.max(.03,br*.98))*(this.appearance.morph?.5:1)*(1-.8*Math.min(.6,this.dispIn||0));g.scale.setScalar(fs);g.position.set(best[0],best[1],best[2]);this.coreFit={s:fs,x:best[0],y:best[1],z:best[2]};
 /* "mix" only: its loose pieces spread into the room the shell really has. Places are first stretched along each axis toward the shell's bounding box (coreFit.ext, one factor per side),
    then held back by the shell itself: in the direction a piece ends up, the shell's nearest point within about 20 degrees says how far it may go (coreFit.room).
    So a long or flat shell is filled along its length and nothing passes the wall. Pieces keep their size. */
@@ -5164,8 +5180,10 @@ setRotation(t,e,r=0){this.group.rotation.order='ZXY';this.group.rotation.set(e,t
 setMotion(t){this.motion=t?1:0}
 setTime(t){this.time=t}
 updatePose(){let a=this.axes,t=this.time,mo=this.motion,w=a.weight,lift=Math.max(0,(.35-w)/.35),ur=a.urgency,te=a.tension*a.tension,
-bob=mo*Math.sin(t*1.2)*(.01+.055*lift*lift),rate=1.1+5.6*ur*ur,amp=.005+.022*ur,beat=Math.sin(t*rate),
-breathe=1+mo*amp*(ur>.65?Math.pow(Math.max(beat,0),6)*1.8-.25:beat),
+/* appearance.beat (0..1, unset = 1): how much of the heartbeat shows. 0 = the blob floats and its inside sways, but nothing beats (a task that is not being worked on).
+   appearance.flow (0..1, unset = 0): the inside keeps turning slowly inside a still shell. */
+bk=this.appearance.beat==null?1:pi.clamp(+this.appearance.beat||0,0,1),bob=mo*Math.sin(t*1.2)*(.01+.055*lift*lift),rate=1.1+5.6*ur*ur,amp=.005+.022*ur,beat=Math.sin(t*rate),
+breathe=1+mo*bk*amp*(ur>.65?Math.pow(Math.max(beat,0),6)*1.8-.25:beat),
 jx=mo*te*.016*(Math.sin(t*47.3)+Math.sin(t*31.1+1.3))*.5,jy=mo*te*.012*(Math.sin(t*39.7+.4)+Math.sin(t*27.9+2.1))*.5;
 let def=sl[this.appearance.material],fr=def?.shell,reach=fr?fr.length*(1+.6*fr.droop):def?.strands?.155*this.appearance.furLength:0;
 this.floater.position.set(jx,this.ground-this.bottom+reach+lift*.24+bob+jy,0),this.floater.scale.setScalar(breathe*(1-.55*reach));
@@ -5173,9 +5191,9 @@ let light=this.appearance.background!=="dark",sx=this.footprint*1.55*(1+.8*lift)
 let u=this.shadowMaterial.uniforms;u.uOpacity.value=(light?.26+.4*w:.45+.4*w)*(1-.6*lift),u.uSoft.value=lift,u.uColor.value.setRGB(light?.09:0,light?.06:0,light?.14:.01),u.uGlow.value=light?0:.16*(1-.5*lift);
 this.appearance.palette==="mood"&&this.applyPalette(),this.shared.time.value=t*mo,this.shared.pull.value=a.pull,this.shared.weight.value=w,this.shared.tension.value=a.tension*(1-(a.icon||0));
 this.fur.uniforms.furLength.value=Math.min(1,this.furBase*(1+.35*a.tension));
-this.rim.color.copy(this.rimCalm).lerp(this.rimHot,Math.pow(ur,1.4)),this.rim.intensity=1.4+2.6*ur*ur*(mo?.75+.25*Math.max(beat,0):1);
-if(this.glow){let gm=this.glow.material,pulse=mo?.5+.5*Math.pow(Math.max(beat,0),3):.6;gm.emissiveIntensity=1.2+1.2*a.pull+1.6*ur*pulse,gm.emissive.setRGB(1,.45+.3*(1-a.pull),.2+.55*(1-a.pull)),this.glow.scale.setScalar(.27+.05*pulse*ur)}
-if(this.rich){let ph=t*mo*.5,pulse=mo?.5+.5*Math.pow(Math.max(beat,0),3):.6,iv=this.appearance.inner||this.autoInner,f=this.coreFit;{let rk=f&&f.gm?1/Math.pow(f.gm,3):1;this.coreGroup.rotation.set(.1*rk*Math.sin(2*ph),.42*rk*Math.sin(ph),0)}this.rich.tick&&this.rich.tick(t*mo,a,pulse,iv);
+this.rim.color.copy(this.rimCalm).lerp(this.rimHot,Math.pow(ur,1.4)),this.rim.intensity=1.4+2.6*ur*ur*(mo&&bk?.75+.25*Math.max(beat,0):1);
+if(this.glow){let gm=this.glow.material,pulse=mo&&bk?.5+.5*Math.pow(Math.max(beat,0),3):.6;gm.emissiveIntensity=1.2+1.2*a.pull+1.6*ur*pulse,gm.emissive.setRGB(1,.45+.3*(1-a.pull),.2+.55*(1-a.pull)),this.glow.scale.setScalar(.27+.05*pulse*ur)}
+if(this.rich){let ph=t*mo*.5,pulse=mo&&bk?.5+.5*Math.pow(Math.max(beat,0),3):.6,iv=this.appearance.inner||this.autoInner,f=this.coreFit;{let rk=f&&f.gm?1/Math.pow(f.gm,3):1;this.coreGroup.rotation.set(.1*rk*Math.sin(2*ph),.42*rk*Math.sin(ph)+(+this.appearance.flow||0)*t*mo*.55,0)}this.rich.tick&&this.rich.tick(t*mo,a,pulse,iv);
 /* appearance.inner = {weight, pull, cohesion} (0..1): the task's values act on the inside instead of the shell. 무게: the inside fills up and settles;
    뭉침: its pieces gather or drift apart; 끌림: a light comes on inside. Without it the inside sits as fitted. */
 if(iv&&f){this.innerOn=!0;let w=pi.clamp(+iv.weight||0,0,1),co=pi.clamp(+iv.cohesion||0,0,1),pu=pi.clamp(+iv.pull||0,0,1),k=1.3-.5*co,s=f.s*(1-.36*Math.pow(1-w,1.5))/Math.max(k,1),slack=f.s-s;
