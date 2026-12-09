@@ -104,7 +104,7 @@
         <p data-ko="할 일 한 줄을 적고, 다섯 값(무게·끌림·긴장·급함·뭉침)과 속(부담의 종류)을 정해 덩어리를 만들어요. 보는 방식도 여기서 다듬어요." data-en="Write one task, set its five values (weight, pull, tension, urgency, cohesion) and its inside (the kind of burden), and the blob is made. Tune the look here too."></p>
         <span class="go" data-ko="랩 열기 →" data-en="Open the lab →"></span>
       </a>
-      <a class="door main" href="/planner">
+      <a class="door main" id="appdoor" href="/start">
         <span class="tag" data-ko="앱 · 폰 버전" data-en="App · phone"></span>
         <h2 data-ko="앱" data-en="App"></h2>
         <p data-ko="체크인, 오늘의 더미, 고르기, 타이머, 판정. 랩에서 만든 덩어리로 하루를 보내요. 로그인하면 계정에 저장돼요." data-en="Check in, today's pile, pick one, timer, verdict. Spend the day with the blobs made in the lab. Signed in, it saves to your account."></p>
@@ -136,7 +136,7 @@
     const lang=()=>get(LK)==='en'?'en':'ko',look=()=>{try{return JSON.parse(get(VK)||'null')||{look:'lab'}}catch(_){return {look:'lab'}}};
     function paint(){const l=lang();document.documentElement.lang=l;for(const el of document.querySelectorAll('[data-ko]'))el.textContent=el.dataset[l];
       for(const b of document.querySelectorAll('.lang button'))b.setAttribute('aria-pressed',String(b.dataset.l===l));
-      const v0=look().look,v=v0==='gradient'?v0:'lab';/* anything else, a switched-off look included, shows as the lab look */document.documentElement.dataset.tmLook=v;if(v==='chroma'&&!document.getElementById('tm-serif')){const k=document.createElement('link');k.id='tm-serif';k.rel='stylesheet';k.href='https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap';document.head.appendChild(k)}for(const b of document.querySelectorAll('.looks button'))b.setAttribute('aria-pressed',String(b.dataset.look===v))}
+      const v0=look().look,v=v0==='gradient'?v0:'lab';/* anything else, a switched-off look included, shows as the lab look */document.documentElement.dataset.tmLook=v;/* the app opens on the morphing start screen in the lab look; the gradient look goes straight into the app */const ad=document.getElementById('appdoor');if(ad)ad.href=v==='lab'?'/start':'/planner';if(v==='chroma'&&!document.getElementById('tm-serif')){const k=document.createElement('link');k.id='tm-serif';k.rel='stylesheet';k.href='https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap';document.head.appendChild(k)}for(const b of document.querySelectorAll('.looks button'))b.setAttribute('aria-pressed',String(b.dataset.look===v))}
     for(const b of document.querySelectorAll('.lang button'))b.onclick=()=>{put(LK,b.dataset.l);paint()};
     for(const b of document.querySelectorAll('.looks button'))b.onclick=()=>{const o=look();o.look=b.dataset.look;put(VK,JSON.stringify(o));paint()};
     addEventListener('storage',e=>{if(e.key===LK||e.key===VK)paint()});paint()})();
