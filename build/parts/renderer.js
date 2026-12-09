@@ -263,7 +263,8 @@ bob=mo*Math.sin(t*1.2)*(.01+.055*lift*lift),rate=1.1+5.6*ur*ur,amp=.005+.022*ur,
 breathe=1+mo*amp*(ur>.65?Math.pow(Math.max(beat,0),6)*1.8-.25:beat),
 jx=mo*te*.016*(Math.sin(t*47.3)+Math.sin(t*31.1+1.3))*.5,jy=mo*te*.012*(Math.sin(t*39.7+.4)+Math.sin(t*27.9+2.1))*.5;
 let def=sl[this.appearance.material],fr=def?.shell,reach=fr?fr.length*(1+.6*fr.droop):def?.strands?.155*this.appearance.furLength:0;
-this.floater.position.set(jx,this.ground-this.bottom+reach+lift*.24+bob+jy,0),this.floater.scale.setScalar(breathe*(1-.55*reach));
+/* appearance.size (optional, the lab's 걸릴 것 같음): the whole object bigger or smaller, still standing on the ground */let sz=typeof this.appearance.size==="number"?this.appearance.size:1;
+this.floater.position.set(jx,this.ground-this.bottom*sz+reach+lift*.24+bob+jy,0),this.floater.scale.setScalar(breathe*(1-.55*reach)*sz);
 let light=this.appearance.background!=="dark",sx=this.footprint*1.55*(1+.8*lift)*breathe;this.shadow.position.set(jx,this.ground-.01,0),this.shadow.scale.set(sx,sx*.82,1);
 let u=this.shadowMaterial.uniforms;u.uOpacity.value=(light?.26+.4*w:.45+.4*w)*(1-.6*lift),u.uSoft.value=lift,u.uColor.value.setRGB(light?.09:0,light?.06:0,light?.14:.01),u.uGlow.value=light?0:.16*(1-.5*lift);
 this.appearance.palette==="mood"&&this.applyPalette(),this.shared.time.value=t*mo,this.shared.pull.value=a.pull,this.shared.weight.value=w,this.shared.tension.value=a.tension*(1-(a.icon||0));

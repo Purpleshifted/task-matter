@@ -520,3 +520,13 @@ html[lang="en"] #assess-kinds[data-guess="1"]::after,html[lang="en"] .mood-axis[
 #grad-bar .gb-set:hover{box-shadow:0 0 0 2px #2a2440}
 #grad-bar .gb-hint{margin:0;width:fit-content;max-width:100%;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.7);color:#4b4560;font-size:12px}
 .stage:not(.paper-light) #grad-bar .gb-hint{background:rgba(20,18,32,.6);color:#d8d3ea}
+
+/* ---- a base shape per task type, picked by the person ---- */
+.axis-shape{margin:0 0 16px}.axis-shape-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}.axis-shape-head small{font-size:12px;color:#7b728c;line-height:1.5}
+.axis-shapes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;position:relative}
+.axis-shapes button{display:grid;justify-items:center;gap:3px;padding:5px 2px 6px;border:1px solid #ddd6e8;background:#fff;border-radius:14px;font:inherit;font-size:11.5px;color:#4a4158;cursor:pointer}
+.axis-shapes button img{width:44px;height:44px;border-radius:11px;background:#0d0d15;display:block}.axis-shapes button img:not([src]){visibility:hidden}
+.axis-shapes button[aria-checked="true"]{border-color:#2c2540;box-shadow:inset 0 0 0 1.5px #2c2540;color:#1d1730;font-weight:700}
+.axis-shapes[data-guess="1"] button[aria-checked="true"]{border-style:dashed;box-shadow:none}
+.axis-shapes[data-guess="1"]::after{content:"아직 안 골랐어요 · 추측";position:absolute;right:0;top:-24px;font-size:10.5px;font-weight:600;color:#7661bb;background:#efeaf9;border-radius:999px;padding:2px 8px}
+html[lang="en"] .axis-shapes[data-guess="1"]::after{content:"not picked yet · a guess"}
