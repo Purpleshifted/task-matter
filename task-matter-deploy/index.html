@@ -1971,7 +1971,7 @@ THE SOFTWARE.
   async function seedPersona(){const P=window.TMBlob&&TMBlob.persona,btn=$('records-persona');if(!P||typeof MatterRenderer!=='function')return toast(T('지금은 넣을 수 없어요.','Cannot add it right now.'));btn.disabled=true;
     try{AX_PICK={...AX_PICK,...P.shapes};try{localStorage.setItem(AX_KEY,JSON.stringify(AX_PICK));}catch{}TMBlob.setPicks(AX_PICK);
       /* each one is drawn by a renderer of its own, off the page, so what is on the stage is left alone */
-      const all=Object.fromEntries(TOUCH_KEYS.map(k=>[k,true])),made=[],nm=t=>T(t.name,t.en),L=new MatterRenderer(document.createElement('canvas'),{}),cv=document.createElement('canvas');cv.width=cv.height=128;
+      const all=Object.fromEntries(TOUCH_KEYS.map(k=>[k,true])),made=[],nm=t=>t.name,L=new MatterRenderer(document.createElement('canvas'),{}),cv=document.createElement('canvas');cv.width=cv.height=128;
       L.setMotion(false);L.setTime(0);L.quality=40;L.setSize(176,176,1);L.setRotation(.28,-.12,0);
       for(const t of P.tasks){const A=t.lab,fin={mood:cleanMood(A.mood),axes:cleanAxes(A.axes),geo:cleanGeo({...BASE_GEO,...A.geo}),appearance:cleanAppearance({...DEFAULT_APPEARANCE,...A.appearance})},{kind,base,picked,kept,...deform}=A.axis;
         L.setAxes(axesFor(fin));L.setAppearance(fin.appearance);L.render();cv.getContext('2d').drawImage(L.canvas,0,0,L.canvas.width,L.canvas.height,0,0,128,128);
@@ -1979,7 +1979,7 @@ THE SOFTWARE.
       L.destroy();applyAxisShape('all');syncUI();invalidate();
       RECORDS=[...made,...RECORDS.filter(r=>!made.some(m=>m.id===r.id))].sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,REC_MAX);saveRecords();renderRecords();
       if(signedIn()){await acct('/api/records','POST',{records:made.map(cloudRec)});
-        await acct('/api/planner','POST',{prefs:{shapes:Object.fromEntries(Object.entries(AX_PICK).filter(([k])=>axisPicked(k)))},tasks:P.tasks.map(({en,proj,...t})=>({...t,name:nm(t)}))});
+        await acct('/api/planner','POST',{prefs:{shapes:Object.fromEntries(Object.entries(AX_PICK).filter(([k])=>axisPicked(k)))},tasks:P.tasks.map(({en,proj,...t})=>t)});
         toast(T('예시 사람 '+P.name.ko+'의 할 일 '+made.length+'개를 계정에 넣었어요. 앱과 기기에서 보여요.','Added '+made.length+' tasks of the example person '+P.name.en+' to your account. They show in the app and on the device.'),5200);}
       else toast(T('예시 사람 '+P.name.ko+'의 할 일 '+made.length+'개를 이 브라우저에 넣었어요.','Added '+made.length+' tasks of the example person '+P.name.en+' to this browser.'),5200);
     }catch(e){toast(T('넣지 못했어요: ','Could not add it: ')+e.message);}finally{btn.disabled=false;}}
