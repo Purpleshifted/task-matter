@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Task Matter · 시작</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
+<style>
+/* App start screen, lab look (prototype). The blob never settles: it keeps turning into another shape until you ask for the
+   next task, then it settles into that task's own shape. Drawn live by the lab renderer (matter-core.js). */
+:root{--bg:#000;--ink:#f2f3f5;--mute:#8b909b;--line:#ffffff2e}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.app{position:relative;max-width:460px;min-height:100%;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:baseline}
+header b{font-size:15px;font-weight:600;letter-spacing:-.01em}
+header span{font-size:13px;color:var(--mute)}
+.chip{align-self:flex-start;margin-top:14px;display:inline-flex;gap:8px;align-items:center;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:none;color:#c9ccd3;font:600 13px Pretendard,system-ui,sans-serif;cursor:pointer}
+.chip i{width:8px;height:8px;border-radius:50%;background:#d9ff6a}
+.stage{position:relative;width:100%;aspect-ratio:1;margin:8px auto 0;max-width:420px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.stage::before{content:"";position:absolute;inset:6%;border-radius:50%;background:radial-gradient(closest-side,#ffffff12,#0000)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;transition:none;-webkit-mask:radial-gradient(closest-side,#000 84%,#0000);mask:radial-gradient(closest-side,#000 84%,#0000)}
+.stage .floor{position:absolute;left:24%;right:24%;bottom:8%;height:7%;border-radius:50%;background:radial-gradient(closest-side,#ffffff1c,#0000)}
+.under{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding-top:6px}
+.k{font-size:13px;color:var(--mute)}
+.t{font-size:28px;font-weight:300;letter-spacing:-.02em;line-height:1.2;min-height:34px}
+.btns{display:flex;gap:10px;margin-top:16px}
+.btn{min-width:150px;height:46px;padding:0 22px;border-radius:999px;border:1px solid #ffffff66;background:none;color:#fff;font:600 15px Pretendard,system-ui,sans-serif;cursor:pointer}
+.btn.solid{background:#f2f3f5;color:#0b0b0d;border-color:#f2f3f5}
+.btn.ghost{border-color:var(--line);color:#c9ccd3;min-width:0}
+
+
+
+.note{font-size:11.5px;color:#5d616b;margin-top:14px;text-align:center}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion: reduce){.stage canvas{transition:none}}
+</style>
+</head>
+<body>
+<main class="app">
+  <header><b>Task Matter</b><span id="date"></span></header>
+  <button class="chip" type="button"><i></i>오늘 상태 아직 · 30초</button>
+  <div class="stage" id="stage" role="button" tabindex="0" aria-label="다음 할 일 보기">
+    <div class="floor"></div>
+    <canvas id="c0" width="512" height="512"></canvas>
+    <canvas id="c1" width="512" height="512"></canvas>
+  </div>
+  <div class="under">
+    <div id="idle">
+      <div class="k">오늘은 무엇이 될까</div>
+      <div class="t">할 일 6 · 3시간 5분</div>
+      <div class="btns"><button class="btn solid" id="go" type="button">다음 할 일 보기</button></div>
+    </div>
+    <div id="done" hidden>
+      <div class="k" id="dk">다음 · 90분</div>
+      <div class="t" id="dt">논문 3장 초안</div>
+      <div class="btns"><a class="btn solid" href="/planner" style="display:grid;place-items:center;text-decoration:none">상자에 넣기</a><button class="btn ghost" id="again" type="button">다시 섞기</button></div>
+    </div>
+  </div>
+  <p class="note">시작 화면 시안 · 예시 할 일 · 덩어리는 랩 렌더러로 실시간으로 그려요</p>
+</main>
+<script src="/matter-core.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const d=new Date();$('date').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}`;
+const STILL=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* shapes the blob passes through: the app's own shape kit names, colours and surfaces */
+const SHAPES=['capsule','arch','ring','coil','knot','peanut','cluster','ribbed','box','gem','cone','stack','twistbar','sparkle','burst','flower'];
+const PAL=['#3D5BD9','#2BB3E0','#2FC49E','#F08A24','#E0457B','#8A5CF0','#B9CE2E','#E5533D','#F2C230','#8FA2E8','#EE9FBB','#93DDC6'];
+const SURF=['plastic','pearl','cobalt','chrome','glass','jelly','velvet','flock','ceramic','obsidian','frost'];
+/* the example next task: what the blob settles into */
+const NEXT={name:'논문 3장 초안',mins:90,o:{shape:'peanut',pa:.55,pb:.6,hex:'#3D5BD9',hex2:'#8A5CF0',surf:'pearl',mind:{w:3,a:2,t:3,u:3,o:2}}};
+
+const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
+const CONT=['angularity','regularity','weight','pull','tension','urgency','cohesion','twist','bend','taper','stretch','facet','pa','pb'];
+let lastShape='';
+function randomTarget(){let s;do s=pick(SHAPES);while(s===lastShape);lastShape=s;
+  const h=pick(PAL),two=Math.random()<.55;
+  return TMBlob.fromTask({shape:s,pa:rnd(.2,.8),pb:rnd(.2,.8),hex:h,hex2:two?pick(PAL):'',surf:pick(SURF),twist:Math.random()<.3?rnd(0,.7):0,
+    bend:Math.random()<.3?rnd(0,.6):0,mind:{w:rnd(0,4),a:rnd(0,4),t:rnd(0,3),u:rnd(0,4),o:rnd(1,4)}},'gloss')}
+
+/* two renderers on two stacked canvases: a new shape family fades in on one while the other fades out, both still moving */
+const L=[0,1].map(i=>{const cv=$('c'+i);let R=null;
+  try{R=new MatterRenderer(cv,{onError:e=>console.warn('renderer lost',e)});R.quality=24;R.setSize(512,512,1);R.camera.position.z=4.45;R.setMotion(!STILL)}catch(e){console.warn(e)}
+  return {cv,R,P:null}});
+if(!L[0].R){$('stage').innerHTML='<div style="position:absolute;inset:22%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#8FA2E8,#3D5BD9)"></div>';return}
+const lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t*t*(3-2*t);
+const hex=c=>{c=(c||'#888888').replace('#','');return [0,2,4].map(i=>parseInt(c.slice(i,i+2),16))},toHex=a=>'#'+a.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+const mixC=(a,b,t)=>toHex(hex(a).map((v,i)=>lerp(v,hex(b)[i],t)));
+function paint(Lr,ax,ap,yaw,pitch,roll){const R=Lr.R;R.setAxes(ax);R.setAppearance({...ap,background:'dark',shadow:false});
+  const bg=R.scene&&R.scene.background;if(bg&&bg.isColor)bg.setRGB(0,0,0);R.setRotation(yaw,pitch,roll)}
+
+let cur=randomTarget(),from=null,to=null,seg0=0,SEG=3400,FADE=1300,front=0,mode='morph',lastGeo=0,yaw=0;
+function blend(t){const ax={...to.axes};for(const k of CONT)ax[k]=lerp(from.axes[k],to.axes[k],t);
+  const ap={...to.appearance,color:mixC(from.appearance.color,to.appearance.color,t),color2:to.appearance.color2?mixC(from.appearance.color2||from.appearance.color,to.appearance.color2,t):''};return {ax,ap}}
+function startSeg(target,now,dur){from=cur;to=target;seg0=now;SEG=dur;
+  /* the back canvas takes the new family at the shape we are at now, then both move to the target while it fades in */
+  const back=L[1-front];back.P=to;const {ax}=blend(0);paint(back,{...ax,prim:to.axes.prim},to.appearance,to.yaw+yaw,to.pitch,to.roll);
+  back.R.setTime(now/1000);back.R.render();back.fading=true;front=1-front}
+// first frame
+paint(L[0],cur.axes,cur.appearance,cur.yaw,cur.pitch,cur.roll);L[0].R.setTime(0);L[0].R.render();L[1].cv.style.opacity=0;
+from=cur;to=cur;
+
+function frame(ts){const now=ts;
+  if(mode!=='rest'&&now-seg0>=SEG){cur=to;if(mode==='morph')startSeg(randomTarget(),now,3400);else if(mode==='settle'){mode='rest';rest()}}
+  const t=ease(Math.min(1,(now-seg0)/SEG)),f=Math.min(1,(now-seg0)/FADE),F=L[front],B=L[1-front];
+  yaw+=STILL?0:.0016;
+  if(mode!=='rest'&&now-lastGeo>55){lastGeo=now;const {ax,ap}=blend(t);
+    paint(F,ax,ap,lerp(from.yaw,to.yaw,t)+yaw,lerp(from.pitch,to.pitch,t),lerp(from.roll,to.roll,t));
+    if(f<1)paint(B,{...ax,prim:from.axes.prim},{...ap,material:from.appearance.material,core:from.appearance.core},lerp(from.yaw,to.yaw,t)+yaw,from.pitch,from.roll)}
+  F.cv.style.opacity=f;B.cv.style.opacity=1-f;
+  const bl=Math.sin(Math.PI*f)*5;F.cv.style.filter=B.cv.style.filter=bl>.2?`blur(${bl.toFixed(1)}px)`:'';
+  F.cv.style.transform=`scale(${lerp(.94,1,ease(f))})`;B.cv.style.transform=`scale(${lerp(1,.94,ease(f))})`;
+  F.R.setTime(now/1000);F.R.render();if(f<1){B.R.setTime(now/1000);B.R.render()}
+  if(mode==='rest'&&!STILL){/* settled: keep the lab's own slow sway, no more shape changes */}
+  requestAnimationFrame(frame)}
+function rest(){const F=L[front];F.R.quality=64;const P=to;paint(F,P.axes,P.appearance,P.yaw+yaw,P.pitch,P.roll);F.R.render();
+  $('dk').textContent=`다음 · ${NEXT.mins}분`;$('dt').textContent=NEXT.name;$('idle').hidden=true;$('done').hidden=false}
+function settle(){if(mode!=='morph')return;mode='settle';startSeg(TMBlob.fromTask(NEXT.o,'gloss'),performance.now(),2200)}
+function again(){L.forEach(l=>l.R.quality=24);$('done').hidden=true;$('idle').hidden=false;mode='morph';startSeg(randomTarget(),performance.now(),3400)}
+$('go').onclick=settle;$('again').onclick=again;
+$('stage').onclick=()=>mode==='morph'?settle():mode==='rest'?again():0;
+$('stage').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('stage').click()}};
+if(STILL){SEG=6000}
+startSeg(randomTarget(),performance.now(),3400);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
