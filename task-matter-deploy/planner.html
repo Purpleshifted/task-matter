@@ -277,8 +277,8 @@ html[data-tm-look="chroma"] :is(.pile img,.box img,.row img,img.ico){-webkit-mas
 <header class="bar"><div class="lead"><a class="homebtn" id="tm-home" href="/" aria-label="홈으로"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>홈</a><a class="brand" href="#">Task Matter</a></div><nav class="mode" aria-label="보기 선택"><a href="#app" id="m-app">앱</a><a href="#demo" id="m-demo">데모</a></nav></header>
 <script>/* home button: the lab's home (/) on the lab domain, the lab's address anywhere else */(()=>{const a=document.getElementById('tm-home');if(a&&!/task-matter-psi\.vercel\.app$/.test(location.hostname)&&!location.pathname.startsWith('/planner')&&!location.pathname.startsWith('/tasks'))a.href='https://task-matter-psi.vercel.app/'})()</script>
 <section class="home"><div class="eyebrow">앱</div><h1>할 일에 형태를 입히고, 그 형태로 하루를 보내요</h1>
- <p class="lede">형태 만들기에서 저장한 할 일이 하루 보내기의 더미에 올라가요. 하루 보내기에서는 아침에 짧게 기분을 묻고, 낮엔 상자 하나에 한 가지만, 저녁엔 하루를 나란히 봐요.</p>
- <div class="cards"><a class="card" id="tasks-door" href="/tasks"><div class="eyebrow">형태 만들기</div><h2>할 일에 모양 입히기</h2><p>할 일을 적으면 모양을 세 가지 추천받고, 다듬어서 계정에 저장해요. 저장한 할 일이 하루 보내기의 더미에 올라가요.</p><div class="go">형태 만들기 →</div></a>
+ <p class="lede">랩에서 모양을 만든 할 일이 하루 보내기의 더미에 올라가요. 하루 보내기에서는 아침에 짧게 기분을 묻고, 낮엔 상자 하나에 한 가지만, 저녁엔 하루를 나란히 봐요.</p>
+ <div class="cards"><a class="card" id="tasks-door" href="/tasks"><div class="eyebrow">할 일</div><h2>할 일과 모양</h2><p>모양은 랩에서 만들어요. 만든 할 일이 여기 모이고, 하루 보내기의 더미에 올라가요.</p><div class="go">할 일 보기 →</div></a>
  <a class="card dark" href="#app"><div class="eyebrow">하루 보내기</div><h2>상자에 하나씩</h2><p>아침 체크인, 상자에 하나씩, 저녁 돌아보기. 위의 앱 / 데모 버튼으로 실제 앱과 단계별 안내를 오가요.</p><div class="go">하루 보내기 →</div></a></div></section>
 <div class="wrap">
   <aside class="guide">
@@ -1274,7 +1274,7 @@ function dataView(){if(!DATA.open)return '';const j=DATA.dump,nC=j?j.checkins.le
   <button class="btn ol danger" data-a="dx-ask" data-v="all">플래너 기록 모두 지우기</button>
   <button class="btn ol" data-a="dx-close">닫기</button></div>`;
  else if(DATA.step==='texts'||DATA.step==='all')h=`<h3>${DATA.step==='all'?'플래너 기록을 모두 지울까요?':'직접 쓴 문장을 지울까요?'}</h3>
-  <p>${DATA.step==='all'?'체크인, 판정, 단계, 축, 앱 상태, 형태 만들기에서 만든 할 일이 모두 지워지고 1일차부터 다시 시작해요.':'체크인 숫자와 지표는 남고, 직접 쓴 문장만 지워요. 원문 저장도 꺼져요.'} 되돌릴 수 없어요.</p>
+  <p>${DATA.step==='all'?'체크인, 판정, 단계, 축, 앱 상태, 만든 할 일이 모두 지워지고 1일차부터 다시 시작해요.':'체크인 숫자와 지표는 남고, 직접 쓴 문장만 지워요. 원문 저장도 꺼져요.'} 되돌릴 수 없어요.</p>
   ${DATA.got?'':'<p class="warn">아직 내려받지 않았어요.</p>'}
   <div class="dbtns">${DATA.got?'':'<button class="btn ol" data-a="dx-export">먼저 JSON으로 내려받기</button>'}
   <button class="btn danger" data-a="dx-go" ${DATA.busy?'disabled':''}>${DATA.busy?'지우는 중…':'지우기'}</button><button class="btn ol" data-a="dx-back">취소</button></div>`;

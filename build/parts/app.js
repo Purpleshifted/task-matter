@@ -984,12 +984,22 @@
       const i=RECORDS.findIndex(r=>r.task===text);if(i>=0){rec.id=RECORDS[i].id;RECORDS.splice(i,1);}RECORDS.unshift(rec);makeChip(rec.final).then(c=>{if(c){rec.chip=c;saveRecords();renderRecords();}}).catch(()=>{});if(RECORDS.length>REC_MAX)RECORDS.length=REC_MAX;if(saveRecords())done.push('내 기록');renderRecords();}
     if($('save-image').checked){exportPNG();done.push('이미지');}
     if($('save-json').checked){downloadBlob(new Blob([JSON.stringify({...serialise(),base:baseFor(text),savedAt:new Date().toISOString()},null,2)],{type:'application/json'}),filename()+'.json');done.push('데이터 파일');}
-    closeSave();if(done.length){setStep(5);toast('저장했어요: '+done.join(' · ')+'.'+(done.includes('내 기록')?' 기록 '+RECORDS.length+'개 — 다음 제안부터 이 취향을 따라가요.':''),4200);}
+    closeSave();if(done.length){setStep(5);toast('저장했어요: '+done.join(' · ')+'.'+(done.includes('내 기록')?' 기록 '+RECORDS.length+'개 — 다음 제안부터 이 취향을 따라가요.':''),4200);}if(done.includes('내 기록'))backToApp();
   }
+  function openRecord(r){try{AUTO.undo=snapshot();state.mood=cleanMood(r.final.mood);state.axes=cleanAxes(r.final.axes);state.geo=cleanGeo(r.final.geo);state.appearance=cleanAppearance(r.final.appearance);state.task=r.task;AUTO.last=r.task;AUTO.base={task:r.task,form:r.base};state.preset=null;syncUI();invalidate();persist();setStep(3);setAutoStatus('기록 ‘'+r.task+'’을 불러왔어요.',true);openRecEdit(r);}catch(e){toast('이 기록을 불러오지 못했어요.');}}
+  /* Opened from the app (/tasks → /lab?from=app): shape making lives here only, so the app sends the person over to make or
+     fix a shape and gets them back once the record is saved. Which record or which words to open with comes through
+     sessionStorage, not the address. Without ?from=app nothing here runs and the lab behaves as before. */
+  const FROM_APP=!IS_QA&&new URLSearchParams(location.search).get('from')==='app';
+  function backToApp(){if(!FROM_APP)return;toast('저장했어요. 앱의 할 일로 돌아가요.',1500);setTimeout(()=>{location.href='/tasks';},1200);}
+  function openFromApp(){if(!FROM_APP)return;let o=null;
+    try{if(!localStorage.getItem('tm-lab-sync-from'))localStorage.setItem('tm-lab-sync-from',String(Date.now()-1));o=JSON.parse(sessionStorage.getItem('tm-lab-open')||'null');sessionStorage.removeItem('tm-lab-open');}catch{}
+    const r=o&&typeof o.rec==='string'&&RECORDS.find(x=>x.id===o.rec),tx=o&&typeof o.task==='string'?o.task.trim().slice(0,80):'';
+    if(r)openRecord(r);else if(tx){state.task=tx;syncUI();persist();}}
   function renderRecords(){
     const ul=$('records-grid');ul.replaceChildren();
     for(const r of RECORDS){const li=document.createElement('li');li.className='record'+(r.id===REC_EDIT?' editing':'');li.dataset.id=r.id;const b=document.createElement('button');b.type='button';b.className='rec-open';const img=document.createElement('img');img.alt='';if(r.chip||r.thumb)img.src=r.chip||r.thumb;if(r.chip)img.className='is-chip';const s=document.createElement('span');s.textContent=r.task;const kd=document.createElement('i');kd.className='rec-kind';kd.textContent=KINDS[kindOf(r)];b.append(img,kd,s);if(r.family&&r.family.name){const fm=document.createElement('small');fm.className='rec-family';fm.textContent=r.family.name;b.appendChild(fm);}
-      b.addEventListener('click',()=>{try{AUTO.undo=snapshot();state.mood=cleanMood(r.final.mood);state.axes=cleanAxes(r.final.axes);state.geo=cleanGeo(r.final.geo);state.appearance=cleanAppearance(r.final.appearance);state.task=r.task;AUTO.last=r.task;AUTO.base={task:r.task,form:r.base};state.preset=null;syncUI();invalidate();persist();setStep(3);setAutoStatus('기록 ‘'+r.task+'’을 불러왔어요.',true);openRecEdit(r);}catch(e){toast('이 기록을 불러오지 못했어요.');}});
+      b.addEventListener('click',()=>openRecord(r));
       const del=document.createElement('button');del.type='button';del.className='rec-del';del.textContent='×';del.setAttribute('aria-label',r.task+' 기록 지우기');del.addEventListener('click',()=>{RECORDS=RECORDS.filter(x=>x!==r);saveRecords();renderRecords();toast('기록을 지웠어요. 다음 제안에서 빠져요.');});
       li.append(b,del);ul.appendChild(li);}
     const n=RECORDS.length;$('record-count').textContent=n?'내 기록 '+n+'개가 제안에 반영돼요':'저장한 기록이 쌓이면 제안이 내 취향을 따라가요';
@@ -1069,7 +1079,7 @@
   function closeRecEdit(){REC_EDIT=null;$('rec-edit').hidden=true;document.querySelectorAll('.record.editing').forEach(li=>li.classList.remove('editing'));}
   async function applyRecEdit(){const r=RECORDS.find(x=>x.id===REC_EDIT);if(!r)return closeRecEdit();
     renderNow();r.final=snapshot();r.thumb=grabThumb(128);r.at=Date.now();r.family=(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:r.family;})();
-    r.chip=(await makeChip(r.final))||r.chip;saveRecords();renderRecords();openRecEdit(r);toast('기록 ‘'+r.task+'’을 다듬은 모습으로 바꿨어요. 플래너에도 이 모습으로 보여요.',3600);}
+    r.chip=(await makeChip(r.final))||r.chip;saveRecords();renderRecords();openRecEdit(r);toast('기록 ‘'+r.task+'’을 다듬은 모습으로 바꿨어요. 플래너에도 이 모습으로 보여요.',3600);backToApp();}
   function createFlow(){
     loadRecords();renderRecords();setStep(1);setTimeout(backfillChips,1800);
     $('rec-icon').addEventListener('input',e=>{state.geo.icon=clamp(Number(e.target.value)/100,0,1);paintRecEdit();syncUI();invalidate();persist();});
@@ -1154,7 +1164,7 @@
     try{if(file.size>100000)throw new Error('설정 파일은 100KB 이하여야 합니다.');const data=JSON.parse(await file.text());applyConfiguration(data);syncUI();invalidate();persist();toast('과업의 마음과 형태, 재질을 불러왔어요.');}
     catch(error){toast('불러오기 실패: '+error.message);}finally{event.target.value='';}
   });
-  restore();createLookControls();createMoodControls();createGeoControls();createControls();createPresets();createAppearanceControls();createColourControls();createLibrary();createAutoShape();createFlow();createExplain();initAccount();setupOrbit();initRenderer();syncUI();
+  restore();createLookControls();createMoodControls();createGeoControls();createControls();createPresets();createAppearanceControls();createColourControls();createLibrary();createAutoShape();createFlow();createExplain();initAccount();setupOrbit();initRenderer();syncUI();openFromApp();
   new ResizeObserver(resize).observe($('canvas-shell'));
   window.addEventListener('beforeunload',()=>{if(IS_QA)return;try{localStorage.setItem(STORAGE_KEY,JSON.stringify(serialise()));}catch{}});
   window.TaskMatter={getState:serialise,

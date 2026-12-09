@@ -7,7 +7,7 @@
 //   · task+fit (task + built_from/modifiers without a descriptor, e.g. the planner's 2D icons: task_shape + mood_strength + fit).
 //   task.choices (≥2 shape ids) restricts task_shape to shapes the caller can draw.
 // Colour layer (opt-in with colour: true, any mode with a task): colour_hue (Choice, 14 hue families), colour_lightness and
-//   colour_vividness (Scores, 4 steps) read from the task, the felt values (and check-in affect when sent) and the object together.
+//   colour_vividness (Scores, 4 steps) read from the task, the felt values and the object together.
 //   The browser turns them into an OKLCH colour; its own fallback is 마음 색.
 // The browser sends the shape's invariant summary, what was moved, its nearest-prototype probabilities, and — for the task layer —
 // the task text, its type (프로젝트·주간·집안일·수업), the five felt values (무게·끌림·긴장·급함·하나됨) and its own local task-layer
@@ -78,7 +78,7 @@ const TASK_MEANING = {
   frame: 'frame · 큐브 틀: skeleton first; outline, structure, scaffolding',
   honeycomb: 'honeycomb · 벌집: many cells to fill; planning slots, splitting roles',
 };
-const COLOUR_Q = 'Colour layer. Considering everything together — state.task (what the task is, its type, the five felt values and, if present, today\'s check-in affect) and state.object (what shape it is, its material) — which hue family should this object be so that its colour carries how this task feels? Pick from the felt meaning, not from habit; do not default to blue.';
+const COLOUR_Q = 'Colour layer. Considering everything together — state.task (what the task is, its type, the five felt values) and state.object (what shape it is, its material) — which hue family should this object be so that its colour carries how this task feels? Pick from the felt meaning, not from habit; do not default to blue.';
 const LIGHT_Q = 'Colour layer. How light should that colour be? Heavier, more avoided tasks sit deeper; lighter, more wanted ones paler. Also keep it readable on the object\'s material.';
 const VIVID_Q = 'Colour layer. How vivid (saturated) should that colour be? More arousal (tension, urgency) and a stronger felt mood call for more vivid; calm, settled tasks for muted.';
 const HUES = {
@@ -200,7 +200,6 @@ function buildTask(t) {
     },
     local_task_shape_guess: local,
     ...feltVA(t.va),
-    ...affectOf(t.affect),
   };
 }
 /* The task's own valence / arousal, as the person rated it in 형태 만들기 (0-1 each, either may be missing). */
@@ -209,13 +208,6 @@ function feltVA(v) {
   const o = {}, a = num(v.valence), b = num(v.arousal);
   if (a !== null) o.valence = a; if (b !== null) o.arousal = b;
   return Object.keys(o).length ? { task_valence_arousal_0_to_1: o, task_valence_arousal_meaning: { valence: 'how the task itself feels: unpleasant, dreaded (0) … pleasant, welcome (1)', arousal: 'how activating it is: drained, flat (0) … wired, on edge (1)' } } : {};
-}
-/* Planner check-in affect (six indices 0-100, see api/affect.js), only when sent. */
-function affectOf(a) {
-  if (!a || typeof a !== 'object') return {};
-  const keys = { a: 'valence (unpleasant 0 … pleasant 100)', b: 'arousal (drained 0 … wired 100)', c: 'positive affect', d: 'negative affect', e: 'room (overwhelmed 0 … spacious 100)', f: 'approach (avoiding 0 … wanting to start 100)' };
-  const v = Object.fromEntries(Object.keys(keys).map(k => [k, num(a[k], 0, 100)]).filter(([, x]) => x !== null).map(([k, x]) => [keys[k], Math.round(x)]));
-  return Object.keys(v).length ? { checkin_affect_today: v } : {};
 }
 /* Optional list of shape ids the caller can draw (e.g. the planner's 2D icons); the task layer then only picks among these. */
 const allowedOf = t => { const c = t && Array.isArray(t.choices) ? [...new Set(t.choices.filter(k => SHAPES[k]))] : []; return c.length >= 2 ? c : null; };
