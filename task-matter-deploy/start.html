@@ -68,7 +68,8 @@ const d=new Date();$('date').textContent=`${d.getMonth()+1}월 ${d.getDate()}일
 const STILL=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* shapes the blob passes through: the app's own shape kit names, colours and surfaces */
-const SHAPES=['capsule','arch','ring','coil','knot','peanut','cluster','ribbed','box','gem','cone','stack','twistbar','sparkle','burst','flower'];
+/* soft families only: no gem, cone, sparkle, burst or twistbar, so the morph never passes through sharp faces or points (Hesse) */
+const SHAPES=['capsule','arch','ring','coil','knot','peanut','cluster','ribbed','box','stack','flower','blob','pebble','pillar','link'];
 const PAL=['#3D5BD9','#2BB3E0','#2FC49E','#F08A24','#E0457B','#8A5CF0','#B9CE2E','#E5533D','#F2C230','#8FA2E8','#EE9FBB','#93DDC6'];
 const SURF=['plastic','pearl','cobalt','chrome','glass','jelly','velvet','flock','ceramic','obsidian','frost'];
 /* the example next task: what the blob settles into */
@@ -85,8 +86,10 @@ const CONT=['angularity','regularity','weight','pull','tension','urgency','cohes
 let lastShape='';
 function randomTarget(){let s;do s=pick(SHAPES);while(s===lastShape);lastShape=s;
   const h=pick(PAL),two=Math.random()<.55;
-  return TMBlob.fromTask({shape:s,pa:rnd(.2,.8),pb:rnd(.2,.8),hex:h,hex2:two?pick(PAL):'',surf:pick(SURF),twist:Math.random()<.3?rnd(0,.7):0,
-    bend:Math.random()<.3?rnd(0,.6):0,mind:{w:rnd(0,4),a:rnd(0,4),t:rnd(0,3),u:rnd(0,4),o:rnd(1,4)}},'gloss')}
+  const P=TMBlob.fromTask({shape:s,pa:rnd(.2,.8),pb:s==='box'?rnd(.8,1):rnd(.2,.8),hex:h,hex2:two?pick(PAL):'',surf:pick(SURF),twist:Math.random()<.3?rnd(0,.7):0,
+    bend:Math.random()<.3?rnd(0,.6):0,mind:{w:rnd(0,4),a:rnd(0,4),t:rnd(0,1.2),u:rnd(0,4),o:rnd(1.5,4)}},'gloss');
+  /* keep every edge rounded: low angularity and tension, no facets */
+  P.axes.angularity=Math.min(P.axes.angularity,.2);P.axes.tension=Math.min(P.axes.tension,.3);P.axes.facet=0;return P}
 
 /* two renderers on two stacked canvases: a new shape family fades in on one while the other fades out, both still moving */
 const L=[0,1].map(i=>{const cv=$('c'+i);let R=null;
