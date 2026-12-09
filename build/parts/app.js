@@ -361,7 +361,7 @@
   function createLookControls(){
     const L=window.TMLook;if(!L){$('look-card').hidden=true;return}
     const box=$('look-options');
-    for(const o of LOOKS){const b=document.createElement('button');b.type='button';b.className='look-option';b.dataset.look=o.id;b.setAttribute('aria-pressed','false');
+    for(const o of LOOKS){if(!L.looks.includes(o.id))continue;/* a look that is switched off (TM_LOOKS in look.js) is not offered */const b=document.createElement('button');b.type='button';b.className='look-option';b.dataset.look=o.id;b.setAttribute('aria-pressed','false');
       b.innerHTML='<i aria-hidden="true"></i><b></b><span></span>';
       b.addEventListener('click',()=>L.set({look:o.id}));box.append(b)}
     for(const b of $('look-paper').querySelectorAll('button'))b.addEventListener('click',()=>{const c=L.get();if(c.look!=='lab')L.set({p:{[c.look]:{bg:+b.dataset.bg}}})});

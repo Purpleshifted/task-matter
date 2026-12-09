@@ -518,7 +518,7 @@ body[data-look="gradient"] .appearance-option[data-value^="ug_"],body[data-look=
 .look-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}.look-head h2{margin:0;font-size:1.02rem}.look-head p{margin:4px 0 0;font-size:.8rem;color:#787286;line-height:1.5}
 .look-paper{display:flex;gap:4px;flex:none}.look-paper button{border:1px solid #ddd8e8;background:#fff;border-radius:999px;padding:6px 11px;font:inherit;font-size:.75rem;color:#5d5770;cursor:pointer}
 .look-paper button[aria-pressed="true"]{background:#2a2738;border-color:#2a2738;color:#fff}.look-paper[hidden]{display:none}
-.look-options{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.look-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:14px}
 .look-option{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:1px solid #e3deec;background:#fff;border-radius:12px;padding:10px 12px;font:inherit;cursor:pointer;color:#2a2738}
 .look-option b{font-size:.86rem;font-weight:650}.look-option span{font-size:.72rem;color:#8a8498;line-height:1.35}
 .look-option i{display:block;width:100%;height:34px;border-radius:8px;margin-bottom:6px;background:#1a1826}
@@ -1108,7 +1108,7 @@ THE SOFTWARE.
   function createLookControls(){
     const L=window.TMLook;if(!L){$('look-card').hidden=true;return}
     const box=$('look-options');
-    for(const o of LOOKS){const b=document.createElement('button');b.type='button';b.className='look-option';b.dataset.look=o.id;b.setAttribute('aria-pressed','false');
+    for(const o of LOOKS){if(!L.looks.includes(o.id))continue;/* a look that is switched off (TM_LOOKS in look.js) is not offered */const b=document.createElement('button');b.type='button';b.className='look-option';b.dataset.look=o.id;b.setAttribute('aria-pressed','false');
       b.innerHTML='<i aria-hidden="true"></i><b></b><span></span>';
       b.addEventListener('click',()=>L.set({look:o.id}));box.append(b)}
     for(const b of $('look-paper').querySelectorAll('button'))b.addEventListener('click',()=>{const c=L.get();if(c.look!=='lab')L.set({p:{[c.look]:{bg:+b.dataset.bg}}})});
