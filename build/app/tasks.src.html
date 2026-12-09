@@ -92,8 +92,8 @@ const color=t=>PAL[S.pal][t.col??0];
 const shapeURL=o=>SK.url(o,S.kit);
 function iconOf(t,size,extra=''){
  const o={shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||(t.lab?null:color(t)),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch,roll:t.roll,mind:t.mind,lab:t.lab||null};
- const blur=t.mind?Math.max(0,(2-t.mind.o))*.6:0;
- return `<img class="ico ${extra}" alt="${SH[t.shape].ko}" width="${size}" height="${size}" style="width:${size}px;height:${size}px;${blur?`filter:blur(${blur.toFixed(1)}px)`:''}" src="${SK.url(o,S.kit,size>=120?512:256)}">`}
+ /* drawn live where it sits by the lab's renderer (SK.live): no cut-out picture, no page-side blur on top */
+ return SK.live(o,S.kit,size,{cls:'ico '+extra,alt:(SH[t.shape]||{}).ko||''})}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pct=p=>Math.round(p*100)+'%';
 const mindBars=m=>`<div class="mind">${MIND.map(x=>`<div>${x.ko}<i><b style="width:${(m[x.k]+1)*20}%"></b></i></div>`).join('')}</div>`;

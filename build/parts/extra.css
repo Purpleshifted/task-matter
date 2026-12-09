@@ -115,6 +115,7 @@ body[data-look="gradient"] .appearance-option[data-value^="ug_"],body[data-look=
 /* colour: the judged colour and hue / lightness / vividness sliders */
 .colour-row{margin-top:14px;margin-bottom:12px}
 .colour-pick{display:flex;align-items:center;gap:10px;margin:6px 0 8px}
+.colour-wells{display:flex;gap:10px;margin:8px 0 4px}.colour-well{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;padding:6px 10px 6px 12px;border:1px solid #0000001a;border-radius:12px;background:#ffffff80;cursor:pointer}.colour-well[hidden]{display:none}.colour-well input{width:34px;height:28px;padding:0;border:0;background:none;cursor:pointer}
 .colour-swatch{flex:none;width:34px;height:34px;border-radius:10px;border:1px solid #0000001a;background:#ddd}
 .colour-text{display:flex;flex-direction:column;min-width:0;flex:1}.colour-text b{font-size:13px;color:#2c2738}.colour-text small{font-size:11px;color:#857d93;line-height:1.35}
 .colour-row .colour-range{-webkit-appearance:none;appearance:none;height:10px;border-radius:999px;border:1px solid #0000001a}

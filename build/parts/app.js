@@ -108,7 +108,7 @@
       {id:'crystal',label:'수정',hint:'가장 무겁고 단단하게 굳은 부담이에요.'}
     ],
     palette:[{id:'jev',label:'판별 색'},{id:'own',label:'직접 고른 색'},{id:'material',label:'재질 기본'},{id:'mood',label:'마음 색'},{id:'dawn',label:'새벽'},{id:'sunset',label:'노을'},{id:'forest',label:'숲'},{id:'ocean',label:'바다'},{id:'candy',label:'사탕'},{id:'ink',label:'먹'},{id:'fg_venus',label:'Sunset on Venus'},{id:'fg_nebulae',label:'Distance Nebulae'},{id:'fg_alfheim',label:'Alfheim Forest'},{id:'fg_saturn',label:'Fragment of Saturn'},{id:'fg_poseidon',label:'Poseidon\'s Realm'},{id:'fg_butterfly',label:'Cosmic Butterfly'},{id:'fg_light01',label:'Light 01'},{id:'fg_light09',label:'Light 09'},{id:'fg_light12',label:'Light 12'},{id:'fg_boreal',label:'Boreal'},{id:'fg_harmony',label:'Harmony'},{id:'fg_pastel',label:'Pastel'},{id:'ug_hazel',label:'Hazel'},{id:'ug_montecarlo',label:'Monte Carlo'},{id:'ug_atlas',label:'Atlas'},{id:'ug_radar',label:'Radar'},{id:'ug_relay',label:'Relay'},{id:'ug_lunada',label:'Lunada'},{id:'ug_azurlane',label:'Azur Lane'},{id:'ug_jshine',label:'JShine'},{id:'ug_megatron',label:'MegaTron'},{id:'ug_unicornrainbow',label:'Unicorn Rainbow'},{id:'ug_weddingdayblues',label:'Wedding Day Blues'},{id:'ug_redsunset',label:'Red Sunset'}],
-    pattern:[{id:'gradient',label:'그라데이션'},{id:'patches',label:'큰 색 얼룩'},{id:'solid',label:'단색'},{id:'stripes',label:'줄무늬'},{id:'dots',label:'점박이'},{id:'grid',label:'격자'},{id:'fractal',label:'프랙탈 결'}],
+    /* Hesse 2026-12-09: no patterns; colour goes on as one colour or as a gradient, so the blobs stay one family */pattern:[{id:'solid',label:'단색'},{id:'gradient',label:'그라데이션'}],
     background:[{id:'dark',label:'어두운 배경'},{id:'light',label:'밝은 배경'},{id:'white',label:'흰 배경'}]
   };
   const RESEARCH=[
@@ -121,7 +121,7 @@
     {title:'움직임의 속도',body:'각, 곡률, 대칭, 움직임을 조절한 추상 도형 실험에서, 천천히 움직이는 도형은 덜 각성되고 더 긍정적으로, 빠른 도형은 더 각성되게 느껴졌어요.',use:'급함(박동 속도) · 긴장(떨림)',cite:'Pacheco, Le Groux & Verschure (2015), ACHI',url:'https://www.recercat.cat/handle/10230/72348'},
     {title:'대칭과 긍정 정서',body:'처음 보는 대칭 패턴도 긍정 정서를 불러일으킬 수 있지만, 사람이 규칙성에 주의를 기울일 때 더 분명했어요.',use:'회전 대칭',cite:'Bertamini 외 (2013), PLOS ONE',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC3698216'},
     {title:'위는 좋음, 아래는 나쁨',body:'긍정적인 단어는 화면 위쪽에 있을 때 더 빨리 좋다고 판단됐어요. 반대로 매핑되는 표현도 있다는 반론 연구도 있어요.',use:'가벼운 일은 떠오르고 무거운 일은 가라앉음',cite:'Meier & Robinson (2004), Psychological Science',url:'https://doi.org/10.1111/j.0956-7976.2004.00659.x'},
-    {group:'색·무늬·재질'},
+    {group:'색·재질'},
     {title:'밝기는 쾌, 채도는 각성',body:'색상보다 밝기와 채도의 효과가 강하고 일관됐어요. 밝을수록 쾌하고 덜 각성되며, 채도가 높을수록 각성이 커졌어요. 무채색에서도 밝기의 효과는 거의 같았어요.',use:'‘마음 색’ 팔레트: 끌림→밝기, 긴장·급함→채도',cite:'Valdez & Mehrabian (1994), J. Exp. Psychol. Gen.',url:'https://pubmed.ncbi.nlm.nih.gov/7996122/'},
     {title:'파랑에서 빨강으로 갈수록 각성',body:'색상·채도·밝기를 따로 조절한 실험에서 채도가 높고 밝은 색이 더 각성적이었고, 색상은 파랑·초록에서 빨강으로 갈수록 각성을 높였어요.',use:'‘마음 색’의 색상: 긴장·급함이 클수록 파랑→주황빛',cite:'Wilms & Oberfeld (2018), Psychological Research',url:'https://pubmed.ncbi.nlm.nih.gov/28612080/'},
     {title:'색과 감정의 연결은 대체로 보편적',body:'30개 나라 4,598명이 12개 색 이름과 20개 감정을 짝지었는데, 나라 간 패턴이 크게 닮았어요. 다만 언어·지리적으로 가까울수록 더 비슷해, 지역 차이도 있었어요.',use:'색 제안은 경향일 뿐 — 직접 고를 수 있게 둠',cite:'Jonauskaite 외 (2020), Psychological Science',url:'https://doi.org/10.1177/0956797620948810'},
@@ -176,7 +176,7 @@
   }
   function cleanAppearance(input){
     if(!input||typeof input!=='object'||Array.isArray(input))throw new Error('재질과 색 분포 정보가 없는 설정입니다.');
-    const src={...input};if(LEGACY_MATERIAL[src.material])src.material=LEGACY_MATERIAL[src.material];if(src.core==='seed')src.core='none';
+    const src={...input};if(LEGACY_MATERIAL[src.material])src.material=LEGACY_MATERIAL[src.material];/* the old patterns (patches, stripes, dots, grid, fractal) are gone: they read as a gradient */if(typeof src.pattern==='string'&&src.pattern!=='solid')src.pattern='gradient';if(src.core==='seed')src.core='none';
     const result={};
     for(const [key,options]of Object.entries(APPEARANCE_OPTIONS)){
       if(src[key]===undefined&&(key==='core'||key==='palette')){result[key]=DEFAULT_APPEARANCE[key];continue;}
@@ -391,7 +391,7 @@
   function syncLangBits(){const en=window.TMLang&&TMLang.get()==='en';for(const el of document.querySelectorAll('[data-ko][data-en]'))el.textContent=en?el.dataset.en:el.dataset.ko}
   let lookShown='';
   function lookTexts(){const flat=window.TMLook&&TMLook.get().look==='gradient',sw=(el,a,b)=>{if(el)el.textContent=flat?b:a};
-      sw(document.querySelector('#colour-label small'),'할 일·마음·형태로 판별','할 일과 마음 값으로 판별');
+      sw(document.querySelector('#colour-label small'),'직접 고르거나, 판별한 색 쓰기','직접 고르거나, 판별한 색 쓰기');
       sw(document.querySelector('.llm-head span'),'현재 마음·기하·형태·재질 값을 그대로 보내 새 행동을 만들어요.','현재 마음 값을 그대로 보내 새 행동을 만들어요.');
       sw(document.querySelector('[data-appearance="palette"][data-value="material"] span:last-child'),'재질 기본','기본 색');}
   function syncLook(){
@@ -467,11 +467,10 @@
     $('toggle-cut').setAttribute('aria-pressed',String(state.appearance.cut));
     $('fur-settings').hidden=state.appearance.material!=='fur';
     const pat=state.appearance.pattern,c=state.appearance.contrast,warn=[];
-    if(pat==='dots'||(state.axes.porosity>.35&&pat!=='solid'))warn.push('작은 점·구멍이 모인 무늬는 일부 사람(약 10–15%)에게 강한 거부감을 줄 수 있어요(Cole & Wilkins 2013). 불편하면 대비를 낮추세요.');
-    if((pat==='stripes'||pat==='grid')&&c>.7)warn.push('대비가 강한 반복 무늬는 눈을 피로하게 할 수 있어요(Wilkins). 표현이 목적이 아니라면 대비를 낮춰 보세요.');
-    if(pat==='fractal')warn.push('중간 복잡도의 프랙탈 무늬는 편안하게 느껴지는 경향이 있어요(Taylor 2006).');
+    if(state.axes.porosity>.35)warn.push('작은 점·구멍이 모인 무늬는 일부 사람(약 10–15%)에게 강한 거부감을 줄 수 있어요(Cole & Wilkins 2013). 불편하면 대비를 낮추세요.');
     if(state.appearance.palette==='mood')warn.push('마음 색: 끌림은 밝기로, 긴장·급함은 채도와 파랑→주황 색상으로 바뀌어요(Valdez & Mehrabian 1994).');
     $('pattern-note').textContent=warn.join(' ');$('pattern-note').hidden=!warn.length;
+    $('contrast-block').hidden=pat==='solid';syncWells();
     $('pattern-contrast').value=Math.round(c*100);$('pattern-contrast').style.setProperty('--value',Math.round(c*100)+'%');$('contrast-value').textContent=Math.round(c*100);
     const sv=Math.round(seeValue()*100);$('see-through').value=sv;$('see-through').style.setProperty('--value',sv+'%');$('see-value').textContent=sv;
     {const rv=Math.round(roughValue()*100);$('rough').value=rv;$('rough').style.setProperty('--value',rv+'%');$('rough-value').textContent=rv;}
@@ -519,9 +518,9 @@
     else if(m.urgency>=.75){a.material='jelly';a.core='glow';why.push('급할수록 빠르게 깜빡이는 속의 불씨');}
     else if(m.pull>=.5){a.material='pearl';why.push('끌림을 주는 광택');}
     else{a.material='ceramic';why.push('담담한 무광');}
-    if(m.tension>=.65){a.pattern='stripes';a.contrast=.9;why.push('긴장을 드러내는 강한 대비의 줄무늬');}
-    else if(m.pull>=.55&&m.tension<.45){a.pattern='fractal';a.contrast=.6;why.push('편안한 프랙탈 결');}
-    else{a.pattern='gradient';a.contrast=.8;}
+    a.pattern='gradient';if(m.tension>=.65){a.contrast=.95;why.push('긴장을 드러내는 또렷한 두 색');}
+    else if(m.pull>=.55&&m.tension<.45){a.contrast=.6;why.push('편안하게 은은히 섞이는 색');}
+    else a.contrast=.8;
     state.preset=null;if(quiet)return why;syncAppearance();invalidate();persist();
     toast('연구 경향으로 제안했어요: '+why.join(', ')+'.',5600);
   }
@@ -947,8 +946,14 @@
       $('colour-l').style.background='linear-gradient(90deg,'+oklchHex(.35,C,H)+','+oklchHex(.93,C,H)+')';$('colour-c').style.background='linear-gradient(90deg,'+oklchHex(L,0,H)+','+oklchHex(L,.18,H)+')';
     }finally{colourBusy=false;}
   }
+  /* the two colour wells: the person's own colours, picked directly. They show what is on the blob now, whatever set it. */
+  const wellHex=c=>typeof c==='string'?c.toLowerCase():c&&c.getHexString?'#'+c.getHexString():'#888888';
+  function syncWells(){if(!$('colour-a')||!renderer)return;const a=state.appearance,p=renderer.palette(),A=/^#[0-9a-f]{6}$/i.test(a.color||'')?a.color.toLowerCase():wellHex(p[0]),B=/^#[0-9a-f]{6}$/i.test(a.color2||'')?a.color2.toLowerCase():wellHex(p[1]);
+    if(document.activeElement!==$('colour-a'))$('colour-a').value=A;if(document.activeElement!==$('colour-b'))$('colour-b').value=B;$('colour-b-wrap').hidden=a.pattern==='solid';}
   function createColourControls(){
     if(!$('colour-row'))return;
+    const fromWells=()=>{const a=state.appearance;a.palette='own';a.color=$('colour-a').value.toLowerCase();a.color2=a.pattern==='solid'?'':$('colour-b').value.toLowerCase();syncAppearance();invalidate();persist();};
+    for(const id of['colour-a','colour-b']){$(id).addEventListener('input',fromWells);$(id).addEventListener('change',()=>changed());}
     $('colour-h').style.background='linear-gradient(90deg,'+Array.from({length:13},(_,i)=>oklchHex(.72,.13,i*30)).join(',')+')';
     const fromSliders=()=>{const H=Number($('colour-h').value),L=Number($('colour-l').value)/100,C=Number($('colour-c').value)/100*.18,a=state.appearance;
       a.palette='own';a.color=oklchHex(L,C,H);a.color2=a.pattern==='solid'?'':secondColour(L,C,H);syncAppearance();changed();};
