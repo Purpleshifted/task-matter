@@ -28,7 +28,14 @@ def swap(text, old, new, count=1):
 sk = swap(sk, "if(a>.5){area++", "if(a>.1){area++", 1)
 sk = swap(sk, "const {x0,y0,x1,y1,area}=box;", "let {x0,y0,x1,y1,area}=box;area=Math.max(area,.62*(x1-x0+1)*(y1-y0+1));")
 # tokens drawn here are kept apart from the planner's saved ones (same browser storage, different look),
-sk = swap(sk, "const STORE='tm-tok-v2|';", "const STORE='tm-tok-dev2|';")
+sk = swap(sk, "const STORE='tm-tok-v2|';", "const STORE='tm-tok-dev3|';")
+# and the device never cuts a blob out of its background. Its tokens are drawn straight onto the plain backdrop they are blended over
+# (window.TM_TOKEN, set by the device's look table; plainShot() lives in device.src.html). TM_TOKEN joins the token's cache key.
+sk = swap(sk, "L.setAxes(P.axes);L.setAppearance(P.appearance);L.setRotation(P.yaw,P.pitch,P.roll);\n    const g=document.createElement('canvas')",
+          "const TT=window.TM_TOKEN;L.setAxes(P.axes);L.setAppearance(TT?{...P.appearance,...TT.ap}:P.appearance);L.setRotation(P.yaw,P.pitch,P.roll);\n    const g=document.createElement('canvas')")
+sk = swap(sk, "let out=gx.createImageData(N,N),box=L.lookName()==='lab'?labLinear(L,N,gx,out):null;", "let out=gx.createImageData(N,N),box=TT?plainShot(L,N,gx,out,TT):L.lookName()==='lab'?labLinear(L,N,gx,out):null;")
+sk = swap(sk, "const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');\n    const s=Math.min(Math.sqrt(N*N*.34/area)", "const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');if(box.fill){x.fillStyle=box.fill;x.fillRect(0,0,N,N)}\n    const s=Math.min(Math.sqrt(N*N*.34/area)")
+sk = swap(sk, "o.inner?1:'',window.TMLook?TMLook.sig():'lab'].join('|')}", "o.inner?1:'',window.TM_TOKEN?JSON.stringify(window.TM_TOKEN):'',window.TMLook?TMLook.sig():'lab'].join('|')}")
 # The English check-in sentence bank lives in device.src.html. It must keep the planner bank's shape:
 # same six indices, same number of sentences, same answer kind (two end labels or N options) and same reversals.
 def shape(text):
