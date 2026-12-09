@@ -319,8 +319,10 @@ const cache=new Map();
 /* the look is one setting for the whole site (matter-core TMLook): when it changes here or on another page, drop the drawn tokens and
    tell the page (event 'tm-look'), which draws its blobs again */
 if(window.TMLook)TMLook.on(()=>{cache.clear();document.dispatchEvent(new Event('tm-look'))});
+/* a type's base shape was picked or changed (here, in another tab, or read from the account): every blob of that type is drawn again */
+document.addEventListener('tm-axes',()=>{cache.clear();document.dispatchEvent(new Event('tm-look'))});
 const f2=v=>v==null||v===''?'-':(+v).toFixed(2);
-function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch),f2(o.roll),['w','a','t','u','o'].map(k=>o.mind?.[k]??'-').join(''),o.lab?labSig(o.lab):'',o.burden??'',o.inner?1:'',window.TMLook?TMLook.sig():'lab'].join('|')}
+function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch),f2(o.roll),['w','a','t','u','o'].map(k=>o.mind?.[k]??'-').join(''),o.lab?labSig(o.lab):'',window.TMBlob&&TMBlob.lock&&TMBlob.basePrim(o.axis||(o.lab&&o.lab.axis&&o.lab.axis.kind))||'',o.burden??'',o.inner?1:'',window.TMLook?TMLook.sig():'lab'].join('|')}
 const labSig=l=>{const t=JSON.stringify(l);let h=7;for(let i=0;i<t.length;i++)h=h*31+t.charCodeAt(i)|0;return 'L'+(h>>>0).toString(36)}
 function shapeURL(o,kit,size){size=size>300?512:R;
   const k=keyOf(o,kit)+'|'+size; if(cache.has(k)){const u=cache.get(k);cache.delete(k);cache.set(k,u);return u}
@@ -357,9 +359,17 @@ function liveMake(cls){try{const c=document.createElement('canvas'),p={L:null,cl
     p.L=new window.MatterRenderer(c,{onError:e=>{console.warn('live renderer lost',e);const i=LIVE.pool.indexOf(p);if(i>=0)LIVE.pool.splice(i,1)}});
     p.L.setMotion(true);p.L.quality=cls==='B'?64:48;p.L.geoKeep=12;p.base={...p.L.appearance};delete p.base.coreRich;delete p.base.coreRichAsk;return p}
   catch(e){console.warn('live renderer unavailable',e);return null}}
+/* The ground a live blob is drawn on. In the lab look on an app page the page stays light (the slot is the embossed tray), so the
+   renderer draws the blob straight onto the colour of whatever it sits on: the nearest background colour behind the canvas.
+   Nothing is cut out afterwards. Other looks and dark surfaces keep the renderer's own ground. */
+function liveGround(c,ts){if(c._gt&&ts-c._gt<1200)return c._g;c._gt=ts||1;c._g=null;
+  if((window.TMLook?TMLook.get().look:'lab')!=='lab')return null;
+  for(let el=c.parentElement;el;el=el.parentElement){const m=/rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[,/ ]+([\d.]+))?/.exec(getComputedStyle(el).backgroundColor||'');
+    if(m&&(m[4]===undefined||+m[4]>.5)){c._g='#'+[m[1],m[2],m[3]].map(v=>Math.round(+v).toString(16).padStart(2,'0')).join('');break}}
+  return c._g}
 function liveSet(p,k,id){const e=LIVE.reg.get(id);if(!e)return false;const P=e.P||(e.P=window.TMBlob.of(e.o,e.kit,true));
   p.L.setAxes(P.axes);p.L.setAppearance({...p.base,gradDots:null,lookJ:null,inner:null,burden:null,...P.appearance,coreRich:P.appearance.coreRich??null});p.L.setRotation(P.yaw,P.pitch,P.roll);
-  p.k=k;p.ph=(parseInt(id.slice(1,5),36)||0)%997/97;return true}
+  p.k=k;p.g=undefined;p.own=P.appearance.background||'dark';p.ph=(parseInt(id.slice(1,5),36)||0)%997/97;return true}
 function liveTick(ts){LIVE.raf=requestAnimationFrame(liveTick);if(document.hidden)return;
   const cs=document.querySelectorAll('canvas.tml');if(!cs.length)return;LIVE.frame++;
   const dpr=Math.min(window.devicePixelRatio||1,3),vis=[],want=new Set(),z=LIVE_Z[window.TMLook?TMLook.get().look:'lab']||1.3;
@@ -377,6 +387,7 @@ function liveTick(ts){LIVE.raf=requestAnimationFrame(liveTick);if(document.hidde
         if(!p){if(c._tml&&ts-LIVE.turn<700)continue;p=mine.sort((a,b)=>a.since-b.since)[0];LIVE.turn=ts}}
       if(!liveSet(p,k,id))continue;p.since=ts;costly=1}
     const cw=c.width,ch=c.height,cap=cls==='B'?760:256,f=Math.min(1,cap/(Math.max(cw,ch)*z)),W=Math.max(8,Math.round(cw*z*f)),H=Math.max(8,Math.round(ch*z*f));
+    {const g=liveGround(c,ts)||p.own;if(p.g!==g){p.L.setAppearance({background:g});p.g=g;p.frame=-1}}
     if(p.frame!==LIVE.frame){if(p.W!==W||p.H!==H){p.L.setSize(W,H,1);p.W=W;p.H=H}p.L.setTime(ts/1000+p.ph);p.L.render();p.frame=LIVE.frame;p.at=ts}
     const sw=p.W/z,sh=p.H/z;c.getContext('2d').drawImage(p.L.canvas,(p.W-sw)/2,(p.H-sh)/2,sw,sh,0,0,cw,ch);c._tml=2;
     if(LIVE.snap.get(id)!==c){LIVE.snap.delete(id);LIVE.snap.set(id,c);if(LIVE.snap.size>90)LIVE.snap.delete(LIVE.snap.keys().next().value)}}}

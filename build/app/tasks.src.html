@@ -91,7 +91,7 @@ const axCol=id=>nearestCol(hexOfHue(axOf(id).h));
 const color=t=>PAL[S.pal][t.col??0];
 const shapeURL=o=>SK.url(o,S.kit);
 function iconOf(t,size,extra=''){
- const o={shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||(t.lab?null:color(t)),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch,roll:t.roll,mind:t.mind,lab:t.lab||null};
+ const o={shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||(t.lab?null:color(t)),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch,roll:t.roll,mind:t.mind,lab:t.lab||null,axis:t.axis};
  /* drawn live where it sits by the lab's renderer (SK.live): no cut-out picture, no page-side blur on top */
  return SK.live(o,S.kit,size,{cls:'ico '+extra,alt:(SH[t.shape]||{}).ko||''})}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -373,7 +373,7 @@ let uid;
 async function onAccount(){const id=window.Clerk?.user?.id||null;if(id===uid)return;uid=id;
  if(!id){S.acct='out';S.plan=guestPlan();loadGuest();draw();loadLabs();return}
  const j=await api('GET');if(uid!==id)return;if(!j){S.acct='out';loadGuest();draw();return}
- S.acct='in';S.plan=j.state||null;S.kit=j.prefs?.kit||S.kit;S.pal=j.prefs?.pal||S.pal;
+ S.acct='in';S.plan=j.state||null;S.kit=j.prefs?.kit||S.kit;S.pal=j.prefs?.pal||S.pal;if(window.TMBlob&&TMBlob.setPicks&&j.prefs?.shapes)TMBlob.setPicks(j.prefs.shapes);
  S.tasks=(j.tasks||[]).map(t=>({...t})).sort((a,b)=>b.at-a.at);
  if(S.draft&&!axList().some(a=>a.id===S.draft.axis))S.draft.axis=axList()[0].id;draw();loadLabs()}
 function guestPlan(){try{const p=JSON.parse(localStorage.getItem('tm-plan-axes')||'null');return p&&Array.isArray(p.axes)?p:null}catch(_){return null}}
