@@ -109,6 +109,9 @@ a{color:var(--ac)}
 <aside>
 <h1 data-ko="원형 기기 프로토타입">Round device prototype</h1>
 <p data-ko="책상 위 원형 화면에서 하루를 한 바퀴 보내 보는 시험판이에요. 터치만 써요. 화면 안을 손가락이나 마우스로 조작해요.">A trial of spending one day on a round desk display. Touch only: use a finger or the mouse inside the screen.</p>
+<div id="acctbox" hidden><h2 data-ko="계정">Account</h2>
+<div class="seg" id="acct"></div>
+<p class="note" id="acctnote"></p></div>
 <div hidden><div class="seg" id="homes"></div><p class="note" id="homenote"></p><div class="seg" id="works"></div><p class="note" id="worknote"></p></div>
 <h2 data-ko="착수 모션 (A로 정함, 나머지는 비교용)">Start motion (A is chosen; the others are for comparison)</h2>
 <div class="seg" id="fxs"></div>
@@ -321,7 +324,8 @@ const AXES={project:{label:'Project',ko:'프로젝트',shape:'peanut',h:224},wee
 /* An axis (a task type) shows as its base primitive: the one the person picked for that type in the lab (kept in this browser under AX_KEY), or the lab's default. */
 const AX_KEY='task-matter:axis-shapes:v1',AX_OK=['blob','box','ring','pillar','capsule','gem','stack','flower','frame','coil'],AX_DEF={project:'box',weekly:'ring',chores:'blob',classes:'capsule'};
 const axPick=()=>{try{const v=JSON.parse(localStorage.getItem(AX_KEY)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}};let AXP=axPick();
-const axPrim=k=>AX_OK.includes(AXP[k])?AXP[k]:AX_DEF[k]||'blob';
+const axPrim=k=>{const b=window.TMBlob&&TMBlob.basePrim&&TMBlob.basePrim(k);return b||(AX_OK.includes(AXP[k])?AXP[k]:AX_DEF[k]||'blob')};
+const axSet=m=>{if(!m||typeof m!=='object')return;if(window.TMBlob&&TMBlob.setPicks){TMBlob.setPicks(m);return}let ch=false;for(const[k,v]of Object.entries(m))if(AX_OK.includes(v)&&AXP[k]!==v){AXP[k]=v;ch=true}if(ch){liveKey='';try{render()}catch(e){}}};
 const SUBS={project:[{id:'thesis',label:'Thesis',ko:'논문',h:222},{id:'port',label:'Portfolio',ko:'포트폴리오',h:194},{id:'side',label:'Side app',ko:'사이드 앱',h:258}],
  weekly:[{id:'review',label:'Review',ko:'회고',h:14},{id:'mail',label:'Mail',ko:'연락',h:34},{id:'plan',label:'Plan',ko:'계획',h:52}],
  chores:[{id:'laundry',label:'Laundry',ko:'빨래',h:142},{id:'clean',label:'Cleaning',ko:'청소',h:166},{id:'shop',label:'Shopping',ko:'장보기',h:188}],
@@ -344,19 +348,27 @@ const coreOf=b=>KINDS[Math.min(5,Math.floor(Math.max(0,+b||0)*6))];
 const szOf=t=>150+170*(1-Math.exp(-t.min/40));
 const short=(s,n)=>{n=n||L(22,14);return s.length>n?s.slice(0,n-1)+'…':s};
 const nm=t=>t.ko?L(t.name,t.ko):t.name,lb=o=>L(o.label,o.ko);
-function guestTasks(){try{const g=JSON.parse(localStorage.getItem('tm-guest-tasks')||'null');if(!g||!Array.isArray(g.tasks))return [];
- return g.tasks.filter(t=>t&&SK.SH[t.shape]&&(!t.status||t.status==='open')).slice(0,8).map((t,i)=>({id:'g'+(t.id||i),name:String(t.name||L('Task','할 일')),axis:AXES[t.axis]?t.axis:'project',proj:null,min:Math.max(5,+t.mins||25),burden:.5,mine:true,
-  icon:{shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||(t.lab?null:SK.PAL.vivid[t.col|0]||SK.PAL.vivid[0]),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch,roll:t.roll,lab:t.lab||null}}))}catch(e){return []}}
-const TASKS=[...guestTasks(),...SAMPLE];
+/* The heap is the person's own tasks: the signed-in account's (made in the lab or on /tasks, read from /api/planner; see the
+   account block near the end), otherwise the ones made in this browser as a guest; the samples only stand in when there are none.
+   No cap on how many are read; how many the heap can draw at once is the heap's own limit. */
+const mapTask=(t,i)=>({id:'g'+(t.id||i),name:String(t.name||L('Task','할 일')),axis:AXES[t.axis]?t.axis:'project',proj:null,min:Math.max(5,+t.mins||25),burden:.5,mine:true,
+  icon:{shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||(t.lab?null:SK.PAL.vivid[t.col|0]||SK.PAL.vivid[0]),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch,roll:t.roll,lab:t.lab||null}});
+const openOwn=list=>(Array.isArray(list)?list:[]).filter(t=>t&&SK.SH[t.shape]&&(!t.status||t.status==='open')).map(mapTask);
+function guestTasks(){try{const g=JSON.parse(localStorage.getItem('tm-guest-tasks')||'null');return g?openOwn(g.tasks):[]}catch(e){return []}}
+const TASKS=[];let TASK_SRC='sample',TASK_SIG='';
+function setTasks(own,src){const list=own.length?own:SAMPLE,sig=JSON.stringify(list.map(t=>[t.id,t.name,t.min,t.axis,t.icon||0]));TASK_SRC=own.length?src:'sample';
+ if(sig===TASK_SIG)return false;TASK_SIG=sig;TASKS.splice(0,TASKS.length,...list);return true}
+setTasks(guestTasks(),'guest');
 const byId=id=>TASKS.find(t=>t.id===id);
 function iconOf(t){if(t.icon)return t.icon;const sub=(SUBS[t.axis]||[]).find(p=>p.id===t.proj),h=sub?sub.h:AXES[t.axis].h;
  /* clear glass shell in the axis' shape; the two colours are the project hue and the task's second hue; inner:1 sends the five values to the inside */
  return {shape:axPrim(t.axis),pa:.5,pb:.5,hex:hsl2hex(h,72,54),hex2:hsl2hex(t.h2??(h+40)%360,74,56),surf:'glass',core:coreOf(t.burden),grow:.5,mind:t.mind,inner:1}}
 
 /* a handle for test scripts and design sheets: lets them render any task's blob on a chosen ground */
-/* the axis itself, as a plain glossy primitive in the axis' colour (no inside: it is a type, not a task) */
-const axTok=k=>({id:'ax:'+k,axis:k,icon:{shape:axPrim(k),pa:.5,pb:.5,hex:hsl2hex(AXES[k].h,74,60),hex2:hsl2hex((AXES[k].h+28)%360,76,62)}});
-window.TMDEV={SK,iconOf,get tasks(){return TASKS}};
+/* the axis itself: its plain smooth base primitive in the axis' colour (no inside: it is a type, the reference task blobs are read against).
+   When matter-core carries TMBlob.axisBlob the device draws that one; until then it draws the same primitive itself. */
+const axTok=k=>({id:'ax:'+k,axis:k,proj:null,burden:.5,icon:window.TMBlob&&TMBlob.axisBlob?TMBlob.axisBlob(k,hsl2hex(AXES[k].h,62,66)):{shape:axPrim(k),pa:.5,pb:.5,hex:hsl2hex(AXES[k].h,74,60),hex2:hsl2hex((AXES[k].h+28)%360,76,62)}});
+window.TMDEV={SK,iconOf,get tasks(){return TASKS},get source(){return TASK_SRC}};
 /* render once per value set; data URLs become short blob URLs so redraws stay cheap */
 const IMG=new Map();
 function img(t,size){const o=iconOf(t),k=JSON.stringify(o)+'|'+size;if(IMG.has(k))return IMG.get(k);let u='';
@@ -523,7 +535,7 @@ function wedges(labels,sel,act,o={}){const n=labels.length,tot=o.tot||(n>=5?146:
  return s+labels.map((l,i)=>{const a1=start-i*sp,a0=a1-sp,m=(a0+a1)/2,[x,y]=P(m,rm),k=n>1?i/(n-1):1,ink=o.marks?PAL.on:k>.5?PAL.on:PAL.tx;
   HITS.push({seg:1,r0:r0-10,r1:400,a0,a1,act:()=>act(i)});
   if(/^\d$/.test(l))return T(x,y+15,42,l,ink,W().big,NUM);
-  const ko=/[가-힣]/.test(l),lines=wrap(l,ko?5:n>=4?7:10).slice(0,2),sz=ko?(n>=4?28:33):(n>=4?27:31);
+  const ko=/[가-힣]/.test(l),lines=wrap(l,ko?5:n>=4?7:10).slice(0,2),sz0=ko?(n>=4?28:33):(n>=4?27:31),lean=Math.abs(x-C)/rm,room=Math.min(sp*rm*.01745,lean>.3?wd/lean:999)-18,sz=Math.min(sz0,Math.max(18,room/(Math.max(...lines.map(t=>t.length))*(ko?1.02:.6))));
   return lines.map((t,j)=>T(x,y+sz*.36+(j-(lines.length-1)/2)*sz*1.12,sz,t,ink,W().ttl,'class="ttl"')).join('')}).join('')}
 /* a smaller button, and a small label on a coloured tag */
 const pill=(x,y,w,h,label,act,o={})=>{HITS.push({rect:1,x:x-8,y:y-8,w:w+16,h:h+16,act});const z=o.size||28;return glass(x,y,w,h)+T(x+w/2,y+h/2+z*.36,z,label,o.ink||PAL.tx,W().ttl,'class="ttl"')};
@@ -770,6 +782,7 @@ function applyLang(){document.documentElement.lang=LANG;document.title=L('Task M
 function setLang(l,tell){if(l!=='ko'&&l!=='en')return;LANG=l;if(tell){try{if(window.TMLang)window.TMLang.set(l);else{localStorage.setItem('tm-lang',l);document.dispatchEvent(new CustomEvent('tm-lang',{detail:l}))}}catch(e){}}applyLang();render()}
 document.addEventListener('tm-lang',e=>{const l=(e.detail&&e.detail.lang)||e.detail||getLang();if(l&&l!==LANG)setLang(l)});
 addEventListener('storage',e=>{if(e.key==='tm-lang'&&e.newValue&&e.newValue!==LANG)setLang(e.newValue);if(e.key===AX_KEY){AXP=axPick();liveKey='';render()}});
+document.addEventListener('tm-axes',()=>{liveKey='';render()});
 function setFont(k){if(!FONTS[k])return;FKEY=k;try{localStorage.setItem('tm-device-font2',k)}catch(e){}applyFont();render()}
 function setHome(k){if(!HOMES[k]||FX)return;HOME=k;try{localStorage.setItem('tm-device-home2',k)}catch(e){}if(S.scr==='pick'&&k==='a')S.scr='home';liveKey='';wake();render()}
 function setWork(k){if(!WORKS[k])return;WORK=k;try{localStorage.setItem('tm-device-work',k)}catch(e){}liveKey='';wake();render()}
@@ -782,7 +795,7 @@ function side(){
  document.getElementById('fontnote').textContent=F().note[LANG==='ko'?1:0];
  document.getElementById('where').textContent=SCR[S.scr].where[LANG==='ko'?1:0];
  document.getElementById('stages').innerHTML=[1,2,3,4,5].map(i=>`<button data-s="${i}" class="${i===S.stage?'on':''}" aria-pressed="${i===S.stage}">${i}</button>`).join('');
- document.getElementById('log').innerHTML=S.log.length?S.log.map(([t,k,v])=>`<li>${esc(t)} <b>${esc(k)}</b> ${esc(v)}</li>`).join(''):`<li>${L('Nothing yet','아직 없음')}</li>`}
+ document.getElementById('log').innerHTML=S.log.length?S.log.map(([t,k,v])=>`<li>${esc(t)} <b>${esc(k)}</b> ${esc(v)}</li>`).join(''):`<li>${L('Nothing yet','아직 없음')}</li>`;paintAcct()}
 let toastT=0;function toast(m){document.getElementById('tt').textContent=m;document.getElementById('tr').setAttribute('fill',PAL.ac);document.getElementById('tt').setAttribute('fill',PAL.on);const w=Math.min(600,m.length*(/[\uac00-\ud7a3]/.test(m)?25:13.5)+70);const r=document.getElementById('tr');r.setAttribute('width',w);r.setAttribute('x',400-w/2);document.getElementById('toast').setAttribute('opacity','1');clearTimeout(toastT);toastT=setTimeout(()=>document.getElementById('toast').setAttribute('opacity','0'),2600)}
 const lpEl=document.getElementById('lp');const lpStart=()=>{lpEl.classList.remove('on');void lpEl.getBoundingClientRect();lpEl.classList.add('on')};const lpReset=()=>lpEl.classList.remove('on');
 
@@ -834,10 +847,42 @@ setInterval(()=>{const now=performance.now(),dt=now-prev;prev=now;
  const m=new Date().getMinutes();if(S.scr==='home'&&m!==idleMin&&!DRAG&&!FX){idleMin=m;render()}
 
  if(Math.random()<.05)save()},200);
+/* ---------- account: signed in, the heap is made of the account's tasks ----------
+   Same sign-in as the lab and the app (Clerk). The device only reads: GET /api/planner?tasks=1 gives the tasks in the same form
+   as this browser's guest ones, a lab-made one with its lab values (drawn exactly as made). It asks again once a minute and
+   when the page comes back to the front, so a shape saved in the lab shows up without a reload. */
+const ACCT={clerk:null,user:null,n:null,err:false};
+function paintAcct(){const box=document.getElementById('acctbox');if(!box)return;box.hidden=!ACCT.clerk;if(!ACCT.clerk)return;
+ document.getElementById('acct').innerHTML=ACCT.user?`<button data-acct="out">${L('Sign out','로그아웃')}</button>`:`<button data-acct="in" class="on">${L('Sign in','로그인')}</button>`;
+ document.getElementById('acctnote').textContent=!ACCT.user?L('Signed in, the heap is made of the tasks in your account, including the shapes you made in the lab. Signed out, it uses the ones made in this browser.','로그인하면 계정에 있는 할 일로 무더기를 만들어요. 랩에서 만든 모양도 포함돼요. 로그인 전에는 이 브라우저에서 만든 것을 써요.')
+  :ACCT.err?L('Could not read your account just now. Trying again in a minute.','방금 계정을 읽지 못했어요. 1분 뒤에 다시 해 볼게요.')
+  :ACCT.n===null?L('Reading your account…','계정을 읽는 중…')
+  :TASK_SRC==='account'?L(`Signed in. The heap is your account's ${TASKS.length} open task${TASKS.length===1?'':'s'}.`,`로그인됨. 무더기는 계정의 열린 할 일 ${TASKS.length}개예요.`)
+  :L('Signed in. No open tasks in your account yet, so samples are shown. Save a shape in the lab while signed in and it appears here.','로그인됨. 계정에 열린 할 일이 아직 없어서 예시를 보여 줘요. 로그인한 채 랩에서 모양을 저장하면 여기에 나타나요.')}
+function retask(own,src){if(setTasks(own,src)&&!DRAG&&!FX)render()}
+async function acctTasks(){if(!ACCT.user)return;let tk=null;try{tk=await ACCT.clerk.session.getToken()}catch(_){}
+ try{if(!tk)throw 0;const r=await fetch('/api/planner?tasks=1',{headers:{Authorization:'Bearer '+tk}});if(!r.ok)throw 0;const j=await r.json();if(!ACCT.user)return;
+  ACCT.err=false;ACCT.n=(j.tasks||[]).length;if(j.prefs&&j.prefs.shapes)axSet(j.prefs.shapes);retask(openOwn(j.tasks),'account')}catch(_){ACCT.err=true}
+ paintAcct()}
+function acctChange(){const id=ACCT.clerk&&ACCT.clerk.user?ACCT.clerk.user.id:null,was=ACCT.user&&ACCT.user.id;ACCT.user=id?{id}:null;
+ if(id!==was){ACCT.n=null;ACCT.err=false;if(id)acctTasks();else retask(guestTasks(),'guest')}paintAcct()}
+async function acctInit(){if(location.protocol==='file:')return;
+ try{const cfg=await (await fetch('/api/config')).json();if(!cfg.auth||!cfg.db||!cfg.clerkPublishableKey)return;
+  const pk=cfg.clerkPublishableKey,host=atob(pk.split('_')[2]||'').replace(/\$$/,'');if(!/^[a-z0-9.-]+$/i.test(host))return;
+  const load=(src,at={})=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.async=true;e.crossOrigin='anonymous';for(const[k,v]of Object.entries(at))e.setAttribute(k,v);e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+  /* Clerk Core 3: the UI bundle first, then the SDK, and load() is handed the UI constructor (as on the lab and the planner) */
+  if(!window.Clerk){await load('https://'+host+'/npm/@clerk/ui@1/dist/ui.browser.js');await load('https://'+host+'/npm/@clerk/clerk-js@6/dist/clerk.browser.js',{'data-clerk-publishable-key':pk})}
+  const C=window.Clerk;if(!C)return;if(!C.loaded)await C.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});
+  ACCT.clerk=C;acctChange();C.addListener(()=>acctChange())}catch(e){console.info('account:',e&&e.message)}}
+document.getElementById('acct').addEventListener('click',e=>{const b=e.target.closest('button[data-acct]');if(!b||!ACCT.clerk)return;if(b.dataset.acct==='in')ACCT.clerk.openSignIn({});else ACCT.clerk.signOut()});
+setInterval(()=>{if(ACCT.user&&document.visibilityState==='visible')acctTasks()},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(ACCT.user)acctTasks();else retask(guestTasks(),'guest')}});
+addEventListener('storage',e=>{if(e.key==='tm-guest-tasks'&&!ACCT.user)retask(guestTasks(),'guest')});
 applyTheme();
 applyLang();
 applyNumFont();
 render();
+acctInit();
 </script>
 </body>
 </html>

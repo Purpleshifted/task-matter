@@ -16,7 +16,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 header{display:flex;justify-content:space-between;align-items:baseline}
 header b{font-size:15px;font-weight:600;letter-spacing:-.01em}
 header span{font-size:13px;color:var(--mute)}
-.chip{align-self:flex-start;margin-top:14px;display:inline-flex;gap:8px;align-items:center;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:none;color:#c9ccd3;font:600 13px Pretendard,system-ui,sans-serif;cursor:pointer}
+.chip{text-decoration:none;align-self:flex-start;margin-top:14px;display:inline-flex;gap:8px;align-items:center;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:none;color:#c9ccd3;font:600 13px Pretendard,system-ui,sans-serif;cursor:pointer}
 .chip i{width:8px;height:8px;border-radius:50%;background:#d9ff6a}
 .stage{position:relative;width:100%;aspect-ratio:1;margin:8px auto 0;max-width:420px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .stage::before{content:"";position:absolute;inset:6%;border-radius:50%;background:radial-gradient(closest-side,#ffffff12,#0000)}
@@ -40,7 +40,7 @@ header span{font-size:13px;color:var(--mute)}
 <body>
 <main class="app">
   <header><b>Task Matter</b><span id="date"></span></header>
-  <button class="chip" type="button"><i></i>오늘 상태 아직 · 30초</button>
+  <a class="chip" href="/planner#app"><i></i>오늘 상태 아직 · 30초</a>
   <div class="stage" id="stage" role="button" tabindex="0" aria-label="다음 할 일 보기">
     <div class="floor"></div>
     <canvas id="c0" width="512" height="512"></canvas>
@@ -49,16 +49,16 @@ header span{font-size:13px;color:var(--mute)}
   <div class="under">
     <div id="idle">
       <div class="k">오늘은 무엇이 될까</div>
-      <div class="t">할 일 6 · 3시간 5분</div>
+      <div class="t" id="sum">할 일 6 · 3시간 5분</div>
       <div class="btns"><button class="btn solid" id="go" type="button">다음 할 일 보기</button></div>
     </div>
     <div id="done" hidden>
       <div class="k" id="dk">다음 · 90분</div>
       <div class="t" id="dt">논문 3장 초안</div>
-      <div class="btns"><a class="btn solid" href="/planner" style="display:grid;place-items:center;text-decoration:none">상자에 넣기</a><button class="btn ghost" id="again" type="button">다시 섞기</button></div>
+      <div class="btns"><a class="btn solid" href="/planner#app" style="display:grid;place-items:center;text-decoration:none">상자에 넣기</a><button class="btn ghost" id="again" type="button">다시 섞기</button></div>
     </div>
   </div>
-  <p class="note">시작 화면 시안 · 예시 할 일 · 덩어리는 랩 렌더러로 실시간으로 그려요</p>
+  <p class="note" id="note">예시 할 일이에요 · 할 일을 만들면 여기에 오늘 것이 나와요</p>
 </main>
 <script src="/matter-core.js"></script>
 <script>
@@ -68,19 +68,28 @@ const d=new Date();$('date').textContent=`${d.getMonth()+1}월 ${d.getDate()}일
 const STILL=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* shapes the blob passes through: the app's own shape kit names, colours and surfaces */
-const SHAPES=['capsule','arch','ring','coil','knot','peanut','cluster','ribbed','box','gem','cone','stack','twistbar','sparkle','burst','flower'];
+/* soft families only: no gem, cone, sparkle, burst or twistbar, so the morph never passes through sharp faces or points (Hesse) */
+const SHAPES=['capsule','arch','ring','coil','knot','peanut','cluster','ribbed','box','stack','flower','blob','pebble','pillar','link'];
 const PAL=['#3D5BD9','#2BB3E0','#2FC49E','#F08A24','#E0457B','#8A5CF0','#B9CE2E','#E5533D','#F2C230','#8FA2E8','#EE9FBB','#93DDC6'];
 const SURF=['plastic','pearl','cobalt','chrome','glass','jelly','velvet','flock','ceramic','obsidian','frost'];
 /* the example next task: what the blob settles into */
-const NEXT={name:'논문 3장 초안',mins:90,o:{shape:'peanut',pa:.55,pb:.6,hex:'#3D5BD9',hex2:'#8A5CF0',surf:'pearl',mind:{w:3,a:2,t:3,u:3,o:2}}};
+/* the app's own tasks on this browser (the ones /tasks keeps, lab-made shapes included); the example only when there are none */
+const MINE=(()=>{try{const g=JSON.parse(localStorage.getItem('tm-guest-tasks')||'null');return (g&&Array.isArray(g.tasks)?g.tasks:[]).filter(t=>t&&t.name&&t.shape&&(!t.status||t.status==='open'))}catch(_){return []}})();
+const KIT=(()=>{try{return JSON.parse(localStorage.getItem('tm-guest-tasks')||'null').kit||'gloss'}catch(_){return 'gloss'}})();
+const NEXT=MINE.length?{name:MINE[0].name,mins:Math.max(5,+MINE[0].mins||25),o:MINE[0]}:{name:'논문 3장 초안',mins:90,o:{shape:'peanut',pa:.55,pb:.6,hex:'#3D5BD9',hex2:'#8A5CF0',surf:'pearl',mind:{w:3,a:2,t:3,u:3,o:2}}};
+const shapeOf=o=>TMBlob.of?TMBlob.of(o,KIT):TMBlob.fromTask(o,KIT);
+const hm=m=>{const h=Math.floor(m/60),r=Math.round(m%60);return h?(r?`${h}시간 ${r}분`:`${h}시간`):`${r}분`};
+if(MINE.length){const tot=MINE.reduce((a,t)=>a+Math.max(5,+t.mins||25),0);$('sum').textContent=`할 일 ${MINE.length} · ${hm(tot)}`;$('note').textContent='이 브라우저에 있는 오늘 할 일이에요'}
 
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
 const CONT=['angularity','regularity','weight','pull','tension','urgency','cohesion','twist','bend','taper','stretch','facet','pa','pb'];
 let lastShape='';
 function randomTarget(){let s;do s=pick(SHAPES);while(s===lastShape);lastShape=s;
   const h=pick(PAL),two=Math.random()<.55;
-  return TMBlob.fromTask({shape:s,pa:rnd(.2,.8),pb:rnd(.2,.8),hex:h,hex2:two?pick(PAL):'',surf:pick(SURF),twist:Math.random()<.3?rnd(0,.7):0,
-    bend:Math.random()<.3?rnd(0,.6):0,mind:{w:rnd(0,4),a:rnd(0,4),t:rnd(0,3),u:rnd(0,4),o:rnd(1,4)}},'gloss')}
+  const P=TMBlob.fromTask({shape:s,pa:rnd(.2,.8),pb:s==='box'?rnd(.8,1):rnd(.2,.8),hex:h,hex2:two?pick(PAL):'',surf:pick(SURF),twist:Math.random()<.3?rnd(0,.7):0,
+    bend:Math.random()<.3?rnd(0,.6):0,mind:{w:rnd(0,4),a:rnd(0,4),t:rnd(0,1.2),u:rnd(0,4),o:rnd(1.5,4)}},'gloss');
+  /* keep every edge rounded: low angularity and tension, no facets */
+  P.axes.angularity=Math.min(P.axes.angularity,.2);P.axes.tension=Math.min(P.axes.tension,.3);P.axes.facet=0;return P}
 
 /* two renderers on two stacked canvases: a new shape family fades in on one while the other fades out, both still moving */
 const L=[0,1].map(i=>{const cv=$('c'+i);let R=null;
@@ -94,7 +103,7 @@ function paint(Lr,ax,ap,yaw,pitch,roll){const R=Lr.R;R.setAxes(ax);R.setAppearan
   const bg=R.scene&&R.scene.background;if(bg&&bg.isColor)bg.setRGB(0,0,0);R.setRotation(yaw,pitch,roll)}
 
 let cur=randomTarget(),from=null,to=null,seg0=0,SEG=3400,FADE=1300,front=0,mode='morph',lastGeo=0,yaw=0;
-function blend(t){const ax={...to.axes};for(const k of CONT)ax[k]=lerp(from.axes[k],to.axes[k],t);
+function blend(t){const ax={...to.axes};for(const k of CONT){const a=from.axes[k],b=to.axes[k];if(typeof a==='number'&&typeof b==='number')ax[k]=lerp(a,b,t)}
   const ap={...to.appearance,color:mixC(from.appearance.color,to.appearance.color,t),color2:to.appearance.color2?mixC(from.appearance.color2||from.appearance.color,to.appearance.color2,t):''};return {ax,ap}}
 function startSeg(target,now,dur){from=cur;to=target;seg0=now;SEG=dur;
   /* the back canvas takes the new family at the shape we are at now, then both move to the target while it fades in */
@@ -119,7 +128,7 @@ function frame(ts){const now=ts;
   requestAnimationFrame(frame)}
 function rest(){const F=L[front];F.R.quality=64;const P=to;paint(F,P.axes,P.appearance,P.yaw+yaw,P.pitch,P.roll);F.R.render();
   $('dk').textContent=`다음 · ${NEXT.mins}분`;$('dt').textContent=NEXT.name;$('idle').hidden=true;$('done').hidden=false}
-function settle(){if(mode!=='morph')return;mode='settle';startSeg(TMBlob.fromTask(NEXT.o,'gloss'),performance.now(),2200)}
+function settle(){if(mode!=='morph')return;mode='settle';startSeg(shapeOf(NEXT.o),performance.now(),2200)}
 function again(){L.forEach(l=>l.R.quality=24);$('done').hidden=true;$('idle').hidden=false;mode='morph';startSeg(randomTarget(),performance.now(),3400)}
 $('go').onclick=settle;$('again').onclick=again;
 $('stage').onclick=()=>mode==='morph'?settle():mode==='rest'?again():0;
