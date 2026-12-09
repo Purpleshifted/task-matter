@@ -196,6 +196,10 @@
     result.rough=typeof src.rough==='number'&&Number.isFinite(src.rough)?clamp(src.rough,0,1):null;
     result.color2=typeof src.color2==='string'&&/^#[0-9a-f]{6}$/i.test(src.color2)?src.color2.toLowerCase():'';
     /* what Jev read from the task for the flat looks (kept with the shape so the app and the device draw the same picture) */
+    /* gradient look: dots the person placed by hand on the stage (position, size, blur, colour for each), kept with the shape */
+    if(Array.isArray(src.gradDots)){const n3=(v,a,b,d)=>typeof v==='number'&&Number.isFinite(v)?Math.round(clamp(v,a,b)*1e3)/1e3:d,hx=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():'';
+      const D=src.gradDots.filter(d=>d&&typeof d==='object'&&hx(d.c)).slice(0,6).map(d=>({x:n3(d.x,-2.5,2.5,0),y:n3(d.y,-2.5,2.5,0),r:n3(d.r,.05,1.8,.4),s:n3(d.s,.004,1.4,.1),c:hx(d.c),...(hx(d.c2)?{c2:hx(d.c2)}:{}),dx:n3(d.dx,-3,3,0),dy:n3(d.dy,-3,3,0),a:n3(d.a,.3,3,1),f:n3(d.f,0,1,0)}));
+      if(D.length)result.gradDots=D;}
     const lj=src.lookJ&&typeof src.lookJ==='object'?src.lookJ.gradient:null;
     if(lj&&typeof lj==='object')result.lookJ={gradient:{comp:String(lj.comp||'').slice(0,12),dot:String(lj.dot||'').slice(0,12),apart:typeof lj.apart==='number'?clamp(lj.apart,0,1):null,colours:typeof lj.colours==='number'?clamp(lj.colours,0,1):null,...Object.fromEntries(['flow','link','haze'].filter(k=>typeof lj[k]==='number').map(k=>[k,clamp(lj[k],0,1)])),key:String(lj.key||'').slice(0,160)}};
     return result;
@@ -596,7 +600,9 @@
       const top=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0];if(top&&top[1]/W>=.5)k=top[0];SAVE_KIND=k;KIND_SET=true;TOUCH={};GUESSED=true;}
     state.mood=cleanMood(f.mood);state.axes=cleanAxes(f.axes);state.geo=cleanGeo(f.geo);state.geo.icon=Math.max(state.geo.icon||0,APP_ICON);if(state.geo.prim==='ring')state.geo.fold=0;
     try{state.appearance=cleanAppearance(f.appearance);}catch{state.appearance=cleanAppearance({...state.appearance,...f.appearance,palette:state.appearance.palette});}
-    state.preset=null;syncUI();invalidate();persist();setStep(2);
+    {const nb=p.neighbours.find(x=>x.s>=.55&&x.r.final&&x.r.final.appearance&&Array.isArray(x.r.final.appearance.gradDots));
+      if(nb){try{const d=cleanAppearance({...state.appearance,gradDots:nb.r.final.appearance.gradDots}).gradDots;if(d){state.appearance.gradDots=d;p.notes.push(T('그라데이션 점은 비슷한 내 기록의 배치에서 시작','gradient dots start from your record of a similar task'));}}catch{}}}
+    GE.sel=null;state.preset=null;syncUI();invalidate();persist();setStep(2);
     const parts=[(note||'할일에 맞춰 전체를 제안했어요').replace(/[.。]?$/,'.')];if(p.notes.length)parts.push(p.notes.join(' · ')+'.');
     setAutoStatus('✦ '+parts.join(' ')+' 이제 살짝 다듬어 보세요.',true);
   }
@@ -982,7 +988,75 @@
     clearTimeout(lookJevTimer);lookJevTimer=setTimeout(async()=>{const j=await askJevLook(lk,key);if(!j||seq!==jevLookSeq)return;
       state.appearance.lookJ={[lk]:{...j.read,key:taskKey()}};if(j.colour){COLOUR=colourOf(j.colour,moodStrength());syncColour();}
       invalidate();persist();requestAnimationFrame(()=>paintLookRead(j));},700);}
-  function checkFamily(){if(!renderer||previewing)return;if(flatLook())return checkLookJev();lookJevKey='';const k=familyKey();if(k!==lastFamilyKey){lastFamilyKey=k;syncFamily();}}
+  /* ===== gradient look: the dots are moved by hand on the stage (Hesse 2026-12-09: "드래그해서 움직여서 조정하는 식") =====
+     The picture starts as the one worked out from the task. The first real change (a drag, a colour, a dot added or removed) turns
+     it into the person's own dots, state.appearance.gradDots: for each dot x y (centre, in dot-space units, y up), r (size), s (blur),
+     c (colour), plus dx dy a f carried over from the arrangement. They are saved with the shape, so the record, the app and the device
+     draw the same picture. "과업 따라 다시" drops them and the picture follows the task again. Sliders in the look panel that are
+     about the whole picture (grain, flow, sprayed edge, bleed inside a dot) still apply. */
+  const GE={sel:null,drag:null,svg:null,bar:null,sig:''};
+  const GRAD_SETS=[['#ff7bca','#8a6cff','#49cfd0'],['#ffd27a','#ff7a59','#7a3cff'],['#f6f1c9','#8fd3a8','#1f6f8b'],['#ffe1ef','#ff5f8f','#3b1f6b'],['#cfe9ff','#5b8cff','#1b1464'],['#fff3b0','#ffa24c','#d7263d'],['#e8f7ee','#3ddc97','#0b3954'],['#f3e8ff','#c77dff','#240046'],['#ffe5d9','#f28482','#355070'],['#e0fbfc','#98c1d9','#293241'],['#fdf0d5','#c1121f','#003049'],['#d8f3dc','#74c69d','#1b4332']];
+  const gradDots=()=>Array.isArray(state.appearance.gradDots)&&state.appearance.gradDots.length?state.appearance.gradDots:null;
+  const gradCur=()=>gradDots()||(renderer&&renderer.gradLayout&&renderer.gradLayout())||[];
+  function gradTake(){let D=gradDots();if(D)return D;const L=renderer&&renderer.gradLayout&&renderer.gradLayout();if(!L||!L.length)return null;state.appearance.gradDots=D=L.map(d=>({...d}));return D;}
+  function gradGeo(){const r=$('matter').getBoundingClientRect(),z=renderer&&renderer.gradDisc?renderer.gradDisc[2]:.255;return{W:r.width,H:r.height,k:z*r.height,left:r.left,top:r.top};}
+  const gradXY=(d,g)=>[g.W/2+d.x*g.k,g.H/2-d.y*g.k];
+  const gradMix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+  /* what is under the pointer: the selected dot's two handles first, then the front-most dot that holds the point */
+  function gradHit(D,g,px,py){const sd=GE.sel!=null&&D[GE.sel];
+    if(sd){const[X,Y]=gradXY(sd,g),rx=sd.r*(sd.a||1)*g.k,ry=sd.r*g.k,sk=sd.s*g.k;if(Math.hypot(px-(X+rx),py-Y)<13)return{i:GE.sel,part:'size'};if(Math.hypot(px-X,py-(Y-ry-Math.max(sk,14)))<13)return{i:GE.sel,part:'blur'};}
+    const inside=i=>{const d=D[i],[X,Y]=gradXY(d,g),rx=Math.max(d.r*(d.a||1)*g.k,16),ry=Math.max(d.r*g.k,16);return ((px-X)/rx)**2+((py-Y)/ry)**2<=1;};
+    for(let i=D.length-1;i>=0;i--)if(inside(i))return{i,part:'move',under:Array.from({length:i},(_,j)=>i-1-j).find(inside)};
+    return null;}
+  function gradInit(){if(GE.svg)return;const shell=$('canvas-shell');
+    const svg=GE.svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='grad-edit';svg.setAttribute('aria-hidden','true');shell.append(svg);
+    const bar=GE.bar=document.createElement('div');bar.id='grad-bar';bar.hidden=true;
+    bar.innerHTML=`<div class="gb-row"><div class="gb-dots" role="group"></div><span class="gb-sep"></span><label class="gb-btn gb-col"><input type="color" id="gb-colour"><span></span></label><button type="button" class="gb-btn" data-g="up"></button><button type="button" class="gb-btn" data-g="down"></button><button type="button" class="gb-btn" data-g="del"></button><span class="gb-sep"></span><button type="button" class="gb-btn" data-g="auto"></button></div><div class="gb-row gb-sets" role="group"></div><p class="gb-hint"></p>`;
+    shell.append(bar);
+    for(const st of GRAD_SETS){const b=document.createElement('button');b.type='button';b.className='gb-set';b.style.background=`linear-gradient(90deg,${st.join(',')})`;b.addEventListener('click',()=>{const D=gradTake();if(!D)return;const n=D.length;D.forEach((d,i)=>{const t=n>1?i/(n-1)*2:1;d.c=t<=1?gradMix(st[0],st[1],t):gradMix(st[1],st[2],t-1);delete d.c2;});changed();gradSync(true);});bar.querySelector('.gb-sets').append(b);}
+    bar.addEventListener('click',e=>{const b=e.target.closest('[data-g],[data-dot]');if(!b)return;
+      if(b.dataset.dot!=null){if(b.dataset.dot==='+'){const D=gradTake();if(!D||D.length>=6)return;const f=D[D.length-1],st=GRAD_SETS[D.length%GRAD_SETS.length];D.push({x:Math.round((f.x+.32)*1e3)/1e3,y:Math.round((f.y+.26)*1e3)/1e3,r:.3,s:.1,c:st[1],dx:0,dy:0,a:1,f:0});GE.sel=D.length-1;changed();}else GE.sel=+b.dataset.dot;return gradSync(true);}
+      const k=b.dataset.g;if(k==='auto'){delete state.appearance.gradDots;GE.sel=null;changed();return gradSync(true);}
+      const D=gradTake(),i=GE.sel;if(!D||i==null||!D[i])return;
+      if(k==='del'){if(D.length<2)return;D.splice(i,1);GE.sel=Math.min(i,D.length-1);}
+      else{const j=k==='up'?i+1:i-1;if(j<0||j>=D.length)return;[D[i],D[j]]=[D[j],D[i]];GE.sel=j;}
+      changed();gradSync(true);});
+    const ci=bar.querySelector('#gb-colour');ci.addEventListener('input',()=>{const D=gradTake(),d=D&&D[GE.sel];if(!d)return;d.c=ci.value.toLowerCase();delete d.c2;invalidate();gradSync(true);});ci.addEventListener('change',()=>changed());
+    svg.addEventListener('pointerdown',e=>{if(e.button)return;const g=gradGeo(),px=e.clientX-g.left,py=e.clientY-g.top,h=gradHit(gradCur(),g,px,py);
+      if(!h){GE.sel=null;return gradSync(true);}
+      GE.drag={part:h.part,x:px,y:py,moved:false,again:h.part==='move'&&GE.sel===h.i,under:h.under};GE.sel=h.i;svg.setPointerCapture(e.pointerId);e.preventDefault();gradSync(true);});
+    svg.addEventListener('pointermove',e=>{const dr=GE.drag,g=gradGeo(),px=e.clientX-g.left,py=e.clientY-g.top;
+      if(!dr){const h=gradHit(gradCur(),g,px,py);svg.style.cursor=h?(h.part==='move'?'grab':h.part==='size'?'ew-resize':'ns-resize'):'default';return;}
+      if(!dr.moved&&Math.hypot(px-dr.x,py-dr.y)<3)return;dr.moved=true;const D=gradTake(),d=D&&D[GE.sel];if(!d)return;const r3=v=>Math.round(v*1e3)/1e3,[X,Y]=gradXY(d,g);
+      if(dr.part==='move'){d.x=r3(clamp(d.x+(px-dr.x)/g.k,-2.2,2.2));d.y=r3(clamp(d.y-(py-dr.y)/g.k,-2.2,2.2));dr.x=px;dr.y=py;}
+      else if(dr.part==='size')d.r=r3(clamp(Math.hypot(px-X,py-Y)/g.k/(Math.abs(px-X)>Math.abs(py-Y)?d.a||1:1),.06,1.7));
+      else d.s=r3(clamp((Y-py)/g.k-d.r,.004,1.2));
+      invalidate();gradSync(true);});
+    const end=()=>{const dr=GE.drag;if(!dr)return;GE.drag=null;if(dr.moved)changed();else if(dr.again&&dr.under!=null)GE.sel=dr.under;gradSync(true);};
+    svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+    addEventListener('resize',()=>gradSync(true));}
+  /* draw the handles and the bar for the picture as it stands */
+  function gradSync(force){const on=!!flatLook()&&!IS_QA&&!!renderer;if(!on){if(GE.svg){GE.svg.style.display='none';GE.bar.hidden=true;}return;}
+    gradInit();const D=gradCur(),g=gradGeo(),mine=!!gradDots();if(GE.sel!=null&&!D[GE.sel])GE.sel=null;
+    const sig=JSON.stringify([D,GE.sel,g.W,g.H,g.k,mine,window.TMLang?TMLang.get():'']);if(!force&&sig===GE.sig)return;GE.sig=sig;
+    GE.svg.style.display='';GE.bar.hidden=false;GE.svg.setAttribute('viewBox',`0 0 ${g.W} ${g.H}`);let h='';
+    D.forEach((d,i)=>{const[X,Y]=gradXY(d,g),rx=d.r*(d.a||1)*g.k,ry=d.r*g.k,sel=i===GE.sel;
+      if(sel){const sk=d.s*g.k,by=Y-ry-Math.max(sk,14);h+=`<ellipse class="ge-blur" cx="${X}" cy="${Y}" rx="${rx+sk}" ry="${ry+sk}"/><ellipse class="ge-ring" cx="${X}" cy="${Y}" rx="${rx}" ry="${ry}"/><line class="ge-stem" x1="${X}" y1="${Y-ry}" x2="${X}" y2="${by}"/><circle class="ge-h" cx="${X+rx}" cy="${Y}" r="7"/><circle class="ge-h ge-hb" cx="${X}" cy="${by}" r="6"/>`;}
+      h+=`<circle class="ge-pip${sel?' on':''}" cx="${X}" cy="${Y}" r="${sel?6:4.5}" fill="${d.c}"/>`;});
+    GE.svg.innerHTML=h;
+    const box=GE.bar.querySelector('.gb-dots');box.innerHTML=D.map((d,i)=>`<button type="button" class="gb-dot" data-dot="${i}" aria-pressed="${i===GE.sel}" style="--c:${d.c}" aria-label="${T('점','Dot')} ${i+1}"></button>`).join('')+(D.length<6?`<button type="button" class="gb-dot gb-add" data-dot="+" aria-label="${T('점 더하기','Add a dot')}">+</button>`:'');
+    const has=GE.sel!=null,sd=has?D[GE.sel]:null,q=k=>GE.bar.querySelector(`[data-g="${k}"]`);GE.bar.dataset.sel=has?'1':'0';
+    const ci=GE.bar.querySelector('#gb-colour');if(sd&&document.activeElement!==ci)ci.value=sd.c;GE.bar.querySelector('.gb-col span').textContent=T('색','Colour');
+    q('up').textContent=T('앞으로','Forward');q('down').textContent=T('뒤로','Back');q('del').textContent=T('지우기','Remove');q('auto').textContent=T('과업 따라 다시','Follow the task again');q('auto').hidden=!mine;
+    q('up').disabled=!has||GE.sel>=D.length-1;q('down').disabled=!has||GE.sel<=0;q('del').disabled=!has||D.length<2;
+    GE.bar.querySelector('.gb-hint').textContent=has?T('가운데를 끌면 옮겨지고, 오른쪽 손잡이는 크기, 위쪽 손잡이는 흐림이에요.','Drag the middle to move it; the right handle is its size, the top handle its blur.'):T('점을 눌러 고르고, 끌어서 옮기세요. 아래 띠를 누르면 점들의 색이 한꺼번에 바뀌어요.','Tap a dot to pick it, drag to move it. A strip below recolours all the dots at once.');}
+  /* a few numbers that sum the picture up, saved beside the record: what is linked with the asked values later (not the raw coordinates) */
+  function gradSummary(){if(!flatLook()||!renderer)return null;const D=gradCur();if(!D.length)return null;const n=D.length,r2=v=>Math.round(v*100)/100,f=D[n-1];
+    let sp=0,c=0;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){sp+=Math.hypot(D[i].x-D[j].x,D[i].y-D[j].y);c++;}
+    const hue=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),M=Math.max(...v),m=Math.min(...v),d=M-m;if(d<.04)return null;const k=M===v[0]?((v[1]-v[2])/d)%6:M===v[1]?(v[2]-v[0])/d+2:(v[0]-v[1])/d+4;return (k*60+360)%360;},hs=D.map(d=>hue(d.c)).filter(v=>v!=null);
+    let hd=0;for(const a of hs)for(const b of hs)hd=Math.max(hd,Math.min(Math.abs(a-b),360-Math.abs(a-b)));
+    return{dots:n,spread:r2(c?sp/c:0),front:r2(f.r),off:r2(Math.hypot(f.x,f.y)),dir:Math.round(Math.atan2(f.y,f.x)*180/Math.PI),blur:r2(D.reduce((a,d)=>a+d.s,0)/n),colours:new Set(D.map(d=>d.c)).size,hues:Math.round(hd),byHand:!!gradDots()};}
+  function checkFamily(){if(!renderer||previewing)return;gradSync();if(flatLook())return checkLookJev();lookJevKey='';const k=familyKey();if(k!==lastFamilyKey){lastFamilyKey=k;syncFamily();}}
   function oldSyncFamily(){clearTimeout(familyTimer);familyTimer=setTimeout(()=>{const f=nameShape();if(!f)return;FAMILY=f;const el=$('family-chip');if(!el)return;
     el.dataset.band=f.band;el.querySelector('.fam-name').textContent=f.name;el.querySelector('.fam-p').textContent=(f.near?f.near+' ':'')+Math.round(f.p*100)+'%';
     el.title='어느 기본 도형으로 보이는지: '+f.probs.map(([k,p])=>primLabel(k)+' '+Math.round(p*100)+'%').join(' · ');},260);}
@@ -1000,7 +1074,7 @@
   function closeSave(){const d=$('save-dialog');d.close?d.close():d.removeAttribute('open');}
   function confirmSave(){
     const text=state.task.trim()||'이름 없는 과업',done=[];
-    if($('save-record').checked){const rec={id:(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,''),task:text,kind:SAVE_KIND,at:Date.now(),base:JSON.parse(JSON.stringify(baseFor(text))),final:snapshot(),touched:Object.fromEntries(TOUCH_KEYS.map(k=>[k,!!TOUCH[k]||!(GUESSED&&AUTO.base&&AUTO.base.task===text)])),thumb:grabThumb(128),family:(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:null;})()};
+    if($('save-record').checked){const rec={id:(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,''),task:text,kind:SAVE_KIND,at:Date.now(),base:JSON.parse(JSON.stringify(baseFor(text))),final:snapshot(),...(gradSummary()?{grad:gradSummary()}:{}),touched:Object.fromEntries(TOUCH_KEYS.map(k=>[k,!!TOUCH[k]||!(GUESSED&&AUTO.base&&AUTO.base.task===text)])),thumb:grabThumb(128),family:(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:null;})()};
       const i=RECORDS.findIndex(r=>r.task===text);if(i>=0){rec.id=RECORDS[i].id;RECORDS.splice(i,1);}RECORDS.unshift(rec);makeChip(rec.final).then(c=>{if(c){rec.chip=c;saveRecords();renderRecords();}}).catch(()=>{});if(RECORDS.length>REC_MAX)RECORDS.length=REC_MAX;if(saveRecords())done.push('내 기록');renderRecords();}
     if($('save-image').checked){exportPNG();done.push('이미지');}
     if($('save-json').checked){downloadBlob(new Blob([JSON.stringify({...serialise(),base:baseFor(text),savedAt:new Date().toISOString()},null,2)],{type:'application/json'}),filename()+'.json');done.push('데이터 파일');}

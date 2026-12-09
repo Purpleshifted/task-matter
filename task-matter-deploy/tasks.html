@@ -264,7 +264,6 @@ html[data-tm-look="chroma"] .box{background:transparent;box-shadow:inset 0 0 0 1
 html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) .box.over{box-shadow:inset 0 0 0 3px var(--accent)}
 /* chroma tokens carry a faint square of paper fibre with them: fade their edge so only the mark sits on the page's paper */
 html[data-tm-look="chroma"] :is(.pile img,.box img,.row img,img.ico){-webkit-mask-image:radial-gradient(circle,#000 50%,transparent 70%);mask-image:radial-gradient(circle,#000 50%,transparent 70%)}
-/* ===== end look ui ===== */
 
 /* ===== lab look: a dark stage wherever a blob sits (Hesse 2026-12-09). Text, buttons and cards keep the light page. =====
    --tm-stage is the lab stage's ground: near-black with a blue haze low on the left and a violet one high on the right. */
@@ -286,6 +285,7 @@ html[data-tm-look="lab"] .preview{background:var(--tm-floor),var(--tm-stage);box
 html[data-tm-look="lab"] .preview :is(.nm,.jev){color:#fff}
 html[data-tm-look="lab"] .preview :is(.vhint,.tl){color:rgba(255,255,255,.62)}
 html[data-tm-look="lab"] .labbox .lb{background:var(--tm-stage);color:#fff;box-shadow:var(--tm-rim)}
+/* ===== end look ui ===== */
 </style>
 </head>
 <body>
