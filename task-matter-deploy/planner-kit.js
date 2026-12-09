@@ -29,6 +29,9 @@
     tok(t, size, esc) { const r = t && pick(t.axis, t.name); if (!r) return null; const e = esc || escHTML;
       return `<img draggable="false" alt="${e(t.name)}" class="kit" title="${e(r.task)}" style="width:${size}px;height:${size}px;object-fit:contain" src="${r.thumb}">`; },
     axis(a) { const r = pick(a, ''); return r ? r.thumb : null; },
+    /* the record itself (task, final = the values the lab saved). The pages draw it live from `final`; the saved picture
+       (tok, axis above) sits on the lab's own dark ground and is no longer pasted into a page. */
+    rec(t) { return (t && pick(t.axis, t.name)) || null; },
     get state() { return { source: K.source, signedIn: !!K.user, kinds: K.kit ? Object.fromEntries(Object.entries(K.kit.kinds).map(([k, l]) => [k, l.length])) : {} }; },
   };
 
@@ -47,7 +50,7 @@
     for (const r of list.slice().sort((a, b) => (b.at || 0) - (a.at || 0))) {
       const thumb = r && typeof r.task === 'string' && (r.chip || r.thumb); if (!thumb || !/^data:image\//.test(thumb)) continue;
       const k = ['project', 'weekly', 'chores', 'classes'].includes(r.kind) ? r.kind : guessKind(r.task);
-      (kinds[k] ||= []); if (kinds[k].length < 6) kinds[k].push({ task: r.task, thumb, family: r.family?.name || null, at: r.at || null });
+      (kinds[k] ||= []); if (kinds[k].length < 6) kinds[k].push({ task: r.task, thumb, family: r.family?.name || null, at: r.at || null, final: r.final && r.final.geo ? r.final : null });
     }
     return Object.keys(kinds).length ? { v: 1, kinds } : null;
   }

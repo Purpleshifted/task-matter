@@ -354,7 +354,7 @@ function fallbackSVG(o){return 'data:image/svg+xml,'+encodeURIComponent(`<svg xm
    and big gets one of each. More blobs on screen than renderers: the rest take turns and hold their last picture in between.
    The framing is the lab's own, seen a little closer (LIVE_Z), since a 50px tile has no room for the lab's margins. */
 const LIVE={reg:new Map(),pool:[],snap:new Map(),raf:0,frame:0,turn:0,dead:false,img:new Map()};
-const LIVE_Z={lab:1.7,gradient:1.45},LIVE_MAX={S:6,B:2},LIVE_BIG=340;
+const LIVE_Z={lab:1.5,gradient:1.45},LIVE_MAX={S:6,B:2},LIVE_BIG=340;
 function liveMake(cls){try{const c=document.createElement('canvas'),p={L:null,cls,k:null,W:0,H:0,at:0,since:0,frame:-1,base:null};
     p.L=new window.MatterRenderer(c,{onError:e=>{console.warn('live renderer lost',e);const i=LIVE.pool.indexOf(p);if(i>=0)LIVE.pool.splice(i,1)}});
     p.L.setMotion(true);p.L.quality=cls==='B'?64:48;p.L.geoKeep=12;p.base={...p.L.appearance};delete p.base.coreRich;delete p.base.coreRichAsk;return p}
@@ -367,6 +367,16 @@ function liveGround(c,ts){if(c._gt&&ts-c._gt<1200)return c._g;c._gt=ts||1;c._g=n
   for(let el=c.parentElement;el;el=el.parentElement){const m=/rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[,/ ]+([\d.]+))?/.exec(getComputedStyle(el).backgroundColor||'');
     if(m&&(m[4]===undefined||+m[4]>.5)){c._g='#'+[m[1],m[2],m[3]].map(v=>Math.round(+v).toString(16).padStart(2,'0')).join('');break}}
   return c._g}
+/* On a page surface only the blob itself is put down. The renderer has just drawn the picture on the surface's colour (so glass bends that colour);
+   it then draws the same scene once more with no ground, which gives the blob's own coverage, and the picture is kept only where the blob is.
+   So there is no tile behind a blob and blobs that overlap in a pile do not cover each other with their canvases. Returns null when the renderer cannot. */
+function liveOnly(p,sw,sh){const L=p.L;if(typeof L.renderCover!=='function')return null;const w=Math.max(4,Math.round(sw)),h=Math.max(4,Math.round(sh)),sx=(p.W-sw)/2,sy=(p.H-sh)/2;
+  const o=p.o||(p.o=document.createElement('canvas')),m=p.m||(p.m=document.createElement('canvas'));if(o.width!==w||o.height!==h){o.width=m.width=w;o.height=m.height=h}
+  const ox=o.getContext('2d'),mx=m.getContext('2d',{willReadFrequently:true});
+  ox.globalCompositeOperation='copy';ox.drawImage(L.canvas,sx,sy,sw,sh,0,0,w,h);
+  if(!L.renderCover())return null;
+  mx.globalCompositeOperation='copy';mx.drawImage(L.canvas,sx,sy,sw,sh,0,0,w,h);const im=mx.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4)d[i+3]=d[i];
+  mx.putImageData(im,0,0);ox.globalCompositeOperation='destination-in';ox.drawImage(m,0,0);return o}
 function liveSet(p,k,id){const e=LIVE.reg.get(id);if(!e)return false;const P=e.P||(e.P=window.TMBlob.of(e.o,e.kit,true));
   p.L.setAxes(P.axes);p.L.setAppearance({...p.base,gradDots:null,lookJ:null,inner:null,burden:null,...P.appearance,coreRich:P.appearance.coreRich??null});p.L.setRotation(P.yaw,P.pitch,P.roll);
   p.k=k;p.g=undefined;p.own=P.appearance.background||'dark';p.ph=(parseInt(id.slice(1,5),36)||0)%997/97;return true}
@@ -388,8 +398,10 @@ function liveTick(ts){LIVE.raf=requestAnimationFrame(liveTick);if(document.hidde
       if(!liveSet(p,k,id))continue;p.since=ts;costly=1}
     const cw=c.width,ch=c.height,cap=cls==='B'?760:256,f=Math.min(1,cap/(Math.max(cw,ch)*z)),W=Math.max(8,Math.round(cw*z*f)),H=Math.max(8,Math.round(ch*z*f));
     {const g=liveGround(c,ts)||p.own;if(p.g!==g){p.L.setAppearance({background:g});p.g=g;p.frame=-1}}
-    if(p.frame!==LIVE.frame){if(p.W!==W||p.H!==H){p.L.setSize(W,H,1);p.W=W;p.H=H}p.L.setTime(ts/1000+p.ph);p.L.render();p.frame=LIVE.frame;p.at=ts}
-    const sw=p.W/z,sh=p.H/z;c.getContext('2d').drawImage(p.L.canvas,(p.W-sw)/2,(p.H-sh)/2,sw,sh,0,0,cw,ch);c._tml=2;
+    const sw=p.W/z,sh=p.H/z,x2=c.getContext('2d');
+    if(p.frame!==LIVE.frame){if(p.W!==W||p.H!==H){p.L.setSize(W,H,1);p.W=W;p.H=H}p.L.setTime(ts/1000+p.ph);p.L.render();p.out=p.g===p.own?null:liveOnly(p,sw,sh);p.frame=LIVE.frame;p.at=ts}
+    if(!p.out!==!c._only)c.classList.toggle('only',c._only=!!p.out);
+    if(p.out){x2.clearRect(0,0,cw,ch);x2.drawImage(p.out,0,0,cw,ch)}else x2.drawImage(p.L.canvas,(p.W-sw)/2,(p.H-sh)/2,sw,sh,0,0,cw,ch);c._tml=2;
     if(LIVE.snap.get(id)!==c){LIVE.snap.delete(id);LIVE.snap.set(id,c);if(LIVE.snap.size>90)LIVE.snap.delete(LIVE.snap.keys().next().value)}}}
 /* no WebGL for the lab renderer on this machine: the old drawn picture, once */
 function liveStill(c){const e=LIVE.reg.get(c.dataset.tml);c._tml=1;if(!e)return;const u=shapeURL(e.o,e.kit,256);if(!u)return;const im=new Image();im.onload=()=>{const x=c.getContext('2d'),s=Math.min(c.width,c.height);x.drawImage(im,(c.width-s)/2,(c.height-s)/2,s,s)};im.src=u}

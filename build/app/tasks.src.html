@@ -216,7 +216,7 @@ function sList(){const ax=axList(),closed=S.tasks.filter(t=>t.status&&t.status!=
  <div class="fab"><button data-act="new" aria-label="랩에서 할 일 모양 만들기">+</button></div>`}
 function labBox(){const L=pendingLabs();if(!L.length)return '';
  return `<div class="labbox"><div class="lb-h"><b>랩에서 만든 모양</b><span class="sub">${L.length}개 · 누르면 할 일로 가져와요</span>${L.length>1?'<button class="chip" data-act="labAll">모두</button>':''}</div>
- <div class="lb-row">${L.slice(0,16).map(r=>`<button class="lb" data-act="labImp" data-v="${esc(r.id)}" title="${esc(r.task)}"><img src="${r.chip||r.thumb?esc(r.chip||r.thumb):SK.url({...fromLab(r),hex:fromLab(r).hex||null},S.kit,256)}" alt=""><span>${esc(r.task)}</span></button>`).join('')}</div></div>`}
+ <div class="lb-row">${L.slice(0,16).map(r=>`<button class="lb" data-act="labImp" data-v="${esc(r.id)}" title="${esc(r.task)}">${iconOf(fromLab(r),54)}<span>${esc(r.task)}</span></button>`).join('')}</div></div>`}
 function sAdd(){const d=S.draft,nb=S.tasks.length?neighbours(d.text).filter(n=>n.s>.08):[];
  return `<div class="hd">${back('list')}<h2>할 일 추가</h2></div>
  <div class="scroll">
@@ -467,6 +467,6 @@ addEventListener('resize',fit);fit();
 S.acct='wait';loadGuest();draw();setTimeout(waitClerk,0);window.__ready=true;
 </script>
 <!-- shared account (Clerk) with the lab and the planner -->
-<script src="https://task-matter-psi.vercel.app/planner-kit.js" defer></script>
+<script src="/planner-kit.js" defer></script>
 </body>
 </html>
