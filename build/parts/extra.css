@@ -530,3 +530,10 @@ html[lang="en"] #assess-kinds[data-guess="1"]::after,html[lang="en"] .mood-axis[
 .axis-shapes[data-guess="1"] button[aria-checked="true"]{border-style:dashed;box-shadow:none}
 .axis-shapes[data-guess="1"]::after{content:"아직 안 골랐어요 · 추측";position:absolute;right:0;top:-24px;font-size:10.5px;font-weight:600;color:#7661bb;background:#efeaf9;border-radius:999px;padding:2px 8px}
 html[lang="en"] .axis-shapes[data-guess="1"]::after{content:"not picked yet · a guess"}
+/* a task stands on its type's base shape: the type buttons show that shape, and the primitive is no longer picked per task */
+.save-kinds button{display:inline-flex;align-items:center;gap:6px}
+.save-kinds button img{width:22px;height:22px;border-radius:7px;background:#0d0d15;display:block;margin-left:-5px}.save-kinds button img:not([src]){display:none}
+.prim-locked{margin:2px 0 8px;font-size:12.5px;color:#6b6280}
+#records-clear.is-armed{color:#b3261e;font-weight:700}
+/* lab look: only the geometry a task may move is shown (see lockPrim in app.js); the type's own values have no controls */
+body.axis-lock:not([data-look="gradient"]):not([data-look="sphere"]):not([data-look="chroma"]) :is(#geo-own,.geo-row:has(#geo-fold),.mood-axis:has(#geo-twist),.mood-axis:has(#geo-icon),#shape-section,.examples,#suggest-shape,.suggest-note,.partial-kinds [data-kind="shape"]){display:none!important}

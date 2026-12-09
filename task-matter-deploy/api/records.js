@@ -1,5 +1,5 @@
 // Task Matter — what the signed-in person made in the lab, kept in their account so the app and the device can draw it anywhere.
-// GET lists the records, POST saves one or many, DELETE ?id= removes one. Every query is scoped to the Clerk user id.
+// GET lists the records, POST saves one or many, DELETE ?id= removes one, DELETE ?all=1 removes all of them and their tasks. Every query is scoped to the Clerk user id.
 // A saved record also becomes a task in the same account (tm_tasks): the task that came from it is refreshed with the new shape
 // (name, type, progress stay); a record with no task yet gets one. So what is made in the lab shows on /tasks, /planner and
 // /device without opening /tasks in the same browser first. Signed out, the lab keeps everything in the browser as before.
@@ -61,6 +61,12 @@ export default async function handler(req, res) {
       return res.status(200).json({ saved: list.length, tasks });
     }
     if (req.method === 'DELETE') {
+      if (req.query?.all) {
+        // everything this person made in the lab, and the tasks that came from it; tasks typed elsewhere stay
+        const r = await q`DELETE FROM tm_records WHERE user_id = ${user} RETURNING id`;
+        const t = await q`DELETE FROM tm_tasks WHERE user_id = ${user} AND data->>'from' IS NOT NULL RETURNING id`;
+        return res.status(200).json({ deleted: 'all', records: r.length, tasks: t.length });
+      }
       const id = String(req.query?.id || '');
       if (!ID.test(id)) return res.status(400).json({ error: '지울 기록을 찾지 못했어요.' });
       await q`DELETE FROM tm_records WHERE user_id = ${user} AND id = ${id}`;

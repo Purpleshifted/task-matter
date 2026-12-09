@@ -246,9 +246,10 @@ function plainShot(L,N,gx,out,TT){const bg=L.scene.background,lab=L.lookName()==
  out.data.set(p);return x1<x0?null:{x0,y0,x1,y1,area,fill:`rgb(${k})`}}
 pickTheme();
 const KEYS=['a','b','c','d','e','f'];
-/* language: one site-wide setting (localStorage "tm-lang", shared with the lab and planner once they read it). The device starts in English. */
+/* language: the device is in English unless someone switches it here (its own setting, "tm-device-lang"); it does not follow the
+   lab's and app's site-wide language, which starts in Korean. */
 const QS=new URLSearchParams(location.search);
-const getLang=()=>{try{const v=window.TMLang?window.TMLang.get():localStorage.getItem('tm-lang');return v==='ko'||v==='en'?v:null}catch(e){return null}};
+const getLang=()=>{try{const v=localStorage.getItem('tm-device-lang');return v==='ko'||v==='en'?v:null}catch(e){return null}};
 let LANG=QS.get('lang')==='ko'||QS.get('lang')==='en'?QS.get('lang'):(getLang()||'en');
 const L=(en,ko)=>LANG==='ko'?ko:en;
 /* typefaces to choose from; each covers Korean and Latin. num = big numerals, cap = small captions. Files come from jsDelivr's npm mirror. */
@@ -330,17 +331,6 @@ const SUBS={project:[{id:'thesis',label:'Thesis',ko:'논문',h:222},{id:'port',l
  weekly:[{id:'review',label:'Review',ko:'회고',h:14},{id:'mail',label:'Mail',ko:'연락',h:34},{id:'plan',label:'Plan',ko:'계획',h:52}],
  chores:[{id:'laundry',label:'Laundry',ko:'빨래',h:142},{id:'clean',label:'Cleaning',ko:'청소',h:166},{id:'shop',label:'Shopping',ko:'장보기',h:188}],
  classes:[{id:'read',label:'Reading',ko:'읽기',h:300},{id:'assign',label:'Assignment',ko:'과제',h:324},{id:'exam',label:'Exam',ko:'시험',h:346}]};
-const SAMPLE=[
- {id:'a1',name:'Thesis ch. 3 draft',ko:'논문 3장 초안',axis:'project',proj:'thesis',min:90,burden:.88,h2:36,mind:{w:4,u:1,o:3}},
- {id:'a2',name:'Pick portfolio photos',ko:'포트폴리오 사진 고르기',axis:'project',proj:'port',min:45,burden:.42,h2:330,mind:{a:4,w:1}},
- {id:'a3',name:'One side-app bug',ko:'사이드 앱 버그 하나',axis:'project',proj:'side',min:30,burden:.58,h2:190,mind:{t:3,o:1}},
- {id:'b1',name:'Weekly review',ko:'주간 회고 쓰기',axis:'weekly',proj:'review',min:25,burden:.3,h2:262,mind:{w:1}},
- {id:'b2',name:'Reply to 3 emails',ko:'이메일 답장 3개',axis:'weekly',proj:'mail',min:20,burden:.72,h2:48,mind:{u:4,t:3}},
- {id:'c1',name:'Fold the laundry',ko:'빨래 개기',axis:'chores',proj:'laundry',min:15,burden:.06,h2:200,mind:{w:0,a:3}},
- {id:'c2',name:'Clean washer filter',ko:'세탁기 필터 청소',axis:'chores',proj:'clean',min:10,burden:.22,h2:228},
- {id:'d1',name:'Class reading',ko:'수업 읽기 자료',axis:'classes',proj:'read',min:40,burden:.62,h2:262,mind:{o:0}},
- {id:'d3',name:'Midterm review',ko:'중간고사 복습',axis:'classes',proj:'exam',min:50,burden:.8,h2:20,mind:{w:4,u:3}},
-];
 /* felt burden picks the kind of inside, light to heavy */
 const KINDS=['frost','smoke','thread','grains','marble','crystal'];
 const coreOf=b=>KINDS[Math.min(5,Math.floor(Math.max(0,+b||0)*6))];
@@ -352,9 +342,17 @@ const nm=t=>t.ko?L(t.name,t.ko):t.name,lb=o=>L(o.label,o.ko);
    account block near the end), otherwise the ones made in this browser as a guest; the samples only stand in when there are none.
    No cap on how many are read; how many the heap can draw at once is the heap's own limit. */
 const mapTask=(t,i)=>({id:'g'+(t.id||i),name:String(t.name||L('Task','할 일')),axis:AXES[t.axis]?t.axis:'project',proj:null,min:Math.max(5,+t.mins||25),burden:.5,mine:true,
-  icon:{shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||(t.lab?null:SK.PAL.vivid[t.col|0]||SK.PAL.vivid[0]),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch,roll:t.roll,lab:t.lab||null}});
+  icon:{shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||(t.lab?null:SK.PAL.vivid[t.col|0]||SK.PAL.vivid[0]),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch,roll:t.roll,lab:t.lab||null,axis:t.axis,mind:t.mind}});
 const openOwn=list=>(Array.isArray(list)?list:[]).filter(t=>t&&SK.SH[t.shape]&&(!t.status||t.status==='open')).map(mapTask);
 function guestTasks(){try{const g=JSON.parse(localStorage.getItem('tm-guest-tasks')||'null');return g?openOwn(g.tasks):[]}catch(e){return []}}
+/* When nobody's own tasks are here, the example person stands in (TMBlob.persona in matter-core: one made-up person's task types,
+   picked base shapes and tasks). Same data shape as anyone's own, so nothing on this page is drawn by hand. */
+/* on the device every task is its type's base shape, bent only by what was asked about it (TMBlob.lock) */
+if(window.TMBlob)TMBlob.lock=true;
+/* the example person's tasks keep the device's own material: clear gel on the type's primitive with the inside its felt burden gives
+   (the number behind is read through it). Tasks a person made in the lab keep the material they were made with. */
+const gelOf=p=>{const m=mapTask(p),w=p.lab&&p.lab.mood?+p.lab.mood.weight||0:.5;return {...m,burden:w,icon:{...m.icon,surf:'glass',core:coreOf(w),lab:p.lab?{...p.lab,appearance:{...p.lab.appearance,material:'glass'}}:null}}};
+const SAMPLE=((window.TMBlob&&TMBlob.persona&&TMBlob.persona.tasks)||[]).filter(p=>p.status==='open').map(p=>({...gelOf(p),id:p.id.slice(-2),name:p.en,ko:p.name,proj:p.proj,mine:false}));
 const TASKS=[];let TASK_SRC='sample',TASK_SIG='';
 function setTasks(own,src){const list=own.length?own:SAMPLE,sig=JSON.stringify(list.map(t=>[t.id,t.name,t.min,t.axis,t.icon||0]));TASK_SRC=own.length?src:'sample';
  if(sig===TASK_SIG)return false;TASK_SIG=sig;TASKS.splice(0,TASKS.length,...list);return true}
@@ -362,7 +360,7 @@ setTasks(guestTasks(),'guest');
 const byId=id=>TASKS.find(t=>t.id===id);
 function iconOf(t){if(t.icon)return t.icon;const sub=(SUBS[t.axis]||[]).find(p=>p.id===t.proj),h=sub?sub.h:AXES[t.axis].h;
  /* clear glass shell in the axis' shape; the two colours are the project hue and the task's second hue; inner:1 sends the five values to the inside */
- return {shape:axPrim(t.axis),pa:.5,pb:.5,hex:hsl2hex(h,72,54),hex2:hsl2hex(t.h2??(h+40)%360,74,56),surf:'glass',core:coreOf(t.burden),grow:.5,mind:t.mind,inner:1}}
+ return {axis:t.axis,shape:AXES[t.axis].shape,pa:.5,pb:.5,hex:hsl2hex(h,72,54),hex2:hsl2hex(t.h2??(h+40)%360,74,56),surf:'glass',core:coreOf(t.burden),grow:.5,mind:t.mind,inner:1}}
 
 /* a handle for test scripts and design sheets: lets them render any task's blob on a chosen ground */
 /* the axis itself: its plain smooth base primitive in the axis' colour (no inside: it is a type, the reference task blobs are read against).
@@ -779,9 +777,8 @@ function render(){if(!SCR[S.scr]||((S.scr==='start'||S.scr==='work'||S.scr==='ve
 function applyLang(){document.documentElement.lang=LANG;document.title=L('Task Matter round device','Task Matter 원형 기기');
  svg.setAttribute('aria-label',L('Round device screen. Arrow keys move the pile, Enter taps the centre, Esc goes back','원형 기기 화면. 화살표로 더미 넘기기, Enter로 가운데 누르기, Esc로 뒤로'));
  document.querySelectorAll('[data-ko]').forEach(e=>{if(e.dataset.en==null)e.dataset.en=e.textContent;e.textContent=LANG==='ko'?e.dataset.ko:e.dataset.en})}
-function setLang(l,tell){if(l!=='ko'&&l!=='en')return;LANG=l;if(tell){try{if(window.TMLang)window.TMLang.set(l);else{localStorage.setItem('tm-lang',l);document.dispatchEvent(new CustomEvent('tm-lang',{detail:l}))}}catch(e){}}applyLang();render()}
-document.addEventListener('tm-lang',e=>{const l=(e.detail&&e.detail.lang)||e.detail||getLang();if(l&&l!==LANG)setLang(l)});
-addEventListener('storage',e=>{if(e.key==='tm-lang'&&e.newValue&&e.newValue!==LANG)setLang(e.newValue);if(e.key===AX_KEY){AXP=axPick();liveKey='';render()}});
+function setLang(l,tell){if(l!=='ko'&&l!=='en')return;LANG=l;if(tell){try{localStorage.setItem('tm-device-lang',l)}catch(e){}}applyLang();render()}
+addEventListener('storage',e=>{if(e.key==='tm-device-lang'&&(e.newValue==='ko'||e.newValue==='en')&&e.newValue!==LANG)setLang(e.newValue);if(e.key===AX_KEY){AXP=axPick();liveKey='';render()}});
 document.addEventListener('tm-axes',()=>{liveKey='';render()});
 function setFont(k){if(!FONTS[k])return;FKEY=k;try{localStorage.setItem('tm-device-font2',k)}catch(e){}applyFont();render()}
 function setHome(k){if(!HOMES[k]||FX)return;HOME=k;try{localStorage.setItem('tm-device-home2',k)}catch(e){}if(S.scr==='pick'&&k==='a')S.scr='home';liveKey='';wake();render()}

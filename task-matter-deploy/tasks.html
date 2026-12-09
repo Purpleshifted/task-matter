@@ -267,27 +267,11 @@ html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"
 /* chroma tokens carry a faint square of paper fibre with them: fade their edge so only the mark sits on the page's paper */
 html[data-tm-look="chroma"] :is(.pile img,.box img,.row img,img.ico){-webkit-mask-image:radial-gradient(circle,#000 50%,transparent 70%);mask-image:radial-gradient(circle,#000 50%,transparent 70%)}
 
-/* ===== lab look: a dark stage wherever a blob sits (Hesse 2026-12-09). Text, buttons and cards keep the light page. =====
-   --tm-stage is the lab stage's ground: near-black with a blue haze low on the left and a violet one high on the right. */
-html[data-tm-look="lab"]{--tm-stage:radial-gradient(70% 90% at 14% 78%,rgba(52,78,176,.36),transparent 70%),radial-gradient(60% 80% at 88% 22%,rgba(118,64,160,.3),transparent 70%),linear-gradient(180deg,#0e0e16,#08080c);
-  --tm-floor:radial-gradient(58% 46% at 50% 100%,rgba(156,146,255,.26),transparent 72%);--tm-rim:inset 0 0 0 1px rgba(255,255,255,.07)}
-/* planner, today: the slot is a dark well with one light from above, the pile stands on a stage that runs to the bottom of the screen */
-html[data-tm-look="lab"] .box{background:radial-gradient(62% 54% at 50% 34%,rgba(150,160,255,.3),transparent 72%),var(--tm-stage);
-  box-shadow:var(--tm-rim),inset 0 12px 26px rgba(0,0,0,.6),0 10px 22px -14px rgba(20,22,40,.6)}
-html[data-tm-look="lab"] .box.over{box-shadow:inset 0 0 0 2px #a99cff,inset 0 12px 26px rgba(0,0,0,.6),0 0 0 4px rgba(124,108,255,.28)}
-html[data-tm-look="lab"] .box.full img{filter:drop-shadow(0 8px 12px rgba(0,0,0,.55))}
-html[data-tm-look="lab"] .pile::before{content:"";position:absolute;left:-10px;right:-10px;top:-18px;bottom:-22px;border-radius:30px 30px 0 0;
-  background:var(--tm-floor),var(--tm-stage);box-shadow:var(--tm-rim);pointer-events:none}
-html[data-tm-look="lab"] .ghost{filter:drop-shadow(0 12px 16px rgba(10,10,30,.5))}
-/* planner, evening: each started task's token on a small dark tile */
-html[data-tm-look="lab"] .vt>img{background:var(--tm-stage);border-radius:10px;box-sizing:content-box;padding:4px;margin:-2px 0}
-/* tasks: list tokens on dark tiles, the big preview and the lab-made shapes on the stage */
-html[data-tm-look="lab"] .tokw{width:50px;height:50px;border-radius:15px;background:var(--tm-stage);box-shadow:var(--tm-rim)}
-html[data-tm-look="lab"] .preview{background:var(--tm-floor),var(--tm-stage);box-shadow:var(--tm-rim);color:#fff}
-html[data-tm-look="lab"] .preview :is(.nm,.jev){color:#fff}
-html[data-tm-look="lab"] .preview :is(.vhint,.tl){color:rgba(255,255,255,.62)}
-html[data-tm-look="lab"] .labbox .lb{background:var(--tm-stage);color:#fff;box-shadow:var(--tm-rim)}
+/* ===== lab look on the app pages: the page stays light and the slot stays the embossed tray (Hesse 2026-11-25, again 2026-12-09:
+   the dark stage belongs to the device, not the app). Each blob is drawn live by the lab renderer straight onto the colour of the
+   surface it sits on (liveGround in shapekit.js), so there is no dark tile and nothing cut out. ===== */
 /* ===== end look ui ===== */
+
 </style>
 </head>
 <body>
@@ -625,8 +609,10 @@ const cache=new Map();
 /* the look is one setting for the whole site (matter-core TMLook): when it changes here or on another page, drop the drawn tokens and
    tell the page (event 'tm-look'), which draws its blobs again */
 if(window.TMLook)TMLook.on(()=>{cache.clear();document.dispatchEvent(new Event('tm-look'))});
+/* a type's base shape was picked or changed (here, in another tab, or read from the account): every blob of that type is drawn again */
+document.addEventListener('tm-axes',()=>{cache.clear();document.dispatchEvent(new Event('tm-look'))});
 const f2=v=>v==null||v===''?'-':(+v).toFixed(2);
-function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch),f2(o.roll),['w','a','t','u','o'].map(k=>o.mind?.[k]??'-').join(''),o.lab?labSig(o.lab):'',o.burden??'',o.inner?1:'',window.TMLook?TMLook.sig():'lab'].join('|')}
+function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch),f2(o.roll),['w','a','t','u','o'].map(k=>o.mind?.[k]??'-').join(''),o.lab?labSig(o.lab):'',window.TMBlob&&TMBlob.lock&&TMBlob.basePrim(o.axis||(o.lab&&o.lab.axis&&o.lab.axis.kind))||'',o.burden??'',o.inner?1:'',window.TMLook?TMLook.sig():'lab'].join('|')}
 const labSig=l=>{const t=JSON.stringify(l);let h=7;for(let i=0;i<t.length;i++)h=h*31+t.charCodeAt(i)|0;return 'L'+(h>>>0).toString(36)}
 function shapeURL(o,kit,size){size=size>300?512:R;
   const k=keyOf(o,kit)+'|'+size; if(cache.has(k)){const u=cache.get(k);cache.delete(k);cache.set(k,u);return u}
@@ -663,9 +649,17 @@ function liveMake(cls){try{const c=document.createElement('canvas'),p={L:null,cl
     p.L=new window.MatterRenderer(c,{onError:e=>{console.warn('live renderer lost',e);const i=LIVE.pool.indexOf(p);if(i>=0)LIVE.pool.splice(i,1)}});
     p.L.setMotion(true);p.L.quality=cls==='B'?64:48;p.L.geoKeep=12;p.base={...p.L.appearance};delete p.base.coreRich;delete p.base.coreRichAsk;return p}
   catch(e){console.warn('live renderer unavailable',e);return null}}
+/* The ground a live blob is drawn on. In the lab look on an app page the page stays light (the slot is the embossed tray), so the
+   renderer draws the blob straight onto the colour of whatever it sits on: the nearest background colour behind the canvas.
+   Nothing is cut out afterwards. Other looks and dark surfaces keep the renderer's own ground. */
+function liveGround(c,ts){if(c._gt&&ts-c._gt<1200)return c._g;c._gt=ts||1;c._g=null;
+  if((window.TMLook?TMLook.get().look:'lab')!=='lab')return null;
+  for(let el=c.parentElement;el;el=el.parentElement){const m=/rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[,/ ]+([\d.]+))?/.exec(getComputedStyle(el).backgroundColor||'');
+    if(m&&(m[4]===undefined||+m[4]>.5)){c._g='#'+[m[1],m[2],m[3]].map(v=>Math.round(+v).toString(16).padStart(2,'0')).join('');break}}
+  return c._g}
 function liveSet(p,k,id){const e=LIVE.reg.get(id);if(!e)return false;const P=e.P||(e.P=window.TMBlob.of(e.o,e.kit,true));
   p.L.setAxes(P.axes);p.L.setAppearance({...p.base,gradDots:null,lookJ:null,inner:null,burden:null,...P.appearance,coreRich:P.appearance.coreRich??null});p.L.setRotation(P.yaw,P.pitch,P.roll);
-  p.k=k;p.ph=(parseInt(id.slice(1,5),36)||0)%997/97;return true}
+  p.k=k;p.g=undefined;p.own=P.appearance.background||'dark';p.ph=(parseInt(id.slice(1,5),36)||0)%997/97;return true}
 function liveTick(ts){LIVE.raf=requestAnimationFrame(liveTick);if(document.hidden)return;
   const cs=document.querySelectorAll('canvas.tml');if(!cs.length)return;LIVE.frame++;
   const dpr=Math.min(window.devicePixelRatio||1,3),vis=[],want=new Set(),z=LIVE_Z[window.TMLook?TMLook.get().look:'lab']||1.3;
@@ -683,6 +677,7 @@ function liveTick(ts){LIVE.raf=requestAnimationFrame(liveTick);if(document.hidde
         if(!p){if(c._tml&&ts-LIVE.turn<700)continue;p=mine.sort((a,b)=>a.since-b.since)[0];LIVE.turn=ts}}
       if(!liveSet(p,k,id))continue;p.since=ts;costly=1}
     const cw=c.width,ch=c.height,cap=cls==='B'?760:256,f=Math.min(1,cap/(Math.max(cw,ch)*z)),W=Math.max(8,Math.round(cw*z*f)),H=Math.max(8,Math.round(ch*z*f));
+    {const g=liveGround(c,ts)||p.own;if(p.g!==g){p.L.setAppearance({background:g});p.g=g;p.frame=-1}}
     if(p.frame!==LIVE.frame){if(p.W!==W||p.H!==H){p.L.setSize(W,H,1);p.W=W;p.H=H}p.L.setTime(ts/1000+p.ph);p.L.render();p.frame=LIVE.frame;p.at=ts}
     const sw=p.W/z,sh=p.H/z;c.getContext('2d').drawImage(p.L.canvas,(p.W-sw)/2,(p.H-sh)/2,sw,sh,0,0,cw,ch);c._tml=2;
     if(LIVE.snap.get(id)!==c){LIVE.snap.delete(id);LIVE.snap.set(id,c);if(LIVE.snap.size>90)LIVE.snap.delete(LIVE.snap.keys().next().value)}}}
@@ -727,7 +722,7 @@ const axCol=id=>nearestCol(hexOfHue(axOf(id).h));
 const color=t=>PAL[S.pal][t.col??0];
 const shapeURL=o=>SK.url(o,S.kit);
 function iconOf(t,size,extra=''){
- const o={shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||(t.lab?null:color(t)),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch,roll:t.roll,mind:t.mind,lab:t.lab||null};
+ const o={shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||(t.lab?null:color(t)),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch,roll:t.roll,mind:t.mind,lab:t.lab||null,axis:t.axis};
  /* drawn live where it sits by the lab's renderer (SK.live): no cut-out picture, no page-side blur on top */
  return SK.live(o,S.kit,size,{cls:'ico '+extra,alt:(SH[t.shape]||{}).ko||''})}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1009,7 +1004,7 @@ let uid;
 async function onAccount(){const id=window.Clerk?.user?.id||null;if(id===uid)return;uid=id;
  if(!id){S.acct='out';S.plan=guestPlan();loadGuest();draw();loadLabs();return}
  const j=await api('GET');if(uid!==id)return;if(!j){S.acct='out';loadGuest();draw();return}
- S.acct='in';S.plan=j.state||null;S.kit=j.prefs?.kit||S.kit;S.pal=j.prefs?.pal||S.pal;
+ S.acct='in';S.plan=j.state||null;S.kit=j.prefs?.kit||S.kit;S.pal=j.prefs?.pal||S.pal;if(window.TMBlob&&TMBlob.setPicks&&j.prefs?.shapes)TMBlob.setPicks(j.prefs.shapes);
  S.tasks=(j.tasks||[]).map(t=>({...t})).sort((a,b)=>b.at-a.at);
  if(S.draft&&!axList().some(a=>a.id===S.draft.axis))S.draft.axis=axList()[0].id;draw();loadLabs()}
 function guestPlan(){try{const p=JSON.parse(localStorage.getItem('tm-plan-axes')||'null');return p&&Array.isArray(p.axes)?p:null}catch(_){return null}}
