@@ -673,7 +673,7 @@
     for(const b of box.querySelectorAll('button')){b.setAttribute('aria-checked',String(b.dataset.prim===cur));const s=AX_SHAPES.find(x=>x[0]===b.dataset.prim);b.querySelector('span').textContent=T(s[1],s[2]);if(AX_THUMB[b.dataset.prim]&&!b.querySelector('img').src)b.querySelector('img').src=AX_THUMB[b.dataset.prim];}}
   function createAxisShapes(){const box=$('axis-shapes');if(!box)return;
     for(const[p]of AX_SHAPES){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.dataset.prim=p;b.innerHTML='<img alt=""><span></span>';
-      b.addEventListener('click',()=>{AX_PICK={...AX_PICK,[SAVE_KIND]:p};try{localStorage.setItem(AX_KEY,JSON.stringify(AX_PICK));}catch{}applyAxisShape('all');syncUI();changed();});box.appendChild(b);}
+      b.addEventListener('click',()=>{AX_PICK={...AX_PICK,[SAVE_KIND]:p};try{localStorage.setItem(AX_KEY,JSON.stringify(AX_PICK));}catch{}pushPicks();applyAxisShape('all');syncUI();changed();});box.appendChild(b);}
     paintAxisShapes();
     /* the little pictures are the lab renderer's own, drawn once when the page is idle (not in the fixed test view) */
     if(IS_QA||typeof MatterRenderer!=='function')return;
@@ -1112,24 +1112,63 @@
     el.dataset.band=f.band;el.querySelector('.fam-name').textContent=f.name;el.querySelector('.fam-p').textContent=(f.near?f.near+' ':'')+Math.round(f.p*100)+'%';
     el.title='어느 기본 도형으로 보이는지: '+f.probs.map(([k,p])=>primLabel(k)+' '+Math.round(p*100)+'%').join(' · ');},260);}
 
-  /* ---------- Storage: the lab is the demo, so it keeps everything in this browser ----------
-     Records, chips and settings live in localStorage only; nothing is sent to an account or a database, signed in or not.
-     The planner's demo (/planner#demo, same site) reads these records straight from localStorage for its chunks.
-     Account saving belongs to the app pages (/tasks and /planner#app, signed in). */
-  function paintAccount(){const st=$('save-status');if(st)st.textContent='이 브라우저에만 저장 · 랩은 데모라 계정에 저장하지 않아요';}
-  function initAccount(){paintAccount();}
+  /* ---------- Account (Clerk sign-in, Neon Postgres) ----------
+     Signed in, what is saved here also goes to the account: each record (the server makes or refreshes its task too, so /tasks,
+     /planner and /device draw it without this browser) and the base shape picked per task type. Signed out, everything stays
+     in this browser as before. Records made before signing in are not moved by themselves; saving one again sends it. */
+  const ACCOUNT={auth:false,db:false,clerk:null,user:null,busy:0};
+  const signedIn=()=>!!(ACCOUNT.user&&ACCOUNT.db);
+  async function acct(path,method,body){let t=null;try{t=await ACCOUNT.clerk?.session?.getToken?.();}catch{}if(!t||!ACCOUNT.db)return null;
+    const r=await fetch(path,{method,headers:{Authorization:'Bearer '+t,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined}),d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.error||r.status);return d;}
+  function paintAccount(){const st=$('save-status'),box=$('account');
+    if(box){box.replaceChildren();box.hidden=!ACCOUNT.auth;
+      if(ACCOUNT.auth&&ACCOUNT.user){const m=document.createElement('span');m.className='account-mount';box.appendChild(m);try{ACCOUNT.clerk.mountUserButton(m);}catch{}}
+      else if(ACCOUNT.auth){const b=document.createElement('button');b.type='button';b.className='button secondary';b.id='account-in';b.textContent=T('로그인','Sign in');b.addEventListener('click',()=>ACCOUNT.clerk.openSignIn({}));box.appendChild(b);}}
+    if(st)st.textContent=signedIn()?(ACCOUNT.busy?T('계정과 맞추는 중…','Syncing with your account…'):T('계정에 저장 · 앱과 기기에서도 보여요','Saved to your account · shows in the app and on the device')):ACCOUNT.auth?T('이 브라우저에만 저장 · 로그인하면 계정에 저장','Saved only in this browser · sign in to save to your account'):T('이 브라우저에 자동 저장','Saved in this browser automatically');}
+  const cloudRec=r=>({id:r.id,task:r.task,kind:r.kind,at:r.at,base:r.base,final:r.final,family:r.family,axis:r.axis,touched:r.touched,thumb:r.thumb});
+  async function pushRecord(r){if(!signedIn())return false;try{await acct('/api/records','POST',{record:cloudRec(r)});return true;}catch(e){toast(T('계정에 저장하지 못했어요(이 브라우저에는 남아 있어요): ','Could not save to your account (it is still in this browser): ')+e.message);return false;}}
+  /* going back to the app waits for the account (a few seconds at most), so the task is there when /tasks opens */
+  const pushed=r=>Promise.race([pushRecord(r),new Promise(z=>setTimeout(z,4000))]);
+  async function dropRecord(id){if(!signedIn())return;try{await acct('/api/records?id='+encodeURIComponent(id),'DELETE');}catch{}}
+  function pushPicks(){if(!signedIn())return;acct('/api/planner','POST',{prefs:{shapes:Object.fromEntries(Object.entries(AX_PICK).filter(([k])=>axisPicked(k)))}}).catch(()=>{});}
+  async function pullAccount(){if(!signedIn())return;ACCOUNT.busy++;paintAccount();
+    try{const [recs,pf]=await Promise.all([acct('/api/records','GET'),acct('/api/planner?prefs=1','GET')]);
+      /* records made elsewhere come in; one saved later there replaces this browser's copy */
+      let n=0;for(const r of (recs?.records||[]).filter(validRecord)){const i=RECORDS.findIndex(x=>x.id===r.id);
+        if(i<0){if(!RECORDS.some(x=>x.task===r.task)){RECORDS.push(r);n++;}}else if((r.at||0)>(RECORDS[i].at||0)){RECORDS[i]={...RECORDS[i],...r};n++;}}
+      if(n){RECORDS.sort((a,b)=>(b.at||0)-(a.at||0));RECORDS=RECORDS.slice(0,REC_MAX);saveRecords();renderRecords();}
+      /* base shapes: the account's picks win; picks made here that the account lacks go up */
+      const cloud=pf?.prefs?.shapes&&typeof pf.prefs.shapes==='object'?pf.prefs.shapes:{},mine=Object.keys(AX_PICK).some(k=>axisPicked(k)&&!cloud[k]),merged={...AX_PICK,...cloud};
+      if(JSON.stringify(merged)!==JSON.stringify(AX_PICK)){AX_PICK=merged;try{localStorage.setItem(AX_KEY,JSON.stringify(AX_PICK));}catch{}paintAxisShapes();}
+      if(mine)pushPicks();
+    }catch(e){toast(T('계정 기록을 불러오지 못했어요: ','Could not load your account records: ')+e.message);}
+    finally{ACCOUNT.busy--;paintAccount();}}
+  function loadScript(src,attrs={}){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.async=true;s.crossOrigin='anonymous';for(const[k,v]of Object.entries(attrs))s.setAttribute(k,v);s.onload=ok;s.onerror=no;document.head.appendChild(s);});}
+  async function initAccount(){paintAccount();
+    if(location.protocol==='file:'||IS_QA)return;
+    try{const cfg=await (await fetch('/api/config')).json().catch(()=>({}));ACCOUNT.auth=!!cfg.auth;ACCOUNT.db=!!cfg.db;
+      if(!ACCOUNT.auth||!cfg.clerkPublishableKey){paintAccount();return;}
+      const pk=cfg.clerkPublishableKey,host=atob(pk.split('_')[2]||'').replace(/\$$/,'');if(!/^[a-z0-9.-]+$/i.test(host))throw new Error('Clerk host');
+      /* Clerk Core 3: the UI bundle (@clerk/ui@1) loads first, then the SDK (@clerk/clerk-js@6), and load() is handed the UI constructor. */
+      if(!window.Clerk){await loadScript('https://'+host+'/npm/@clerk/ui@1/dist/ui.browser.js');await loadScript('https://'+host+'/npm/@clerk/clerk-js@6/dist/clerk.browser.js',{'data-clerk-publishable-key':pk});}
+      const C=window.Clerk;if(!C)throw new Error('Clerk');if(!C.loaded)await C.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});
+      ACCOUNT.clerk=C;ACCOUNT.user=C.user||null;paintAccount();if(ACCOUNT.user)pullAccount();
+      C.addListener(({user})=>{const was=ACCOUNT.user?.id,now=user?.id;ACCOUNT.user=user||null;paintAccount();if(now&&now!==was)pullAccount();});
+    }catch(e){console.info('account:',e.message);ACCOUNT.auth=false;paintAccount();}
+  }
 
   /* ---------- Final save: record (data) / image / JSON ---------- */
   function baseFor(text){if(AUTO.base&&AUTO.base.task===text)return AUTO.base.form;const keep=snapshot(),h=heuristicForm(text);state.appearance={...state.appearance,color:'',color2:''};state.mood=h.mood;state.geo={...BASE_GEO,prim:h.prim};suggestFromMood(true);suggestLook(true);state.appearance.blur=h.blur;const b=snapshot();Object.assign(state,keep);return b;}
   function openSave(){const t=state.task.trim()||'이름 없는 과업',f=flatLook()?null:(FAMILY||nameShape());{if(!KIND_SET){const prev=RECORDS.find(r=>r.task===t);SAVE_KIND=prev?kindOf(prev):guessKind(t);}paintGuess();}$('save-task').textContent=t+(f?'  ·  '+f.full+' '+Math.round(f.p*100)+'%':'');$('save-thumb').src=grabThumb(192);$('save-dialog').showModal?$('save-dialog').showModal():$('save-dialog').setAttribute('open','');}
   function closeSave(){const d=$('save-dialog');d.close?d.close():d.removeAttribute('open');}
   function confirmSave(){
-    const text=state.task.trim()||'이름 없는 과업',done=[];
+    const text=state.task.trim()||'이름 없는 과업',done=[];let sent=null;
     if($('save-record').checked){const rec={id:(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,''),task:text,kind:SAVE_KIND,at:Date.now(),base:JSON.parse(JSON.stringify(baseFor(text))),final:snapshot(),axis:axisRecord(),...(gradSummary()?{grad:gradSummary()}:{}),touched:Object.fromEntries(TOUCH_KEYS.map(k=>[k,!!TOUCH[k]||!(GUESSED&&AUTO.base&&AUTO.base.task===text)])),thumb:grabThumb(128),family:(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:null;})()};
-      const i=RECORDS.findIndex(r=>r.task===text);if(i>=0){rec.id=RECORDS[i].id;RECORDS.splice(i,1);}RECORDS.unshift(rec);makeChip(rec.final).then(c=>{if(c){rec.chip=c;saveRecords();renderRecords();}}).catch(()=>{});if(RECORDS.length>REC_MAX)RECORDS.length=REC_MAX;if(saveRecords())done.push('내 기록');renderRecords();}
+      const i=RECORDS.findIndex(r=>r.task===text);if(i>=0){rec.id=RECORDS[i].id;RECORDS.splice(i,1);}RECORDS.unshift(rec);sent=pushed(rec);makeChip(rec.final).then(c=>{if(c){rec.chip=c;saveRecords();renderRecords();}}).catch(()=>{});if(RECORDS.length>REC_MAX)RECORDS.length=REC_MAX;if(saveRecords())done.push('내 기록');renderRecords();}
     if($('save-image').checked){exportPNG();done.push('이미지');}
     if($('save-json').checked){downloadBlob(new Blob([JSON.stringify({...serialise(),base:baseFor(text),savedAt:new Date().toISOString()},null,2)],{type:'application/json'}),filename()+'.json');done.push('데이터 파일');}
-    closeSave();if(done.length){setStep(5);toast('저장했어요: '+done.join(' · ')+'.'+(done.includes('내 기록')?' 기록 '+RECORDS.length+'개 — 다음 제안부터 이 취향을 따라가요.':''),4200);}if(done.includes('내 기록'))backToApp();
+    closeSave();if(done.length){setStep(5);toast('저장했어요: '+done.join(' · ')+'.'+(done.includes('내 기록')?' 기록 '+RECORDS.length+'개 — 다음 제안부터 이 취향을 따라가요.':''),4200);}if(done.includes('내 기록'))Promise.resolve(sent).then(backToApp);
   }
   function openRecord(r){try{AUTO.undo=snapshot();SAVE_KIND=kindOf(r);KIND_SET=true;TOUCH={...(r.touched||Object.fromEntries(TOUCH_KEYS.map(k=>[k,true])))};GUESSED=true;state.mood=cleanMood(r.final.mood);state.axes=cleanAxes(r.final.axes);state.geo=cleanGeo(r.final.geo);state.appearance=cleanAppearance(r.final.appearance);state.task=r.task;AUTO.last=r.task;AUTO.base={task:r.task,form:r.base};state.preset=null;syncUI();invalidate();persist();setStep(3);setAutoStatus('기록 ‘'+r.task+'’을 불러왔어요.',true);openRecEdit(r);}catch(e){toast('이 기록을 불러오지 못했어요.');}}
   /* Opened from the app (/tasks → /lab?from=app): shape making lives here only, so the app sends the person over to make or
@@ -1145,7 +1184,7 @@
     const ul=$('records-grid');ul.replaceChildren();
     for(const r of RECORDS){const li=document.createElement('li');li.className='record'+(r.id===REC_EDIT?' editing':'');li.dataset.id=r.id;const b=document.createElement('button');b.type='button';b.className='rec-open';const img=document.createElement('img');img.alt='';if(r.chip||r.thumb)img.src=r.chip||r.thumb;if(r.chip)img.className='is-chip';const s=document.createElement('span');s.textContent=r.task;const kd=document.createElement('i');kd.className='rec-kind';kd.textContent=KINDS[kindOf(r)];b.append(img,kd,s);if(r.family&&r.family.name){const fm=document.createElement('small');fm.className='rec-family';fm.textContent=r.family.name;b.appendChild(fm);}
       b.addEventListener('click',()=>openRecord(r));
-      const del=document.createElement('button');del.type='button';del.className='rec-del';del.textContent='×';del.setAttribute('aria-label',r.task+' 기록 지우기');del.addEventListener('click',()=>{RECORDS=RECORDS.filter(x=>x!==r);saveRecords();renderRecords();toast('기록을 지웠어요. 다음 제안에서 빠져요.');});
+      const del=document.createElement('button');del.type='button';del.className='rec-del';del.textContent='×';del.setAttribute('aria-label',r.task+' 기록 지우기');del.addEventListener('click',()=>{RECORDS=RECORDS.filter(x=>x!==r);dropRecord(r.id);saveRecords();renderRecords();toast('기록을 지웠어요. 다음 제안에서 빠져요.');});
       li.append(b,del);ul.appendChild(li);}
     const n=RECORDS.length;$('record-count').textContent=n?'내 기록 '+n+'개가 제안에 반영돼요':'저장한 기록이 쌓이면 제안이 내 취향을 따라가요';
     $('records-note').textContent=n?'기록 '+n+'개 · 비슷한 일을 입력하면 이 기록들의 형태·색·재질 취향을 따라가요.':'최종 저장한 덩어리가 쌓이고, 다음 제안이 이 취향을 따라가요.';
@@ -1224,7 +1263,7 @@
   function closeRecEdit(){REC_EDIT=null;$('rec-edit').hidden=true;document.querySelectorAll('.record.editing').forEach(li=>li.classList.remove('editing'));}
   async function applyRecEdit(){const r=RECORDS.find(x=>x.id===REC_EDIT);if(!r)return closeRecEdit();
     renderNow();r.final=snapshot();r.kind=SAVE_KIND;r.axis=axisRecord();r.touched=Object.fromEntries(TOUCH_KEYS.map(k=>[k,!!TOUCH[k]]));r.thumb=grabThumb(128);r.at=Date.now();r.family=(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:r.family;})();
-    r.chip=(await makeChip(r.final))||r.chip;saveRecords();renderRecords();openRecEdit(r);toast('기록 ‘'+r.task+'’을 다듬은 모습으로 바꿨어요. 플래너에도 이 모습으로 보여요.',3600);backToApp();}
+    r.chip=(await makeChip(r.final))||r.chip;saveRecords();renderRecords();openRecEdit(r);toast('기록 ‘'+r.task+'’을 다듬은 모습으로 바꿨어요. 플래너에도 이 모습으로 보여요.',3600);await pushed(r);backToApp();}
   function createFlow(){
     loadRecords();renderRecords();setStep(1);setTimeout(backfillChips,1800);
     $('rec-icon').addEventListener('input',e=>{state.geo.icon=clamp(Number(e.target.value)/100,0,1);paintRecEdit();syncUI();invalidate();persist();});
