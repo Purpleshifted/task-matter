@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Task Matter · 형태 만들기</title>
+<title>Task Matter · 할 일</title>
+<script>/* the page's UI follows the look (see "look ui" in the CSS): set the attribute before the first paint; matter-core's TMLook keeps it in step afterwards */try{var q=new URLSearchParams(location.search).get('look'),v=JSON.parse(localStorage.getItem('tm-look-v2')||'null');var k=/^(lab|gradient)$/;document.documentElement.dataset.tmLook=k.test(q)?q:v&&k.test(v.look)?v.look:'lab'}catch(_){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
@@ -44,10 +45,11 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .btn.warn{background:var(--white);color:#C2412D;box-shadow:inset 0 0 0 1.5px #E5B5AC}
 .btn:disabled{opacity:.5}
 .foot a.btn{display:grid;place-items:center;text-decoration:none}
+/*@@LOOKUI@@*/
 </style>
 </head>
 <body>
-<header class="bar"><div class="lead"><a class="homebtn" id="tm-home" href="/" aria-label="홈으로"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>홈</a><a class="brand" href="/planner">Task Matter</a></div><nav class="mode" aria-label="화면 선택"><a class="on" href="/tasks" aria-current="page">형태 만들기</a><a href="/planner#app">하루 보내기</a></nav></header>
+<header class="bar"><div class="lead"><a class="homebtn" id="tm-home" href="/" aria-label="홈으로"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>홈</a><a class="brand" href="/planner">Task Matter</a></div><nav class="mode" aria-label="화면 선택"><a class="on" href="/tasks" aria-current="page">할 일</a><a href="/planner#app">하루 보내기</a></nav></header>
 <script>/* home button: the lab's home (/) on the lab domain, the lab's address anywhere else */(()=>{const a=document.getElementById('tm-home');if(a&&!/task-matter-psi\.vercel\.app$/.test(location.hostname)&&!location.pathname.startsWith('/planner')&&!location.pathname.startsWith('/tasks'))a.href='https://task-matter-psi.vercel.app/'})()</script>
 <main class="stage"><div class="frame" id="frame"><div class="phone" id="phone"><div class="status"><span>9:41</span><span class="dots"><i></i><i></i></span></div><div class="scr" id="scr"></div></div></div></main>
 <!-- the lab's renderer (same file the lab loads): tokens are drawn with it, see the shape kit -->
@@ -208,9 +210,9 @@ function sList(){const ax=axList(),closed=S.tasks.filter(t=>t.status&&t.status!=
  const row=t=>`<button class="row" data-act="open" data-v="${t.id}">${iconOf(t,42)}<div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="mt">${t.status&&t.status!=='open'?`${t.status==='done'?'끝냄':'버림'}${t.doneAt?' · '+new Date(t.doneAt).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'}):''}`:`${t.mins}분`}${t.starts?` · ${t.starts}번 시작`:''} · <span class="jev">${esc(jevText(t))}</span></div></div></button>`;
  return `<div class="hd"><div style="flex:1;min-width:0"><div class="sub">${acctLine()}</div><h2 style="margin-top:2px">할 일</h2></div><button class="hbtn" data-act="go" data-v="dex">도감</button><button class="hbtn" data-act="go" data-v="kit">키트</button></div>
  <div class="scroll" style="padding-bottom:100px">${labBox()}${T.length?groups.filter(g=>g.ts.length).map(g=>`<div class="grp"><span class="dot" style="background:${g.a.gone?'#B9BFCC':hexOfHue(g.a.h)}"></span>${esc(g.a.ko)}<b>${g.ts.length}</b></div><div class="rows">${g.ts.map(row).join('')}</div>`).join('')+(closed.length?`<div class="grp"><span class="dot" style="background:#B9BFCC"></span>끝낸 일 · 버린 일<b>${closed.length}</b></div><div class="rows" style="opacity:.62">${closed.map(row).join('')}</div>`:'')
-  :`<div class="empty"><div class="big">+</div>아직 저장한 할 일이 없어요.<br>할 일을 적으면 모양을 세 가지 추천해 드려요.</div>`}</div>
+  :`<div class="empty"><div class="big">+</div>아직 할 일이 없어요.<br>+ 를 누르면 랩에서 모양을 만들어요.<br>만든 모양은 여기로 들어와요.</div>`}</div>
  ${S.toast?`<div class="toast fix" role="status">${esc(S.toast)}</div>`:''}
- <div class="fab"><button data-act="new" aria-label="할 일 추가">+</button></div>`}
+ <div class="fab"><button data-act="new" aria-label="랩에서 할 일 모양 만들기">+</button></div>`}
 function labBox(){const L=pendingLabs();if(!L.length)return '';
  return `<div class="labbox"><div class="lb-h"><b>랩에서 만든 모양</b><span class="sub">${L.length}개 · 누르면 할 일로 가져와요</span>${L.length>1?'<button class="chip" data-act="labAll">모두</button>':''}</div>
  <div class="lb-row">${L.slice(0,16).map(r=>`<button class="lb" data-act="labImp" data-v="${esc(r.id)}" title="${esc(r.task)}"><img src="${r.chip||r.thumb?esc(r.chip||r.thumb):SK.url({...fromLab(r),hex:fromLab(r).hex||null},S.kit,256)}" alt=""><span>${esc(r.task)}</span></button>`).join('')}</div></div>`}
@@ -232,7 +234,17 @@ function sRecs(){if(!S.recs)recommend();const R=S.recs;
  ${R.length<3?'<div class="sec sub" style="line-height:1.5">비슷한 할 일이 저장돼 있으면 "내 기록 기반"과 "섞기"도 같이 나와요.</div>':''}</div>
  <div class="foot"><button class="btn ghost" data-act="recommend" style="flex:1">다시 추천</button><button class="btn" data-act="tune" style="flex:1.4">이걸로 다듬기</button></div>`}
 function curEdit(){if(!S.edit){if(!S.recs)recommend();const r=S.recs[S.pick];S.edit={...r,mind:{...r.mind}}}return S.edit}
-function sTune(){const e=curEdit(),s=SH[e.shape],j=jev(e),old=!!S.editing;askJev(e,softPreview);
+function sTune(){const e=curEdit(),s=SH[e.shape],j=jev(e),old=!!S.editing;
+ if(old)return `<div class="hd">${back('list')}<h2>할 일 고치기</h2></div>
+ <div class="preview" id="tunePrev">${prevHTML(e,j)}</div>
+ <div class="scroll">
+ <div class="sec"><div class="lab">이름</div><input class="field" style="min-height:0;font-size:16px;padding:10px 12px" data-act="ename" maxlength="80" value="${esc(e.name)}" aria-label="할 일 이름"></div>
+ <div class="sec"><div class="lab">축</div>${axChips(e.axis,'eaxis')}</div>
+ <div class="sec"><div class="lab">예상 시간</div>${minChips(e.mins,'emins')}</div>
+ <div class="sec"><div class="lab">모양</div><div class="labnote">모양, 색, 재질, 마음 값은 랩에서 만들고 고쳐요. 랩에서 저장하면 이 할 일에 바로 들어와요.</div><button class="btn ghost" data-act="labEdit" style="margin-top:10px;width:100%">랩에서 모양 고치기</button></div>
+ </div>
+ <div class="foot"><button class="btn warn" data-act="del" style="flex:1">지우기</button>${e.status&&e.status!=='open'?'<button class="btn ghost" data-act="reopen" style="flex:1.3">더미에 다시</button>':''}<button class="btn" data-act="save" style="flex:1.6">저장</button></div>`;
+ askJev(e,softPreview);
  const slider=(k,lab,v)=>`<label class="sl"><span>${lab}</span><input type="range" min="0" max="1" step="0.05" value="${v}" data-act="slide" data-k="${k}" aria-label="${lab}"><output>${(+v).toFixed(2)}</output></label>`;
  return `<div class="hd">${back(old?'list':'recs')}<h2>${old?'할 일 고치기':'세부 조정'}</h2>${old?'':`<span class="tg sub">${S.recs[S.pick].tag}에서 시작</span>`}</div>
  <div class="preview" id="tunePrev">${prevHTML(e,j)}</div>
@@ -311,6 +323,11 @@ async function api(method,body){let tk=null;try{tk=await window.Clerk?.session?.
 const pack=t=>({id:t.id,at:t.at,name:t.name,axis:t.axis,mins:t.mins,shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend||0,...(t.twist!=null?{twist:t.twist}:{}),taper:t.taper||0,tflip:!!t.tflip,ratio:t.ratio??.5,facet:t.facet||0,trans:t.trans||0,rough:t.rough??null,core:t.core||'none',surf:t.surf||'none',grow:t.grow??.5,...(Number.isFinite(t.yaw)?{yaw:t.yaw}:{}),...(Number.isFinite(t.pitch)?{pitch:t.pitch}:{}),...(Number.isFinite(t.roll)?{roll:t.roll}:{}),...(t.hex?{hex:t.hex}:{}),...(t.hex2?{hex2:t.hex2}:{}),col:t.col,mind:{...t.mind},fix:{bend:t.fix?.bend||0},status:t.status||'open',doneAt:t.doneAt??null,starts:t.starts||0,last:t.last||null,...(t.lab?{lab:t.lab}:{}),...(t.from?{from:t.from}:{}),...(vaOK(t.va)?{va:{v:t.va.v,a:t.va.a}}:{})});
 let toastT=0;function toast(m){S.toast=m;clearTimeout(toastT);toastT=setTimeout(()=>{S.toast=null;if(S.scr==='list')draw()},2600)}
 const GUEST='tm-guest-tasks';
+/* shape making lives in the lab only (Hesse 2026-12-09): this page lists the tasks, and '+' or '랩에서 모양 고치기' opens the lab,
+   which sends the person back here after saving (?from=app). What was made there is taken in without a tap (syncLabs). */
+const LABURL=(location.pathname.startsWith('/tasks')?'':'https://task-matter-psi.vercel.app')+'/lab?from=app';
+/* which record or which words the lab should open with goes through sessionStorage (same site, same tab), never the address */
+function openLab(o){try{if(o)sessionStorage.setItem('tm-lab-open',JSON.stringify(o));else sessionStorage.removeItem('tm-lab-open')}catch(_){}location.href=LABURL}
 /* the look is one setting for the whole site (matter-core TMLook): redraw the shapes when it changes */
 document.addEventListener('tm-look',()=>{try{draw()}catch(e){}});
 function loadGuest(){try{const g=JSON.parse(localStorage.getItem(GUEST)||'null');if(g&&Array.isArray(g.tasks)){S.tasks=g.tasks.filter(t=>t&&t.id&&t.name);if(g.kit)S.kit=g.kit;if(g.pal)S.pal=g.pal}else S.tasks=[]}catch(_){S.tasks=[]}}
@@ -326,12 +343,28 @@ const labOK=r=>r&&typeof r.id==='string'&&typeof r.task==='string'&&r.task.trim(
 async function loadLabs(){let list=[];try{const a=JSON.parse(localStorage.getItem(LAB_REC_KEY)||'[]');if(Array.isArray(a))list=a.filter(labOK)}catch(_){}
  if(S.acct==='in'){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}
   if(tk)try{const r=await fetch(RAPI,{headers:{Authorization:'Bearer '+tk}});if(r.ok){const j=await r.json();for(const x of (j.records||[]).filter(labOK))if(!list.some(y=>y.id===x.id))list.push(x)}}catch(_){}}
- S.labs=list.sort((a,b)=>(b.at||0)-(a.at||0));if(S.scr==='list')draw()}
+ S.labs=list.sort((a,b)=>(b.at||0)-(a.at||0));syncLabs();if(S.scr==='list')draw()}
+/* Every lab record becomes a task here by itself. A record saved again in the lab after it was taken in refreshes its task's
+   shape (name, axis, time and progress stay); a record with the same words as a task made here before takes that task over. */
+const SHAPE_KEYS=['mins','shape','pa','pb','bend','taper','tflip','ratio','facet','trans','rough','core','surf','grow','hex','hex2','mind','lab','from'];
+/* Only what is saved in the lab from now on comes in by itself: records that were already in this browser before stay in
+   '랩에서 만든 모양' to be taken by hand, and a task the person deleted here does not come back unless it is saved again in the lab. */
+const LAB_SINCE=(()=>{try{let v=+localStorage.getItem('tm-lab-sync-from');if(!v){v=Date.now();localStorage.setItem('tm-lab-sync-from',String(v))}return v}catch(_){return Date.now()}})();
+const labSkips=()=>{try{const o=JSON.parse(localStorage.getItem('tm-lab-skip')||'{}');return o&&typeof o==='object'?o:{}}catch(_){return {}}};
+function labSkip(id){try{const o=labSkips();o[id]=Date.now();localStorage.setItem('tm-lab-skip',JSON.stringify(Object.fromEntries(Object.entries(o).slice(-200))))}catch(_){}}
+function syncLabs(){if(S.acct!=='in'&&S.acct!=='out')return;const ch=[],skip=labSkips();let made=0;
+ for(const r of S.labs||[]){let t=S.tasks.find(x=>x.from===r.id);
+  if(!t&&(!((r.at||0)>LAB_SINCE)||(skip[r.id]||0)>=(r.at||0)))continue;
+  if(!t){t=S.tasks.find(x=>!x.from&&(!x.status||x.status==='open')&&x.name.trim()===r.task.trim());if(t)t.at=0}
+  if(t){if((r.at||0)>(t.at||0)){const n=fromLab(r);for(const k of SHAPE_KEYS){if(n[k]===undefined)delete t[k];else t[k]=n[k]}delete t.twist;delete t.yaw;delete t.pitch;delete t.roll;t.at=Date.now();ch.push(t)}}
+  else{t=fromLab(r);S.tasks.unshift(t);ch.push(t);made++}}
+ if(!ch.length)return;if(S.editing){const e=ch.find(t=>t.id===S.editing);if(e)S.edit={...e,mind:{...e.mind}}}
+ toast(made?(made>1?`랩에서 만든 모양 ${made}개가 들어왔어요.`:`"${ch.find(t=>S.tasks[0]===t)?.name||ch[0].name}" 랩에서 들어왔어요.`):'랩에서 고친 모양으로 바꿨어요.');if(S.scr!=='list')draw();persist(ch)}
 const pendingLabs=()=>(S.labs||[]).filter(r=>!S.tasks.some(t=>t.from===r.id));
 function fromLab(r){const f=r.final,g=f.geo,m=f.mood||{},ap=f.appearance||{},q=v=>Math.max(0,Math.min(4,Math.round((Number.isFinite(v)?v:.5)*4)));
  const ax=axList(),axis=ax.some(a=>a.id===r.kind)?r.kind:ax[0].id,shape=SH[g.prim]?g.prim:SH[r.family?.choice]?r.family.choice:(LAB_NEAR[g.prim]||'peanut');
  const hx=/^#[0-9a-fA-F]{6}$/,lab={mood:{...m},axes:{...(f.axes||{})},geo:{...g},appearance:{...ap}};
- return {id:rid(),at:Date.now(),name:r.task.trim().slice(0,80),axis,mins:25,shape,pa:Number.isFinite(g.pa)?g.pa:.5,pb:Number.isFinite(g.pb)?g.pb:.5,bend:0,taper:0,tflip:false,ratio:.5,facet:0,trans:0,rough:null,core:'none',
+ return {id:rid(),at:Date.now(),name:r.task.trim().slice(0,80),axis,mins:Number.isFinite(m.time)?[10,25,45,90,180][Math.min(4,Math.floor(m.time*5))]:25,shape,pa:Number.isFinite(g.pa)?g.pa:.5,pb:Number.isFinite(g.pb)?g.pb:.5,bend:0,taper:0,tflip:false,ratio:.5,facet:0,trans:0,rough:null,core:'none',
   surf:SURFS.some(x=>x.id===ap.material)?ap.material:'none',grow:.5,...(hx.test(ap.color||'')?{hex:ap.color.toLowerCase()}:{}),...(hx.test(ap.color2||'')?{hex2:ap.color2.toLowerCase()}:{}),
   col:axCol(axis),mind:{w:q(m.weight),a:q(m.pull),t:q(m.tension),u:q(m.urgency),o:q(m.cohesion)},fix:{bend:0},status:'open',lab,from:r.id}}
 function unlab(e){if(e&&e.lab){e.lab=null}}
@@ -363,7 +396,9 @@ scr.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');
  const a=b.dataset.act,v=b.dataset.v;
  switch(a){
  case'go':go(v);break;
- case'new':S.draft={text:'',axis:S.draft?.axis&&axList().some(x=>x.id===S.draft.axis)?S.draft.axis:axList()[0].id,mins:25,feel:[],va:{v:null,a:null}};S.recs=null;S.edit=null;S.editing=null;go('add');setTimeout(()=>document.getElementById('draftText')?.focus(),0);break;
+ case'new':openLab(null);break;
+ case'labEdit':{const e=S.edit;if(!e)return;openLab((S.labs||[]).some(r=>r.id===e.from)?{rec:e.from}:{task:e.name});break}
+ case'new0':S.draft={text:'',axis:S.draft?.axis&&axList().some(x=>x.id===S.draft.axis)?S.draft.axis:axList()[0].id,mins:25,feel:[],va:{v:null,a:null}};S.recs=null;S.edit=null;S.editing=null;go('add');setTimeout(()=>document.getElementById('draftText')?.focus(),0);break;
  case'open':{const t=S.tasks.find(x=>x.id===v);if(!t)return;S.editing=t.id;S.edit={...t,mind:{...t.mind}};go('tune');break}
  case'daxis':S.draft.axis=v;S.recs=null;draw();break;
  case'dmins':S.draft.mins=+v;S.recs=null;draw();break;
@@ -395,7 +430,7 @@ scr.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');
   S.saved={...t,from};S.editing=null;S.edit=null;
   const fam=SH[t.shape].fam;S.align=neighbours(t.name,6,t.id).filter(n=>n.s>.25&&SH[n.r.shape].fam!==fam).slice(0,3).map(n=>({...n,on:true}));S.alignDone=null;
   go('saved');persist([t]);break}
- case'del':{const id=S.editing;if(!id)return;S.tasks=S.tasks.filter(x=>x.id!==id);S.editing=null;S.edit=null;go('list');toast('지웠어요.');draw();saveGuest();if(S.acct==='in'&&!(await api('POST',{deleteTask:id}))){toast('계정에서 지우지 못했어요.');draw()}break}
+ case'del':{const id=S.editing;if(!id)return;{const t=S.tasks.find(x=>x.id===id);if(t&&t.from)labSkip(t.from)}S.tasks=S.tasks.filter(x=>x.id!==id);S.editing=null;S.edit=null;go('list');toast('지웠어요.');draw();saveGuest();if(S.acct==='in'&&!(await api('POST',{deleteTask:id}))){toast('계정에서 지우지 못했어요.');draw()}break}
  case'alignApply':{const e=S.saved,on=S.align.filter(x=>x.on),ch=[];
   S.tasks=S.tasks.map(t=>{if(!on.some(x=>x.r.id===t.id))return t;const n={...t,shape:e.shape,pa:e.pa,pb:e.pb};ch.push(n);return n});
   S.alignDone=`${ch.length}개를 ${SH[e.shape].ko}(으)로 맞췄어요.`;draw();if(ch.length)persist(ch);break}

@@ -10,12 +10,15 @@ const FOLDS = [0, 2, 3, 4, 5, 6, 8];
 const MATERIALS = ['plastic', 'flock', 'pearl', 'cobalt', 'chrome', 'obsidian', 'ceramic', 'glass', 'frost', 'jelly', 'velvet', 'fur', 'moss', 'thorn'];
 const CORES = ['none', 'glow', 'beads', 'knot'];
 const PATTERNS = ['gradient', 'patches', 'solid', 'stripes', 'dots', 'grid', 'fractal'];
+const KINDS = ['project', 'weekly', 'chores', 'classes'];
 const NUM = { type: 'number' };
 const obj = (keys, extra = {}) => ({ type: 'object', additionalProperties: false, required: Object.keys({ ...Object.fromEntries(keys.map(k => [k, 1])), ...extra }), properties: { ...Object.fromEntries(keys.map(k => [k, NUM])), ...extra } });
 
 const SCHEMA = {
-  type: 'object', additionalProperties: false, required: ['mood', 'axes', 'geo', 'look', 'reason'],
+  type: 'object', additionalProperties: false, required: ['assess', 'mood', 'axes', 'geo', 'look', 'reason'],
   properties: {
+    // the person's own read of the task, guessed first and corrected by them: its type and how long it feels it will take (the felt burden, how near the due is and whether they look forward to it are mood.weight / urgency / pull)
+    assess: { type: 'object', additionalProperties: false, required: ['kind', 'time'], properties: { kind: { type: 'string', enum: KINDS }, time: NUM } },
     mood: obj(['weight', 'pull', 'tension', 'urgency', 'cohesion']),
     axes: obj(['angularity', 'regularity', 'entanglement', 'porosity', 'texture']),
     geo: obj(['twist', 'taper', 'stretch', 'facet', 'pa', 'pb'], { prim: { type: 'string', enum: PRIMS }, fold: { type: 'integer', enum: FOLDS }, flip: { type: 'boolean' } }),
@@ -27,7 +30,10 @@ const SCHEMA = {
 const SYSTEM = `너는 ADHD 플래너 'Task Matter'의 형태 설계자야. 사용자가 적은 할일 한 줄을 보고, 보통 사람이 그 일을 떠올릴 때 느낄 법한 마음과 그에 맞는 3D 추상 형태를 숫자로 제안한다. 사용자는 나중에 직접 미세 조정한다.
 
 모든 숫자는 0~1.
-[마음] weight 주관적 무게(0 깃털~1 바위) · pull 끌림(0 피하고 싶음~1 설렘) · tension 긴장(0 평온~1 숨 막힘) · urgency 급함(0 언젠가~1 오늘. 문장에 시점이 없으면 0.3 근처) · cohesion 하나됨(0 막연함~1 또렷한 하나의 행동)
+[평가] 이 사람이 이 일을 주관적으로 어떻게 느낄지의 추측이다. 사람이 보고 고친다.
+ kind 유형: project 프로젝트(한 번 해내는 작업·과제) / weekly 주간(연락·일정·정산처럼 돌아오는 일) / chores 집안일 / classes 수업·공부
+ time 걸릴 것 같은 시간(0 10분쯤 · 0.3 25분쯤 · 0.5 45분쯤 · 0.7 90분쯤 · 1 반나절 이상. 실제 소요가 아니라 떠올렸을 때 걸릴 것 같은 느낌)
+[마음] weight 주관적으로 느끼는 부담감(0 깃털~1 바위) · pull 기대(싫어하는 종류의 일이면 0에 가깝게, 좋아하고 기대되는 종류면 1에 가깝게) · tension 긴장(0 평온~1 숨 막힘) · urgency 듀가 임박한 정도(0 언젠가~1 오늘. 문장에 시점이 없으면 0.3 근처) · cohesion 하나됨(0 막연함~1 또렷한 하나의 행동)
 [형태 축] angularity 각짐 · regularity 규칙성 · entanglement 얽힘(여러 사람·조건이 엮일수록) · porosity 빈 공간(모르는 것·빠진 정보가 많을수록) · texture 표면 결(손볼 디테일이 많을수록)
 [기하] prim 기본 도형 (pa·pb는 도형 고유값 0~1):
  관: capsule 알약(곧은 한 동작; pa 길이, pb 굵기) / arch 아치(들렀다 오는 일; pa 다리 길이, pb 끝 공) / ring 고리(반복·루틴) / coil 스프링(되풀이해 쌓는 일; pa 감김 수, pb 굵기) / knot 매듭(얽힌 일; pa 굵기) / link 사슬(두 일이 이어진; pa 겹침, pb 굵기)
@@ -47,7 +53,10 @@ const oneOf = (v, list, d) => (list.includes(v) ? v : d);
 
 function clean(raw) {
   const m = raw.mood || {}, a = raw.axes || {}, g = raw.geo || {}, l = raw.look || {};
+  const s = raw.assess || {};
   return {
+    // null when the model left it out (the free model has no strict schema): the page then guesses from keywords
+    assess: { kind: KINDS.includes(s.kind) ? s.kind : null, time: typeof s.time === 'number' && Number.isFinite(s.time) ? Math.min(1, Math.max(0, s.time)) : null },
     mood: Object.fromEntries(['weight', 'pull', 'tension', 'urgency', 'cohesion'].map(k => [k, clamp01(m[k])])),
     axes: Object.fromEntries(['angularity', 'regularity', 'entanglement', 'porosity', 'texture'].map(k => [k, clamp01(a[k])])),
     geo: { prim: oneOf(g.prim, PRIMS, 'blob'), fold: oneOf(Math.round(g.fold), FOLDS, 0), flip: !!g.flip, twist: clamp01(g.twist), taper: clamp01(g.taper), stretch: clamp01(g.stretch), facet: clamp01(g.facet), pa: clamp01(g.pa ?? 0.5), pb: clamp01(g.pb ?? 0.5) },
@@ -85,9 +94,10 @@ export default async function handler(req, res) {
   /* The person's own tuned records for similar tasks: taste hints, validated and rebuilt as plain text (never passed through raw). */
   const exs = Array.isArray(body.examples) ? body.examples.slice(0, 3).filter(e => e && typeof e.task === 'string').map(e => {
     const n = v => typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(1, Math.max(0, v)) * 100) / 100 : 0.5, m = e.mood || {};
-    return `- '${e.task.replace(/[\u0000-\u001f<>`'"]/g, ' ').trim().slice(0, 60)}' → prim ${oneOf(e.prim, PRIMS, 'blob')} (pa ${n(e.pa)}, pb ${n(e.pb)}), material ${oneOf(e.material, MATERIALS, 'pearl')}, pattern ${oneOf(e.pattern, PATTERNS, 'gradient')}, 무게 ${n(m.weight)} 끌림 ${n(m.pull)} 긴장 ${n(m.tension)} 급함 ${n(m.urgency)} 하나됨 ${n(m.cohesion)}`;
+    const NAMES = { kind: '유형', weight: '부담감', time: '걸릴 시간', urgency: '듀 임박', pull: '기대' }, own = Array.isArray(e.touched) ? e.touched.filter(k => NAMES[k]).map(k => NAMES[k]) : [];
+    return `- '${e.task.replace(/[\u0000-\u001f<>`'"]/g, ' ').trim().slice(0, 60)}' → prim ${oneOf(e.prim, PRIMS, 'blob')} (pa ${n(e.pa)}, pb ${n(e.pb)}), material ${oneOf(e.material, MATERIALS, 'pearl')}, pattern ${oneOf(e.pattern, PATTERNS, 'gradient')}, ${KINDS.includes(e.kind) ? `유형 ${e.kind}, ` : ''}부담감 ${n(m.weight)} 기대 ${n(m.pull)} 긴장 ${n(m.tension)} 듀 임박 ${n(m.urgency)} 하나됨 ${n(m.cohesion)}${typeof m.time === 'number' ? ` 걸릴 시간 ${n(m.time)}` : ''}${own.length ? ` (이 사람이 직접 고친 값: ${own.join(', ')})` : ''}`;
   }) : [];
-  const taste = exs.length ? `\n이 사람이 비슷한 일을 직접 다듬어 저장한 결과(취향 참고, 그대로 베끼지 말고 이번 일에 맞게 응용):\n${exs.join('\n')}` : '';
+  const taste = exs.length ? `\n이 사람이 비슷한 일을 직접 다듬어 저장한 결과(취향과 이 사람의 기준 참고. 직접 고친 값은 이 사람의 기준이니 더 무겁게 따르고, 그대로 베끼지 말고 이번 일에 맞게 응용):\n${exs.join('\n')}` : '';
   const token = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY;
   if (!token) return res.status(503).json({ error: 'AI Gateway 인증 정보가 없어요.' });
 
@@ -95,7 +105,7 @@ export default async function handler(req, res) {
   try {
     const payload = {
         model: MODEL, max_tokens: 700, temperature: 0.4,
-        messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: `할일: ${task}${taste}\n이 형태의 JSON으로만 답해: {"mood":{"weight":0.0,"pull":0.0,"tension":0.0,"urgency":0.0,"cohesion":0.0},"axes":{"angularity":0.0,"regularity":0.0,"entanglement":0.0,"porosity":0.0,"texture":0.0},"geo":{"prim":"blob","fold":0,"flip":false,"twist":0.0,"taper":0.5,"stretch":0.5,"facet":0.0,"pa":0.5,"pb":0.5},"look":{"material":"pearl","core":"none","pattern":"gradient","blur":0.0},"reason":""}` }],
+        messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: `할일: ${task}${taste}\n이 형태의 JSON으로만 답해: {"assess":{"kind":"project","time":0.3},"mood":{"weight":0.0,"pull":0.0,"tension":0.0,"urgency":0.0,"cohesion":0.0},"axes":{"angularity":0.0,"regularity":0.0,"entanglement":0.0,"porosity":0.0,"texture":0.0},"geo":{"prim":"blob","fold":0,"flip":false,"twist":0.0,"taper":0.5,"stretch":0.5,"facet":0.0,"pa":0.5,"pb":0.5},"look":{"material":"pearl","core":"none","pattern":"gradient","blur":0.0},"reason":""}` }],
         response_format: { type: 'json_schema', json_schema: { name: 'task_form', strict: true, schema: SCHEMA } },
       };
     let { r, data, model } = await callGateway(token, payload);
