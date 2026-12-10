@@ -5,7 +5,7 @@
 //   labTask    a new task for a record that has none yet
 // The base shape per task type is the top-level information; the model's reading and the bend sit under it.
 export const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
-export const SHAPE_IDS = ['capsule','arch','ring','coil','knot','link','peanut','cluster','ribbed','box','gem','cone','stack','twistbar','sparkle','burst','flower','frame','honeycomb','drop','bean','mushroom','bowl','snail','saturn','cloud','cross','tripillow','mobius','button','mug','bone','wavering','puffstar'];
+export const SHAPE_IDS = ['capsule','arch','ring','coil','knot','link','peanut','cluster','ribbed','box','gem','cone','stack','twistbar','sparkle','burst','flower','frame','honeycomb'];
 export const SURFS = ['plastic', 'flock', 'pearl', 'cobalt', 'chrome', 'obsidian', 'ceramic', 'glass', 'frost', 'jelly', 'velvet', 'fur', 'moss', 'thorn'];
 /* the base shapes a person can pick for a task type in the lab (no cone) */
 export const BASE_SHAPES = ['blob', 'box', 'ring', 'pillar', 'capsule', 'gem', 'stack', 'flower', 'frame', 'coil', 'pebble', 'arch', 'knot', 'link', 'peanut', 'cluster', 'star', 'ribbed', 'honeycomb', 'drop', 'bean', 'mushroom', 'bowl', 'snail', 'saturn', 'cloud', 'cross', 'tripillow', 'mobius', 'button', 'mug', 'bone', 'wavering', 'puffstar'];
@@ -36,7 +36,7 @@ export function cleanLab(l) {
   return { mood: cleanGroup(l.mood, false), axes: cleanGroup(l.axes, false), geo: cleanGroup(l.geo, true), appearance: cleanGroup(l.appearance, true), ...(axis ? { axis } : {}) };
 }
 
-const LAB_NEAR = { blob: 'cluster', pebble: 'capsule', pillar: 'capsule', crystal: 'gem', star: 'sparkle' };
+const LAB_NEAR = { blob: 'cluster', pebble: 'capsule', pillar: 'capsule', crystal: 'gem', star: 'sparkle', drop: 'peanut', bean: 'capsule', mushroom: 'peanut', bowl: 'ring', snail: 'coil', saturn: 'ring', cloud: 'cluster', cross: 'box', tripillow: 'gem', mobius: 'ring', button: 'ring', mug: 'ring', bone: 'capsule', wavering: 'ring', puffstar: 'sparkle' };
 const step5 = v => Math.max(0, Math.min(4, Math.round((Number.isFinite(v) ? v : .5) * 4)));
 const unit = v => Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : .5;
 export function labPatch(r) {
