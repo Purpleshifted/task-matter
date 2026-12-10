@@ -244,9 +244,9 @@
     range.closest('.mood-axis').querySelectorAll('.mood-ticks button').forEach((b,j)=>b.setAttribute('aria-current',String(j===i)));
   }
   const moodDef=k=>k==='time'?TIME:MOOD.find(d=>d.key===k);
-  function paintGuess(){for(const k of ASKED){const el=$('mood-'+k);if(el)el.closest('.mood-axis').dataset.guess=GUESSED&&!TOUCH[k]?'1':'0';}const g=$('assess-kinds');if(g){g.dataset.guess=GUESSED&&!TOUCH.kind?'1':'0';g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.kind===SAVE_KIND)));}paintKinds();paintAxisShapes();}
+  function paintGuess(){for(const k of ASKED){const el=$('mood-'+k);if(el)el.closest('.mood-axis').dataset.guess=GUESSED&&!TOUCH[k]?'1':'0';}const g=$('assess-kinds');if(g){g.dataset.guess=GUESSED&&!TOUCH.kind?'1':'0';g.querySelectorAll('button[data-kind]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.kind===SAVE_KIND)));}paintKinds();paintAxisShapes();}
   function createMoodControls(){
-    const g=$('assess-kinds');for(const[k,v]of Object.entries(KINDS)){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.dataset.kind=k;b.innerHTML='<img alt=""><span></span>';b.querySelector('span').textContent=v;b.addEventListener('click',()=>{SAVE_KIND=k;KIND_SET=true;TOUCH.kind=true;applyAxisShape('all');syncUI();changed();});g.appendChild(b);}
+    paintKindChips();createKindEdit();
     createAxisShapes();
     const add=(box,def)=>anchorSlider(box,def,'mood',v=>{state.mood[def.key]=clamp(v,0,1);if(ASKED.includes(def.key)){TOUCH[def.key]=true;applyAxisShape(def.key);syncGeo();paintGuess();}syncAnchorSlider(def,'mood',state.mood[def.key]);syncMoodCaption();changed();});
     for(const k of ASKED)add($('mood'),moodDef(k));for(const k of['tension','cohesion'])add($('mood-more'),moodDef(k));
@@ -285,7 +285,7 @@
   }
   function syncOwn(){const prim=PRIMS.find(p=>p.id===state.geo.prim),names=prim.params||[];$('geo-own').hidden=!names.length;
     ['pa','pb'].forEach((k,i)=>{const row=$('geo-own').querySelector(`[data-k="${k}"]`),n=names[i];row.hidden=!n||n==='-';if(row.hidden)return;$('geo-'+k+'-label').querySelector('.own-name').textContent=prim.label+' · '+n;const v=Math.round((state.geo[k]??.5)*100);$('geo-'+k).value=v;$('geo-'+k).style.setProperty('--value',v+'%');$('geo-'+k+'-value').textContent=v;});}
-  function syncGeo(){lockPrim();{const n=$('prim-locked');if(n){const s=AX_SHAPES.find(x=>x[0]===state.geo.prim);n.textContent=T(KINDS[SAVE_KIND]+'의 기본 도형 · '+(s?s[1]:state.geo.prim)+' (위 유형에서 바꿔요)',({project:'Project',weekly:'Weekly',chores:'Chores',classes:'Classes'})[SAVE_KIND]+' base shape: '+(s?s[2]:state.geo.prim)+' (change it under Type above)');}}syncOwn();if(typeof syncFoldRelevance==='function')syncFoldRelevance();
+  function syncGeo(){lockPrim();{const n=$('prim-locked');if(n){const s=AX_SHAPES.find(x=>x[0]===state.geo.prim);n.textContent=T(kname(SAVE_KIND)+'의 기본 도형 · '+(s?s[1]:state.geo.prim)+' (위 유형에서 바꿔요)',kname(SAVE_KIND)+' base shape: '+(s?s[2]:state.geo.prim)+' (change it under Type above)');}}syncOwn();if(typeof syncFoldRelevance==='function')syncFoldRelevance();
     document.querySelectorAll('.prim-option').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.prim===state.geo.prim)));
     document.querySelectorAll('.fold-option').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.fold)===state.geo.fold)));
     $('geo-flip').setAttribute('aria-pressed',String(state.geo.flip));
@@ -611,7 +611,7 @@
     const p=personalise(base,text),f=p.form;
     {/* type: the model's guess (keywords without it), unless the person's own close records agree on another */
       let k=KINDS[base.kind]?base.kind:guessKind(text);const sc={};let W=0;for(const x of p.neighbours){if(x.s<.4)continue;const w=x.s*x.s*(x.r.touched&&x.r.touched.kind===false?.4:1);sc[kindOf(x.r)]=(sc[kindOf(x.r)]||0)+w;W+=w;}
-      const top=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0];if(top&&top[1]/W>=.5)k=top[0];SAVE_KIND=k;KIND_SET=true;TOUCH={};GUESSED=true;}
+      const top=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0];if(top&&top[1]/W>=.5&&kindList().some(x=>x.id===top[0]))k=top[0];SAVE_KIND=k;KIND_SET=true;TOUCH={};GUESSED=true;}
     state.mood=cleanMood(f.mood);state.axes=cleanAxes(f.axes);state.geo=cleanGeo(f.geo);state.geo.icon=Math.max(state.geo.icon||0,APP_ICON);if(state.geo.prim==='ring')state.geo.fold=0;
     try{state.appearance=cleanAppearance(f.appearance);}catch{state.appearance=cleanAppearance({...state.appearance,...f.appearance,palette:state.appearance.palette});}
     {const nb=p.neighbours.find(x=>x.s>=.55&&x.r.final&&x.r.final.appearance&&Array.isArray(x.r.final.appearance.gradDots));
@@ -632,7 +632,7 @@
       /* two readers at once: the shape model proposes the whole form, Jev reads the task itself (type + the felt values). While the
          shape model is the free stand-in (or does not answer), the five values the person sees come from Jev's read. */
       const ask=(url,body)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(async res=>{const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||res.status);return data;});
-      const [sh,as]=await Promise.allSettled([ask('/api/shape',{task:text,examples:examplesFor(text)}),ask('/api/classify',{assess:true,task:{text:text.slice(0,80)}})]);
+      const [sh,as]=await Promise.allSettled([ask('/api/shape',{task:text,examples:examplesFor(text),kinds:kindList().map(x=>({id:x.id,name:x.name}))}),ask('/api/classify',{assess:true,task:{text:text.slice(0,80)},kinds:kindList().map(x=>({id:x.id,name:x.name}))})]);
       if(sh.status==='fulfilled'){form=sh.value;note=(form.reason||'').replace(/[.。]?$/,'.')+(/free/.test(form.model||'')?' (무료 모델)':'');}
       else note='LLM을 쓰지 못해 키워드로 추정했어요 ('+sh.reason.message+').';
       if(as.status==='fulfilled'&&as.value&&as.value.assess&&(!form||/free/.test(form.model||'')))read=as.value.assess;
@@ -658,8 +658,16 @@
      choices  → weighted vote of near records when they are clearly close; style choices (material/pattern/palette) also follow a strong overall habit
      colours  → OKLab average of near records' colours. The same neighbours go to the LLM as few-shot examples. */
   const REC_KEY='task-matter:records:v1',REC_MAX=200;
-  /* Task type (the demo planner's axes). Each record carries one, so the demo can put this person's own chunk in that type's place. */
-  const KINDS={project:'프로젝트',weekly:'주간',chores:'집안일',classes:'수업'};
+  /* Task type (the planner's axes). Each record carries one, so the app and the device put the shape in that type's place.
+     The types are the person's own (Hesse 2026-12-10): added, renamed and dropped here or in the app, one list kept by matter-core
+     (TMTypes in build/parts/task-blob.js) and the account. KINDS = id → name of every type this person has had (a dropped one
+     stays so its records keep their name); the chips show only the ones in use (kindList). */
+  const KINDS={};
+  const kindList=()=>window.TMTypes?TMTypes.list():[{id:'project',name:'프로젝트'},{id:'weekly',name:'주간'},{id:'chores',name:'집안일'},{id:'classes',name:'수업'}];
+  const kname=k=>KINDS[k]||k;
+  function refreshKinds(){for(const k of Object.keys(KINDS))delete KINDS[k];for(const x of (window.TMTypes?TMTypes.all():kindList()))KINDS[x.id]=x.name;
+    for(const k of ['project','weekly','chores','classes'])if(!KINDS[k]&&window.TMTypes)KINDS[k]=TMTypes.name(k);}
+  refreshKinds();
 
   /* ---------- A base shape per task type, picked by the person (Hesse 2026-12-09) ----------
      "사람마다 그 축에 맞는 기본도형을 고르게 만들고 그걸 상위 정보로 두고 제브판정/변형기록": each person picks one base shape for
@@ -671,7 +679,7 @@
   const AX_DEFAULT={project:'box',weekly:'ring',chores:'blob',classes:'capsule'};
   let AX_PICK=(()=>{try{const v=JSON.parse(localStorage.getItem(AX_KEY)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?v:{};}catch{return {};}})();
   const axisPicked=k=>AX_SHAPES.some(s=>s[0]===AX_PICK[k]);
-  const axisPrim=k=>axisPicked(k)?AX_PICK[k]:AX_DEFAULT[k]||'blob';
+  const axisPrim=k=>axisPicked(k)?AX_PICK[k]:AX_DEFAULT[k]||(window.TMBlob?TMBlob.basePrim(k):null)||'blob';
   /* 부담감 → it sinks and spreads · 기대 → it rises to a point (looked forward to) or narrows downward (disliked) · 듀 임박 → faces are cut into it · 걸릴 것 같음 → size */
   function deformOf(m){const r=v=>Math.round(v*1e3)/1e3;return {stretch:r(clamp(.5-.3*((m.weight??.3)-.3),.3,.6)),taper:r(clamp(.5+.5*((m.pull??.5)-.5),.26,.74)),facet:r(clamp(((m.urgency??0)-.3)*.72,0,.5)),size:r(.8+.4*clamp(m.time??.3,0,1))};}
   /* which: 'all' = take the type's base shape and bend it afresh; a value's key = only that value's bend follows */
@@ -681,7 +689,7 @@
   function axisRecord(){const base=axisPrim(SAVE_KIND);return {kind:SAVE_KIND,base,picked:axisPicked(SAVE_KIND),kept:state.geo.prim===base,deform:deformOf(state.mood)};}
   const AX_THUMB={};
   function paintAxisShapes(){const box=$('axis-shapes');if(!box)return;const cur=axisPrim(SAVE_KIND);box.dataset.guess=axisPicked(SAVE_KIND)?'0':'1';
-    $('axis-shape-of').textContent=T(KINDS[SAVE_KIND]+'의 기본 도형',{project:'Project',weekly:'Weekly',chores:'Chores',classes:'Classes'}[SAVE_KIND]+': base shape');
+    $('axis-shape-of').textContent=T(kname(SAVE_KIND)+'의 기본 도형',kname(SAVE_KIND)+': base shape');
     for(const b of box.querySelectorAll('button')){b.setAttribute('aria-checked',String(b.dataset.prim===cur));const s=AX_SHAPES.find(x=>x[0]===b.dataset.prim);b.querySelector('span').textContent=T(s[1],s[2]);if(AX_THUMB[b.dataset.prim]&&!b.querySelector('img').src)b.querySelector('img').src=AX_THUMB[b.dataset.prim];}
     document.querySelectorAll('#assess-kinds button,#save-kinds button').forEach(b=>{const im=b.querySelector('img'),u=AX_THUMB[axisPrim(b.dataset.kind)];if(im&&u&&im.getAttribute('src')!==u)im.src=u;});}
   function createAxisShapes(){const box=$('axis-shapes');if(!box)return;
@@ -696,10 +704,48 @@
         L.destroy();paintAxisShapes();}catch(e){console.warn('axis shape pictures',e);}};
     if(window.requestIdleCallback)requestIdleCallback(draw,{timeout:1500});else setTimeout(draw,600);}
   const KIND_RX=[['classes',/수업|강의|과제|레포트|리포트|시험|퀴즈|읽기\s*자료|lecture|homework/i],['chores',/빨래|청소|설거지|장보기|분리수거|쓰레기|세탁|요리|화분|이불|욕실|냉장고|필터|집\s*정리/],['weekly',/주간|회고|이메일|메일|답장|정산|미팅|회의|보고|일정|계획|가계부|예약|연락/]];
-  const guessKind=t=>{for(const[k,rx]of KIND_RX)if(rx.test(t))return k;return'project';};
+  const guessKind=t=>{const on=kindList(),low=String(t||'').toLowerCase();
+    for(const x of on)if(x.name&&x.name.length>=2&&low.includes(x.name.toLowerCase()))return x.id;
+    for(const[k,rx]of KIND_RX)if(rx.test(t)&&on.some(x=>x.id===k))return k;return on.some(x=>x.id==='project')?'project':(on[0]?on[0].id:'project');};
   const kindOf=r=>KINDS[r&&r.kind]?r.kind:guessKind((r&&r.task)||'');
   let SAVE_KIND='project';
-  function paintKinds(){document.querySelectorAll('#save-kinds button').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.kind===SAVE_KIND)));}
+  function paintKinds(){document.querySelectorAll('#save-kinds button[data-kind]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.kind===SAVE_KIND)));}
+  /* the type chips (under 유형 and in the save dialog), rebuilt whenever the person's list changes; a task of a dropped type keeps
+     a chip of its own until another type is picked */
+  function pickKind(k,inSave){SAVE_KIND=k;KIND_SET=true;TOUCH.kind=true;applyAxisShape('all');syncUI();changed();if(inSave){renderNow();$('save-thumb').src=grabThumb(192);}}
+  function paintKindChips(){const on=kindList(),list=on.some(x=>x.id===SAVE_KIND)||!KINDS[SAVE_KIND]?on:[...on,{id:SAVE_KIND,name:kname(SAVE_KIND),off:true}];
+    for(const[id,save]of[['assess-kinds',false],['save-kinds',true]]){const g=$(id);if(!g)continue;g.querySelectorAll('button[data-kind]').forEach(b=>b.remove());const tail=g.querySelector('.kind-tools');
+      for(const x of list){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.dataset.kind=x.id;if(x.off)b.className='kind-off';b.innerHTML='<img alt=""><span></span>';b.querySelector('span').textContent=x.name;
+        b.setAttribute('aria-checked',String(x.id===SAVE_KIND));b.addEventListener('click',()=>pickKind(x.id,save));g.insertBefore(b,tail||null);}}
+    paintAxisShapes();}
+  /* adding, renaming and dropping types, in the lab (the app has the same, /tasks 유형): "+" and "✎" sit at the end of the chips */
+  function createKindEdit(){const g=$('assess-kinds');if(!g||!window.TMTypes)return;
+    const tools=document.createElement('span');tools.className='kind-tools';
+    const add=document.createElement('button');add.type='button';add.className='kind-tool';add.id='kind-add';add.textContent='+';add.setAttribute('aria-label',T('유형 추가','Add a type'));
+    const ed=document.createElement('button');ed.type='button';ed.className='kind-tool';ed.id='kind-edit-open';ed.textContent='✎';ed.setAttribute('aria-label',T('유형 편집','Edit types'));ed.setAttribute('aria-expanded','false');
+    tools.append(add,ed);g.appendChild(tools);
+    const box=document.createElement('div');box.id='kind-edit';box.className='kind-edit';box.hidden=true;g.closest('.assess-kind').after(box);
+    const open=(v,focusNew)=>{box.hidden=!v;ed.setAttribute('aria-expanded',String(!!v));if(v){paintKindEdit();if(focusNew)setTimeout(()=>{const i=$('kind-new');i&&i.focus();},0);}};
+    add.addEventListener('click',()=>open(true,true));ed.addEventListener('click',()=>open(box.hidden,false));
+    box.addEventListener('submit',e=>{e.preventDefault();const i=$('kind-new'),v=i.value.trim();if(!v)return;const id=TMTypes.add(v);
+      if(!id){toast(TMTypes.list().length>=TMTypes.MAX?T('유형은 '+TMTypes.MAX+'개까지예요.','Up to '+TMTypes.MAX+' types.'):T('같은 이름의 유형이 있어요.','A type with that name is there already.'));return;}
+      i.value='';pickKind(id,false);toast(T('‘'+v+'’ 유형을 만들었어요. 아래에서 이 유형의 기본 도형을 골라요.','Made the type ‘'+v+'’. Pick its base shape below.'));});
+    box.addEventListener('change',e=>{const t=e.target;if(!t.dataset.kindName)return;if(!TMTypes.rename(t.dataset.kindName,t.value)){t.value=TMTypes.name(t.dataset.kindName);toast(T('같은 이름의 유형이 있거나 이름이 비었어요.','That name is empty or taken.'));}});
+    box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.kindDrop){const k=b.dataset.kindDrop,nm=kname(k);if(!TMTypes.remove(k))return toast(T('유형은 '+TMTypes.MIN+'개 이상 있어야 해요.','Keep at least '+TMTypes.MIN+' types.'));
+        if(SAVE_KIND===k){const f=kindList()[0];if(f)pickKind(f.id,false);}toast(T('‘'+nm+'’ 유형을 뺐어요. 이 유형의 기록은 이름을 그대로 가져요. 같은 이름으로 다시 만들면 돌아와요.','Dropped ‘'+nm+'’. Its records keep the name; make a type of that name to bring it back.'),4200);}
+      else if(b.dataset.kindUp){const L=kindList(),i=L.findIndex(x=>x.id===b.dataset.kindUp);if(i>0)TMTypes.move(b.dataset.kindUp,i-1);}
+      else if(b.id==='kind-edit-done')open(false);});}
+  function paintKindEdit(){const box=$('kind-edit');if(!box||box.hidden||!window.TMTypes)return;const L=kindList(),esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const hsl=h=>'hsl('+h+' 62% 66%)';
+    box.innerHTML='<form class="kind-edit-in"><p class="kind-edit-h">'+T('내 할 일 유형','My task types')+' <small>'+T('이름을 고치면 앱과 기기에도 바로 바뀌어요. 뺀 유형의 할 일은 그 이름을 그대로 가져요.','Renaming changes the app and the device too. Tasks of a dropped type keep its name.')+'</small></p>'+
+      L.map((x,i)=>'<div class="kind-row"><i style="background:'+hsl(x.h)+'"></i><input data-kind-name="'+x.id+'" value="'+esc(x.name)+'" maxlength="12" aria-label="'+esc(T('유형 이름','Type name'))+'">'+
+        (i?'<button type="button" class="kind-tool" data-kind-up="'+x.id+'" aria-label="'+esc(T('위로','Move up'))+'">↑</button>':'<span class="kind-sp"></span>')+
+        '<button type="button" class="kind-tool" data-kind-drop="'+x.id+'" aria-label="'+esc(T(x.name+' 빼기','Drop '+x.name))+'"'+(L.length<=TMTypes.MIN?' disabled':'')+'>×</button></div>').join('')+
+      (L.length<TMTypes.MAX?'<div class="kind-row add"><i></i><input id="kind-new" maxlength="12" placeholder="'+esc(T('새 유형 이름','New type name'))+'" autocomplete="off"><button type="submit" class="kind-tool" aria-label="'+esc(T('추가','Add'))+'">↵</button><span class="kind-sp"></span></div>':'<p class="kind-edit-h"><small>'+T('유형은 '+TMTypes.MAX+'개까지예요.','Up to '+TMTypes.MAX+' types.')+'</small></p>')+
+      '<button type="button" class="button secondary" id="kind-edit-done">'+T('닫기','Close')+'</button></form>';}
+  /* the list changed (here, in the app in another tab, or from the account) */
+  if(window.TMTypes)TMTypes.on(()=>{refreshKinds();paintKindChips();const box=$('kind-edit');const f=document.activeElement;if(box&&!box.hidden&&!(f&&f.tagName==='INPUT'&&box.contains(f)))paintKindEdit();});
   let RECORDS=[];
   const validRecord=r=>{try{return r&&typeof r.task==='string'&&r.final&&cleanAxes(r.final.axes)&&cleanMood(r.final.mood)&&cleanGeo(r.final.geo)&&cleanAppearance(r.final.appearance)&&true;}catch{return false;}};
   function loadRecords(){if(IS_QA)return;try{const a=JSON.parse(localStorage.getItem(REC_KEY)||'[]');RECORDS=Array.isArray(a)?a.filter(validRecord):[];}catch{RECORDS=[];}}
@@ -1144,6 +1190,7 @@
   /* going back to the app waits for the account (a few seconds at most), so the task is there when /tasks opens */
   const pushed=r=>Promise.race([pushRecord(r),new Promise(z=>setTimeout(z,4000))]);
   async function dropRecord(id){if(!signedIn())return;try{await acct('/api/records?id='+encodeURIComponent(id),'DELETE');}catch{}}
+  if(window.TMTypes)TMTypes.pusher=prefs=>{if(signedIn()&&prefs&&prefs.types)acct('/api/planner','POST',{prefs:{types:prefs.types}}).catch(()=>{});};
   function pushPicks(){if(!signedIn())return;acct('/api/planner','POST',{prefs:{shapes:Object.fromEntries(Object.entries(AX_PICK).filter(([k])=>axisPicked(k)))}}).catch(()=>{});}
   async function pullAccount(){if(!signedIn())return;ACCOUNT.busy++;paintAccount();
     try{const [recs,pf]=await Promise.all([acct('/api/records','GET'),acct('/api/planner?prefs=1','GET')]);
@@ -1155,6 +1202,8 @@
       const cloud=pf?.prefs?.shapes&&typeof pf.prefs.shapes==='object'?pf.prefs.shapes:{},mine=Object.keys(AX_PICK).some(k=>axisPicked(k)&&!cloud[k]),merged={...AX_PICK,...cloud};
       if(JSON.stringify(merged)!==JSON.stringify(AX_PICK)){AX_PICK=merged;try{localStorage.setItem(AX_KEY,JSON.stringify(AX_PICK));}catch{}paintAxisShapes();}
       if(mine)pushPicks();
+      /* the person's task types: the newer list wins (TMTypes.merge sends this browser's up when it is the newer) */
+      if(window.TMTypes)TMTypes.merge(pf?.prefs?.types);
     }catch(e){toast(T('계정 기록을 불러오지 못했어요: ','Could not load your account records: ')+e.message);}
     finally{ACCOUNT.busy--;paintAccount();}}
   /* ---- the example person (TMBlob.persona in task-blob.js) ----
@@ -1316,7 +1365,7 @@
     loadRecords();renderRecords();setStep(1);setTimeout(backfillChips,1800);
     $('rec-icon').addEventListener('input',e=>{state.geo.icon=clamp(Number(e.target.value)/100,0,1);paintRecEdit();syncUI();invalidate();persist();});
     $('rec-edit-apply').addEventListener('click',applyRecEdit);$('rec-edit-close').addEventListener('click',closeRecEdit);
-    {const g=$('save-kinds');for(const[k,v]of Object.entries(KINDS)){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.dataset.kind=k;b.innerHTML='<img alt=""><span></span>';b.querySelector('span').textContent=v;b.addEventListener('click',()=>{SAVE_KIND=k;KIND_SET=true;TOUCH.kind=true;applyAxisShape('all');syncUI();changed();renderNow();$('save-thumb').src=grabThumb(192);});g.appendChild(b);}}
+    paintKindChips();
     $('records-demo').addEventListener('click',sendToDemo);
     document.querySelectorAll('.partial-kinds button').forEach(b=>{b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>showPartial(b.dataset.kind));});
     $('final-save').addEventListener('click',openSave);$('save-cancel').addEventListener('click',closeSave);$('save-confirm').addEventListener('click',confirmSave);
