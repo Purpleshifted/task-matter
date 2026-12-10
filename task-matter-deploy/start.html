@@ -16,7 +16,7 @@
 html[data-mode="night"]{--bg:#000;--ink:#f2f3f5;--mute:#8b909b;--pill:#ffffff14;--line:#ffffff1f;--bl:lighten;--clock:.42;--grain:0}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased;transition:background .5s}
-body{overflow-x:hidden;background:transparent}
+body{overflow-x:hidden;background:transparent;-webkit-user-select:none;user-select:none}
 /* the bloom: the blob's own colours, large and soft, behind everything */
 .bloom{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
 .bloom i{position:absolute;border-radius:50%;filter:blur(70px);transition:background 1.6s ease,opacity 1s;opacity:.55}
@@ -34,8 +34,16 @@ header .d span{color:var(--mute);font-weight:400;margin-left:6px}
 .pill{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:999px;border:0;background:var(--pill);color:var(--ink);font:600 13px Pretendard,system-ui,sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 10px 24px -18px #8a6cffb3}
 html[data-mode="night"] .pill{box-shadow:inset 0 0 0 1px var(--line)}
 .pill.ic{width:34px;padding:0;justify-content:center}
-.chip{align-self:flex-start;margin-top:12px}
-.chip i{width:8px;height:8px;border-radius:50%;background:linear-gradient(120deg,#ff7bca,#8a6cff)}
+.pill.ic svg{display:block}
+/* today's state: a small swatch of the check-in's own colour field, no words */
+.mood{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--pill);box-shadow:0 10px 24px -18px #8a6cffb3}
+.mood i{width:22px;height:22px;border-radius:50%;background:conic-gradient(from 200deg,#ff7bca,#8a6cff,#49cfd0,#ffd6ea,#ff7bca);filter:blur(1.5px)}
+html[data-mode="night"] .mood{box-shadow:inset 0 0 0 1px var(--line)}
+/* how long the task takes: an arc round the blob (a full circle is two hours) */
+.ring{position:absolute;left:50%;top:50%;width:min(82vw,360px);aspect-ratio:1;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none;overflow:visible}
+.ring circle{fill:none;stroke-width:1.6}.ring .rt{stroke:var(--line)}
+.ring .rv{stroke:url(#rg);stroke-width:3;stroke-linecap:round;transition:stroke-dasharray 1.2s ease}
+.island{display:none}
 /* the centre: big time lying behind the blob */
 .mid{position:relative;height:min(80vw,370px);margin-top:4px}
 .clock{position:absolute;left:50%;top:50%;transform:translate(-50%,-54%);font-size:min(30vw,138px);font-weight:200;letter-spacing:-.06em;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums;
@@ -49,15 +57,16 @@ html[data-mode="night"] .halo{background:radial-gradient(closest-side,#000000e6 
 .blob canvas{position:absolute;inset:0;width:100%;height:100%}
 .under{text-align:center;margin-top:-6px}
 .k{font-size:13px;color:var(--mute);min-height:20px}
-.t{font-size:27px;font-weight:300;letter-spacing:-.02em;line-height:1.2;min-height:33px;text-wrap:balance}
-.go{display:inline-grid;place-items:center;margin-top:16px;min-width:168px;height:48px;padding:0 26px;border-radius:999px;border:0;color:#fff;font:700 15px Pretendard,system-ui,sans-serif;text-decoration:none;cursor:pointer;
+.t{font-size:15px;font-weight:500;letter-spacing:-.01em;line-height:1.3;min-height:20px;text-wrap:balance;color:var(--mute);opacity:0;transition:opacity .8s}
+.t.on{opacity:1}/* the name shows only while a task comes to the middle, then it is the blob that says which one */
+.go{display:inline-grid;place-items:center;margin-top:10px;width:64px;height:64px;padding:0;border-radius:50%;border:0;color:#fff;font:700 15px Pretendard,system-ui,sans-serif;text-decoration:none;cursor:pointer;
  background:linear-gradient(110deg,#ff7bca,#8a6cff 58%,#49cfd0);box-shadow:0 18px 34px -20px #8a6cff}
-.go[aria-disabled="true"]{opacity:.45;pointer-events:none}
+.go[aria-disabled="true"]{opacity:0;pointer-events:none}.go{transition:opacity .6s}
 /* today's pile, heaped at the bottom; tap one to bring it to the middle */
 .pile{position:relative;flex:1;min-height:150px;max-height:230px;margin-top:14px}
 /* a narrow bowl, so the pieces heap instead of lining up */
 .pile .bowl{position:absolute;left:0;right:0;margin:0 auto;bottom:0;top:22px;width:min(100%,230px)}/* no transform: it would make the bowl its own blend group */
-.pile .floor{position:absolute;left:0;right:0;margin:0 auto;width:min(100%,250px);bottom:-1px;height:54px;border-bottom:1px solid var(--line);border-radius:0 0 50% 50%/0 0 100% 100%}/* the bowl the pieces heap in */
+.pile .floor{pointer-events:none;position:absolute;left:0;right:0;margin:0 auto;width:min(100%,250px);bottom:-1px;height:54px;border-bottom:1px solid var(--line);border-radius:0 0 50% 50%/0 0 100% 100%}/* the bowl the pieces heap in */
 .pile .lab{position:absolute;left:0;top:0;font-size:12px;color:var(--mute)}
 .sp{position:absolute;left:0;top:0;cursor:pointer;-webkit-tap-highlight-color:transparent;mix-blend-mode:var(--bl)}
 .sp canvas{display:block;width:100%;height:100%}
@@ -67,35 +76,57 @@ html[data-mode="night"] .shd{background:radial-gradient(closest-side,color-mix(i
 .note{font-size:11.5px;color:var(--mute);text-align:center;margin:12px 0 0;opacity:.8}
 .note .ex{color:inherit;text-decoration:underline;text-underline-offset:3px}
 [hidden]{display:none!important}
+/* while undecided the clearing behind the blob steps back, so the clear body shows against the colour */
+.halo{transition:opacity 1.2s}.mid.und .halo{opacity:.18}html[data-mode="night"] .mid.und .halo{opacity:.7}
+.sp{touch-action:none}.sp.held{z-index:5}
+/* the only sentence on the home, and only the first few times */
+.hint{font-size:12.5px;color:var(--mute);text-align:center;margin:10px 0 0;opacity:0;transition:opacity 1s}.hint.on{opacity:1}
+/* On a real phone the page is the screen. Anywhere else (a desktop, a wide window) the same screen sits in a phone,
+   as the planner and /tasks do. The phone is transformed, so the bloom (fixed) and the blends stay inside it. */
+@media (pointer:fine),(min-width:881px){
+ html,html body{background:#e6e6ec}html[data-mode="night"],html[data-mode="night"] body{background:#0c0c0f}
+ body{display:grid;place-items:center;min-height:100vh;overflow:hidden}
+ .dev{position:relative;width:390px;height:844px;flex:none;border-radius:52px;overflow:hidden;background:var(--bg);transform:scale(var(--s,1));
+  box-shadow:0 0 0 10px #15171c,0 0 0 11px #2a2d35,0 40px 80px -30px rgba(20,24,40,.5)}
+ .dev .app{height:100%;min-height:0;overflow:hidden auto;padding-top:56px;scrollbar-width:none}
+ .island{display:block;position:absolute;top:11px;left:50%;width:118px;height:34px;margin-left:-59px;border-radius:20px;background:#000;z-index:5}
+ .bloom .a{width:560px;height:560px}.bloom .b{width:470px;height:470px}.bloom .c{width:340px;height:340px}
+ .mid{height:360px}.ring{width:350px}.halo{width:370px}.blob{width:330px}.clock{font-size:128px}
+}
 </style>
 <script>try{var m=new URLSearchParams(location.search).get('mode')||localStorage.getItem('tm-app-mode');document.documentElement.dataset.mode=m==='night'?'night':'light'}catch(_){}</script>
 </head>
 <body>
-<div class="bloom" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i></div>
+<div class="dev" id="dev"><div class="bloom" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i></div>
 <main class="app">
-  <header><div class="d">오늘<span id="date"></span></div>
-    <div class="tools"><a class="pill" href="/tasks">할 일</a><button class="pill ic" id="mode" type="button" aria-label="밝게 / 어둡게"></button></div></header>
-  <a class="pill chip" href="/planner#app"><i></i>오늘 상태 · 30초</a>
+  <div class="island" aria-hidden="true"></div>
+  <header><a class="mood" href="/planner#app" aria-label="오늘 상태 남기기" title="오늘 상태"><i></i></a><span id="date" hidden></span>
+    <div class="tools"><a class="pill ic" href="/planner?persona=1#app" aria-label="예시 사람 서윤의 하루" title="예시: 서윤"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg></a><a class="pill ic" href="/tasks" aria-label="할 일" title="할 일"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="7" r="1.4" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="5" cy="17" r="1.4" fill="currentColor" stroke="none"/><path d="M9.5 7H20M9.5 12H20M9.5 17H16"/></svg></a><button class="pill ic" id="mode" type="button" aria-label="밝게 / 어둡게"></button></div></header>
   <div class="mid">
     <div class="clock" id="clock" aria-hidden="true">09:12</div>
     <div class="halo" aria-hidden="true"></div>
+    <svg class="ring" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--c1)"/><stop offset=".6" stop-color="var(--c2)"/><stop offset="1" stop-color="var(--c3)"/></linearGradient></defs>
+      <circle cx="100" cy="100" r="92" class="rt"/><circle cx="100" cy="100" r="92" class="rv" id="rv" pathLength="100" stroke-dasharray="0 100"/></svg>
     <div class="blob" id="blob" role="button" tabindex="0" aria-label="이 할 일 시작하기">
       <canvas id="c0" width="512" height="512"></canvas><canvas id="c1" width="512" height="512"></canvas>
     </div>
   </div>
   <div class="under">
-    <div class="k" id="dk">오늘은 무엇이 될까</div>
-    <div class="t" id="dt">&nbsp;</div>
-    <a class="go" id="go" href="/planner#app" aria-disabled="true">시작하기</a>
+    <div class="k" id="dk" hidden></div>
+    <div class="t" id="dt" aria-live="polite">&nbsp;</div>
+    <a class="go" id="go" href="/planner#app" aria-disabled="true" aria-label="시작하기"></a>
   </div>
-  <div class="pile"><div class="lab" id="pl"></div><div class="bowl" id="pile"></div><div class="floor"></div></div>
-  <p class="note" id="note"></p>
-  <p class="note"><a class="ex" href="/planner?persona=1#app">예시 사람 서윤의 하루로 둘러보기 →</a></p>
-</main>
+  <div class="pile"><div class="lab" id="pl" hidden></div><div class="bowl" id="pile"></div><div class="floor"></div></div>
+  <p class="note" id="note" hidden></p>
+  <p class="hint" id="hint" hidden>시작할 일을 끌어서 가운데에 놓으세요</p>
+</main></div>
 <script src="/matter-core.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id),root=document.documentElement;
+/* the phone (desktop only) shrinks to fit the window */
+const FR=matchMedia('(pointer:fine),(min-width:881px)');
+const fitDev=()=>{$('dev').style.setProperty('--s',FR.matches?Math.min(1,(innerHeight-48)/844,(innerWidth-48)/390).toFixed(3):'1')};fitDev();addEventListener('resize',fitDev);
 const STILL=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const night=()=>root.dataset.mode==='night';
 /* ---------- today's tasks: the ones /tasks keeps in this browser; examples only when there are none ---------- */
@@ -124,7 +155,8 @@ function tint(t){const a=t.hex||'#8FA2E8',b=t.hex2&&t.hex2!==t.hex?t.hex2:mixC(a
 /* ---------- the renderer's ground matches the page's ground; the blend lets the page through. The lab tone-maps last,
    so plain white comes out grey: the paper ground is set far above 1 so it lands on white after the tone curve. ---------- */
 function ground(R){if(!R.scene)return;const v=night()?0:24,bg=R.scene.background;if(bg&&bg.isColor)bg.setRGB(v,v,v);else if(R.backgrounds&&R.backgrounds.white)R.scene.background=R.backgrounds.white.clone().setRGB(v,v,v)}
-function look(ap){return {...ap,look:'lab',background:night()?'dark':'white',shadow:false}}
+/* on paper a clear glass body vanishes into the white; there it carries its colours inside (soaked), the same blob otherwise */
+function look(ap){return {...ap,...(ap.morph&&!night()?{soak:.75,gel:.35}:{}),morph:ap.morph?1:0,look:'lab',background:night()?'dark':'white',shadow:false}}
 
 /* ---------- middle: two renderers cross-fade; a not-yet-task blob morphs (soft shapes only), then settles ---------- */
 const SOFT=['capsule','arch','ring','coil','knot','peanut','cluster','ribbed','box','stack','flower','blob','pebble','pillar','link'];
@@ -147,9 +179,9 @@ let cur=null,from=null,to=null,seg0=0,SEG=3000,FADE=1100,front=0,mode='morph',la
 function startSeg(target,now,dur){from=cur;to=target;seg0=now;SEG=dur;const back=L[1-front],{ax}=blend(0);
   paint(back,{...ax,prim:to.axes.prim},to.appearance,to.yaw+yaw,to.pitch,to.roll);back.R.setTime(now/1000);back.R.render();front=1-front}
 function frame(now){if(L[0].R){
-  if(mode!=='rest'&&now-seg0>=SEG){cur=to;if(mode==='morph')startSeg(randomTarget(),now,2600);else{mode='rest';rest()}}
+  if(mode==='settle'&&now-seg0>=SEG){cur=to;mode='rest';rest()}
   const t=ease(Math.min(1,(now-seg0)/SEG)),f=Math.min(1,(now-seg0)/FADE),F=L[front],B=L[1-front];yaw+=STILL?0:.0014;
-  if(mode!=='rest'&&now-lastGeo>55){lastGeo=now;const {ax,ap}=blend(t);
+  if(mode==='settle'&&now-lastGeo>55){lastGeo=now;const {ax,ap}=blend(t);
     paint(F,ax,ap,lerp(from.yaw,to.yaw,t)+yaw,lerp(from.pitch,to.pitch,t),lerp(from.roll,to.roll,t));
     if(f<1)paint(B,{...ax,prim:from.axes.prim},{...ap,material:from.appearance.material,core:from.appearance.core},lerp(from.yaw,to.yaw,t)+yaw,from.pitch,from.roll)}
   F.cv.style.opacity=f;B.cv.style.opacity=1-f;const bl=Math.sin(Math.PI*f)*5;F.cv.style.filter=B.cv.style.filter=bl>.2?`blur(${bl.toFixed(1)}px)`:'';
@@ -157,12 +189,21 @@ function frame(now){if(L[0].R){
   requestAnimationFrame(frame)}
 function rest(){const F=L[front];F.R.quality=64;paint(F,to.axes,to.appearance,to.yaw+yaw,to.pitch,to.roll);F.R.render()}
 /* bring a task to the middle: its colours fill the page, its name and minutes show, and 시작하기 takes it */
-function bring(t,quick){CUR=t;tint(t);$('dk').textContent=`${t===TASKS[0]?'다음':'이것부터'} · ${minsOf(t)}분`;$('dt').textContent=t.name;
-  const go=$('go');go.href=REAL?`/planner?take=${encodeURIComponent(t.id)}#app`:'/tasks';go.textContent=REAL?'시작하기':'할 일 만들기';go.setAttribute('aria-disabled','false');
-  if(!L[0].R)return;L.forEach(l=>l.R.quality=40);mode='settle';startSeg(shapeOf(t),performance.now(),quick?1300:2000);heapSync()}
-if(L[0].R){cur=randomTarget();from=to=cur;paint(L[0],cur.axes,cur.appearance,cur.yaw,cur.pitch,cur.roll);L[0].R.setTime(0);L[0].R.render();L[1].cv.style.opacity=0;
-  startSeg(randomTarget(),performance.now(),STILL?600:2600);requestAnimationFrame(frame)}
-setTimeout(()=>bring(TASKS[0]),STILL?0:2800);
+const PLAY='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>',
+ PLUS='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+let nameT=0;
+function bring(t,quick){CUR=t;document.querySelector('.mid').classList.remove('und');tint(t);$('dk').textContent=`${minsOf(t)}분`;
+  const dt=$('dt');dt.textContent=t.name;dt.classList.add('on');clearTimeout(nameT);nameT=setTimeout(()=>dt.classList.remove('on'),2600);
+  $('rv').setAttribute('stroke-dasharray',`${Math.min(100,minsOf(t)/120*100).toFixed(1)} 100`);
+  const go=$('go');go.href=REAL?`/planner?take=${encodeURIComponent(t.id)}#app`:'/tasks';go.innerHTML=REAL?PLAY:PLUS;go.setAttribute('aria-label',REAL?`${t.name} 시작하기 · ${minsOf(t)}분`:'할 일 만들기');go.setAttribute('aria-disabled','false');
+  if(!L[0].R)return;L.forEach(l=>l.R.quality=40);mode='settle';FADE=1100;startSeg(shapeOf(t),performance.now(),quick?1300:2000);heapSync()}
+/* not a task yet: the very blob the round device shows on its home (same renderer, its own morph: a clear round body that keeps
+   changing between soft outlines), until a piece is lifted out of the pile into the middle */
+const MORPH={axes:{prim:0,angularity:0,regularity:1,entanglement:0,porosity:0,texture:0,weight:0,cohesion:.5,pull:.6,tension:0,urgency:.25,fold:0,flip:0,twist:0,bend:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:0},
+ appearance:{look:'lab',material:'glass',pattern:'gradient',palette:'material',color:'#9d8cff',color2:'#ff9ecb',core:'smoke',see:null,gel:0,soak:0,film:0,mix:null,morph:1},yaw:.3,pitch:.12,roll:0};
+if(L[0].R){cur=MORPH;from=to=cur;L[0].R.quality=48;paint(L[0],cur.axes,cur.appearance,cur.yaw,cur.pitch,cur.roll);L[0].R.setTime(0);L[0].R.render();L[1].cv.style.opacity=0;L[0].cv.style.opacity=1;seg0=performance.now();SEG=1;FADE=1;requestAnimationFrame(frame)}
+tint({hex:'#9d8cff',hex2:'#ff9ecb'});document.querySelector('.mid').classList.add('und');
+$('blob').onpointerenter=()=>{if(CUR){$('dt').classList.add('on');clearTimeout(nameT);nameT=setTimeout(()=>$('dt').classList.remove('on'),2200)}};
 $('blob').onclick=()=>{if(CUR&&$('go').getAttribute('aria-disabled')==='false')location.href=$('go').href};
 $('blob').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('blob').click()}};
 
@@ -176,9 +217,17 @@ function sprite(t,s){const e=document.createElement('div');e.className='sp';e.st
 function relight(){for(const b of PB)if(b.e._R){const R=b.e._R;R.setAppearance(look(b.e._P.appearance));ground(R);R.render()}}
 function buildPile(){for(const b of PB){const R=b.e._R;if(R){try{R.destroy();R.renderer.forceContextLoss()}catch(_){}}b.e.remove();b.sh&&b.sh.remove()}PB.length=0;p0=performance.now();
  TASKS.forEach((t,j)=>{const s=Math.round(62+Math.min(1,minsOf(t)/90)*34),b={t,s,r:s*.31,x:0,y:-80,px:0,py:-80,on:false,t0:300+j*260,a:(j*1.7)%1-.5};
-  b.e=sprite(t,s);b.e.onclick=()=>{if(CUR!==t)bring(t,true)};b.e.onpointerdown=()=>jostle(b);b.e.style.transform='translate(-200px,-200px)';
+  b.e=sprite(t,s);b.e.onclick=()=>{if(b.dragged){b.dragged=false;return}if(CUR!==t)bring(t,true)};grab(b);b.e.style.transform='translate(-200px,-200px)';b.e.style.visibility='hidden';
   b.sh=document.createElement('i');b.sh.className='shd';b.sh.style.setProperty('--g',t.hex||'#8a6cff');b.sh.style.width=Math.round(s*.78)+'px';pile.insertBefore(b.sh,pile.firstChild);
   b.ra=0;b.sq=0;pile.appendChild(b.e);PB.push(b)})}
+/* drag a piece up out of the pile and let go over the middle: it becomes the one in the middle; let go low and it falls back */
+function grab(b){const e=b.e;let d=null;
+ e.addEventListener('pointerdown',ev=>{jostle(b);d={x0:ev.clientX,y0:ev.clientY,moved:false};e.setPointerCapture(ev.pointerId)});
+ e.addEventListener('pointermove',ev=>{if(!d)return;if(!d.moved&&Math.hypot(ev.clientX-d.x0,ev.clientY-d.y0)<6)return;d.moved=true;b.on=false;b.done=true;e.classList.add('held');
+  const r=pile.getBoundingClientRect(),k=r.width/pile.offsetWidth||1;b.x=b.px=(ev.clientX-r.left)/k;b.y=b.py=(ev.clientY-r.top)/k;e.style.opacity='1'});
+ const up=ev=>{if(!d)return;const moved=d.moved;d=null;e.classList.remove('held');if(!moved)return;b.dragged=true;setTimeout(()=>b.dragged=false,350);
+  if(ev.clientY<pile.getBoundingClientRect().top){b.on=true;bring(b.t,true);hintDone()}else b.on=true};
+ e.addEventListener('pointerup',up);e.addEventListener('pointercancel',up)}
 /* a press nudges whatever touches the piece, so the heap answers before the piece lifts out */
 function jostle(b){for(const o of PB){if(o===b||!o.on)continue;const dx=o.x-b.x,dy=o.y-b.y,d=Math.hypot(dx,dy);if(d<(b.r+o.r)*1.5){const k=2.2*(1-d/((b.r+o.r)*1.5));o.px-=dx/d*k;o.py-=dy/d*k+k*.8}}}
 let p0=performance.now();buildPile();
@@ -186,23 +235,26 @@ function W(){return pile.clientWidth}function H(){return pile.clientHeight}
 function heapSync(){for(const b of PB){const away=b.t===CUR;b.e.style.opacity=away?'0':'1';b.e.style.pointerEvents=away?'none':'auto';if(away)b.on=false;else if(!b.on&&b.done){b.on=true;b.x=b.px=W()/2+rnd(-12,12);b.y=b.py=-b.r}}}
 function heap(now){const w=W(),h=H(),g=.5;
   for(const b of PB){if(!b.on&&!b.done&&now-p0>b.t0&&b.t!==CUR){b.on=b.done=true;b.x=b.px=w/2+((PB.indexOf(b)%2?1:-1)*(4+PB.indexOf(b)*5));b.y=b.py=-b.r}}
-  for(let n=0;n<2;n++){for(const b of PB){if(!b.on)continue;const vx=(b.x-b.px)*.98,vy=(b.y-b.py)*.98+g/2;b.vy0=vy;b.px=b.x;b.py=b.y;b.x+=vx;b.y+=vy;b.a+=vx/b.r*.5}
+  for(let n=0;n<2;n++){for(const b of PB){if(!b.on)continue;const vx=Math.max(-9,Math.min(9,(b.x-b.px)*.98)),vy=Math.max(-6,Math.min(14,(b.y-b.py)*.98+g/2));/* capped: a deep overlap on landing must not fling a piece away */b.vy0=vy;b.px=b.x;b.py=b.y;b.x+=vx;b.y+=vy;b.a+=vx/b.r*.5}
     for(let it=0;it<4;it++){for(let i=0;i<PB.length;i++)for(let j=i+1;j<PB.length;j++){const a=PB[i],c=PB[j];if(!a.on||!c.on)continue;const dx=c.x-a.x,dy=c.y-a.y,d=Math.hypot(dx,dy)||1,m=a.r+c.r;if(d<m){const o=(m-d)/2,ux=dx/d,uy=dy/d;a.x-=ux*o;a.y-=uy*o;c.x+=ux*o;c.y+=uy*o}}
       for(const b of PB){if(!b.on)continue;const u=(b.x-w/2)/(w/2),fy=h-b.r-u*u*52;if(b.y>fy){b.y=fy;b.px=b.x-(b.x-b.px)*.5+u*.9}if(b.x<b.r)b.x=b.r;if(b.x>w-b.r)b.x=w-b.r}/* floor friction: pieces settle where they land */}}
   /* a hard stop squashes a piece for a moment (it has weight); the 2D picture is never spun: the blob turns in 3D instead */
   for(const b of PB){if(!b.on)continue;const v=b.y-b.py;if(b.vy0>2.2&&v<.6)b.sq=Math.min(1,b.sq+b.vy0/9);b.sq*=.86}
   const due=PB.filter(b=>b.done&&b.e._R&&Math.abs(b.a-b.ra)>.035).sort((p,q)=>Math.abs(q.a-q.ra)-Math.abs(p.a-p.ra)).slice(0,2);
   for(const b of due){const R=b.e._R,P=b.e._P;b.ra=b.a;R.setRotation(P.yaw+b.a*.55,P.pitch+Math.sin(b.a)*.25,P.roll-b.a*.8);R.render()}
-  for(const b of PB){if(!b.done)continue;const q=b.sq*.09;
+  for(const b of PB){if(!b.done)continue;b.e.style.visibility='';const q=b.sq*.09;
     b.e.style.transform=`translate(${b.x-b.s/2}px,${b.y-b.s/2}px) scale(${1+q},${1-q})`;b.e.style.transformOrigin='50% 82%';
     /* contact: a soft shadow on paper (a glow of the blob's colour at night) right under it, stronger the nearer the floor */
     const u2=((b.x-w/2)/(w/2))**2,fl=Math.max(0,1-(h-u2*52-b.y-b.r)/(b.r*3)),vis=b.e.style.opacity!=='0';
     b.sh.style.transform=`translate(${b.x-b.s*.39}px,${b.y+b.r*.86}px) scale(${1+q*1.5},1)`;b.sh.style.opacity=vis?(.35+.65*fl).toFixed(2):'0'}
   requestAnimationFrame(heap)}
 requestAnimationFrame(heap);
+/* the hint shows on the first three visits, until a piece has been dragged up once */
+function hintDone(){try{localStorage.setItem('tm-start-hint','9')}catch(_){}const h=$('hint');h.classList.remove('on')}
+{let n=0;try{n=+(localStorage.getItem('tm-start-hint')||0)}catch(_){}if(n<3){try{localStorage.setItem('tm-start-hint',String(n+1))}catch(_){}const h=$('hint');h.hidden=false;setTimeout(()=>h.classList.add('on'),3200);setTimeout(()=>h.classList.remove('on'),11000)}}
 
 /* ---------- a signed-in person's own tasks (the same account as the lab, /tasks and the planner) replace this browser's ---------- */
-function useList(list,kit,src){MINE=openOf(list);if(!MINE.length)return;KIT=kit||KIT;REAL=true;SRC=src;TASKS=MINE.slice(0,7);labels();buildPile();bring(TASKS[0],true)}
+function useList(list,kit,src){MINE=openOf(list);if(!MINE.length)return;KIT=kit||KIT;REAL=true;SRC=src;TASKS=MINE.slice(0,7);labels();buildPile()}
 const loadScript=(src,at={})=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.async=true;e.crossOrigin='anonymous';for(const k in at)e.setAttribute(k,at[k]);e.onload=ok;e.onerror=no;document.head.appendChild(e)});
 (async()=>{try{const cfg=await (await fetch('/api/config')).json();if(!cfg.auth||!cfg.db||!cfg.clerkPublishableKey)return;
   const pk=cfg.clerkPublishableKey,host=atob(pk.split('_')[2]||'').replace(/\$$/,'');if(!/^[a-z0-9.-]+$/i.test(host))return;

@@ -57,7 +57,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 /*@@LOOKUI@@*/
 .hhome{display:inline-grid;place-items:center;width:36px;padding:0;color:var(--fg)}
 /* on a phone the app is the whole screen: no frame, no bar (the home button sits in the list's own header) */
-@media (max-width:880px){
+@media (max-width:880px) and (pointer:coarse){
  header.bar{display:none}
  .stage{padding:0!important}
  .frame{width:100%!important;height:100dvh!important}
@@ -227,8 +227,8 @@ const minChips=(cur,act)=>`<div class="chips">${[10,25,45,90].map(m=>`<button cl
 function acctLine(){return S.acct==='in'?`계정에 저장됨 · ${S.tasks.length}개`:S.acct==='out'?'로그인 전이라 이 브라우저에만 저장돼요 · 로그인하면 계정에 따로 저장돼요':'계정 확인 중…'}
 function sList(){const ax=axList(),closed=S.tasks.filter(t=>t.status&&t.status!=='open'),T=S.tasks.filter(t=>!closed.includes(t)),groups=ax.map(a=>({a,ts:T.filter(t=>t.axis===a.id)})),lost=T.filter(t=>!ax.some(a=>a.id===t.axis));
  for(const id of [...new Set(lost.map(t=>t.axis))])groups.push({a:{...axOf(id),ko:axOf(id).ko+' · 뺀 유형'},ts:lost.filter(t=>t.axis===id)});
- const row=t=>`<button class="row" data-act="open" data-v="${t.id}"><span class="tokw">${iconOf(t,42)}</span><div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="mt">${t.status&&t.status!=='open'?`${t.status==='done'?'끝냄':'버림'}${t.doneAt?' · '+new Date(t.doneAt).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'}):''}`:`${t.mins}분`}${t.starts?` · ${t.starts}번 시작`:''} · <span class="jev">${esc(jevText(t))}</span></div></div></button>`;
- return `<div class="hd"><a class="hbtn hhome" href="/start" aria-label="앱 홈"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><div style="flex:1;min-width:0"><div class="sub">${acctLine()}</div><h2 style="margin-top:2px">할 일</h2></div><button class="hbtn" data-act="go" data-v="types">유형</button><button class="hbtn" data-act="go" data-v="dex">도감</button><button class="hbtn" data-act="go" data-v="kit">키트</button></div>
+ const row=t=>`<button class="row" data-act="open" data-v="${t.id}"><span class="tokw">${iconOf(t,42)}</span><div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="mt">${t.status&&t.status!=='open'?`${t.status==='done'?'끝냄':'버림'}${t.doneAt?' · '+new Date(t.doneAt).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'}):''}`:`${t.mins}분`}${t.starts?` · ${t.starts}번 시작`:''}</div></div></button>`;
+ return `<div class="hd"><a class="hbtn hhome" href="/start" aria-label="앱 홈"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><div style="flex:1;min-width:0"><div class="sub">${acctLine()}</div><h2 style="margin-top:2px">할 일</h2></div><button class="hbtn" data-act="go" data-v="types">유형</button></div>
  <div class="scroll" style="padding-bottom:100px">${labBox()}${T.length?groups.filter(g=>g.ts.length).map(g=>`<div class="grp"><span class="dot" style="background:${g.a.gone?'#B9BFCC':hexOfHue(g.a.h)}"></span>${esc(g.a.ko)}<b>${g.ts.length}</b></div><div class="rows">${g.ts.map(row).join('')}</div>`).join('')+(closed.length?`<div class="grp"><span class="dot" style="background:#B9BFCC"></span>끝낸 일 · 버린 일<b>${closed.length}</b></div><div class="rows" style="opacity:.62">${closed.map(row).join('')}</div>`:'')
   :`<div class="empty"><div class="big">+</div>아직 할 일이 없어요.<br>+ 를 누르면 랩에서 모양을 만들어요.<br>만든 모양은 여기로 들어와요.</div>`}</div>
  ${S.toast?`<div class="toast fix" role="status">${esc(S.toast)}</div>`:''}
@@ -437,7 +437,8 @@ scr.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');
  case'new':openLab(null);break;
  case'labEdit':{const e=S.edit;if(!e)return;openLab((S.labs||[]).some(r=>r.id===e.from)?{rec:e.from}:{task:e.name});break}
  case'new0':S.draft={text:'',axis:S.draft?.axis&&axList().some(x=>x.id===S.draft.axis)?S.draft.axis:axList()[0].id,mins:25,feel:[],va:{v:null,a:null}};S.recs=null;S.edit=null;S.editing=null;go('add');setTimeout(()=>document.getElementById('draftText')?.focus(),0);break;
- case'open':{const t=S.tasks.find(x=>x.id===v);if(!t)return;S.editing=t.id;S.edit={...t,mind:{...t.mind}};go('tune');break}
+ /* shape, look and making live in the lab only (Hesse 2026-12-10): a task opens there */
+ case'open':{const t=S.tasks.find(x=>x.id===v);if(!t)return;openLab(t.from&&(S.labs||[]).some(r=>r.id===t.from)?{rec:t.from}:{task:t.name});break}
  case'daxis':S.draft.axis=v;S.recs=null;draw();break;
  case'dmins':S.draft.mins=+v;S.recs=null;draw();break;
  case'dva':{const x=S.draft.va||(S.draft.va={v:null,a:null}),k=b.dataset.k;x[k]=x[k]===+v?null:+v;S.recs=null;draw();break}
