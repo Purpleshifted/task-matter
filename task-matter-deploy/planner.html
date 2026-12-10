@@ -294,6 +294,13 @@ html[data-tm-look="chroma"] :is(.pile img,.box img,.row img,img.ico){-webkit-mas
 
 
 
+
+
+
+
+
+
+
 </style>
 </head>
 <body class="m-home">
@@ -882,17 +889,17 @@ const iwOf=a=>{const w=S.innerW?.[a],g=subsOf(a)||[];return w&&g.length&&g.every
 /* Task Matter lab hook: the person's own chunk for this task when planner-kit.js has one (see that file), else the placeholder. */
 /* a task saved on /tasks keeps the icon the person tuned there (style kit and palette from the account) */
 /* a task's blob is drawn live where it sits by the lab's renderer (SK.live), not pasted in as a cut-out picture */
-const ownTok=(t,size)=>t.icon?SK.live({...t.icon,hex:t.icon.hex||(t.icon.lab?null:SK.PAL[SYNC.pal]?.[t.icon.col]||SK.PAL.vivid[0])},SYNC.kit,size,{alt:t.name}):null;
 /* every other task is drawn as the new blob (matter-core TMBlob, same rules as the lab and the device): the axis gives the shell,
    the hue its colour, the burden the kind of inside, the minutes its size (sizeOf below); the look follows the site-wide setting */
 const SKSHAPE={ball:'peanut',cone:'cone',box:'box',sparkle:'sparkle'};
 const blobIcon=t=>{const A=axOf(t.axis),h=hueOf(t);return {shape:SKSHAPE[A.shape]||'blob',pa:.5,pb:.5,hex:hsl(h),hex2:hsl((h+40)%360),surf:'glass',burden:t.burden??.5,mins:t.min,mind:t.mind,inner:1}};
-const blobTok=(t,size)=>window.TMBlob?SK.live(blobIcon(t),SYNC.kit,size,{alt:t.name}):null;
 /* a shape the person made in the lab for this type of task (planner-kit.js): drawn live from the values the lab saved,
    on this page's own ground. Its saved picture is never pasted in (it carries the lab's dark ground as a square tile). */
 const kitIcon=r=>r&&r.final&&r.final.geo&&window.TMBlob?{lab:{mood:{...(r.final.mood||{})},axes:{...(r.final.axes||{})},geo:{...r.final.geo},appearance:{...(r.final.appearance||{})}}}:null;
-const kitTok=(t,size)=>{const i=kitIcon(window.TMKit?.rec?.(t));return i?SK.live(i,SYNC.kit,size,{alt:t.name}):null};
-const tok=(t,size)=>ownTok(t,size)||kitTok(t,size)||blobTok(t,size)||`<img draggable="false" alt="${t.name}" style="width:${size}px;height:${size}px" src="${tokenURL(axOf(t.axis).shape,hsl(hueOf(t)),t.burden)}">`;
+/* what is drawn for a task, as one record: the task's own icon, else the lab shape made for its type, else the new blob.
+   tok() draws exactly this, and the round device is sent exactly this (see nowRec), so both screens show one shape. */
+const drawRec=t=>t.icon?{...t.icon,hex:t.icon.hex||(t.icon.lab?null:SK.PAL[SYNC.pal]?.[t.icon.col]||SK.PAL.vivid[0])}:kitIcon(window.TMKit?.rec?.(t))||(window.TMBlob?blobIcon(t):null);
+const tok=(t,size)=>{const d=drawRec(t);return (d&&SK.live(d,SYNC.kit,size,{alt:t.name}))||`<img draggable="false" alt="${t.name}" style="width:${size}px;height:${size}px" src="${tokenURL(axOf(t.axis).shape,hsl(hueOf(t)),t.burden)}">`};
 document.addEventListener('tm-look',()=>{try{render()}catch(e){}});
 /* an axis on the disc: in App mode with own tasks, the shape most of its tasks have (in the axis hue); else the lab chunk or placeholder */
 function axIcon(a){const A=axOf(a);if(OWN()){const c={};TASKS.forEach(t=>{if(t.axis===a&&!shut(t))c[t.icon.shape]=(c[t.icon.shape]||0)+1});const s=Object.keys(c).sort((x,y)=>c[y]-c[x])[0];
@@ -1148,7 +1155,7 @@ function sheetView(){if(S.sheet==='axes')return axSheet();if(S.sheet!=='record')
  <button class="btn" data-a="days" data-h="days">${S.stage>=5?'저녁으로':'며칠 더 지나 보기'}</button></div></div>`}
 function render(){typesToAxes();const v=document.getElementById('view');if(!dragging)document.querySelectorAll('body>.ghost').forEach(g=>g.remove());
  const b=S.screen==='am'||S.screen==='pm'?vChat():S.screen==='pm3'?vEvening():vToday();
- v.className='view'+(S.screen==='today'?' today':'');v.innerHTML=b+sheetView()+dataView();bind();guide();syncSoon();
+ v.className='view'+(S.screen==='today'?' today':'');v.innerHTML=b+sheetView()+dataView();bind();guide();syncSoon();pubNow();
  const ch=document.getElementById('chat');if(ch)ch.scrollTop=ch.scrollHeight}
 
 /* ---------- control handover table ---------- */
@@ -1202,7 +1209,9 @@ let tick=0;
 // Snap = start: the clock runs the moment the task lands in the box; motivation is asked beside the running clock.
 function snap(id){S.box=id;S.moment=1;S.motiv=0;S.mins=null;startClock()}
 function left(){const t=TASKS.find(x=>x.id===S.box);return t?Math.max(0,(S.mins??t.min)*60-(S.el||0)):0}
-function startClock(){S.el=0;clearInterval(tick);tick=setInterval(()=>{S.el++;document.querySelectorAll('.clk').forEach(c=>c.textContent=fmt(left()))},1000)}
+/* the clock keeps to the wall time since the start (S.t0), so it does not fall behind while this page sleeps; the round device counts from the same moment */
+function startClock(){S.el=0;S.t0=Date.now();runClock()}
+function runClock(){clearInterval(tick);tick=setInterval(()=>{S.el=Math.max((S.el||0)+1,Math.round((Date.now()-(S.t0||Date.now()))/1000));document.querySelectorAll('.clk').forEach(c=>c.textContent=fmt(left()))},1000)}
 function endClock(){clearInterval(tick);S.moment=3}
 function verdict(v){if(!S.box)snap(nextProject().id);if(S.moment<3)endClock();S.verdicts[S.box]=v;closeOwn(S.box,v);S.lastTask=S.box;S.lastMotiv=S.motiv;S.lastMins=S.mins;S.box=null;S.moment=0;S.mins=null;S.records++;
  if(MODE==='demo'){S.sheet='record';return}
@@ -1367,6 +1376,33 @@ function useTasks(){const own=MODE!=='app'?[]:SYNC.on?SYNC.tasks:personaB()?pers
 const TRANSIENT=['draft','pending','toast','sheet','el'];
 async function papi(method,body,q=''){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}if(!tk)return null;
  try{const r=await fetch(PAPI+q,{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}
+/* ---------- the round device follows this app (Hesse 2026-12-10) ----------
+   The device does nothing on its own. It shows its home, and the task in progress once one is put in the box here; nothing else
+   (no check-in, no pile). So this app says where it is ("now": the screen, and the task in the box with the wall time it was
+   started, the minutes planned and the very record this app draws it from, drawRec), and takes the one answer the device gives
+   when the time is up: done (Done), still at it (the clock goes on with more minutes) or that is all for today (Doing: the task
+   stays open). In this browser both travel in localStorage, so a device open in another tab hears them at once; signed in they
+   also go through /api/now, so a device elsewhere can follow. Nothing here changes what the app shows. */
+const NOWK='tm-now',ANSK='tm-now-ans',NAPI=PAPI.replace(/planner$/,'now');let nowSig='',nowT=0,ansSeen='',ansT=0;
+const rawId=t=>t.icon?.id||t.id;
+function nowRec(){if(MODE==='home')return null;const cur=S.box?TASKS.find(t=>t.id===S.box):null;
+ return {v:2,day:dayKey(),mode:MODE,scr:S.screen,kit:SYNC.kit,
+  task:cur?{id:rawId(cur),name:cur.name,axis:cur.axis,min:cur.min,burden:cur.burden??null,draw:drawRec(cur),t0:S.t0||0,mins:S.mins??cur.min,state:S.moment>=3?'ask':'run'}:null}}
+async function napi(method,body){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}if(!tk)return null;
+ try{const r=await fetch(NAPI,{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}
+function pubNow(){const r=nowRec();if(!r)return;const sig=JSON.stringify(r);if(sig===nowSig)return;nowSig=sig;r.at=Date.now();
+ try{localStorage.setItem(NOWK,JSON.stringify(r))}catch(_){}
+ clearTimeout(nowT);nowT=setTimeout(()=>{if(SYNC.on&&!PERSONA)napi('POST',{now:r})},250);
+ /* while a task is in the box, ask the account every few seconds whether the device has answered */
+ clearInterval(ansT);if(r.task&&SYNC.on&&!PERSONA)ansT=setInterval(async()=>{if(document.visibilityState!=='visible')return;const j=await napi('GET');if(j&&j.ans)takeAns(j.ans,true)},4000)}
+function takeAns(a,cloud){const cur=S.box?TASKS.find(t=>t.id===S.box):null;if(!a||typeof a!=='object'||!cur||a.id!==rawId(cur)||a.t0!==S.t0)return;const k=a.id+'|'+a.t0+'|'+a.at;if(k===ansSeen)return;ansSeen=k;
+ try{localStorage.removeItem(ANSK)}catch(_){}if(cloud)napi('POST',{ans:null});
+ if(a.v==='Done')verdict('Done');else if(a.v==='Stop')verdict('Doing');
+ else if(a.v==='More'){S.mins=Math.max(S.mins??cur.min,Math.min(600,Math.round(+a.mins)||0));if(S.moment===3){S.moment=2;runClock()}}else return;
+ render()}
+addEventListener('storage',e=>{if(e.key===ANSK&&e.newValue){try{takeAns(JSON.parse(e.newValue))}catch(_){}}});
+/* an answer that came while this page was asleep is picked up when it comes back to the front */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!S.box)return;try{const a=JSON.parse(localStorage.getItem(ANSK)||'null');if(a)takeAns(a)}catch(_){}});
 function snapshot(){const o={};for(const k in S)if(!TRANSIENT.includes(k))o[k]=S[k];if(o.box){o.box=null;o.moment=0}
  if(!SYNC.keepText){delete o.notes;delete o.typed;delete o.gridNote}return o}
 function revive(st){const s=Object.assign(fresh(),st);for(const k of TRANSIENT)delete s[k];Object.assign(s,{draft:null,pending:false,toast:null,sheet:null});if(s.box){s.box=null;s.moment=0}clearInterval(tick);return s}
