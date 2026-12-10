@@ -218,66 +218,6 @@ canvas.tml.only{border-radius:0;-webkit-mask-image:none;mask-image:none}
 .vt span:last-child{margin-left:auto;font-weight:600;font-size:13px}
 .ico{width:16px;height:16px;display:inline-block;vertical-align:-3px}
 @media (prefers-reduced-motion: reduce){.hint,.box.hint:after,.run:before{animation:none}.hint{box-shadow:0 0 0 3px var(--hint)}.box.hint:after{box-shadow:0 0 0 3px var(--hint)}}
-/* ---- App mode work screen (vWork / vAfter): the app home's page, in the phone frame ---- */
-.wbloom{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0;--c3:color-mix(in oklab,var(--c1),#49cfd0 60%)}
-.wbloom i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55;transition:background 1.2s}
-.wbloom .a{width:520px;height:520px;left:50%;top:30%;transform:translate(-62%,-50%);background:var(--c1)}
-.wbloom .b{width:430px;height:430px;left:50%;top:40%;transform:translate(-20%,-40%);background:color-mix(in oklab,var(--c2),#8a6cff 30%)}
-.wbloom .c{width:330px;height:330px;left:50%;top:92%;transform:translate(-50%,-50%);background:var(--c3);opacity:.35}
-html[data-tm-ui="night"] .wbloom i{opacity:.32}
-.wtb,.wk{position:relative;z-index:1}
-.wpill{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 16px;border-radius:999px;border:0;background:var(--card);color:var(--fg);font:600 14px var(--font,inherit);text-decoration:none;cursor:pointer;box-shadow:0 10px 24px -18px #8a6cffb3}
-.wpill.ic{width:36px;height:36px;padding:0}
-.wpill.n{width:46px;height:46px;padding:0;font-size:15px}
-.wpill.on{background:linear-gradient(110deg,#ff7bca,#8a6cff 58%,#49cfd0);color:#fff}
-html[data-tm-ui="night"] .wpill:not(.on){background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff1f}
-.wst{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--dim)}
-.wst i{width:8px;height:8px;border-radius:50%;background:var(--faint)}
-.wst i.on{background:linear-gradient(120deg,#ff7bca,#8a6cff);animation:wst 2.4s ease-in-out infinite}
-@keyframes wst{50%{opacity:.35}}
-.wk{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 20px 22px}
-.wmid{position:relative;height:340px;flex:none;margin-top:22px}
-.wclock,.wword{position:absolute;left:50%;top:50%;transform:translate(-50%,-54%);font-size:112px;font-weight:200;letter-spacing:-.06em;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums;
- background:linear-gradient(100deg,var(--c1,#8FA2E8),var(--c2,#E0457B) 60%,#49cfd0);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:.55;user-select:none;pointer-events:none}
-.wword{font-size:58px;font-weight:300;letter-spacing:-.03em;opacity:.9;transform:translate(-50%,-50%)}
-.whalo{position:absolute;left:50%;top:50%;width:360px;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,#fffffff2 0,#ffffffc8 48%,#ffffff00 100%)}
-html[data-tm-ui="night"] .whalo{background:radial-gradient(closest-side,#000000e6 0,#000000a8 50%,#0000 100%)}
-.wblob{position:absolute;left:50%;top:50%;width:300px;height:300px;transform:translate(-50%,-50%);border:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;display:grid;place-items:center;transition:opacity .5s}
-.wblob.done{cursor:default;opacity:.6}
-.wunder{text-align:center;margin-top:-8px}
-.wk2{font-size:13px;color:var(--dim)}
-.wt{font-size:26px;font-weight:300;letter-spacing:-.02em;line-height:1.2;text-wrap:balance;color:var(--fg)}
-.wctl{margin-top:auto;text-align:center;padding-top:14px}
-.wq{margin:0 0 10px;font-size:13px;color:var(--dim)}
-.wrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.wrow.v{flex-direction:column;align-items:stretch;max-width:300px;margin:0 auto}
-.wrow.v .wpill{height:46px}
-.wgo{display:grid;place-items:center;height:50px;padding:0 26px;border-radius:999px;border:0;color:#fff;font:700 15px var(--font,inherit);text-decoration:none;cursor:pointer;background:linear-gradient(110deg,#ff7bca,#8a6cff 58%,#49cfd0);box-shadow:0 18px 34px -20px #8a6cff}
-.wround{width:56px;height:56px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:var(--card);color:var(--fg);cursor:pointer;text-decoration:none;box-shadow:0 10px 24px -16px #8a6cffb3}
-.wround svg{width:22px;height:22px}
-.wround.big{width:72px;height:72px;color:#fff;background:linear-gradient(110deg,#ff7bca,#8a6cff 58%,#49cfd0);box-shadow:0 18px 34px -18px #8a6cff}
-.wround.big svg{width:28px;height:28px}
-html[data-tm-ui="night"] .wround:not(.big){background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff1f}
-.wrow{align-items:center;gap:14px}
-.wdot{width:48px;height:48px;border:0;padding:0;border-radius:50%;background:none;display:grid;place-items:center;cursor:pointer}
-.wdot i{display:block;border-radius:50%;background:var(--faint);opacity:.55;transition:transform .2s,opacity .2s}
-.wdot.on i,.wdot:hover i{opacity:1;background:linear-gradient(120deg,#ff7bca,#8a6cff,#49cfd0)}
-.wmark{position:absolute;left:50%;top:50%;width:120px;height:120px;transform:translate(-50%,-50%);color:var(--c2,#8a6cff)}
-.wmark svg{width:100%;height:100%}
-.wt{font-size:16px;font-weight:500;color:var(--dim)}
-.wglass{position:absolute;left:50%;top:50%;width:334px;height:334px;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
- background:rgba(255,255,255,.35);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);
- -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 15px),#000 calc(100% - 14px));mask:radial-gradient(farthest-side,transparent calc(100% - 15px),#000 calc(100% - 14px));
- box-shadow:inset 0 0 0 1px rgba(255,255,255,.75)}
-html[data-tm-ui="night"] .wglass{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
-.wring{position:absolute;left:50%;top:50%;width:334px;height:334px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none;overflow:visible}
-.wring circle{fill:none;stroke:url(#wrg);stroke-width:5;stroke-linecap:round;transition:stroke-dasharray 1s linear;filter:drop-shadow(0 0 6px rgba(138,108,255,.45))}
-.wmot{position:relative;width:270px;height:46px;margin:0 auto;border-radius:999px;cursor:pointer;touch-action:none;
- background:rgba(255,255,255,.42);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),0 12px 26px -20px #8a6cff}
-html[data-tm-ui="night"] .wmot{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
-.wmot .f{position:absolute;left:5px;top:5px;bottom:5px;width:calc((100% - 46px) * var(--v) + 36px);border-radius:999px;background:linear-gradient(110deg,#ff7bca,#8a6cff 58%,#49cfd0);background-size:270px 100%;opacity:.85}
-.wmot .th{position:absolute;top:5px;left:calc((100% - 46px) * var(--v) + 5px);width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:0 4px 12px rgba(40,20,90,.25)}
-.wmot.on .th{transform:scale(1.08)}
 /* the balance disc: one continuous colour field (each type's colour glows from its place), a soft lit area for the AI's limit
    instead of a dashed line, and the limit's rim lights up while the dot presses on it (board A23) */
 .disc .dbase{fill:rgba(255,255,255,.5)}html[data-tm-ui="night"] .disc .dbase{fill:rgba(255,255,255,.06)}
@@ -320,17 +260,33 @@ html[data-tm-ui="night"] .ag .sq.set .fx{background:conic-gradient(from 0deg at 
 @keyframes tmsplit{from{opacity:0;transform:scale(.4);transform-origin:var(--gx) var(--gy)}to{opacity:1;transform:none}}
 .ag .sq .pt{position:absolute;left:var(--gx);top:var(--gy);width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.45),0 4px 10px rgba(0,0,0,.2)}
 
-/* app: the original box screen, restyled. Pop = frosted glass; motivation = glass slider; time = glass bar whose gradient shrinks; verdict = round buttons */
-body.m-app .pop.gp{background:rgba(255,255,255,.55);color:var(--fg);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-radius:26px;padding:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),0 18px 40px -26px #8a6cff;align-self:center}
-html[data-tm-ui="night"] body.m-app .pop.gp{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
-.pop.gp .gname{font-size:14px;font-weight:650;letter-spacing:-.01em;margin:0 2px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pop.gp .wmot{width:100%}
-.gtime{position:relative;height:54px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.8),inset 0 2px 8px rgba(40,20,90,.08)}
-html[data-tm-ui="night"] .gtime{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
-.gtime i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(110deg,#ff7bca,#8a6cff 58%,#49cfd0);opacity:.75;transition:width 1s linear;filter:blur(.3px)}
-.gtime b{position:relative;display:grid;place-items:center;height:100%;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.gver{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.gver .wround{width:48px;height:48px}.gver .wround.big{width:60px;height:60px}
+/* app: the box screen's pop-up, restyled only (the same controls as before): frosted glass instead of the dark card; the five
+   motivation buttons sit on one glass track with the gradient run (board A17); the running time is a glass bar whose gradient
+   shrinks as the time goes, with the number kept and the task's name above (A18) */
+html[data-tm-ui] body.m-app .pop{background:rgba(255,255,255,.55);color:var(--fg);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-radius:24px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),0 18px 40px -26px #8a6cff}
+html[data-tm-ui="night"] body.m-app .pop{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+html[data-tm-ui] body.m-app .pop:before{display:none}
+html[data-tm-ui] body.m-app .pop :is(.run,.run b,.timer,.q,.meta2){color:var(--fg)}html[data-tm-ui] body.m-app .pop .run:before{background:#8a6cff}
+html[data-tm-ui] body.m-app .pop.idle{font-size:13px;color:var(--dim);background:rgba(255,255,255,.4)}
+html[data-tm-ui] body.m-app .scale5{position:relative;gap:0;padding:4px;border-radius:999px;background:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.8),inset 0 2px 8px rgba(40,20,90,.08)}
+html[data-tm-ui] body.m-app .scale5:before{content:"";position:absolute;left:4px;right:4px;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:linear-gradient(90deg,#ff7bca,#8a6cff 58%,#49cfd0);opacity:.45}
+html[data-tm-ui] body.m-app .scale5 button{position:relative;background:transparent;color:transparent;height:38px;border-radius:999px}
+html[data-tm-ui] body.m-app .scale5 button:after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(40,20,90,.25);transition:transform .15s}
+html[data-tm-ui] body.m-app .scale5 button:nth-child(1):after{transform:scale(.7)}html[data-tm-ui] body.m-app .scale5 button:nth-child(2):after{transform:scale(.85)}html[data-tm-ui] body.m-app .scale5 button:nth-child(4):after{transform:scale(1.15)}html[data-tm-ui] body.m-app .scale5 button:nth-child(5):after{transform:scale(1.3)}
+html[data-tm-ui] body.m-app .scale5 button:active:after,html[data-tm-ui] body.m-app .scale5 button.on:after{background:linear-gradient(110deg,#ff7bca,#8a6cff);transform:scale(1.6)}
+html[data-tm-ui="night"] body.m-app .scale5{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+html[data-tm-ui] body.m-app .pop .tm{background:rgba(255,255,255,.5);color:var(--fg);border-radius:18px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.8)}
+html[data-tm-ui="night"] body.m-app .pop .tm{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+html[data-tm-ui] body.m-app .pop .trk:before{background:rgba(138,108,255,.18)}
+html[data-tm-ui] body.m-app .pop .rng{background:linear-gradient(90deg,rgba(255,123,202,.55),rgba(138,108,255,.55));box-shadow:0 0 10px rgba(138,108,255,.45)}
+html[data-tm-ui] body.m-app .pop .gname{font-size:13.5px;font-weight:650;margin:0 2px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-tm-ui] body.m-app .pop .gtime{position:relative;height:52px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.8),inset 0 2px 8px rgba(40,20,90,.08)}
+html[data-tm-ui="night"] body.m-app .pop .gtime{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+html[data-tm-ui] body.m-app .pop .gtime i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(110deg,#ff7bca,#8a6cff 58%,#49cfd0);opacity:.7;transition:width 1s linear}
+html[data-tm-ui] body.m-app .pop .gtime .timer{position:relative;display:grid;place-items:center;height:100%;font-size:26px;color:var(--fg)}
+html[data-tm-ui] body.m-app .verdict button{background:rgba(255,255,255,.6);color:var(--fg);border-radius:999px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.8)}
+html[data-tm-ui] body.m-app .verdict button:first-child{background:linear-gradient(110deg,#ff7bca,#8a6cff 58%,#49cfd0);color:#fff}
+html[data-tm-ui="night"] body.m-app .verdict button:not(:first-child){background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
 /* ===== look ui: the app's own screens follow the chosen look. matter-core's TMLook (and the one-line script in the head, so the
    first paint is already right) sets html[data-tm-look]. In the "lab" look the page chrome stays as it was; only the places where a blob sits become the lab's
    dark stage (see "lab look" at the end), because the lab's blobs are lit 3D things that go flat on a pale ground.
@@ -416,6 +372,9 @@ html[data-tm-ui]{--sq:linear-gradient(90deg,#ffd6ea,#f7f5fa 50%,#d3f2f0)}
 html[data-tm-ui="night"]{--sq:linear-gradient(90deg,#3a1630,#141419 50%,#0f3332)}
 html[data-tm-ui="night"] .ag .sq:before,html[data-tm-ui="night"] .ag .sq:after{border-color:rgba(255,255,255,.16)}
 /* ===== end look ui ===== */
+
+
+
 
 
 
@@ -1046,8 +1005,7 @@ const shut=t=>!!t.icon&&t.icon.status&&t.icon.status!=='open';
 function closeOwn(id,v){const t=TASKS.find(x=>x.id===id);if(!t?.icon)return;const m=t.icon.mind||{};
  S.log=[...(S.log||[]),{at:Date.now(),k:dayKey(),id,ax:t.axis,est:S.mins??t.min,act:Math.round((S.el||0)/60),v,mo:S.motiv||0,u:m.u??2,w:m.w??2}].slice(-90);const st=v==='Done'?'done':v==='Discarded'?'dropped':'open';
  const n={...t.icon,status:st,doneAt:st==='open'?null:Date.now(),starts:(t.icon.starts||0)+1,last:v};t.icon=n;
- SYNC.tasks=SYNC.tasks.map(x=>x.id===n.id?n:x);if(SYNC.on)papi('POST',{task:n});
- else try{const g=JSON.parse(localStorage.getItem('tm-guest-tasks')||'null');if(g&&Array.isArray(g.tasks)){g.tasks=g.tasks.map(x=>x.id===n.id?{...x,status:n.status,doneAt:n.doneAt,starts:n.starts,last:n.last}:x);localStorage.setItem('tm-guest-tasks',JSON.stringify(g))}}catch(_){}}
+ SYNC.tasks=SYNC.tasks.map(x=>x.id===n.id?n:x);if(SYNC.on)papi('POST',{task:n})}
 /* ---------- balance basis (App mode, the person's own tasks; runs in the background, never shown as numbers) ----------
    1 target share per axis (기준점): AI's = open demand clamped to 10-60%; from stage 3 the mean of the person's last 5 days of disc positions
    2 balance debt: actual started minutes per axis over the last 7 days vs target; under-served axes rise, over-served sink (exp(2.5·debt)).
@@ -1237,60 +1195,22 @@ function bankCard(){const p=phase(),cur=S.set,ids=S.order.map(i=>cur[i].id),
  <div class="ids"><span>겹침</span><b>${same}개</b></div>
  <details><summary>내일 ${p==='pm'?'저녁':'아침'}엔 이렇게 물어요</summary><ol>${nxo.map(i=>nx[i]).map(x=>`<li><code>${x.id}</code> ${x.anchor?'★ ':''}${esc(x.q)}</li>`).join('')}</ol></details></div>`}
 function vToday(){if(S.box&&!TASKS.some(t=>t.id===S.box)){clearInterval(tick);S.box=null;S.moment=0}const cur=TASKS.find(t=>t.id===S.box);let pop='';
- 
- if(!cur)pop=D()?`<div class="pop idle">아래 더미에서 하나를<br>상자로 끌어다 놓으면<br>바로 시작이에요.</div>`:(MODE==='app'&&boxHint()?`<div class="pop idle hint">시작할 일을 드래그해서 넣으세요</div>`:'');
- else if(MODE==='app'){const nm=`<div class="gname">${esc(cur.name)}</div>`;
-  if(S.moment===1)pop=`<div class="pop gp">${nm}<div class="wmot" id="wmot" data-h="motiv" role="slider" tabindex="0" aria-label="지금 얼마나 내키는지" aria-valuemin="1" aria-valuemax="5" aria-valuenow="${S.motiv||3}" style="--v:${((S.motiv||3)-1)/4}"><i class="f"></i><b class="th"></b></div>${S.stage>=2?slider(cur):''}</div>`;
-  else if(S.moment===2)pop=`<div class="pop gp">${nm}<div class="gtime"><i id="gtf" style="width:${leftPct()}%"></i><b class="clk">${fmt(left())}</b></div></div>`;
-  else pop=`<div class="pop gp">${nm}<div class="gver" data-h="verdict"><button class="wround" data-a="verdict" data-v="Doing" aria-label="이어서 할래요">${WI.again}</button><button class="wround big" data-a="verdict" data-v="Done" aria-label="다 했어요">${WI.check}</button><button class="wround" data-a="verdict" data-v="Discarded" aria-label="안 할래요">${WI.drop}</button></div></div>`}
+ if(!cur)pop=D()?`<div class="pop idle">아래 더미에서 하나를<br>상자로 끌어다 놓으면<br>바로 시작이에요.</div>`:(MODE==='app'&&boxHint()?`<div class="pop idle">시작할 일을 드래그해서 넣으세요</div>`:'');
  else if(S.moment===1)pop=`<div class="pop"><div class="run"><b class="clk">${fmt(left())}</b>${D()?'남음 · 벌써 시작했어요':''}</div>${S.stage>=2?slider(cur):''}${D()?'<div class="q">동기는 어느 정도?</div>':''}<div class="scale5" data-h="motiv">${[1,2,3,4,5].map(i=>`<button data-a="motiv" data-v="${i}" class="${S.motiv===i?'on':''}">${i}</button>`).join('')}</div></div>`;
- else if(S.moment===2)pop=`<div class="pop"><div class="timer clk">${fmt(left())}</div>${D()?`<div class="meta2">${S.mins??cur.min}분 중 · ${esc(cur.name)}<br>동기 ${S.motiv||'-'} / 5 · 끝나면 상자를 눌러요</div>`:''}</div>`;
+ else if(S.moment===2)pop=`<div class="pop">${MODE==='app'?`<div class="gname">${esc(cur.name)}</div><div class="gtime"><i id="gtf" style="width:${leftPct()}%"></i><div class="timer clk">${fmt(left())}</div></div>`:`<div class="timer clk">${fmt(left())}</div>`}${D()?`<div class="meta2">${S.mins??cur.min}분 중 · ${esc(cur.name)}<br>동기 ${S.motiv||'-'} / 5 · 끝나면 상자를 눌러요</div>`:''}</div>`;
  else pop=`<div class="pop"><div class="verdict" data-h="verdict"><button data-a="verdict" data-v="Done">Done</button><button data-a="verdict" data-v="Doing">Doing</button><button data-a="verdict" data-v="Discarded">Discarded</button></div></div>`;
  return `${topbar(MODE==='app'?`<a class="ic" href="/start" aria-label="앱 홈">${HOME_IC}</a>`:`<span class="ic flat">${IC.sun}</span>`,MODE==='app'?(S.box?'':`<button class="ic" data-a="eve" aria-label="하루 마무리">${IC.moon}</button>`):chip(`${S.day}일차 · 단계 ${S.stage}`))}
  <div class="top">${S.discOpen?'':`<button class="box ${cur?'full':''}" data-a="clock" data-h="box" aria-label="상자">${cur?tok(cur,84):''}</button>${pop}`}</div>
  <div class="mid">${S.discOpen?disc():''}</div>
  ${S.stage>=3?`<button class="discbtn ${S.stage>=4?'dark':''}" data-a="disc" data-h="discbtn" aria-label="균형 원판"><span></span></button>`:''}
  ${pileHTML()}${S.toast?`<div class="toast">${S.toast[0]}<small>${S.toast[1]}</small></div>`:''}`}
-/* ---------- the app's work screen: the same page as the app home (/start). The task's blob big in the middle with the time lying
-   behind it, the task's own colours blooming around it, and one row of pills for what comes next (how much you want to, finish, verdict).
-   Tap the blob to finish early. Only in App mode; the demo keeps the box and the dark pop-up. ---------- */
-const leftPct=()=>{const t=TASKS.find(x=>x.id===S.box);if(!t)return 0;const tot=(S.mins??t.min)*60;return tot?Math.max(0,Math.min(100,left()/tot*100)).toFixed(2):0};
-setInterval(()=>{const r=document.getElementById('wrv');if(r)r.setAttribute('stroke-dasharray',`${leftPct()} 100`);const g=document.getElementById('gtf');if(g)g.style.width=leftPct()+'%'},1000);
-/* how much you want to: one glass slider, its gradient filling as you drag; letting go keeps the value (1 to 5, one decimal) */
-function bindMot(el){const set=e=>{const r=el.getBoundingClientRect(),v=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));el.style.setProperty('--v',v);el.setAttribute('aria-valuenow',(1+v*4).toFixed(1));return v};
- let on=false;el.addEventListener('pointerdown',e=>{on=true;el.setPointerCapture(e.pointerId);el.classList.add('on');set(e)});
- el.addEventListener('pointermove',e=>{if(on)set(e)});
- const up=e=>{if(!on)return;on=false;const v=set(e);S.motiv=Math.round((1+v*4)*10)/10;S.moment=2;render()};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',()=>{on=false});
- el.addEventListener('keydown',e=>{if(e.key==='Enter'){const v=+getComputedStyle(el).getPropertyValue('--v')||.5;S.motiv=Math.round((1+v*4)*10)/10;S.moment=2;render()}})}
+/* the hint under the empty box: the first three times only, and never again once a task has gone in */
 let BOXH=-1;function boxHint(){try{if(BOXH<0){BOXH=+localStorage.getItem('tm-box-hint')||0;if(BOXH<3)localStorage.setItem('tm-box-hint',BOXH+1)}}catch(_){BOXH=9}return BOXH<3}
-let AFTER=null,homeT=0;const PERSONA_Q=/[?&]persona=/.test(location.search);   // the verdict just given, for the screen after it: {name,v,c:[hex,hex2]}
-function colsOf(t){const i=t.icon||{},a=i.hex||hsl(hueOf(t)),b=i.hex2&&i.hex2!==a?i.hex2:a;return [a,b]}
 const HOME_IC='<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const wTop=right=>`<div class="tb wtb"><a class="wpill ic" href="/start" aria-label="앱 홈">${HOME_IC}</a>${right||'<span></span>'}</div>`;
-const wBloom=c=>`<div class="wbloom" style="--c1:${c[0]};--c2:${c[1]}"><i class="a"></i><i class="b"></i><i class="c"></i></div>`;
-const WI={
- check:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
- again:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.1-5M19 4.5V9h-4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
- drop:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
- stop:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2.5" fill="currentColor"/></svg>',
- home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
- moon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'};
-/* no words on the work screen: how much you want to = five dots growing; finish = a square; verdict = check / again / drop */
-function vWork(cur){const c=colsOf(cur),m=S.moment;let ctl;
- if(m===1)ctl=`<div class="wmot" id="wmot" data-h="motiv" role="slider" tabindex="0" aria-label="지금 얼마나 내키는지" aria-valuemin="1" aria-valuemax="5" aria-valuenow="${S.motiv||3}" style="--v:${((S.motiv||3)-1)/4}"><i class="f"></i><b class="th"></b></div>${S.stage>=2?slider(cur):''}`;
- else if(m===2)ctl=`<div class="wrow"><button class="wround" data-a="clock" aria-label="끝내기">${WI.stop}</button></div>`;
- else ctl=`<div class="wrow" data-h="verdict"><button class="wround" data-a="verdict" data-v="Doing" aria-label="이어서 할래요">${WI.again}</button><button class="wround big" data-a="verdict" data-v="Done" aria-label="다 했어요">${WI.check}</button><button class="wround" data-a="verdict" data-v="Discarded" aria-label="안 할래요">${WI.drop}</button></div>`;
- return `${wBloom(c)}${wTop(`<span class="wst"><i class="${m===3?'':'on'}"></i></span>`)}
- <div class="wk" style="--c1:${c[0]};--c2:${c[1]}"><div class="wmid"><div class="whalo"></div><div class="wglass"></div><svg class="wring" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="wrg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7bca"/><stop offset=".55" stop-color="#8a6cff"/><stop offset="1" stop-color="#49cfd0"/></linearGradient></defs><circle cx="100" cy="100" r="93" id="wrv" pathLength="100" stroke-dasharray="${leftPct()} 100"/></svg><div class="wclock clk">${fmt(left())}</div><button class="wblob ${m===3?'done':''}" data-a="clock" data-h="box" aria-label="${m===3?esc(cur.name):'끝내기'}">${tok(cur,300)}</button></div>
- <div class="wunder"><div class="wt">${esc(cur.name)}</div></div>
- <div class="wctl">${ctl}</div></div>${S.toast?`<div class="toast">${S.toast[0]}<small>${S.toast[1]}</small></div>`:''}`}
-function vBack(){return `${wBloom(['#8FA2E8','#E0457B'])}${wTop()}<div class="wk"><div class="wmid"><div class="whalo"></div><div class="wmark">${WI.check}</div></div>
- <div class="wctl"><div class="wrow"><a class="wround big" href="/start" aria-label="홈으로">${WI.home}</a></div></div></div>`}
-function vAfter(){const a=AFTER,ic={Done:WI.check,Doing:WI.again,Discarded:WI.drop}[a.v]||WI.check;
- return `${wBloom(a.c)}${wTop()}<div class="wk" style="--c1:${a.c[0]};--c2:${a.c[1]}"><div class="wmid"><div class="whalo"></div><div class="wmark">${ic}</div></div>
- <div class="wunder"><div class="wt">${esc(a.name)}</div></div>
- <div class="wctl"><div class="wrow"><a class="wround big" href="/start" aria-label="홈에서 다음 것 보기">${WI.home}</a><button class="wround" data-a="eve" aria-label="하루 마무리">${WI.moon}</button></div></div></div>`}
-function slider(cur){const MIN=5,MAX=120,pc=x=>(x-MIN)/(MAX-MIN)*100,free=S.stage>=4,lo=free?MIN:Math.round(cur.min*.7/5)*5,hi=free?MAX:Math.round(cur.min*1.3/5)*5,v=S.mins??cur.min;
+/* share of the planned time still left, for the shrinking glass bar */
+const leftPct=()=>{const t=TASKS.find(x=>x.id===S.box);if(!t)return 0;const tot=(S.mins??t.min)*60;return tot?Math.max(0,Math.min(100,left()/tot*100)).toFixed(2):0};
+setInterval(()=>{const g=document.getElementById('gtf');if(g)g.style.width=leftPct()+'%'},1000);
+function slider(cur){const MIN=5,MAX=120,pc=x=>Math.min(100,Math.max(0,(x-MIN)/(MAX-MIN)*100)),free=S.stage>=4,lo=free?MIN:Math.min(MAX-5,Math.max(MIN,Math.round(cur.min*.7/5)*5)),hi=free?MAX:Math.max(lo+5,Math.min(MAX,Math.round(cur.min*1.3/5)*5)),v=S.mins??cur.min;
  return `<div class="tm" data-h="time"><b class="tmv">${v}</b>${D()?`<small class="tml">${free?'자유':`AI 범위 ${lo}–${hi}분`}</small>`:''}<div class="trk" id="trk" data-lo="${lo}" data-hi="${hi}" role="slider" aria-label="작업 시간" aria-valuemin="${lo}" aria-valuemax="${hi}" aria-valuenow="${v}">${free?'':`<i class="rng" style="left:${pc(lo)}%;width:${pc(hi)-pc(lo)}%"></i>`}<span class="th" style="left:${pc(v)}%"></span></div></div>`}
 function pileHTML(){let x=0,y=0,row=0;const W=360;
  const P=pile(),lg=OWN()&&P.length?`<div class="plegend">${S.axes.filter(a=>P.some(t=>t.axis===a)).map(a=>`<span><i style="background:${hsl(axOf(a).h)}"></i>${esc(axName(a))} ${P.filter(t=>t.axis===a).length}</span>`).join('')}</div>`:'';
@@ -1301,22 +1221,22 @@ function axPos(i,n){return ptAt(baseAng(i,n))}
 function oPos(a,i,n){return ptAt(S.ang?.[a]??baseAng(i,n))}   // outer axis, possibly moved by the user (stage 4+)
 function iPos(id,i,n=3){return ptAt(S.iang?.[id]??baseAng(i,n))}  // project inside an axis (stage 5)
 function aiPoint(){const ax=S.axes;let x=0,y=0;ax.forEach((a,i)=>{const[p,q]=oPos(a,i,ax.length),w=aiW()[a]??1/ax.length;x+=w*(p-C);y+=w*(q-C)});return[C+x*.9,C+y*.9]}
-const knob=(d,from)=>`<line x1="${from[0]}" y1="${from[1]}" x2="${d[0]}" y2="${d[1]}" stroke="#8a6cff" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/><circle cx="${from[0]}" cy="${from[1]}" r="3.5" fill="#fff" stroke="#8a6cff" stroke-opacity=".5"/><circle cx="${d[0]}" cy="${d[1]}" r="13" fill="#fff" style="filter:drop-shadow(0 3px 6px rgba(60,30,120,.3))"/><circle cx="${d[0]}" cy="${d[1]}" r="6.5" fill="#8a6cff"/>`;
+const knob=(d,from)=>`<line x1="${from[0]}" y1="${from[1]}" x2="${d[0]}" y2="${d[1]}" stroke="#8a6cff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/><circle cx="${from[0]}" cy="${from[1]}" r="4" fill="#fff" stroke="#8a6cff" stroke-opacity=".6"/><circle cx="${d[0]}" cy="${d[1]}" r="11" fill="#fff" stroke="#8a6cff" stroke-width="2"/><circle cx="${d[0]}" cy="${d[1]}" r="6" fill="#8a6cff"/>`;
 function disc(){
  if(S.inner){const A=axOf(S.inner),subs=subsOf(S.inner)||[],iw=iwOf(S.inner),d=S.innerDot?.[S.inner]||[C,C];
   return `<div class="disc" data-h="inner"><button class="crumb" data-a="crumb">‹${D()||S.stage>=4?' '+esc(axName(S.inner)):''}</button><svg width="300" height="300" id="dsvg" data-kind="inner" data-axis="${S.inner}"><circle cx="${C}" cy="${C}" r="${RAD}" fill="hsl(${A.h} 70% 96%)" stroke="hsl(${A.h} 60% 55%)" stroke-width="2"/>
-  ${subs.map((p,i)=>{const[x,y]=iPos(p.id,i,subs.length);return `<image href="${p.shape&&OWN()?SK.url({shape:p.shape,pa:.45,pb:.45,hex:hsl(p.h)},SYNC.kit):tokenURL(A.shape,hsl(p.h),.4)}" x="${x-(10+iw[p.id]*30)}" y="${y-(10+iw[p.id]*30)}" width="${20+iw[p.id]*60}" height="${20+iw[p.id]*60}" data-pj="${p.id}" style="cursor:${S.stage>=5?'grab':'default'}"/><text x="${x}" y="${y+(y<C?-22:32)}" text-anchor="middle" font-size="12" font-weight="600" fill="#1B1E25" pointer-events="none">${D()||S.stage>=4?esc(p.ko):''}</text>`}).join('')}${knob(d,[C,C])}</svg></div>`}
+  ${subs.map((p,i)=>{const[x,y]=iPos(p.id,i,subs.length);return `<image href="${p.shape&&OWN()?SK.url({shape:p.shape,pa:.45,pb:.45,hex:hsl(p.h)},SYNC.kit):tokenURL(A.shape,hsl(p.h),.4)}" x="${x-16}" y="${y-16}" width="32" height="32" data-pj="${p.id}" style="cursor:${S.stage>=5?'grab':'default'}"/><text x="${x}" y="${y+(y<C?-22:32)}" text-anchor="middle" font-size="12" font-weight="600" fill="#1B1E25" pointer-events="none">${D()||S.stage>=4?esc(p.ko)+' ':''}${Math.round(iw[p.id]*100)}%</text>`}).join('')}${knob(d,[C,C])}</svg></div>`}
  const ax=S.axes,n=ax.length,ap=aiPoint(),d=S.dot||ap,w=weights();
  return `<div class="disc" data-h="disc"><svg width="300" height="300" id="dsvg" data-kind="outer"><defs><clipPath id="dclip"><circle cx="${C}" cy="${C}" r="${RAD}"/></clipPath>
- ${ax.map((a,i)=>`<radialGradient id="axg${i}"><stop offset="0" stop-color="${hsl(axOf(a).h)}" stop-opacity=".55"/><stop offset="1" stop-color="${hsl(axOf(a).h)}" stop-opacity="0"/></radialGradient>`).join('')}
- <radialGradient id="bnd"><stop offset="0" stop-color="#ffffff" stop-opacity=".75"/><stop offset=".7" stop-color="#ffffff" stop-opacity=".35"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+ ${ax.map((a,i)=>`<radialGradient id="axg${i}"><stop offset="0" stop-color="${hsl(axOf(a).h)}" stop-opacity=".5"/><stop offset="1" stop-color="${hsl(axOf(a).h)}" stop-opacity="0"/></radialGradient>`).join('')}
+ <radialGradient id="bnd"><stop offset="0" stop-color="#ffffff" stop-opacity=".8"/><stop offset=".72" stop-color="#ffffff" stop-opacity=".4"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
  <linearGradient id="bge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7bca"/><stop offset=".6" stop-color="#8a6cff"/><stop offset="1" stop-color="#49cfd0"/></linearGradient>
- <filter id="glw" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter></defs>
- <circle cx="${C}" cy="${C}" r="${RAD}" class="dbase"/>
- <g clip-path="url(#dclip)">${ax.map((a,i)=>{const[p,q]=oPos(a,i,n);return `<circle cx="${p}" cy="${q}" r="${RAD*1.25}" fill="url(#axg${i})" pointer-events="none"/>`}).join('')}
- ${S.stage===3?`<circle cx="${ap[0]}" cy="${ap[1]}" r="62" fill="url(#bnd)" pointer-events="none"/><circle cx="${ap[0]}" cy="${ap[1]}" r="46" class="bedge${EDGE?' on':''}" fill="none" stroke="url(#bge)" stroke-width="5" filter="url(#glw)" pointer-events="none"/>`:''}</g>
- <circle cx="${C}" cy="${C}" r="${RAD}" class="drim"/>
- ${ax.map((a,i)=>{const[p,q]=oPos(a,i,n),A=axOf(a);return `${OWN()?`<circle cx="${p}" cy="${q}" r="20" fill="hsl(${A.h} 70% 94%)" stroke="${hsl(A.h)}" stroke-width="2" pointer-events="none"/>`:''}<image href="${axIcon(a)}" x="${p-(12+(w[a]||0)*34)}" y="${q-(12+(w[a]||0)*34)}" width="${24+(w[a]||0)*68}" height="${24+(w[a]||0)*68}" data-ax="${a}" style="cursor:${S.stage>=4?'grab':'pointer'}"/><text x="${p}" y="${q+(q<C?-24:32)}" text-anchor="middle" font-size="12" font-weight="600" fill="#1B1E25" pointer-events="none">${D()||S.stage>=4?esc(axName(a)):''}</text>`}).join('')}${knob(d,ap)}</svg>
+ <filter id="glw" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5"/></filter></defs>
+ <circle cx="${C}" cy="${C}" r="${RAD}" class="dbase" fill="#F4F5F8"/>
+ <g clip-path="url(#dclip)" pointer-events="none">${ax.map((a,i)=>{const[p,q]=oPos(a,i,n);return `<circle cx="${p}" cy="${q}" r="${RAD*1.25}" fill="url(#axg${i})"/>`}).join('')}
+ ${S.stage===3?`<circle cx="${ap[0]}" cy="${ap[1]}" r="60" fill="url(#bnd)"/><circle cx="${ap[0]}" cy="${ap[1]}" r="46" class="bedge${EDGE?' on':''}" fill="none" stroke="url(#bge)" stroke-width="5" filter="url(#glw)"/>`:''}</g>
+ <circle cx="${C}" cy="${C}" r="${RAD}" class="drim" fill="none" stroke="#C9CDD8" stroke-width="1.5" pointer-events="none"/>
+ ${ax.map((a,i)=>{const[p,q]=oPos(a,i,n),A=axOf(a);return `${OWN()?`<circle cx="${p}" cy="${q}" r="20" fill="hsl(${A.h} 70% 94%)" stroke="${hsl(A.h)}" stroke-width="2" pointer-events="none"/>`:''}<image href="${axIcon(a)}" x="${p-17}" y="${q-17}" width="34" height="34" data-ax="${a}" style="cursor:${S.stage>=4?'grab':'pointer'}"/><text x="${p}" y="${q+(q<C?-24:32)}" text-anchor="middle" font-size="12" font-weight="600" fill="#1B1E25" pointer-events="none">${D()||S.stage>=4?esc(axName(a)):''}</text>`}).join('')}${knob(d,ap)}</svg>
  ${S.stage>=4?`<div class="axbtns">${D()&&S.stage===4&&!ax.includes('classes')?`<button class="addaxis" data-a="addaxis" data-h="addaxis" aria-label="축 추가">+</button>`:''}<button class="addaxis alt" data-a="axedit" data-h="axedit" aria-label="축 편집">✎</button></div>`:''}
  ${S.stage>=4&&D()?`<p class="sub" style="text-align:center;margin:6px 0 0">축을 끌면 축 사이 거리가 바뀌어요${S.stage>=5?'. 두 번 누르면 안쪽 원판':''}</p>`:''}</div>`}
 function vEvening(){const done=Object.entries(S.verdicts),d=D(),am=d?'아침':IC.sun,pm=d?'저녁':IC.moon;
@@ -1398,7 +1318,7 @@ function left(){const t=TASKS.find(x=>x.id===S.box);return t?Math.max(0,(S.mins?
 function startClock(){S.el=0;S.t0=Date.now();runClock()}
 function runClock(){clearInterval(tick);tick=setInterval(()=>{S.el=Math.max((S.el||0)+1,Math.round((Date.now()-(S.t0||Date.now()))/1000));document.querySelectorAll('.clk').forEach(c=>c.textContent=fmt(left()))},1000)}
 function endClock(){clearInterval(tick);S.moment=3}
-function verdict(v){if(!S.box)snap(nextProject().id);{const t=TASKS.find(x=>x.id===S.box);if(MODE==='app'&&t)AFTER={name:t.name,v,c:colsOf(t)}}if(S.moment<3)endClock();S.verdicts[S.box]=v;closeOwn(S.box,v);S.lastTask=S.box;S.lastMotiv=S.motiv;S.lastMins=S.mins;S.box=null;S.moment=0;S.mins=null;S.records++;
+function verdict(v){if(!S.box)snap(nextProject().id);if(S.moment<3)endClock();S.verdicts[S.box]=v;closeOwn(S.box,v);S.lastTask=S.box;S.lastMotiv=S.motiv;S.lastMins=S.mins;S.box=null;S.moment=0;S.mins=null;S.records++;
  if(MODE==='demo'){S.sheet='record';return}
  if(!OWN()&&S.records%2===0&&S.stage<5){S.accHist=ACC.slice(0,Math.min(ACC.length,S.accHist.length+2));S.day+=2;S.stage++}}
 /* App with own tasks: at day close, score the day's predictions (motivation ≥3 ↔ Done; estimate within ±30% of the real minutes) and hand one
@@ -1459,8 +1379,7 @@ function innerTo(x,y){const a=S.inner||'project',subs=subsOf(a)||[],dx=x-C,dy=y-
 function toEvening(){clearInterval(tick);S.box=null;S.moment=0;S.discOpen=false;S.inner=false;S.eve=true;S.grid=null;S.order=null;S.set=null;S.ans=[];S.typed={};S.notes=[];S.txt=[];S.gridNote=null;S.draft=null;S.pending=false;S.skipped=false;S.screen='pm';S.sheet=null;S.toast=null}
 function answer(i){S.ans.push(i)}
 function startDay(){const p=phase();if(S.eve){S.pmIdx=indices(S.set,S.order||[],S.ans);S.screen='pm3'}else{S.amMood=moodText(S.grid);S.amIdx=indices(S.set,S.order||[],S.ans);S.screen='today'}logCheckin(p)}
-function bind(){{const mo=document.getElementById('wmot');if(mo)bindMot(mo)}
-const tf=document.getElementById('ti');if(tf)tf.addEventListener('submit',e=>{e.preventDefault();const v=tf.t.value;tf.t.value='';onText(v)});
+function bind(){const tf=document.getElementById('ti');if(tf)tf.addEventListener('submit',e=>{e.preventDefault();const v=tf.t.value;tf.t.value='';onText(v)});
  const ag=document.getElementById('ag');if(ag)ag.addEventListener('pointerdown',e=>{const r=ag.getBoundingClientRect();setGrid([Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]);render()});
  const tk=document.getElementById('trk');if(tk)bindSlider(tk);
  document.querySelectorAll('[data-axname]').forEach(i=>i.addEventListener('change',()=>{renameAxis(i.dataset.axname,i.value);render()}));
@@ -1518,15 +1437,14 @@ document.getElementById('view').addEventListener('click',ev=>{if(suppressClick)r
  switch(a){case'ans':if(S.pending)return;answer(+v);break;
  case'skipck':S.skipped=true;break;
  case'start':startDay();break;
- case'box':if(S.discOpen||S.box)return;AFTER=null;snap(v);break;
+ case'box':if(S.discOpen||S.box)return;snap(v);break;
  case'motiv':S.motiv=+v;S.moment=2;break;
  case'clock':if(S.moment===1||S.moment===2)endClock();else return;break;
  case'verdict':verdict(v);break;
- case'pickhere':AFTER=null;break;
  case'days':if(S.stage>=5)toEvening();else passDays();break;
  case'disc':{const wasOpen=S.discOpen;S.discOpen=!S.discOpen;S.inner=false;
    if(MODE==='demo'&&wasOpen&&((S.stage===3&&S.dragged)||(S.stage===4&&S.axes.includes('classes'))))passDays();break}
- case'eve':AFTER=null;toEvening();break;
+ case'eve':toEvening();break;
  case'nextday':{const k={stage:S.stage,day:S.day+1,axes:S.axes,ai:S.ai,bal:S.bal,dot:S.dot,innerW:S.innerW,innerDot:S.innerDot,ang:S.ang,iang:S.iang,accHist:S.accHist,records:S.records,custom:S.custom,names:S.names,log:S.log,pref:S.pref,streak:S.streak};if(OWN()){k.bal=null;k.dot=null}/* each App day starts from the 기준점 plus balance debt */S=Object.assign(fresh(),k);break}
  case'addaxis':addAxis();break;
  case'axedit':S.sheet='axes';break;
@@ -1612,7 +1530,7 @@ async function onAccount(){if(PERSONA)return;/* the example person stands in who
     its own axes in it seeds the list once */
  if(window.TMTypes){TMTypes.pusher=prefs=>{if(SYNC.on&&SYNC.uid===id)papi('POST',{prefs})};if(!j.prefs?.types)TMTypes.fromPlan(j.state);TMTypes.merge(j.prefs?.types)}
  if(window.TMBlob&&TMBlob.setPicks&&j.prefs?.shapes)TMBlob.setPicks(j.prefs.shapes);
- if(MODE==='app'){if(SYNC.saved)S=revive(SYNC.saved);else saveNow();takeNow();render()}}
+ if(MODE==='app'){if(SYNC.saved)S=revive(SYNC.saved);else saveNow();render()}}
 /* "내 데이터": export the account's planner records as JSON, then delete either the typed sentences or everything.
    Works in both modes while signed in; lab shapes and kits are not touched here. */
 const DATA={open:false,step:'menu',dump:null,got:false,busy:false,err:''};
@@ -1646,17 +1564,9 @@ function waitClerk(n=0){const C=window.Clerk;if(C&&C.loaded){C.addListener(()=>o
 setTimeout(waitClerk,0);
 function fit(){if(MODE==='home')return;const f=document.getElementById('frame'),p=document.getElementById('phone');const top=f.getBoundingClientRect().top+scrollY,w=innerWidth>880?390:document.querySelector('.wrap').clientWidth-32,h=innerWidth>880?innerHeight-top-28:1e9;const s=Math.min(1,w/390,h/844);p.style.transform=`scale(${s})`;f.style.width=390*s+'px';f.style.height=844*s+'px'}
 let MODE='home';
-/* from the app home (/start): ?take=<task id> goes straight into the box (the check-in stays a chip on the home, so it is skipped
-   here). Kept until the task is found: a signed-in person's tasks arrive later, with the account. */
-let TAKE=null;
-function takeNow(){if(!TAKE||MODE!=='app')return;const t=TASKS.find(x=>x.id==='m_'+TAKE||x.id===TAKE);if(!t)return;TAKE=null;S.skipped=true;S.screen='today';if(S.box!==t.id)snap(t.id)}
 function route(){const h=location.hash.slice(1);MODE=h==='app'||h==='demo'?h:'home';document.body.className='m-'+MODE+(PERSONA?' persona':'');
  document.getElementById('m-app').classList.toggle('on',MODE==='app'&&!PERSONA);document.getElementById('m-persona').classList.toggle('on',MODE==='app'&&PERSONA);document.getElementById('m-demo').classList.toggle('on',MODE==='demo');
- useTasks();restart(true);if(MODE==='app'&&SYNC.on&&SYNC.saved)S=revive(SYNC.saved);else if(MODE==='app'&&!SYNC.on&&personaB())S=revive(personaB().state);
- /* from the app home (/start): ?take=<task id> goes straight into the box; the check-in stays a chip there, so it is skipped here */
- {const tk=new URLSearchParams(location.search).get('take');if(tk){TAKE=tk;history.replaceState(null,'',location.pathname+location.hash)}}takeNow();
- {const hb=document.getElementById('tm-home');if(hb)hb.href=MODE==='app'?'/start':'/'}
- render();fit()}
+ useTasks();restart(true);if(MODE==='app'&&SYNC.on&&SYNC.saved)S=revive(SYNC.saved);else if(MODE==='app'&&!SYNC.on&&personaB())S=revive(personaB().state);render();fit()}
 /* leaving the example person is a plain link back to this page without the flag (a reload, so the account is read again) */
 if(PERSONA)for(const [id,h] of [['m-app','#app'],['m-demo','#demo'],['pexit','#app']])document.getElementById(id).href=location.pathname+h;
 {const d=document.getElementById('tasks-door');if(d&&!location.pathname.startsWith('/planner'))d.href=LAB+'/tasks'}

@@ -1015,7 +1015,7 @@ function go(v){S.scr=v;draw();const s=scr.querySelector('.scroll');if(s)s.scroll
 
 /* ---------- saving: signed in, every change goes to the account; signed out (guest/demo), it stays in this browser ----------
    Guest tasks live in localStorage (tm-guest-tasks) and are never copied into an account when someone signs in. */
-const PLANNER=location.pathname.startsWith('/tasks')?'/start':'https://task-matter-psi.vercel.app/planner#app';
+const PLANNER=location.pathname.startsWith('/tasks')?'/planner#app':'https://task-matter-psi.vercel.app/planner#app';
 const PAPI=(location.hostname.endsWith('task-matter-psi.vercel.app')||location.pathname.startsWith('/tasks')?'':'https://task-matter-psi.vercel.app')+'/api/planner';
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 async function api(method,body){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}if(!tk)return null;
@@ -1101,8 +1101,7 @@ scr.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');
  case'new':openLab(null);break;
  case'labEdit':{const e=S.edit;if(!e)return;openLab((S.labs||[]).some(r=>r.id===e.from)?{rec:e.from}:{task:e.name});break}
  case'new0':S.draft={text:'',axis:S.draft?.axis&&axList().some(x=>x.id===S.draft.axis)?S.draft.axis:axList()[0].id,mins:25,feel:[],va:{v:null,a:null}};S.recs=null;S.edit=null;S.editing=null;go('add');setTimeout(()=>document.getElementById('draftText')?.focus(),0);break;
- /* shape, look and making live in the lab only (Hesse 2026-12-10): a task opens there */
- case'open':{const t=S.tasks.find(x=>x.id===v);if(!t)return;openLab(t.from&&(S.labs||[]).some(r=>r.id===t.from)?{rec:t.from}:{task:t.name});break}
+ case'open':{const t=S.tasks.find(x=>x.id===v);if(!t)return;S.editing=t.id;S.edit={...t,mind:{...t.mind}};go('tune');break}
  case'daxis':S.draft.axis=v;S.recs=null;draw();break;
  case'dmins':S.draft.mins=+v;S.recs=null;draw();break;
  case'dva':{const x=S.draft.va||(S.draft.va={v:null,a:null}),k=b.dataset.k;x[k]=x[k]===+v?null:+v;S.recs=null;draw();break}
