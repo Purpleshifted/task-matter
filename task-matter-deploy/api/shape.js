@@ -11,6 +11,17 @@ const MATERIALS = ['plastic', 'flock', 'pearl', 'cobalt', 'chrome', 'obsidian', 
 const CORES = ['none', 'glow', 'beads', 'knot'];
 const PATTERNS = ['gradient', 'patches', 'solid', 'stripes', 'dots', 'grid', 'fractal'];
 const KINDS = ['project', 'weekly', 'chores', 'classes'];
+const KIND_WORDS = { project: '프로젝트(한 번 해내는 작업·과제)', weekly: '주간(연락·일정·정산처럼 돌아오는 일)', chores: '집안일', classes: '수업·공부' };
+/* the person's own task types, as the lab sends them ([{ id, name }], matter-core TMTypes ids); fewer than two: the four built-in ones */
+function kindsOf(v) {
+  if (!Array.isArray(v)) return null; const o = [];
+  for (const k of v.slice(0, 8)) {
+    if (!k || typeof k.id !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]{0,30}$/.test(k.id) || o.some(x => x.id === k.id)) continue;
+    const name = typeof k.name === 'string' ? k.name.replace(/[\u0000-\u001f<>`'"]/g, ' ').trim().slice(0, 12) : '';
+    if (name || KIND_WORDS[k.id]) o.push({ id: k.id, words: KIND_WORDS[k.id] && (!name || KIND_WORDS[k.id].startsWith(name)) ? KIND_WORDS[k.id] : name });
+  }
+  return o.length >= 2 ? o : null;
+}
 const NUM = { type: 'number' };
 const obj = (keys, extra = {}) => ({ type: 'object', additionalProperties: false, required: Object.keys({ ...Object.fromEntries(keys.map(k => [k, 1])), ...extra }), properties: { ...Object.fromEntries(keys.map(k => [k, NUM])), ...extra } });
 
@@ -51,12 +62,12 @@ reason에는 왜 이렇게 만들었는지 40자 이내 한 문장.`;
 const clamp01 = v => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.5);
 const oneOf = (v, list, d) => (list.includes(v) ? v : d);
 
-function clean(raw) {
+function clean(raw, ids = KINDS) {
   const m = raw.mood || {}, a = raw.axes || {}, g = raw.geo || {}, l = raw.look || {};
   const s = raw.assess || {};
   return {
     // null when the model left it out (the free model has no strict schema): the page then guesses from keywords
-    assess: { kind: KINDS.includes(s.kind) ? s.kind : null, time: typeof s.time === 'number' && Number.isFinite(s.time) ? Math.min(1, Math.max(0, s.time)) : null },
+    assess: { kind: ids.includes(s.kind) ? s.kind : null, time: typeof s.time === 'number' && Number.isFinite(s.time) ? Math.min(1, Math.max(0, s.time)) : null },
     mood: Object.fromEntries(['weight', 'pull', 'tension', 'urgency', 'cohesion'].map(k => [k, clamp01(m[k])])),
     axes: Object.fromEntries(['angularity', 'regularity', 'entanglement', 'porosity', 'texture'].map(k => [k, clamp01(a[k])])),
     geo: { prim: oneOf(g.prim, PRIMS, 'blob'), fold: oneOf(Math.round(g.fold), FOLDS, 0), flip: !!g.flip, twist: clamp01(g.twist), taper: clamp01(g.taper), stretch: clamp01(g.stretch), facet: clamp01(g.facet), pa: clamp01(g.pa ?? 0.5), pb: clamp01(g.pb ?? 0.5) },
@@ -65,11 +76,11 @@ function clean(raw) {
   };
 }
 
-function parse(content) {
+function parse(content, ids) {
   let text = String(content || '').trim();
   const s = text.indexOf('{'), e = text.lastIndexOf('}');
   if (s >= 0 && e > s) text = text.slice(s, e + 1);
-  return clean(JSON.parse(text));
+  return clean(JSON.parse(text), ids);
 }
 
 async function callGateway(token, payload) {
@@ -97,9 +108,13 @@ export default async function handler(req, res) {
   const exs = Array.isArray(body.examples) ? body.examples.slice(0, 3).filter(e => e && typeof e.task === 'string').map(e => {
     const n = v => typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(1, Math.max(0, v)) * 100) / 100 : 0.5, m = e.mood || {};
     const NAMES = { kind: '유형', weight: '부담감', time: '걸릴 시간', urgency: '듀 임박', pull: '기대' }, own = Array.isArray(e.touched) ? e.touched.filter(k => NAMES[k]).map(k => NAMES[k]) : [];
-    return `- '${e.task.replace(/[\u0000-\u001f<>`'"]/g, ' ').trim().slice(0, 60)}' → prim ${oneOf(e.prim, PRIMS, 'blob')} (pa ${n(e.pa)}, pb ${n(e.pb)}), material ${oneOf(e.material, MATERIALS, 'pearl')}, pattern ${oneOf(e.pattern, PATTERNS, 'gradient')}, ${KINDS.includes(e.kind) ? `유형 ${e.kind}, ` : ''}부담감 ${n(m.weight)} 기대 ${n(m.pull)} 긴장 ${n(m.tension)} 듀 임박 ${n(m.urgency)} 하나됨 ${n(m.cohesion)}${typeof m.time === 'number' ? ` 걸릴 시간 ${n(m.time)}` : ''}${own.length ? ` (이 사람이 직접 고친 값: ${own.join(', ')})` : ''}`;
+    return `- '${e.task.replace(/[\u0000-\u001f<>`'"]/g, ' ').trim().slice(0, 60)}' → prim ${oneOf(e.prim, PRIMS, 'blob')} (pa ${n(e.pa)}, pb ${n(e.pb)}), material ${oneOf(e.material, MATERIALS, 'pearl')}, pattern ${oneOf(e.pattern, PATTERNS, 'gradient')}, ${typeof e.kind === 'string' && /^[A-Za-z][A-Za-z0-9_-]{0,30}$/.test(e.kind) ? `유형 ${e.kind}, ` : ''}부담감 ${n(m.weight)} 기대 ${n(m.pull)} 긴장 ${n(m.tension)} 듀 임박 ${n(m.urgency)} 하나됨 ${n(m.cohesion)}${typeof m.time === 'number' ? ` 걸릴 시간 ${n(m.time)}` : ''}${own.length ? ` (이 사람이 직접 고친 값: ${own.join(', ')})` : ''}`;
   }) : [];
   const taste = exs.length ? `\n이 사람이 비슷한 일을 직접 다듬어 저장한 결과(취향과 이 사람의 기준 참고. 직접 고친 값은 이 사람의 기준이니 더 무겁게 따르고, 그대로 베끼지 말고 이번 일에 맞게 응용):\n${exs.join('\n')}` : '';
+  /* the person's own task types: the model picks among them; the four built-in ones otherwise */
+  const own = kindsOf(body.kinds), ids = own ? own.map(k => k.id) : KINDS;
+  const system = own ? SYSTEM.replace(/ kind 유형: [^\n]*/, ' kind 유형 (이 사람이 직접 정한 유형 중 하나): ' + own.map(k => `${k.id} ${k.words}`).join(' / ')) : SYSTEM;
+  const schema = own ? { ...SCHEMA, properties: { ...SCHEMA.properties, assess: { ...SCHEMA.properties.assess, properties: { ...SCHEMA.properties.assess.properties, kind: { type: 'string', enum: ids } } } } } : SCHEMA;
   const token = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY;
   if (!token) return res.status(503).json({ error: 'AI Gateway 인증 정보가 없어요.' });
 
@@ -107,8 +122,8 @@ export default async function handler(req, res) {
   try {
     const payload = {
         model: MODEL, max_tokens: 700, temperature: 0.4,
-        messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: `할일: ${task}${taste}\n이 형태의 JSON으로만 답해. <...> 자리는 이 할일에 맞게 네가 정한 값으로 바꾼다(숫자는 0~1 소수, 예시 숫자를 그대로 두지 말 것): {"assess":{"kind":"<project|weekly|chores|classes>","time":<숫자>},"mood":{"weight":<숫자>,"pull":<숫자>,"tension":<숫자>,"urgency":<숫자>,"cohesion":<숫자>},"axes":{"angularity":<숫자>,"regularity":<숫자>,"entanglement":<숫자>,"porosity":<숫자>,"texture":<숫자>},"geo":{"prim":"<기본 도형 이름>","fold":<0|2|3|4|5|6|8>,"flip":<true|false>,"twist":<숫자>,"taper":<숫자>,"stretch":<숫자>,"facet":<숫자>,"pa":<숫자>,"pb":<숫자>},"look":{"material":"<재질 이름>","core":"<none|glow|beads|knot>","pattern":"<무늬 이름>","blur":<숫자>},"reason":"<40자 이내 한 문장>"}` }],
-        response_format: { type: 'json_schema', json_schema: { name: 'task_form', strict: true, schema: SCHEMA } },
+        messages: [{ role: 'system', content: system }, { role: 'user', content: `할일: ${task}${taste}\n이 형태의 JSON으로만 답해. <...> 자리는 이 할일에 맞게 네가 정한 값으로 바꾼다(숫자는 0~1 소수, 예시 숫자를 그대로 두지 말 것): {"assess":{"kind":"<${ids.join('|')}>","time":<숫자>},"mood":{"weight":<숫자>,"pull":<숫자>,"tension":<숫자>,"urgency":<숫자>,"cohesion":<숫자>},"axes":{"angularity":<숫자>,"regularity":<숫자>,"entanglement":<숫자>,"porosity":<숫자>,"texture":<숫자>},"geo":{"prim":"<기본 도형 이름>","fold":<0|2|3|4|5|6|8>,"flip":<true|false>,"twist":<숫자>,"taper":<숫자>,"stretch":<숫자>,"facet":<숫자>,"pa":<숫자>,"pb":<숫자>},"look":{"material":"<재질 이름>","core":"<none|glow|beads|knot>","pattern":"<무늬 이름>","blur":<숫자>},"reason":"<40자 이내 한 문장>"}` }],
+        response_format: { type: 'json_schema', json_schema: { name: 'task_form', strict: true, schema } },
       };
     let { r, data, model } = await callGateway(token, payload);
     if (r.status === 403 && /free tier/i.test(JSON.stringify(data))) {
@@ -120,7 +135,7 @@ export default async function handler(req, res) {
       return res.status(502).json({ error: r.status === 401 ? 'AI Gateway 인증에 실패했어요.' : r.status === 402 || r.status === 403 ? 'AI Gateway 크레딧이 부족해요.' : 'LLM 응답 오류 (' + r.status + ')' });
     }
     lastContent = data.choices?.[0]?.message?.content;
-    return res.status(200).json({ ...parse(data.choices?.[0]?.message?.content), model });
+    return res.status(200).json({ ...parse(data.choices?.[0]?.message?.content, ids), model });
   } catch (error) {
     console.error('shape handler', error);
     const debug = process.env.VERCEL_ENV !== 'production' ? { detail: String(error && error.message), content: typeof lastContent === 'string' ? lastContent.slice(0, 400) : lastContent } : {};

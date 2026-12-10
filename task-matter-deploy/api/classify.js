@@ -136,6 +136,18 @@ const GRAD_COLOURS = [
   { label: 'one', description: '한 색 계열의 짙고 옅음' }, { label: 'near', description: '이웃한 색 두셋' }, { label: 'contrast', description: '대비되는 두 색' }, { label: 'many', description: '서로 먼 여러 색' },
 ];
 const KINDS = { project: '프로젝트 (a multi-step project)', weekly: '주간 (weekly admin: mail, meetings, money, plans)', chores: '집안일 (household chores)', classes: '수업 (classes, coursework, study)' };
+/* The person's own task types (the lab sends them: [{ id, name }], ids as matter-core TMTypes keeps them). A built-in one keeps its
+   description above; a renamed or new one is described by the person's name for it. Fewer than two usable entries: the four above. */
+function kindsOf(v) {
+  if (!Array.isArray(v)) return null; const o = {};
+  for (const k of v.slice(0, 8)) {
+    if (!k || typeof k.id !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]{0,30}$/.test(k.id) || o[k.id]) continue;
+    const name = typeof k.name === 'string' ? k.name.replace(/[\u0000-\u001f<>`]/g, ' ').trim().slice(0, 12) : '';
+    if (KINDS[k.id] && (!name || KINDS[k.id].startsWith(name + ' '))) o[k.id] = KINDS[k.id];
+    else if (name) o[k.id] = `${name} (the person's own type of task)`;
+  }
+  return Object.keys(o).length >= 2 ? o : null;
+}
 /* The person's read of a task, guessed from the text alone before they correct it (Hesse 2026-12-09): type, felt burden, how long it
    feels it will take, how near the due is, whether it is a kind of thing they look forward to; plus the two finer felt values. */
 const A_PRE = 'Task read. state.task.text is one line a person typed into an ADHD planner. Guess how a typical person would feel about THIS task before starting it; they will correct the guess. ';
@@ -315,7 +327,7 @@ function makePlan(b) {
 function basePlan(b) {
   const task = buildTask(b.task), allowed = task ? allowedOf(b.task) : null;
   const hasDescriptor = b.descriptor && typeof b.descriptor === 'object', hasObject = hasDescriptor || SHAPES[b.built_from];
-  if (task && b.assess === true) return task.text ? { mode: 'assess', state: { task: { text: task.text } }, names: ['a_kind', 'a_burden', 'a_time', 'a_due', 'a_like', 'a_tense', 'a_whole'] } : null;
+  if (task && b.assess === true) return task.text ? { mode: 'assess', state: { task: { text: task.text } }, names: ['a_kind', 'a_burden', 'a_time', 'a_due', 'a_like', 'a_tense', 'a_whole'], kinds: kindsOf(b.kinds) || KINDS } : null;
   if (task && b.look === 'gradient') { delete task.local_task_shape_guess; return { mode: 'look', look: 'gradient', state: { task }, names: ['grad_arrangement', 'grad_dot', 'grad_apart', 'grad_colours', 'grad_flow', 'grad_link', 'grad_haze'] }; }
   if (task && allowed) task.only_these_shapes = allowed;
   if (!task) return hasObject ? { mode: 'shape', state: { object: buildState(b) }, names: ['family', 'variation'] } : null;
@@ -347,7 +359,7 @@ function questionList(plan) {
     grad_flow: { type: 'score', instructions: GRAD_FLOW_Q, levels: GRAD_FLOW },
     grad_link: { type: 'score', instructions: GRAD_LINK_Q, levels: GRAD_LINK },
     grad_haze: { type: 'score', instructions: GRAD_HAZE_Q, levels: GRAD_HAZE },
-    a_kind: { type: 'choice', instructions: A_KIND_Q, options: KINDS },
+    a_kind: { type: 'choice', instructions: A_KIND_Q, options: plan.kinds || KINDS },
     a_burden: { type: 'score', instructions: A_BURDEN_Q, levels: A_BURDEN },
     a_time: { type: 'score', instructions: A_TIME_Q, levels: A_TIME },
     a_due: { type: 'score', instructions: A_DUE_Q, levels: A_DUE },
@@ -379,8 +391,8 @@ function parseAnswer(data, fallbackModel, via, plan) {
   /* Task read: type + the felt values as steps of 0..1. Fewer than three answers is no answer. */
   if (plan.mode === 'assess') {
     const kd = get('a_kind'), step = (n, levels) => { const l = scoreLevel(get(n), levels); return l ? levels.indexOf(l) / (levels.length - 1) : null; };
-    const kp = Object.entries((kd && kd.probabilities) || {}).filter(([k]) => KINDS[k]).map(([k, v]) => [k, num(v) ?? 0]).sort((x, y) => y[1] - x[1]);
-    const a = { kind: kd && KINDS[kd.choice] ? kd.choice : kp[0]?.[0] || null, kindProbs: kp.slice(0, 3), weight: step('a_burden', A_BURDEN), time: step('a_time', A_TIME), urgency: step('a_due', A_DUE), pull: step('a_like', A_LIKE), tension: step('a_tense', A_TENSE), cohesion: step('a_whole', A_WHOLE) };
+    const KS = plan.kinds || KINDS, kp = Object.entries((kd && kd.probabilities) || {}).filter(([k]) => KS[k]).map(([k, v]) => [k, num(v) ?? 0]).sort((x, y) => y[1] - x[1]);
+    const a = { kind: kd && KS[kd.choice] ? kd.choice : kp[0]?.[0] || null, kindProbs: kp.slice(0, 3), weight: step('a_burden', A_BURDEN), time: step('a_time', A_TIME), urgency: step('a_due', A_DUE), pull: step('a_like', A_LIKE), tension: step('a_tense', A_TENSE), cohesion: step('a_whole', A_WHOLE) };
     if (['weight', 'time', 'urgency', 'pull'].filter(k => a[k] !== null).length < 3) return null;
     out.assess = a; return out;
   }

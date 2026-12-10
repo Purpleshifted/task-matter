@@ -56,19 +56,38 @@ const PAL = {
   pastel: ['#8FA2E8', '#93D3EA', '#93DDC6', '#F4BE8A', '#EE9FBB', '#BCA6F2', '#D6E28C', '#EE9F92', '#F5DB8E', '#9CA1AE'],
 };
 const HUES = { project: 224, weekly: 28, chores: 162, classes: 322 };
+/* the person's own task types, as matter-core's TMTypes keeps them (build/parts/task-blob.js): { at, list: [{ id, name?, h, off? }] } */
+const TYPE_ID = /^[A-Za-z][A-Za-z0-9_-]{0,30}$/;
+export function cleanTypes(v) {
+  if (!isObj(v) || !Array.isArray(v.list)) return null;
+  const seen = new Set(), list = [];
+  for (const x of v.list) {
+    if (!isObj(x) || typeof x.id !== 'string' || !TYPE_ID.test(x.id) || seen.has(x.id)) continue; seen.add(x.id);
+    const name = typeof x.name === 'string' ? x.name.replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 12) : '';
+    if (!(x.id in HUES) && !name) continue;
+    const h = Number.isFinite(x.h) ? ((Math.round(x.h) % 360) + 360) % 360 : (HUES[x.id] ?? 0);
+    list.push({ id: x.id, ...(name ? { name } : {}), h, ...(x.off === true ? { off: true } : {}) });
+    if (list.length >= 24) break;
+  }
+  if (!list.some(x => !x.off)) return null;
+  return { at: Number.isFinite(v.at) ? Math.max(0, Math.floor(v.at)) : 0, list };
+}
 const rgbOf = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16));
 function hueRgb(h) { // HSL(h, .72, .5)
   const s = .72, l = .5, a = s * Math.min(l, 1 - l), f = n => { const k = (n + (((h % 360) + 360) % 360) / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
   return [f(0), f(8), f(4)];
 }
 export function axisColour(axis, plan, pal) {
-  const h = HUES[axis] ?? (Number.isFinite(plan?.custom?.[axis]?.h) ? plan.custom[axis].h : 0), A = hueRgb(h), P = PAL[pal] || PAL.vivid;
+  const own = Array.isArray(plan?.types?.list) ? plan.types.list.find(x => x && x.id === axis) : null;
+  const h = Number.isFinite(own?.h) ? own.h : HUES[axis] ?? (Number.isFinite(plan?.custom?.[axis]?.h) ? plan.custom[axis].h : 0), A = hueRgb(h), P = PAL[pal] || PAL.vivid;
   let best = 0, bd = 1e9; P.forEach((c, i) => { const d = rgbOf(c).reduce((t, v, j) => t + (v - A[j]) ** 2, 0); if (d < bd) { bd = d; best = i; } }); return best;
 }
-/* plan = the planner state's { axes, custom } (which task types this person uses); a record of a type they do not use goes to their first */
+/* plan = which task types this person uses: their own list (prefs.types, see cleanTypes) when they have one, else the planner
+   state's { axes, custom }; a record of a type they do not use goes to their first */
 export function labTask(r, plan, pal) {
   const patch = labPatch(r); if (!patch) return null;
-  const ids = Array.isArray(plan?.axes) && plan.axes.length ? plan.axes.filter(x => typeof x === 'string') : ['project', 'weekly', 'chores'];
+  const own = cleanTypes(plan?.types), on = own ? own.list.filter(x => !x.off).map(x => x.id) : null;
+  const ids = on && on.length ? (own.list.some(x => x.id === r.kind) ? [...on, r.kind] : on) : Array.isArray(plan?.axes) && plan.axes.length ? plan.axes.filter(x => typeof x === 'string') : ['project', 'weekly', 'chores'];
   const axis = ids.includes(r.kind) ? r.kind : ids[0];
   return { name: r.task.trim().slice(0, 80), axis, col: axisColour(axis, plan, pal), fix: { bend: 0 }, status: 'open', doneAt: null, starts: 0, last: null, ...patch };
 }

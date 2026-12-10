@@ -287,6 +287,9 @@ html[data-tm-look="chroma"] :is(.pile img,.box img,.row img,img.ico){-webkit-mas
 
 
 
+
+
+
 </style>
 </head>
 <body class="m-home">
@@ -1137,7 +1140,7 @@ function sheetView(){if(S.sheet==='axes')return axSheet();if(S.sheet!=='record')
  <div class="acc">${S.accHist.map((a,i)=>`<i class="${a>=.7?'ok':''}" style="height:${a*100}%"><em>${i+1}</em></i>`).join('')}<div class="thr"><span>넘겨줄 선 70%</span></div></div>
  <p>${S.stage>=5?'조작은 다 넘어왔어요. 기분·동기 기록만 계속 AI가 맡아요.':'아직이면 그냥 계속해요. 같은 고리를 며칠 더 돌면 예측이 맞는지 보여요.'}</p>
  <button class="btn" data-a="days" data-h="days">${S.stage>=5?'저녁으로':'며칠 더 지나 보기'}</button></div></div>`}
-function render(){const v=document.getElementById('view');if(!dragging)document.querySelectorAll('body>.ghost').forEach(g=>g.remove());
+function render(){typesToAxes();const v=document.getElementById('view');if(!dragging)document.querySelectorAll('body>.ghost').forEach(g=>g.remove());
  const b=S.screen==='am'||S.screen==='pm'?vChat():S.screen==='pm3'?vEvening():vToday();
  v.className='view'+(S.screen==='today'?' today':'');v.innerHTML=b+sheetView()+dataView();bind();guide();syncSoon();
  const ch=document.getElementById('chat');if(ch)ch.scrollTop=ch.scrollHeight}
@@ -1212,7 +1215,26 @@ function addAxis(){if(S.axes.includes('classes'))return;S.axes=[...S.axes,'class
 function rebal(){if(S.dot){const f=S.dragged;dragTo(...S.dot);S.dragged=f}else S.bal=null}
 function gapAng(){const as=S.axes.map((a,i)=>S.ang[a]??baseAng(i,S.axes.length)).map(a=>(a%(2*Math.PI)+2*Math.PI)%(2*Math.PI)).sort((x,y)=>x-y);
  let best=0,at=0;as.forEach((a,i)=>{const b=i+1<as.length?as[i+1]:as[0]+2*Math.PI;if(b-a>best){best=b-a;at=a+(b-a)/2}});return at}
-function newAxis(name){name=String(name||'').trim().slice(0,12);if(!name||S.axes.length>=MAXAX)return false;
+/* App mode: the axes are the person's own task types, one list with the lab and /tasks (matter-core TMTypes, kept in the account's
+   prefs.types). Edits made here go to that list, and the planner follows it (typesToAxes, run before each render): a new type
+   gets a share of the balance, a dropped one leaves the disc (its tasks keep its name), a renamed one shows the new name. The demo
+   keeps its own scripted axes. */
+const TYPED=()=>MODE==='app'&&!!window.TMTypes;
+function typesToAxes(){if(!TYPED())return false;const L=TMTypes.list();if(L.length<MINAX)return false;
+ const ids=L.map(x=>x.id).slice(0,MAXAX),custom={},names={};
+ for(const x of L){if(!ids.includes(x.id))continue;if(AXES[x.id]){if(x.renamed)names[x.id]=x.name}
+  else{const used=ids.filter(a=>a!==x.id).map(a=>AXES[a]?.shape||custom[a]?.shape||S.custom?.[a]?.shape),cnt=sh=>used.filter(u=>u===sh).length;
+   custom[x.id]={ko:x.name,shape:S.custom?.[x.id]?.shape||[...SHAPES].sort((p,q)=>cnt(p)-cnt(q))[0],h:x.h}}}
+ const same=ids.length===S.axes.length&&ids.every((a,i)=>a===S.axes[i])&&JSON.stringify(custom)===JSON.stringify(S.custom||{})&&JSON.stringify(names)===JSON.stringify(S.names||{});
+ if(same)return false;const moved=!(ids.length===S.axes.length&&ids.every(a=>S.axes.includes(a)));
+ if(moved){const ai={};let t=0;ids.forEach(a=>{ai[a]=S.axes.includes(a)?(S.ai?.[a]??0):1/ids.length;t+=ai[a]});ids.forEach(a=>ai[a]=t>0?ai[a]/t:1/ids.length);S.ai=ai;
+  if(S.ang){const g={};ids.forEach(a=>{if(S.ang[a]!=null)g[a]=S.ang[a]});S.ang=Object.keys(g).length===ids.length?g:null}
+  if(S.inner&&!ids.includes(S.inner))S.inner=false}
+ S.axes=ids;S.custom=custom;S.names=names;if(moved)rebal();return true}
+if(window.TMTypes)document.addEventListener('tm-types',()=>{if(!TYPED())return;const f=document.activeElement;if(typesToAxes()&&!dragging&&!(f&&/^(INPUT|TEXTAREA)$/.test(f.tagName)&&!f.dataset.axname))render()});
+else addEventListener('load',()=>{if(window.TMTypes)document.addEventListener('tm-types',()=>{if(TYPED()&&typesToAxes()&&!dragging)render()})});
+function newAxis(name){if(TYPED()){const id=TMTypes.add(name);if(id)typesToAxes();return !!id}
+ name=String(name||'').trim().slice(0,12);if(!name||S.axes.length>=MAXAX)return false;
  if(S.axes.some(a=>axName(a)===name))return false;
  let id=Object.keys(AXES).find(k=>!S.axes.includes(k)&&AXES[k].ko===name);
  if(!id){const used=S.axes.map(axOf),cnt=sh=>used.filter(u=>u.shape===sh).length,shape=[...SHAPES].sort((x,y)=>cnt(x)-cnt(y))[0],
@@ -1221,11 +1243,13 @@ function newAxis(name){name=String(name||'').trim().slice(0,12);if(!name||S.axes
  const n=S.axes.length+1,ai={};S.axes.forEach(a=>ai[a]=(S.ai[a]??1/(n-1))*(n-1)/n);ai[id]=1/n;
  if(S.ang){const g=gapAng();S.ang={...S.ang,[id]:g}}
  S.axes=[...S.axes,id];S.ai=ai;rebal();return true}
-function delAxis(a){if(S.axes.length<=MINAX||!S.axes.includes(a))return;S.axes=S.axes.filter(x=>x!==a);
+function delAxis(a){if(TYPED()){TMTypes.remove(a);typesToAxes();return}
+ if(S.axes.length<=MINAX||!S.axes.includes(a))return;S.axes=S.axes.filter(x=>x!==a);
  const ai={};let t=0;S.axes.forEach(x=>{ai[x]=S.ai[x]??0;t+=ai[x]});S.axes.forEach(x=>ai[x]=t>0?ai[x]/t:1/S.axes.length);S.ai=ai;
  if(S.ang){const g={...S.ang};delete g[a];S.ang=g}if(S.custom?.[a]){const c={...S.custom};delete c[a];S.custom=c}if(S.names?.[a]){const m={...S.names};delete m[a];S.names=m}
  if(S.inner===a)S.inner=false;rebal()}
-function renameAxis(a,v){v=String(v||'').trim().slice(0,12);const m={...S.names};if(!v||v===axOf(a).ko)delete m[a];else m[a]=v;S.names=m}
+function renameAxis(a,v){if(TYPED()){v=String(v||'').trim();if(!v&&TMTypes.BUILT[a])v=TMTypes.BUILT[a].ko;if(v)TMTypes.rename(a,v);typesToAxes();return}
+ v=String(v||'').trim().slice(0,12);const m={...S.names};if(!v||v===axOf(a).ko)delete m[a];else m[a]=v;S.names=m}
 function dragTo(x,y){const ax=S.axes,n=ax.length;let px=x,py=y;const dx=px-C,dy=py-C,r=Math.hypot(dx,dy);if(r>RAD-6){px=C+dx/r*(RAD-6);py=C+dy/r*(RAD-6)}
  if(S.stage===3){const ap=aiPoint(),ex=px-ap[0],ey=py-ap[1],er=Math.hypot(ex,ey);if(er>46){px=ap[0]+ex/er*46;py=ap[1]+ey/er*46}}
  S.dot=[px,py];const w={};ax.forEach((a,i)=>{const[p,q]=oPos(a,i,n);w[a]=Math.pow(Math.max(.02,1-Math.hypot(px-p,py-q)/(RAD*2)),3)});const s=Object.values(w).reduce((a,b)=>a+b,0);for(const k in w)w[k]/=s;S.bal=w;S.dragged=true}
@@ -1349,6 +1373,10 @@ function logCheckin(p){if(!SYNC.on||SYNC.hold||MODE!=='app'||!S.set)return;
 async function onAccount(){const id=window.Clerk?.user?.id||null;if(id===SYNC.uid)return;SYNC.uid=id;SYNC.on=false;SYNC.saved=null;dataBtn(false);if(DATA.open){DATA.open=false;render()}
  if(!id){SYNC.tasks=[];useTasks();if(MODE==='app'){restart(true);render()}return}
  const j=await papi('GET');if(!j||SYNC.uid!==id)return;SYNC.on=true;dataBtn(true);SYNC.tasks=j.tasks||[];SYNC.kit=j.prefs?.kit||'gloss';SYNC.pal=j.prefs?.pal||'vivid';useTasks();SYNC.keepText=!!j.prefs?.keepText;SYNC.saved=j.state||null;
+ /* the person's task types and base shapes (one list with the lab and /tasks): the newer list wins; an older planner state with
+    its own axes in it seeds the list once */
+ if(window.TMTypes){TMTypes.pusher=prefs=>{if(SYNC.on&&SYNC.uid===id)papi('POST',{prefs})};if(!j.prefs?.types)TMTypes.fromPlan(j.state);TMTypes.merge(j.prefs?.types)}
+ if(window.TMBlob&&TMBlob.setPicks&&j.prefs?.shapes)TMBlob.setPicks(j.prefs.shapes);
  if(MODE==='app'){if(SYNC.saved)S=revive(SYNC.saved);else saveNow();render()}}
 /* "내 데이터": export the account's planner records as JSON, then delete either the typed sentences or everything.
    Works in both modes while signed in; lab shapes and kits are not touched here. */

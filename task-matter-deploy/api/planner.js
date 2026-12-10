@@ -6,10 +6,11 @@
 //   prefs    { keepText }: whether typed check-in sentences may be stored; turning it off also clears stored sentences
 //   checkin  one finished check-in: items asked, answers, a-f indices, text-derived indices, cues, risk; texts only with keepText
 //   task(s)  tasks saved on /tasks (name, axis, minutes, shape values, palette colour, five felt values); the planner's pile uses them
-//   prefs merge key by key: keepText from the planner, kit and pal (icon style) from /tasks, shapes (base shape per task type) from the lab
+//   prefs merge key by key: keepText from the planner, kit and pal (icon style) from /tasks, shapes (base shape per task type) and types
+//   (the person's own task types: names, colours, which are dropped) from the lab and the app
 // Every query is scoped to the Clerk user id. Reachable from this site (/planner) and from the planner's own domain.
 import { sql, plannerSchema, userIdFrom, sameOrigin, fail, demoCors, DEMO_ORIGINS } from './_lib/store.js';
-import { isObj, SHAPE_IDS, SURFS, HEX, BASE_SHAPES, cleanLab } from './_lib/lab.js';
+import { isObj, SHAPE_IDS, SURFS, HEX, BASE_SHAPES, cleanLab, cleanTypes } from './_lib/lab.js';
 
 const MAX_STATE = 80000, MAX_DATA = 20000, MAX_LIST = 120, MAX_TEXTS = 20, MAX_TEXT = 600;
 const size = v => JSON.stringify(v).length;
@@ -50,6 +51,8 @@ function cleanPrefs(p) {
   if (PAL_IDS.includes(p.pal)) o.pal = p.pal;
   // the base shape picked in the lab for each task type (the whole map is sent each time)
   if (isObj(p.shapes)) o.shapes = Object.fromEntries(Object.entries(p.shapes).filter(([k, v]) => /^[A-Za-z][A-Za-z0-9_-]{0,30}$/.test(k) && BASE_SHAPES.includes(v)).slice(0, 16));
+  // the person's own task types (lab and app edit the same list): { at, list: [{ id, name?, h, off? }] }, the whole list each time
+  const ty = cleanTypes(p.types); if (ty) o.types = ty;
   return Object.keys(o).length ? o : null;
 }
 
