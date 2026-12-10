@@ -419,6 +419,7 @@ html[data-tm-ui="night"] .ag .sq:before,html[data-tm-ui="night"] .ag .sq:after{b
 
 
 
+
 </style>
 </head>
 <body class="m-home">
@@ -1320,7 +1321,7 @@ function sheetView(){if(S.sheet==='axes')return axSheet();if(S.sheet!=='record')
  <button class="btn" data-a="days" data-h="days">${S.stage>=5?'저녁으로':'며칠 더 지나 보기'}</button></div></div>`}
 function render(){typesToAxes();const v=document.getElementById('view');if(!dragging)document.querySelectorAll('body>.ghost').forEach(g=>g.remove());
  const b=S.screen==='am'||S.screen==='pm'?vChat():S.screen==='pm3'?vEvening():vToday();
- v.className='view'+(S.screen==='today'?' today':'');v.innerHTML=b+sheetView()+dataView();bind();guide();syncSoon();
+ v.className='view'+(S.screen==='today'?' today':'');v.innerHTML=b+sheetView()+dataView();bind();guide();syncSoon();pubNow();
  const ch=document.getElementById('chat');if(ch)ch.scrollTop=ch.scrollHeight}
 
 /* ---------- control handover table ---------- */
@@ -1374,9 +1375,11 @@ let tick=0;
 // Snap = start: the clock runs the moment the task lands in the box; motivation is asked beside the running clock.
 function snap(id){S.box=id;S.moment=1;S.motiv=0;S.mins=null;startClock()}
 function left(){const t=TASKS.find(x=>x.id===S.box);return t?Math.max(0,(S.mins??t.min)*60-(S.el||0)):0}
-function startClock(){S.el=0;clearInterval(tick);tick=setInterval(()=>{S.el++;document.querySelectorAll('.clk').forEach(c=>c.textContent=fmt(left()))},1000)}
+/* the clock keeps to the wall time since the start (S.t0), so it does not fall behind while this page sleeps; the round device counts from the same moment */
+function startClock(){S.el=0;S.t0=Date.now();runClock()}
+function runClock(){clearInterval(tick);tick=setInterval(()=>{S.el=Math.max((S.el||0)+1,Math.round((Date.now()-(S.t0||Date.now()))/1000));document.querySelectorAll('.clk').forEach(c=>c.textContent=fmt(left()))},1000)}
 function endClock(){clearInterval(tick);S.moment=3}
-function verdict(v){if(!S.box)snap(nextProject().id);if(S.moment<3)endClock();S.verdicts[S.box]=v;closeOwn(S.box,v);S.lastTask=S.box;S.lastMotiv=S.motiv;S.lastMins=S.mins;S.box=null;S.moment=0;S.mins=null;S.records++;
+function verdict(v){if(!S.box)snap(nextProject().id);{const t=TASKS.find(x=>x.id===S.box);if(MODE==='app'&&t)AFTER={name:t.name,v,c:colsOf(t)}}if(S.moment<3)endClock();S.verdicts[S.box]=v;closeOwn(S.box,v);S.lastTask=S.box;S.lastMotiv=S.motiv;S.lastMins=S.mins;S.box=null;S.moment=0;S.mins=null;S.records++;
  if(MODE==='demo'){S.sheet='record';return}
  if(!OWN()&&S.records%2===0&&S.stage<5){S.accHist=ACC.slice(0,Math.min(ACC.length,S.accHist.length+2));S.day+=2;S.stage++}}
 /* App with own tasks: at day close, score the day's predictions (motivation ≥3 ↔ Done; estimate within ±30% of the real minutes) and hand one
@@ -1499,7 +1502,7 @@ document.getElementById('view').addEventListener('click',ev=>{if(suppressClick)r
  case'box':if(S.discOpen||S.box)return;AFTER=null;snap(v);break;
  case'motiv':S.motiv=+v;S.moment=2;break;
  case'clock':if(S.moment===1||S.moment===2)endClock();else return;break;
- case'verdict':{const t=TASKS.find(x=>x.id===S.box);if(MODE==='app'&&t)AFTER={name:t.name,v,c:colsOf(t)};verdict(v);break}
+ case'verdict':verdict(v);break;
  case'pickhere':AFTER=null;break;
  case'days':if(S.stage>=5)toEvening();else passDays();break;
  case'disc':{const wasOpen=S.discOpen;S.discOpen=!S.discOpen;S.inner=false;
@@ -1542,6 +1545,33 @@ function useTasks(){const own=MODE!=='app'?[]:SYNC.on?SYNC.tasks:personaB()?pers
 const TRANSIENT=['draft','pending','toast','sheet','el'];
 async function papi(method,body,q=''){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}if(!tk)return null;
  try{const r=await fetch(PAPI+q,{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}
+/* ---------- the round device follows this app (Hesse 2026-12-10) ----------
+   The device does nothing on its own. It shows its home, today's pile once the check-in here is finished, and the task in progress
+   once one is put in the box here. So this app says where it is ("now": the screen, today's pile, the task in the box with the wall
+   time it was started and the minutes planned), and takes the one answer the device gives when the time is up: done (Done), still
+   at it (the clock goes on with more minutes) or that is all for today (Doing: the task stays open). In this browser both travel in
+   localStorage, so a device open in another tab hears them at once; signed in they also go through /api/now, so a device
+   elsewhere can follow. Nothing here changes what the app shows. */
+const NOWK='tm-now',ANSK='tm-now-ans',NAPI=PAPI.replace(/planner$/,'now');let nowSig='',nowT=0,ansSeen='',ansT=0;
+const rawId=t=>t.icon?.id||t.id;
+function nowRec(){if(MODE==='home')return null;const cur=S.box?TASKS.find(t=>t.id===S.box):null,P=S.screen==='today'?pile():[],lite=t=>({id:rawId(t),name:t.name,axis:t.axis,min:t.min,proj:t.proj||null,burden:t.burden??null});
+ return {v:1,day:dayKey(),mode:MODE,scr:S.screen,pile:P.filter(t=>t.id!==S.box).slice(0,12).map(lite),vd:Object.values(S.verdicts||{}).slice(-5).map(v=>v==='Done'?0:v==='Doing'?1:2),
+  task:cur?{...lite(cur),icon:cur.icon||null,t0:S.t0||0,mins:S.mins??cur.min,state:S.moment>=3?'ask':'run'}:null}}
+async function napi(method,body){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}if(!tk)return null;
+ try{const r=await fetch(NAPI,{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}
+function pubNow(){const r=nowRec();if(!r)return;const sig=JSON.stringify(r);if(sig===nowSig)return;nowSig=sig;r.at=Date.now();
+ try{localStorage.setItem(NOWK,JSON.stringify(r))}catch(_){}
+ clearTimeout(nowT);nowT=setTimeout(()=>{if(SYNC.on&&!PERSONA)napi('POST',{now:r})},250);
+ /* while a task is in the box, ask the account every few seconds whether the device has answered */
+ clearInterval(ansT);if(r.task&&SYNC.on&&!PERSONA)ansT=setInterval(async()=>{if(document.visibilityState!=='visible')return;const j=await napi('GET');if(j&&j.ans)takeAns(j.ans,true)},4000)}
+function takeAns(a,cloud){const cur=S.box?TASKS.find(t=>t.id===S.box):null;if(!a||typeof a!=='object'||!cur||a.id!==rawId(cur)||a.t0!==S.t0)return;const k=a.id+'|'+a.t0+'|'+a.at;if(k===ansSeen)return;ansSeen=k;
+ try{localStorage.removeItem(ANSK)}catch(_){}if(cloud)napi('POST',{ans:null});
+ if(a.v==='Done')verdict('Done');else if(a.v==='Stop')verdict('Doing');
+ else if(a.v==='More'){S.mins=Math.max(S.mins??cur.min,Math.min(600,Math.round(+a.mins)||0));if(S.moment===3){S.moment=2;runClock()}}else return;
+ render()}
+addEventListener('storage',e=>{if(e.key===ANSK&&e.newValue){try{takeAns(JSON.parse(e.newValue))}catch(_){}}});
+/* an answer that came while this page was asleep is picked up when it comes back to the front */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!S.box)return;try{const a=JSON.parse(localStorage.getItem(ANSK)||'null');if(a)takeAns(a)}catch(_){}});
 function snapshot(){const o={};for(const k in S)if(!TRANSIENT.includes(k))o[k]=S[k];if(o.box){o.box=null;o.moment=0}
  if(!SYNC.keepText){delete o.notes;delete o.typed;delete o.gridNote}return o}
 function revive(st){const s=Object.assign(fresh(),st);for(const k of TRANSIENT)delete s[k];Object.assign(s,{draft:null,pending:false,toast:null,sheet:null});if(s.box){s.box=null;s.moment=0}clearInterval(tick);return s}
