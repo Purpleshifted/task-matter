@@ -622,7 +622,7 @@ if(window.TMLook)TMLook.on(()=>{cache.clear();document.dispatchEvent(new Event('
 /* a type's base shape was picked or changed (here, in another tab, or read from the account): every blob of that type is drawn again */
 document.addEventListener('tm-axes',()=>{cache.clear();document.dispatchEvent(new Event('tm-look'))});
 const f2=v=>v==null||v===''?'-':(+v).toFixed(2);
-function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch),f2(o.roll),['w','a','t','u','o'].map(k=>o.mind?.[k]??'-').join(''),o.lab?labSig(o.lab):'',window.TMBlob&&TMBlob.lock&&TMBlob.basePrim(o.axis||(o.lab&&o.lab.axis&&o.lab.axis.kind))||'',o.burden??'',o.inner?1:'',window.TMLook?TMLook.sig():'lab'].join('|')}
+function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch),f2(o.roll),['w','a','t','u','o'].map(k=>o.mind?.[k]??'-').join(''),o.lab?labSig(o.lab):'',window.TMBlob&&TMBlob.lock&&((o.base||TMBlob.basePrim(o.axis||(o.lab&&o.lab.axis&&o.lab.axis.kind))||'')+':'+(o.lab?'':o.mins??''))||'',o.burden??'',o.inner?1:'',window.TMLook?TMLook.sig():'lab'].join('|')}
 const labSig=l=>{const t=JSON.stringify(l);let h=7;for(let i=0;i<t.length;i++)h=h*31+t.charCodeAt(i)|0;return 'L'+(h>>>0).toString(36)}
 function shapeURL(o,kit,size){size=size>300?512:R;
   const k=keyOf(o,kit)+'|'+size; if(cache.has(k)){const u=cache.get(k);cache.delete(k);cache.set(k,u);return u}
@@ -745,7 +745,7 @@ const axCol=id=>nearestCol(hexOfHue(axOf(id).h));
 const color=t=>PAL[S.pal][t.col??0];
 const shapeURL=o=>SK.url(o,S.kit);
 function iconOf(t,size,extra=''){
- const o={shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||(t.lab?null:color(t)),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch,roll:t.roll,mind:t.mind,lab:t.lab||null,axis:t.axis};
+ const o={shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||(t.lab?null:color(t)),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch,roll:t.roll,mind:t.mind,lab:t.lab||null,axis:t.axis,base:t.base,mins:t.mins};
  /* drawn live where it sits by the lab's renderer (SK.live): no cut-out picture, no page-side blur on top */
  return SK.live(o,S.kit,size,{cls:'ico '+extra,alt:(SH[t.shape]||{}).ko||''})}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

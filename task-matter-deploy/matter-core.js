@@ -4809,9 +4809,10 @@ var TMBlob=(()=>{
      account's prefs.shapes, which the pages hand over with setPicks(). */
   const AX_KEY='task-matter:axis-shapes:v1',BASE=['blob','box','pillar','disc','ring','capsule'],AX_DEFAULT={project:'box',weekly:'ring',chores:'blob',classes:'capsule'};
   let PICKS=null;
-  /* LOCK: draw every typed task as its type's base shape (see fromLab). The round device turns it on; the phone app pages keep
-     drawing a task as it was saved until that is asked for there. */
-  let LOCK=false;
+  /* LOCK: draw every typed task as its type's unit, put together and bent by its values (see fromLab, fromTask). On everywhere:
+     the shape rule is common to the lab, the phone app and the device (Hesse 2026-12-10 "도형 규칙 이건 다 공통"). A task without a
+     type is still drawn as it was saved. */
+  let LOCK=true;
   const readPicks=()=>{try{const v=JSON.parse(localStorage.getItem(AX_KEY)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}};
   const picks=()=>PICKS||(PICKS=readPicks());
   function basePrim(axis){if(!axis||typeof axis!=='string')return null;const p=picks()[axis];if(BASE.includes(p))return p;if(AX_DEFAULT[axis])return AX_DEFAULT[axis];
@@ -4920,6 +4921,9 @@ var TMBlob=(()=>{
     const axes={angularity:ang,regularity:bp?.9:.62,entanglement:0,porosity:0,texture:.05,
       weight:q('w'),pull:q('a'),tension:q('t'),urgency:q('u'),cohesion:q('o')*.7,
       prim,fold:0,flip:0,twist:Math.min(1,twist*.6),bend:bend*1.1,taper:o.tflip?.5-taper/2:.5+taper/2,stretch:num(o.ratio,.5),facet:kit==='matte'?Math.max(.3,num(o.facet,0)):num(o.facet,0),pa,pb,icon:ICON};
+    /* a typed task made in the app (no lab values): the same rule from what the app knows, its five felt values and its minutes */
+    if(bp){const mn=num(o.mins,25),d=deformOf({weight:q('w'),pull:q('a'),tension:q('t'),urgency:q('u'),cohesion:q('o'),time:mn<=10?.1:mn<=25?.3:mn<=45?.5:mn<=90?.7:.9},bp);
+      Object.assign(axes,{twist:0,bend:0,taper:.5,facet:0,pa:.5,pb:.5,stretch:d.stretch,bulge:d.bulge,lean:d.lean,dent:0,bump:d.bump,count:d.count,arrange:d.arrange,fuse:d.fuse})}
     const K=KIT[kit]||KIT.gloss,surf=o.surf&&o.surf!=='none'?o.surf:null,trans=num(o.trans,0),rough=o.rough==null||o.rough===''?(surf?null:K.rough??null):num(o.rough,null);
     const two=!!(o.hex2&&o.hex2!==o.hex);
     /* the inside: the task's own pick, else its burden; in the lab look it shows only through a see-through shell (as before),
