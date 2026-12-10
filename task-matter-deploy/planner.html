@@ -263,6 +263,9 @@ html[data-tm-ui="night"] .whalo{background:radial-gradient(closest-side,#000000e
  body.m-app .phone{position:fixed;inset:0;width:100%;height:100dvh;transform:none!important;border-radius:0;box-shadow:none!important}
  body.m-app .status{display:none}
  body.m-app .view{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+ /* the example person's note stays on top of the full-screen app, short */
+ body.m-app.persona .pstrip{position:fixed;left:0;right:0;top:0;z-index:40;padding:calc(6px + env(safe-area-inset-top)) 14px 6px;font-size:11.5px;background:color-mix(in oklab,var(--card) 86%,transparent);backdrop-filter:blur(10px)}
+ body.m-app.persona .view{padding-top:calc(58px + env(safe-area-inset-top))}
 }
 /* ===== look ui: the app's own screens follow the chosen look. matter-core's TMLook (and the one-line script in the head, so the
    first paint is already right) sets html[data-tm-look]. In the "lab" look the page chrome stays as it was; only the places where a blob sits become the lab's
@@ -349,6 +352,7 @@ html[data-tm-ui]{--sq:linear-gradient(90deg,#ffd6ea,#f7f5fa 50%,#d3f2f0)}
 html[data-tm-ui="night"]{--sq:linear-gradient(90deg,#3a1630,#141419 50%,#0f3332)}
 html[data-tm-ui="night"] .ag .sq:before,html[data-tm-ui="night"] .ag .sq:after{border-color:rgba(255,255,255,.16)}
 /* ===== end look ui ===== */
+
 
 
 
