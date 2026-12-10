@@ -289,6 +289,7 @@ html[data-tm-look="chroma"] :is(.pile img,.box img,.row img,img.ico){-webkit-mas
 
 
 
+
 </style>
 </head>
 <body class="m-home">
@@ -1330,8 +1331,8 @@ const SYNC={on:false,keepText:false,saved:null,uid:null,hold:false,tasks:[],kit:
 function guestTasks(){try{const g=JSON.parse(localStorage.getItem('tm-guest-tasks')||'null');if(!g||!Array.isArray(g.tasks))return [];
  if(g.kit)SYNC.kit=g.kit;if(g.pal)SYNC.pal=g.pal;return g.tasks.filter(t=>t&&t.id&&t.name&&t.shape)}catch(_){return []}}
 const asPlanner=t=>({id:'m_'+t.id,name:t.name,axis:t.axis,min:t.mins,burden:(t.mind?.w??2)/4,icon:t});
-/* /planner?persona=1#app, signed out: the example person (TMBlob.persona in matter-core) stands in as if it were this person's
-   account, with its tasks and the nine days it lived (check-ins, starts, the stage reached). Nothing is saved anywhere; a reload
+/* /planner?persona=1#app: the example person (TMBlob.persona in matter-core) stands in as if it were this person's
+   account (signed in or not; an account is left alone), with its tasks and the nine days it lived (check-ins, starts, the stage reached). Nothing is saved anywhere; a reload
    starts the same morning again. For showing the app with a history behind it. */
 const PERSONA=new URLSearchParams(location.search).has('persona');let PB=null;
 const personaB=()=>PB||(PB=(PERSONA&&window.TMBlob?.persona?.behaviour?.())||null);
@@ -1353,7 +1354,7 @@ function logCheckin(p){if(!SYNC.on||SYNC.hold||MODE!=='app'||!S.set)return;
   data:{grid:S.grid,items:(S.order||[]).map(i=>S.set[i].id),ans:S.ans,skipped:S.skipped,idx:p==='pm'?S.pmIdx:S.amIdx,text:(S.txt||[]).map(t=>({ix:t.ix,skip:t.skip})),
    cues:[...new Set(notes.flatMap(n=>n.res.cues||[]))],risk,src:notes.map(n=>n.res.source||'lexicon')},
   texts:SYNC.keepText?notes.map(n=>n.text):null}})}
-async function onAccount(){const id=window.Clerk?.user?.id||null;if(id===SYNC.uid)return;SYNC.uid=id;SYNC.on=false;SYNC.saved=null;dataBtn(false);if(DATA.open){DATA.open=false;render()}
+async function onAccount(){if(PERSONA)return;/* the example person stands in whoever is signed in: the account is neither read nor written */const id=window.Clerk?.user?.id||null;if(id===SYNC.uid)return;SYNC.uid=id;SYNC.on=false;SYNC.saved=null;dataBtn(false);if(DATA.open){DATA.open=false;render()}
  if(!id){SYNC.tasks=[];useTasks();if(MODE==='app'){restart(true);render()}return}
  const j=await papi('GET');if(!j||SYNC.uid!==id)return;SYNC.on=true;dataBtn(true);SYNC.tasks=j.tasks||[];SYNC.kit=j.prefs?.kit||'gloss';SYNC.pal=j.prefs?.pal||'vivid';useTasks();SYNC.keepText=!!j.prefs?.keepText;SYNC.saved=j.state||null;
  if(MODE==='app'){if(SYNC.saved)S=revive(SYNC.saved);else saveNow();render()}}
