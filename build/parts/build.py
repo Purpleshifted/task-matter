@@ -38,7 +38,7 @@ pigment=mTint;}pigment*=mix(1.,.6,uWeight*uWeight*uMoodTint);"""
 s = src
 # 1. SDF defaults + new SDF + resolution/primitive pass-through
 s = swap(s, 'uh=Object.freeze({angularity:.18,regularity:.7,entanglement:0,porosity:0,texture:.08})',
-         'uh=Object.freeze({angularity:.18,regularity:.7,entanglement:0,porosity:0,texture:.08,weight:0,cohesion:0,twist:0,bend:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:0})')
+         'uh=Object.freeze({angularity:.18,regularity:.7,entanglement:0,porosity:0,texture:.08,weight:0,cohesion:0,twist:0,bend:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:0,bulge:.5,lean:0,dent:0,bump:0})')
 a = s.index('function ag(i){'); b = s.index('function ph(i={}){')
 s = s[:a] + read('sdf.js') + s[b:]
 s = swap(s, 'let b=new ke;return b.setAttribute("position",new he(l,3))', 'if(i.refine&&!(e.icon>.01))tmRefine(n,l,h,o);if(e.icon>.01)tmTaubin(l,h,u,Math.round(2+10*e.icon));if(e.facet>.03)({l,h,p,u}=tmCutMesh(l,h,p,u,e.facet));u=tmCullSpecks(l,u);let b=new ke;return b.setAttribute("position",new he(l,3))')

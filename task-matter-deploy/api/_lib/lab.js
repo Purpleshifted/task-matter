@@ -5,10 +5,10 @@
 //   labTask    a new task for a record that has none yet
 // The base shape per task type is the top-level information; the model's reading and the bend sit under it.
 export const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
-export const SHAPE_IDS = ['capsule','arch','ring','coil','knot','link','peanut','cluster','ribbed','box','gem','cone','stack','twistbar','sparkle','burst','flower','frame','honeycomb'];
+export const SHAPE_IDS = ['capsule','arch','ring','coil','knot','link','peanut','cluster','ribbed','box','gem','cone','stack','twistbar','sparkle','burst','flower','frame','honeycomb','drop','bean','mushroom','bowl','snail','saturn','cloud','cross','tripillow','mobius','button','mug','bone','wavering','puffstar'];
 export const SURFS = ['plastic', 'flock', 'pearl', 'cobalt', 'chrome', 'obsidian', 'ceramic', 'glass', 'frost', 'jelly', 'velvet', 'fur', 'moss', 'thorn'];
 /* the base shapes a person can pick for a task type in the lab (no cone) */
-export const BASE_SHAPES = ['blob', 'box', 'ring', 'pillar', 'capsule', 'gem', 'stack', 'flower', 'frame', 'coil'];
+export const BASE_SHAPES = ['blob', 'box', 'ring', 'pillar', 'capsule', 'gem', 'stack', 'flower', 'frame', 'coil', 'pebble', 'arch', 'knot', 'link', 'peanut', 'cluster', 'star', 'ribbed', 'honeycomb', 'drop', 'bean', 'mushroom', 'bowl', 'snail', 'saturn', 'cloud', 'cross', 'tripillow', 'mobius', 'button', 'mug', 'bone', 'wavering', 'puffstar'];
 export const HEX = /^#[0-9a-fA-F]{6}$/;
 const LAB_KEY = /^[a-z][A-Za-z0-9]{0,23}$/, LAB_TOK = /^[#A-Za-z0-9_-]{0,24}$/;
 export function cleanGroup(g, strings) {
@@ -22,12 +22,12 @@ export function cleanGroup(g, strings) {
   }
   return o;
 }
-/* { kind, base, picked, kept, deform:{stretch,taper,facet,size} } from the lab, or the flat form a task already carries */
+/* { kind, base, picked, kept, deform:{stretch,taper,facet,bulge,lean,dent,bump,size} } from the lab, or the flat form a task already carries */
 export function cleanAxis(a) {
   if (!isObj(a) || !BASE_SHAPES.includes(a.base)) return null;
   const d = isObj(a.deform) ? a.deform : a, o = { base: a.base, picked: a.picked === true, kept: a.kept !== false };
   if (typeof a.kind === 'string' && /^[A-Za-z][A-Za-z0-9_-]{0,30}$/.test(a.kind)) o.kind = a.kind;
-  for (const k of ['stretch', 'taper', 'facet', 'size']) if (Number.isFinite(d[k])) o[k] = Math.max(0, Math.min(2, Math.round(d[k] * 1e3) / 1e3));
+  for (const k of ['stretch', 'taper', 'facet', 'bulge', 'lean', 'dent', 'bump', 'size']) if (Number.isFinite(d[k])) o[k] = Math.max(0, Math.min(2, Math.round(d[k] * 1e3) / 1e3));
   return o;
 }
 export function cleanLab(l) {

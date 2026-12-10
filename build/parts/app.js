@@ -46,7 +46,23 @@
     {id:'burst',family:'radial',label:'성게',icon:'<circle cx="12" cy="12" r="4"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3.5 3.5M15.5 15.5 19 19M19 5l-3.5 3.5M8.5 15.5 5 19"/>',hint:'가시가 사방으로 뻗은 공이에요.',params:['가시 수','가시 길이']},
     {id:'flower',family:'radial',label:'꽃',icon:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="5" r="3"/><circle cx="12" cy="19" r="3"/><circle cx="5" cy="12" r="3"/><circle cx="19" cy="12" r="3"/>',hint:'꽃잎이 둘러선 납작한 꽃.',params:['꽃잎 수','두께']},
     {id:'frame',family:'frame',label:'큐브 틀',icon:'<path d="M4 8 12 4l8 4v9l-8 4-8-4Z"/><path d="M8 10l4-2 4 2v5l-4 2-4-2Z"/>',hint:'속이 빈 상자의 뼈대예요.',params:['-','살 두께']},
-    {id:'honeycomb',family:'frame',label:'벌집',icon:'<path d="M7 4h4l2 3.5-2 3.5H7L5 7.5ZM13 7.5h4l2 3.5-2 3.5h-4l-2-3.5ZM7 11h4l2 3.5-2 3.5H7l-2-3.5Z"/>',hint:'육각 칸이 이어진 틀.',params:['칸 수','벽 두께']}
+    {id:'honeycomb',family:'frame',label:'벌집',icon:'<path d="M7 4h4l2 3.5-2 3.5H7L5 7.5ZM13 7.5h4l2 3.5-2 3.5h-4l-2-3.5ZM7 11h4l2 3.5-2 3.5H7l-2-3.5Z"/>',hint:'육각 칸이 이어진 틀.',params:['칸 수','벽 두께']},
+    /* soft base shapes added 2026-12-10 (no sharp faces), for task types */
+    {id:'drop',family:'mass',label:'물방울',icon:'<path d="M12 3c3 5 6 8 6 12a6 6 0 0 1-12 0c0-4 3-7 6-12Z"/>',hint:'아래가 둥글고 위가 모인 물방울.',params:['끝 뾰족함','몸통']},
+    {id:'bean',family:'tube',label:'콩',icon:'<path d="M5 15c0-6 5-6 7-6s7 0 7 6"/>',hint:'통통하게 휜 콩.',params:['휨','굵기']},
+    {id:'mushroom',family:'mass',label:'버섯',icon:'<path d="M4 12a8 7 0 0 1 16 0Z"/><path d="M10 12v7h4v-7"/>',hint:'둥근 갓과 기둥.',params:['갓 높이','기둥 굵기']},
+    {id:'bowl',family:'frame',label:'그릇',icon:'<path d="M3 10h18a9 9 0 0 1-18 0Z"/>',hint:'속이 빈 둥근 그릇.',params:['깊이','두께']},
+    {id:'snail',family:'tube',label:'달팽이',icon:'<path d="M12 12a2 2 0 1 1 2 2 4 4 0 1 1-4-4 6 6 0 1 1 6 6"/>',hint:'점점 굵어지며 말린 나선.',params:['감김','굵기']},
+    {id:'saturn',family:'radial',label:'토성',icon:'<circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="10" ry="3"/>',hint:'납작한 고리를 두른 공.',params:['고리 크기','공 크기']},
+    {id:'cloud',family:'mass',label:'구름',icon:'<path d="M6 17a4 4 0 0 1 1-8 5 5 0 0 1 9-1 4 4 0 0 1 2 9Z"/>',hint:'바닥이 납작한 뭉게구름.',params:['두께','녹아 붙음']},
+    {id:'cross',family:'solid',label:'플러스',icon:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z"/>',hint:'통통한 더하기 표.',params:['두께','팔 굵기']},
+    {id:'tripillow',family:'solid',label:'세모 쿠션',icon:'<path d="M12 4 21 19H3Z"/>',hint:'모서리가 둥근 세모 쿠션.',params:['두께','둥글기']},
+    {id:'mobius',family:'frame',label:'뫼비우스',icon:'<path d="M4 12c0-4 4-6 8-2s8 2 8-2M4 12c0 4 4 6 8 2s8-2 8 2"/>',hint:'한 번 꼬인 띠.',params:['폭','두께']},
+    {id:'button',family:'solid',label:'단추',icon:'<circle cx="12" cy="12" r="9"/><circle cx="10" cy="10" r="1"/><circle cx="14" cy="10" r="1"/><circle cx="10" cy="14" r="1"/><circle cx="14" cy="14" r="1"/>',hint:'구멍 넷 뚫린 두툼한 단추.',params:['두께','구멍 크기']},
+    {id:'mug',family:'frame',label:'머그',icon:'<path d="M5 5h11v12a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3Z"/><path d="M16 8h2a3 3 0 0 1 0 6h-2"/>',hint:'손잡이 달린 컵.',params:['손잡이','몸통']},
+    {id:'bone',family:'tube',label:'뼈',icon:'<path d="M7 9h10M7 15h10"/><circle cx="5" cy="9" r="2"/><circle cx="5" cy="15" r="2"/><circle cx="19" cy="9" r="2"/><circle cx="19" cy="15" r="2"/>',hint:'양끝이 둥근 뼈다귀.',params:['끝 크기','굵기']},
+    {id:'wavering',family:'tube',label:'물결 고리',icon:'<path d="M12 4c3 0 4 2 6 3s2 4 2 5-1 3-2 5-3 3-6 3-4-2-6-3-2-4-2-5 1-3 2-5 3-3 6-3Z"/>',hint:'물결치는 고리.',params:['물결 수','출렁임']},
+    {id:'puffstar',family:'radial',label:'별 쿠션',icon:'<path d="m12 3 2.5 6H21l-5 4 2 7-6-4-6 4 2-7-5-4h6.5Z"/>',hint:'끝이 둥근 통통한 별.',params:['뻗음','두께']}
   ];
   const FOLDS=[0,2,3,4,5,6,8];
   const GEO_SLIDERS=[
@@ -70,7 +86,7 @@
   /* App look by default: every new suggestion starts at 아이콘화 .85 (base shape + material + colour, no holes, grain or melt).
      The raw look stays one slide away (아이콘화 → 0). */
   const APP_ICON=.85;
-  const BASE_GEO={prim:'blob',fold:0,flip:false,twist:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:APP_ICON};
+  const BASE_GEO={prim:'blob',fold:0,flip:false,twist:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:APP_ICON,bulge:.5,lean:0,dent:0,bump:0};
   const DEFAULT_APPEARANCE={material:'pearl',pattern:'gradient',background:'dark',palette:'material',core:'none',cut:false,furLength:.55,furDensity:.65,contrast:.8,blur:0};
   const FUR_CONTROLS=[{key:'furLength',name:'털 길이'},{key:'furDensity',name:'털 밀도'}];
   const FEEL_NOTES={glossy:'광택 있는 표면은 대체로 끌리게 느껴져요(Meert 외 2014).',soft:'부드러운 촉감은 쾌하고 다가가고 싶게 느껴져요(Löken 외 2009).',rough:'거친 촉감은 상황을 더 어렵게 느끼게 했어요(Ackerman 외 2010).',hard:'단단한 촉감은 판단을 더 경직되게 만들었어요(Ackerman 외 2010).'};
@@ -171,7 +187,7 @@
     if(PRIMS.some(p=>p.id===input.prim))g.prim=input.prim;
     if(FOLDS.includes(input.fold))g.fold=input.fold;
     g.flip=!!input.flip;
-    for(const key of [...GEO_SLIDERS.map(d=>d.key),'pa','pb'])if(typeof input[key]==='number'&&Number.isFinite(input[key]))g[key]=clamp(input[key],0,1);
+    for(const key of [...GEO_SLIDERS.map(d=>d.key),'pa','pb','bulge','lean','dent','bump'])if(typeof input[key]==='number'&&Number.isFinite(input[key]))g[key]=clamp(input[key],0,1);
     return g;
   }
   function cleanAppearance(input){
@@ -248,7 +264,7 @@
   function createMoodControls(){
     paintKindChips();createKindEdit();
     createAxisShapes();
-    const add=(box,def)=>anchorSlider(box,def,'mood',v=>{state.mood[def.key]=clamp(v,0,1);if(ASKED.includes(def.key)){TOUCH[def.key]=true;applyAxisShape(def.key);syncGeo();paintGuess();}syncAnchorSlider(def,'mood',state.mood[def.key]);syncMoodCaption();changed();});
+    const add=(box,def)=>anchorSlider(box,def,'mood',v=>{state.mood[def.key]=clamp(v,0,1);if(ASKED.includes(def.key)){TOUCH[def.key]=true;applyAxisShape(def.key);syncGeo();paintGuess();}else if(def.key==='tension'){applyAxisShape('tension');syncGeo();}syncAnchorSlider(def,'mood',state.mood[def.key]);syncMoodCaption();changed();});
     for(const k of ASKED)add($('mood'),moodDef(k));for(const k of['tension','cohesion'])add($('mood-more'),moodDef(k));
   }
   function moodWords(){
@@ -602,7 +618,7 @@
      or saved. Not in the fixed test view, and not in the gradient look (it reads the form axes in its own way). */
   const LOCK_AXES={angularity:.18,regularity:.9,entanglement:0,porosity:0,texture:.05};
   function lockPrim(){if(IS_QA||flatLook())return;const g=state.geo,p=axisPrim(SAVE_KIND);g.prim=p;g.fold=0;g.flip=false;g.twist=0;g.pa=.5;g.pb=.5;
-    g.stretch=clamp(g.stretch??.5,.3,.6);g.taper=clamp(g.taper??.5,.26,.74);g.facet=clamp(g.facet??0,0,.5);Object.assign(state.axes,LOCK_AXES);}
+    g.stretch=clamp(g.stretch??.5,.3,.6);g.taper=.5;g.facet=0;g.bulge=clamp(g.bulge??.5,.06,.94);g.lean=clamp(g.lean??0,0,.8);g.dent=0;g.bump=clamp(g.bump??0,0,.75);Object.assign(state.axes,LOCK_AXES);}
   const snapshot=()=>{lockPrim();return JSON.parse(JSON.stringify({mood:state.mood,axes:state.axes,geo:state.geo,appearance:state.appearance}));};
   function setAutoStatus(text,undo){const el=$('auto-shape-status');el.replaceChildren(document.createTextNode(text));if(undo&&AUTO.undo){const b=document.createElement('button');b.type='button';b.className='text-button autoshape-undo';b.textContent='되돌리기';b.addEventListener('click',()=>{Object.assign(state,AUTO.undo);AUTO.undo=null;state.preset=null;syncUI();invalidate();persist();setAutoStatus('이전 값으로 되돌렸어요.');});el.append(' ',b);}}
   function formFromLLM(f){const s=f.assess||{};return {kind:KINDS[s.kind]?s.kind:null,mood:{...state.mood,...f.mood,time:typeof s.time==='number'?s.time:heuristicForm(state.task.trim()).mood.time},axes:{...state.axes,...f.axes},geo:{...BASE_GEO,...f.geo},appearance:{...state.appearance,palette:'jev',color:'',color2:'',material:f.look.material,core:f.look.core,pattern:f.look.pattern,blur:typeof f.look.blur==='number'?f.look.blur:0}};}
@@ -675,17 +691,20 @@
      strengths that leave the base shape readable at 50px (sheet: project files, one-system/lab-primitives). The record keeps the
      pick and the bend next to Jev's reading. Kept in this browser (AX_KEY), like the lab's records. */
   const AX_KEY='task-matter:axis-shapes:v1';
-  const AX_SHAPES=[['blob','구','Sphere'],['box','상자','Box'],['ring','고리','Ring'],['pillar','원기둥','Cylinder'],['capsule','알약','Capsule'],['gem','보석','Gem'],['stack','쌓임','Stack'],['flower','꽃','Flower'],['frame','틀','Frame'],['coil','스프링','Coil']];
+  const AX_SHAPES=[['blob','구','Sphere'],['box','상자','Box'],['ring','고리','Ring'],['pillar','원기둥','Cylinder'],['capsule','알약','Capsule'],['gem','보석','Gem'],['stack','쌓임','Stack'],['flower','꽃','Flower'],['frame','틀','Frame'],['coil','스프링','Coil'],
+    ['pebble','조약돌','Pebble'],['arch','아치','Arch'],['knot','매듭','Knot'],['link','사슬','Links'],['peanut','땅콩','Peanut'],['cluster','뭉치','Cluster'],['star','열매','Berry'],['ribbed','주름구','Ribbed'],['honeycomb','벌집','Honeycomb'],
+    ['drop','물방울','Drop'],['bean','콩','Bean'],['mushroom','버섯','Mushroom'],['bowl','그릇','Bowl'],['snail','달팽이','Snail'],['saturn','토성','Saturn'],['cloud','구름','Cloud'],['cross','플러스','Plus'],['tripillow','세모 쿠션','Tri pillow'],['mobius','뫼비우스','Möbius'],['button','단추','Button'],['mug','머그','Mug'],['bone','뼈','Bone'],['wavering','물결 고리','Wavy ring'],['puffstar','별 쿠션','Puffy star']];
   const AX_DEFAULT={project:'box',weekly:'ring',chores:'blob',classes:'capsule'};
   let AX_PICK=(()=>{try{const v=JSON.parse(localStorage.getItem(AX_KEY)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?v:{};}catch{return {};}})();
   const axisPicked=k=>AX_SHAPES.some(s=>s[0]===AX_PICK[k]);
   const axisPrim=k=>axisPicked(k)?AX_PICK[k]:AX_DEFAULT[k]||(window.TMBlob?TMBlob.basePrim(k):null)||'blob';
-  /* 부담감 → it sinks and spreads · 기대 → it rises to a point (looked forward to) or narrows downward (disliked) · 듀 임박 → faces are cut into it · 걸릴 것 같음 → size */
-  function deformOf(m){const r=v=>Math.round(v*1e3)/1e3;return {stretch:r(clamp(.5-.3*((m.weight??.3)-.3),.3,.6)),taper:r(clamp(.5+.5*((m.pull??.5)-.5),.26,.74)),facet:r(clamp(((m.urgency??0)-.3)*.72,0,.5)),size:r(.8+.4*clamp(m.time??.3,0,1))};}
+  /* 2026-12-10 mapping (all soft, no cut faces): 부담감 → squashed · 기대 → puffed up (looked forward to) or pinched at the waist (disliked)
+     · 듀 임박 → leans forward · 걸릴 것 같음 → size · 긴장 → soft bumps. Same numbers as TMBlob.deformOf. */
+  function deformOf(m){return window.TMBlob&&TMBlob.deformOf?TMBlob.deformOf(m):{stretch:.5,taper:.5,facet:0,bulge:.5,lean:0,bump:0,size:1};}
   /* which: 'all' = take the type's base shape and bend it afresh; a value's key = only that value's bend follows */
   function applyAxisShape(which){const d=deformOf(state.mood),g=state.geo;
     if(which==='all'){state.geo={...BASE_GEO,prim:axisPrim(SAVE_KIND),icon:g.icon};state.axes=cleanAxes({...state.axes,angularity:.18,regularity:.9,entanglement:0,porosity:0,texture:.05});}
-    const G=state.geo;if(which==='all'||which==='weight')G.stretch=d.stretch;if(which==='all'||which==='pull')G.taper=d.taper;if(which==='all'||which==='urgency')G.facet=d.facet;if(which==='all'||which==='time')state.appearance.size=d.size;}
+    const G=state.geo;G.taper=.5;G.facet=0;if(which==='all'||which==='weight')G.stretch=d.stretch;if(which==='all'||which==='pull')G.bulge=d.bulge;if(which==='all'||which==='urgency')G.lean=d.lean;if(which==='all'||which==='tension')G.bump=d.bump;if(which==='all'||which==='time')state.appearance.size=d.size;}
   function axisRecord(){const base=axisPrim(SAVE_KIND);return {kind:SAVE_KIND,base,picked:axisPicked(SAVE_KIND),kept:state.geo.prim===base,deform:deformOf(state.mood)};}
   const AX_THUMB={};
   function paintAxisShapes(){const box=$('axis-shapes');if(!box)return;const cur=axisPrim(SAVE_KIND);box.dataset.guess=axisPicked(SAVE_KIND)?'0':'1';
@@ -1378,7 +1397,7 @@
 
   /* ---------- Rendering ---------- */
   function rendererAxes(){lockPrim();return axesFor(state);}
-  function axesFor(f){const g=f.geo;return {...f.axes,...f.mood,prim:PRIMS.findIndex(p=>p.id===g.prim),fold:g.fold,flip:g.flip?1:0,twist:g.twist,taper:g.taper,stretch:g.stretch,facet:g.facet,pa:g.pa??.5,pb:g.pb??.5,icon:g.icon||0};}
+  function axesFor(f){const g=f.geo;return {...f.axes,...f.mood,prim:PRIMS.findIndex(p=>p.id===g.prim),fold:g.fold,flip:g.flip?1:0,twist:g.twist,taper:g.taper,stretch:g.stretch,facet:g.facet,pa:g.pa??.5,pb:g.pb??.5,icon:g.icon||0,bulge:g.bulge??.5,lean:g.lean||0,dent:g.dent||0,bump:g.bump||0};}
   let lastFamilyKey='',previewing=false;
   function invalidate(){if(loopFrame!==null)return;if(frame===null)frame=requestAnimationFrame(()=>{frame=null;renderNow();});}
   function renderNow(){
