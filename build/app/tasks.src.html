@@ -100,7 +100,7 @@ const axCol=id=>nearestCol(hexOfHue(axOf(id).h));
 const color=t=>PAL[S.pal][t.col??0];
 const shapeURL=o=>SK.url(o,S.kit);
 function iconOf(t,size,extra=''){
- const o={shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||(t.lab?null:color(t)),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch,roll:t.roll,mind:t.mind,lab:t.lab||null,axis:t.axis};
+ const o={shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||(t.lab?null:color(t)),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch,roll:t.roll,mind:t.mind,lab:t.lab||null,axis:t.axis,base:t.base,mins:t.mins};
  /* drawn live where it sits by the lab's renderer (SK.live): no cut-out picture, no page-side blur on top */
  return SK.live(o,S.kit,size,{cls:'ico '+extra,alt:(SH[t.shape]||{}).ko||''})}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -364,7 +364,7 @@ async function persist(list){if(S.acct!=='in'){saveGuest();return true}const r=a
    (/api/records), where the server also makes the task (id 'L'+record id, the same id as here, so the two never double). Each one not yet brought over shows on the list; taking it makes a task that keeps the lab values (t.lab), so its
    icon here and in the planner is drawn from exactly what was made in the lab. */
 const RAPI=PAPI.replace('/api/planner','/api/records'),LAB_REC_KEY='task-matter:records:v1';
-const LAB_NEAR={blob:'cluster',pebble:'capsule',pillar:'capsule',crystal:'gem',star:'sparkle'};
+const LAB_NEAR={blob:'cluster',pebble:'capsule',pillar:'capsule',crystal:'gem',star:'sparkle',disc:'stack'};
 const labOK=r=>r&&typeof r.id==='string'&&typeof r.task==='string'&&r.task.trim()&&r.final&&r.final.geo&&typeof r.final.geo.prim==='string';
 async function loadLabs(){let list=[];try{const a=JSON.parse(localStorage.getItem(LAB_REC_KEY)||'[]');if(Array.isArray(a))list=a.filter(labOK)}catch(_){}
  if(S.acct==='in'){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}

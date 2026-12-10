@@ -372,14 +372,14 @@ const nm=t=>t.ko?L(t.name,t.ko):t.name,lb=o=>L(o.label,o.ko);
    account block near the end), otherwise the ones made in this browser as a guest; the samples only stand in when there are none.
    No cap on how many are read; how many the heap can draw at once is the heap's own limit. */
 const mapTask=(t,i)=>({id:'g'+(t.id||i),name:String(t.name||L('Task','할 일')),axis:AXES[t.axis]?t.axis:'project',proj:null,min:Math.max(5,+t.mins||25),burden:.5,mine:true,
-  icon:{shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||(t.lab?null:SK.PAL.vivid[t.col|0]||SK.PAL.vivid[0]),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch,roll:t.roll,lab:t.lab||null,axis:t.axis,mind:t.mind}});
+  icon:{shape:t.shape,pa:t.pa,pb:t.pb,bend:t.bend,twist:t.twist,taper:t.taper,tflip:t.tflip,ratio:t.ratio,facet:t.facet,trans:t.trans,rough:t.rough,hex:t.hex||(t.lab?null:SK.PAL.vivid[t.col|0]||SK.PAL.vivid[0]),hex2:t.hex2,core:t.core,surf:t.surf,grow:t.grow,yaw:t.yaw,pitch:t.pitch,roll:t.roll,lab:t.lab||null,axis:t.axis,base:t.base,mins:t.mins,mind:t.mind}});
 const openOwn=list=>(Array.isArray(list)?list:[]).filter(t=>t&&SK.SH[t.shape]&&(!t.status||t.status==='open')).map(mapTask);
 function guestTasks(){try{const g=JSON.parse(localStorage.getItem('tm-guest-tasks')||'null');return g?openOwn(g.tasks):[]}catch(e){return []}}
 /* When nobody's own tasks are here, the example person stands in (TMBlob.persona in matter-core: one made-up person's task types,
    picked base shapes and tasks). Same data shape as anyone's own, so nothing on this page is drawn by hand. */
-/* The device follows the phone app and draws the task from the very record the app draws it from, so it must not reshape it:
-   the type-shape lock (every task as its type's base shape, TMBlob.lock) stays off here. */
-if(window.TMBlob)TMBlob.lock=false;
+/* The device follows the phone app and draws the task from the very record the app draws it from. The shape rule (a typed task =
+   its type's unit, put together and bent by its values) is one rule for the lab, the phone and the device, and matter-core has it on
+   by default (TMBlob.lock), so nothing is switched here. */
 /* the example person's tasks keep the device's own material: clear gel on the type's primitive with the inside its felt burden gives
    (the number behind is read through it). Tasks a person made in the lab keep the material they were made with. */
 const gelOf=p=>{const m=mapTask(p),w=p.lab&&p.lab.mood?+p.lab.mood.weight||0:.5;return {...m,burden:w,icon:{...m.icon,surf:'glass',core:coreOf(w),lab:p.lab?{...p.lab,appearance:{...p.lab.appearance,material:'glass'}}:null}}};
