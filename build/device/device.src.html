@@ -407,9 +407,10 @@ function img(t,size){const o=iconOf(t),k=JSON.stringify(o)+'|'+size;if(IMG.has(k
 
 /* ---------- live blob: the one big blob in the middle is drawn every frame, so its inside sways and only the blob beats ---------- */
 const liveC=document.getElementById('live'),STILL=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let LV=null,liveReq=null,liveKey='',livePx=0,liveOn=false,liveT=0;
+let LV=null,LV0=null,liveReq=null,liveKey='',livePx=0,liveOn=false,liveT=0;
 function liveR(){if(LV!==null)return LV;
- try{if(typeof window.MatterRenderer!=='function'||!SK.lab)return LV=false;LV=new window.MatterRenderer(liveC,{onError:e=>{console.warn('live blob lost',e);LV=false;liveOn=false;render()}});LV.quality=64;LV.setMotion(!STILL);/* the site-wide look (TMLook) draws its paper black on the lab screen, white (multiplied onto the ground) on the light ones */LV.lookPaper=TH.paper;return LV}
+ try{if(typeof window.MatterRenderer!=='function'||!SK.lab)return LV=false;/* when the browser takes the drawing surface away (its graphics process restarts) and gives it back, the live blob comes back too */
+  LV=LV0=new window.MatterRenderer(liveC,{onError:e=>{console.warn('live blob lost',e);LV=false;liveOn=false;render()},onRestored:()=>{if(!LV0)return;LV=LV0;liveKey='';liveOn=false;render()}});LV.quality=64;LV.setMotion(!STILL);/* the site-wide look (TMLook) draws its paper black on the lab screen, white (multiplied onto the ground) on the light ones */LV.lookPaper=TH.paper;return LV}
  catch(e){console.warn('live blob unavailable',e);return LV=false}}
 /* asks for the live blob at (cx,cy); falls back to the still picture when the renderer is not there */
 const big=(t,cx,cy,sz,ex='',o=null)=>{if(liveR()){liveReq={t,cx,cy,sz,o};return ''}return t.morph?'':imStill(t,cx,cy,Math.min(sz,340),512,ex)};
