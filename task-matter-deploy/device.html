@@ -1366,7 +1366,8 @@ function linkSync(){if(SOLO)return;NLOC=nowLocal();const n=nowRec(),t=n&&n.task;
 function linkAnswer(v){const r=lwRec();if(!r)return;const a={id:r.id,t0:r.t0,v,at:Date.now()};
  if(v==='More'){const el=Math.max(0,Date.now()-(+r.t0||Date.now())),up=lwE(r)>=1,add=Math.max(5,Math.min(25,Math.round(Math.max(1,+r.min||lwMins(r))*.4/5)*5));a.mins=up?Math.max(lwMins(r),Math.ceil(el/60000))+add:lwMins(r);S.lext={id:r.id,t0:r.t0,mins:a.mins,base:up?el:same(S.lext,r)?S.lext.base:0,at:a.at}}
  else S.ldone={id:r.id,t0:r.t0,v};
- try{localStorage.setItem(ANSK,JSON.stringify(a))}catch(e){}nowApi('POST',{ans:a});
+ /* the answer goes to the account only when the account is where this task came from (the example person never reaches it) */
+ try{localStorage.setItem(ANSK,JSON.stringify(a))}catch(e){}if(NCLD&&NCLD.task&&same(NCLD.task,r))nowApi('POST',{ans:a});
  log('link.answer',`${String(r.name||'')} · ${v}`);LWM.k='';save();wake();render();toast('')}
 function linkNote(){const el=document.getElementById('linknote');if(!el||SOLO)return;const n=nowRec(),r=lwRec();
  el.textContent=!n?L('Waiting for the phone app. Open it (in another tab of this browser, or signed in to the same account on a phone) and the device follows.','폰 앱을 기다리는 중이에요. 폰 앱을 열면(이 브라우저의 다른 탭, 또는 같은 계정으로 로그인한 폰) 기기가 따라가요.')
