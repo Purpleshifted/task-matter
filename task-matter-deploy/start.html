@@ -8,8 +8,8 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
 <style>
 /* The app's home (Hesse 2026-12-10): laid out like the round device's home (big time behind the not-yet-a-task blob),
-   and below it the empty embossed box. No pile here (Hesse 13:13 KST): tasks are started on the day screen, where a task from
-   the pile goes into that box (/planner#app, the original flow, restyled). Dressed in the gradient look's UI: paper, white pills, and a bloom whose colours come from
+   and nothing else: no pile (Hesse 13:13 KST) and no box (14:49). A tap on the blob opens the day screen (/planner#app), where a
+   task from the pile goes into the embossed box (the original flow, restyled). Dressed in the gradient look's UI: paper, white pills, and a bloom whose colours come from
    the blob in the middle, so the page and the blob always agree. Light first; night is the same page on black.
    Every blob is drawn live by the lab renderer (matter-core.js). The renderer's canvas is opaque, so its ground is the
    page's own ground and a blend lets the page through (multiply on paper, lighten on black): nothing is cut out. */
@@ -116,11 +116,10 @@ html[data-mode="night"] .shd{background:radial-gradient(closest-side,color-mix(i
     <div class="halo" aria-hidden="true"></div>
     <svg class="ring" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--c1)"/><stop offset=".6" stop-color="var(--c2)"/><stop offset="1" stop-color="var(--c3)"/></linearGradient></defs>
       <circle cx="100" cy="100" r="92" class="rt"/><circle cx="100" cy="100" r="92" class="rv" id="rv" pathLength="100" stroke-dasharray="0 100"/></svg>
-    <div class="blob" id="blob" role="button" tabindex="0" aria-label="오늘 상자 열기">
+    <div class="blob" id="blob" role="button" tabindex="0" aria-label="하루 보내기">
       <canvas id="c0" width="512" height="512"></canvas><canvas id="c1" width="512" height="512"></canvas>
     </div>
   </div>
-  <a class="tray" id="tray" href="/planner#app" aria-label="오늘 상자 열기"><i></i></a>
 </main></div>
 <script src="/matter-core.js"></script>
 <script>
