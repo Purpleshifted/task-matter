@@ -112,9 +112,9 @@ a{color:var(--ac)}
 </main>
 <aside>
 <h1 data-ko="원형 기기 프로토타입">Round device prototype</h1>
-<p class="lo" data-ko="기기는 폰 앱을 따라가요. 홈, 폰에서 체크인이 끝나면 뜨는 오늘의 더미, 폰에서 시작한 일 하나. 이 세 화면뿐이고 나머지 조작은 모두 폰 앱에서 해요.">The device follows the phone app. Three screens only: the home, today's pile once the check-in is finished on the phone, and the one task started on the phone. Everything else is done in the phone app.</p>
+<p class="lo" data-ko="기기는 폰 앱을 따라가요. 화면은 둘뿐이에요. 홈, 그리고 폰에서 시작한 하는 중인 일 하나. 체크인, 더미, 나머지 조작은 모두 폰 앱에서 해요.">The device follows the phone app. Two screens only: the home, and the one task in progress that was started on the phone. The check-in, the pile and everything else are done in the phone app.</p>
 <div class="lo"><h2 data-ko="폰 앱과의 연결">Link to the phone app</h2><p class="note" id="linknote"></p>
-<p class="note"><a href="/planner#app" target="_blank" rel="noopener" data-ko="폰 앱 열기 (다른 탭)">Open the phone app (another tab)</a> · <a href="?solo=1" data-ko="혼자 도는 이전 시험판">Earlier stand-alone prototype</a></p></div>
+<p class="note"><a href="/planner#app" target="_blank" rel="noopener" data-ko="폰 앱 열기 (다른 탭)">Open the phone app (another tab)</a></p></div>
 <p class="so note"><a href="?" data-ko="폰 앱을 따라가는 기기로 돌아가기">Back to the device that follows the phone app</a></p>
 <p class="so" data-ko="책상 위 원형 화면에서 하루를 한 바퀴 보내 보는 시험판이에요. 터치만 써요. 화면 안을 손가락이나 마우스로 조작해요.">A trial of spending one day on a round desk display. Touch only: use a finger or the mouse inside the screen.</p>
 <div id="acctbox" hidden><h2 data-ko="계정">Account</h2>
@@ -369,8 +369,9 @@ const openOwn=list=>(Array.isArray(list)?list:[]).filter(t=>t&&SK.SH[t.shape]&&(
 function guestTasks(){try{const g=JSON.parse(localStorage.getItem('tm-guest-tasks')||'null');return g?openOwn(g.tasks):[]}catch(e){return []}}
 /* When nobody's own tasks are here, the example person stands in (TMBlob.persona in matter-core: one made-up person's task types,
    picked base shapes and tasks). Same data shape as anyone's own, so nothing on this page is drawn by hand. */
-/* on the device every task is its type's base shape, bent only by what was asked about it (TMBlob.lock) */
-if(window.TMBlob)TMBlob.lock=true;
+/* The device follows the phone app and draws the task from the very record the app draws it from, so it must not reshape it:
+   the type-shape lock (every task as its type's base shape, TMBlob.lock) stays off here. */
+if(window.TMBlob)TMBlob.lock=false;
 /* the example person's tasks keep the device's own material: clear gel on the type's primitive with the inside its felt burden gives
    (the number behind is read through it). Tasks a person made in the lab keep the material they were made with. */
 const gelOf=p=>{const m=mapTask(p),w=p.lab&&p.lab.mood?+p.lab.mood.weight||0:.5;return {...m,burden:w,icon:{...m.icon,surf:'glass',core:coreOf(w),lab:p.lab?{...p.lab,appearance:{...p.lab.appearance,material:'glass'}}:null}}};
@@ -416,9 +417,9 @@ function liveFit(R){const LV=R;const bb=LV.mesh&&LV.mesh.geometry&&LV.mesh.geome
 function lookFit(){try{const g=window.TMLook.get();if(LOOK==='gradient')return {cx:.5,cy:.5,ext:2*(.17+.17*(g.p.gradient.size??.5))}}catch(e){}return null}
 function liveSize(px){livePx=px;LV.setSize(px,px,1);LV.camera.position.z=4.7}   /* a little closer than the lab's view: the blob is all this canvas shows */
 function syncLive(){const q=liveReq;liveReq=null;if(!q||!LV){liveC.style.display='none';liveOn=false;numSync(null);return}
- const mo=!!q.t.morph,o=mo?MORPH:iconOf(q.t),lp=q.o&&q.o.lookP||null,wk=S.scr==='work'?WORK:S.scr==='lwork'?'a':'',k=JSON.stringify(o)+JSON.stringify(lp)+wk,st=liveC.style;let dirty=false;liveWk=wk;
+ const mo=!!q.t.morph,o=mo?MORPH:iconOf(q.t),lp=q.o&&q.o.lookP||null,wk=S.scr==='work'?WORK:S.scr==='lwork'?'a':'',k=JSON.stringify(o)+JSON.stringify(lp)+wk+(q.t.asPhone?'|'+q.t.kit:''),st=liveC.style;let dirty=false;liveWk=wk;
  try{if(!livePx)liveSize(384);
-  if(k!==liveKey){liveKey=k;const P=mo?{axes:MORPH.axes,appearance:MORPH.appearance,yaw:.3,pitch:.12,roll:0}:SK.lab(o,'gloss');LV.setAxes(P.axes);LV.setAppearance({inner:null,morph:0,...P.appearance,background:'dark',shadow:false,lookP:lp,beat:wk==='d'?1:0,flow:wk==='a'?1:0,...(mo?{}:TH.live||{})});LV.setRotation(P.yaw,P.pitch,P.roll);LV.p0=P;
+  if(k!==liveKey){liveKey=k;const P=mo?{axes:MORPH.axes,appearance:MORPH.appearance,yaw:.3,pitch:.12,roll:0}:q.t.asPhone&&window.TMBlob?TMBlob.of(o,q.t.kit||'gloss',true):SK.lab(o,'gloss');LV.setAxes(P.axes);LV.setAppearance({inner:null,morph:0,...P.appearance,background:'dark',shadow:false,lookP:lp,beat:wk==='d'?1:0,flow:wk==='a'?1:0,...(mo?{}:TH.live||{})});LV.setRotation(P.yaw,P.pitch,P.roll);LV.p0=P;
    const w=LV.backgrounds&&LV.backgrounds.white;if(w&&w.isColor){const v=TH.bgv||0;LV.scene.background=w.clone().setRGB(v,v,v)}
    LV.setMotion(false);LV.setTime(0);LV.render();LV.fit=(mo?null:lookFit())||liveFit(LV)||{cx:.5,cy:.52,ext:.5};LV.setMotion(!STILL);dirty=true}
   const f=LV.fit,D=LOOK==='gradient'&&!mo?q.sz/f.ext:Math.min(q.o&&q.o.max||(mo?1100:780),q.sz*.92/f.ext);st.display='block';st.left=(q.cx-f.cx*D)/8+'%';st.top=(q.cy-f.cy*D)/8+'%';st.width=st.height=D/8+'%';if(numSync({l:q.cx-f.cx*D,t:q.cy-f.cy*D,D,bx:q.cx,by:q.cy,br:q.sz/2}))dirty=true;
@@ -523,7 +524,7 @@ function wrap(s,n){const L=[];let cur='';for(const w of String(s).split(' ')){if
 const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),m=Math.floor(s/60);return `${m}:${String(s%60).padStart(2,'0')}`};
 /* ---------- drawing vocabulary ---------- */
 const hexOf=t=>iconOf(t).hex||AC;
-const hueOf=t=>{const x=String(iconOf(t).hex||'');if(!/^#[0-9a-f]{6}$/i.test(x))return AXES[t.axis]?AXES[t.axis].h:250;const r=parseInt(x.slice(1,3),16)/255,g=parseInt(x.slice(3,5),16)/255,b=parseInt(x.slice(5,7),16)/255,mx=Math.max(r,g,b),d=mx-Math.min(r,g,b);
+const hueOf=t=>{const x=String(t.hx||iconOf(t).hex||'');if(!/^#[0-9a-f]{6}$/i.test(x))return AXES[t.axis]?AXES[t.axis].h:250;const r=parseInt(x.slice(1,3),16)/255,g=parseInt(x.slice(3,5),16)/255,b=parseInt(x.slice(5,7),16)/255,mx=Math.max(r,g,b),d=mx-Math.min(r,g,b);
  if(!d)return AXES[t.axis]?AXES[t.axis].h:250;let h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;return h<0?h+360:h};
 /* ids for gradients made per screen (kept apart from the static ones so a snapshot of a screen can carry its own) */
 const gid=()=>'d'+(TP++);
@@ -863,28 +864,31 @@ function verdict(v){const t=box();if(!t)return;S.verdicts.push({id:t.id,v,at:Dat
 function go(n){DRAG=null;if(n==='pick'&&HOME==='a')n='home';if(n!=='home')HSEL=null;S.scr=n;if(n==='ask')S.qi=0;if(n!=='disc')S.inner=null;dispMins=null;save();render()}
 
 /* ---------- the device follows the phone app (Hesse 2026-12-10) ----------
-   The device does nothing on its own any more. Three screens: the home (the clock and the blob that is not a task yet), today's pile
-   once the check-in is finished on the phone, and the task in progress once one is started on the phone: only its shape, filling the
-   screen and moving, faster and more pressing as the time runs out. When the time is up it stops, the ground changes and it asks
+   The device does nothing on its own any more. Two screens and nothing else (Hesse 2026-12-10 12:41: "홈화면이랑 하는 중인 일만"):
+   the home (the clock and the blob that is not a task yet), and the task in progress once one is started on the phone: only its
+   shape, drawn from the record the phone draws it from, filling the screen and moving, faster and more pressing as the time runs out. When the time is up it stops, the ground changes and it asks
    one thing with three answers: done, still at it, or that is all for today. Every other control lives in the phone app.
    What the phone is doing arrives as its "now" record: through localStorage in this browser (the app open in another tab) and,
    signed in, through /api/now (the app on a phone). The answer goes back the same two ways.
-   ?solo=1 keeps the earlier stand-alone prototype (its own check-in, pile picking, disc and review) for comparison.
+   The earlier stand-alone prototype (the device's own check-in, pile picking, disc and review) can no longer be opened: Hesse
+   2026-12-10, no check-in on the device and none of that flow. SOLO is fixed off, so its screens below are never reached.
    ?lt=0..1 pins the share of the time gone, for looking at one moment of the working screen. */
-const SOLO=QS.get('solo')==='1',NOWK='tm-now',ANSK='tm-now-ans',LT=QS.get('lt')!=null&&isFinite(+QS.get('lt'))?+QS.get('lt'):null,WORDS=QS.get('words')==='1';
+const SOLO=false,NOWK='tm-now',ANSK='tm-now-ans',LT=QS.get('lt')!=null&&isFinite(+QS.get('lt'))?+QS.get('lt'):null,WORDS=QS.get('words')==='1';
 document.body.classList.add(SOLO?'solo':'link');
 const dKey=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
-let NLOC=null,NCLD=null,LSEL=null,LKEY='',LPEEK=0;
+let NLOC=null,NCLD=null,LKEY='',LPEEK=0;
 const nowLocal=()=>{try{const n=JSON.parse(localStorage.getItem(NOWK)||'null');return n&&typeof n==='object'?n:null}catch(e){return null}};NLOC=nowLocal();
 /* the app's record: the newer of the two ways it came, and only today's */
 const nowRec=()=>{const a=NLOC,b=NCLD,n=a&&b?((+b.at||0)>(+a.at||0)?b:a):a||b;return n&&n.day===dKey()?n:null};
-/* a task named by the app, as this device draws it: the device's own copy when it has one (the account's, or the example person's
-   in the device's clear gel), else from the values the app sent, else from its type alone */
+/* The task named by the app, drawn here from the record the app itself draws it from (task.draw, with the app's icon style):
+   the same values through the same path (TMBlob.of, live), so the phone and the device always show one shape. A page of the app
+   from before this rule sends no such record; then the device's own copy of the task stands in, else its type alone. */
 const LTK=new Map();
-function linkTask(e){if(!e||e.id==null)return null;const id=String(e.id),own=TASKS.find(t=>t.id==='g'+id||'Lpersona-'+t.id===id);if(own)return own;
- const k=id+'|'+(e.icon?1:0)+'|'+e.name+'|'+e.min;if(LTK.has(k))return LTK.get(k);let t;
- if(e.icon&&typeof e.icon==='object'&&SK.SH[e.icon.shape])t=mapTask({...e.icon,id,name:e.name||e.icon.name,mins:e.min||e.icon.mins});
- else t={id:'n'+id,name:String(e.name||L('Task','할 일')),axis:AXES[e.axis]?e.axis:'project',proj:(SUBS[e.axis]||[]).some(p=>p.id===e.proj)?e.proj:null,min:Math.max(5,+e.min||25),burden:e.burden==null?.4:Math.max(0,Math.min(1,+e.burden||0))};
+function linkTask(e){if(!e||e.id==null)return null;const id=String(e.id),n=nowRec(),kit=n&&typeof n.kit==='string'?n.kit:'gloss',D=e.draw&&typeof e.draw==='object'?e.draw:null;
+ const k=id+'|'+(D?JSON.stringify(D)+'|'+kit:'-')+'|'+e.name+'|'+e.min;if(LTK.has(k))return LTK.get(k);let t;
+ const base={name:String(e.name||L('Task','할 일')),axis:AXES[e.axis]?e.axis:'project',proj:null,min:Math.max(5,+e.min||25),burden:e.burden==null?.4:Math.max(0,Math.min(1,+e.burden||0))};
+ if(D)t={...base,id:'L'+id,mine:true,icon:D,kit,asPhone:1,hx:D.hex||(D.lab&&D.lab.appearance&&D.lab.appearance.color)||''};
+ else t=TASKS.find(x=>x.id==='g'+id||'Lpersona-'+x.id===id)||{...base,id:'n'+id};
  if(LTK.size>60)LTK.clear();LTK.set(k,t);return t}
 const same=(a,r)=>!!(a&&r&&a.id===r.id&&a.t0===r.t0);
 /* the task in progress, unless this device already answered "done" or "enough for today" for it */
@@ -894,15 +898,16 @@ const lwMins=r=>Math.max(1,+r.mins||25,same(S.lext,r)?S.lext.mins:0);
 function lwE(r){if(LT!=null)return LT;const el=Date.now()-(+r.t0||Date.now()),b=same(S.lext,r)?S.lext.base:0;return Math.max(0,(el-b)/Math.max(1,lwMins(r)*60000-b))}
 /* time to ask: the time is up here, or the phone says the work has ended (unless "still at it" was answered after that) */
 const lwAsk=r=>lwE(r)>=1||(r.state==='ask'&&!(same(S.lext,r)&&S.lext.at>(+(nowRec()||{}).at||0)));
-const linkScr=()=>{const n=nowRec();return lwRec()?'lwork':n&&n.scr==='today'?'lday':'lhome'};
+/* two screens, nothing else: the task in progress when the app has one in its box, the home otherwise (also during the check-in) */
+const linkScr=()=>lwRec()?'lwork':'lhome';
 async function nowApi(method,body){if(!ACCT.user||location.protocol==='file:')return null;let tk=null;try{tk=await ACCT.clerk.session.getToken()}catch(_){}if(!tk)return null;
  try{const r=await fetch('/api/now',{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}
 async function nowFetch(){if(SOLO||!ACCT.user||document.visibilityState!=='visible')return;const j=await nowApi('GET');if(j){NCLD=j.now&&typeof j.now==='object'?j.now:null;linkSync()}}
 function linkSync(){if(SOLO)return;NLOC=nowLocal();const n=nowRec(),t=n&&n.task;
  /* an answer given here is kept until the app's record has moved on from that task */
  if(S.ldone&&!same(S.ldone,t)){S.ldone=null;save()}if(S.lext&&!same(S.lext,t)){S.lext=null;save()}
- const r=lwRec(),k=JSON.stringify([linkScr(),n&&n.scr,n&&n.pile&&n.pile.map(p=>p&&p.id),n&&n.vd,r&&[r.id,r.t0,r.mins,r.state,lwAsk(r)],S.ldone,S.lext&&S.lext.mins,TASK_SIG.length]);
- if(k!==LKEY){const first=!LKEY;LKEY=k;if(LSEL&&linkScr()!=='lday')LSEL=null;if(!first&&!DRAG&&!FX){wake();render()}}}
+ const r=lwRec(),k=JSON.stringify([linkScr(),!!n,n&&n.kit,r&&[r.id,r.t0,r.mins,r.state,lwAsk(r),r.draw],S.ldone,S.lext&&S.lext.mins,TASK_SIG.length]);
+ if(k!==LKEY){const first=!LKEY;LKEY=k;if(!first&&!DRAG&&!FX){wake();render()}}}
 /* what the person answered when the time was up. "Still at it" adds minutes (two fifths of the task's own estimate, 5 to 25) on top
    of the time already spent; the app takes the new total and its clock goes on. When the work was only ended early on the phone
    and time is left, nothing is added: the clock just goes on. */
@@ -915,8 +920,7 @@ function linkAnswer(v){const r=lwRec();if(!r)return;const a={id:r.id,t0:r.t0,v,a
 function linkNote(){const el=document.getElementById('linknote');if(!el||SOLO)return;const n=nowRec(),r=lwRec();
  el.textContent=!n?L('Waiting for the phone app. Open it (in another tab of this browser, or signed in to the same account on a phone) and the device follows.','폰 앱을 기다리는 중이에요. 폰 앱을 열면(이 브라우저의 다른 탭, 또는 같은 계정으로 로그인한 폰) 기기가 따라가요.')
   :r?(lwAsk(r)?L(`Time is up for "${r.name}". The device is asking.`,`"${r.name}" 시간이 다 됐어요. 기기가 묻는 중이에요.`):L(`In progress on the phone: "${r.name}", ${lwMins(r)} min.`,`폰에서 하는 중: "${r.name}", ${lwMins(r)}분.`))
-  :n.scr==='today'?L('Check-in finished on the phone: showing today\'s pile. Start a task in the phone app.','폰에서 체크인이 끝났어요. 오늘의 더미를 보여 줘요. 폰 앱에서 일을 시작하세요.')
-  :L('The phone app is open; the check-in is not finished yet (or the day is wrapped up).','폰 앱이 열려 있어요. 체크인이 아직 안 끝났거나 하루를 마무리한 상태예요.')}
+  :L('The phone app is open and no task is in progress: the device stays on its home. Start a task in the phone app.','폰 앱이 열려 있고 하는 중인 일이 없어요. 기기는 홈에 머물러요. 폰 앱에서 일을 시작하세요.')}
 /* the working blob's motion: a slow turn, a slow breath and the inside flowing; all three quicken as the time runs out, and near the
    end the blob shivers and the rim glows in pulses. u = how pressing it is, 0 until about half the time is gone, 1 at the end. */
 const LWM={k:'',ph:0,bt:0,tm:0,last:0};
@@ -929,23 +933,14 @@ function lwFrame(ts){const r=lwRec(),P0=LV.p0;if(!r||!P0){LV.render();return}con
  liveC.style.transform=`translate(${jx.toFixed(1)}px,${jy.toFixed(1)}px) scale(${sc.toFixed(4)})`;
  const gl=document.getElementById('lwg');if(gl)gl.setAttribute('opacity',(.1+.75*u*(.45+.55*Math.sin(LWM.bt))).toFixed(3));
  LV.setTime(LWM.tm);LV.render()}
-/* today's verdicts as the app counts them: 0 done, 1 doing, 2 discarded */
-const lTray=(V,y)=>{const n=Math.max(3,V.length),w=40+n*24;return glass(400-w/2,y,w,42)+Array.from({length:n},(_,i)=>{const v=V[i],x=400+(i-(n-1)/2)*24;return v===0||v===1||v===2?vSign(v,x,y+21,8,TH.verd[v]):`<circle cx="${x}" cy="${y+21}" r="3.5" fill="${PAL.dim}" opacity=".7"/>`}).join('')};
 /* the three answers as signs: a full circle (done), a ring that keeps going round (still at it), a crescent (that is all for today) */
 const lSign=(i,x,y,col)=>{if(i===0)return vSign(0,x,y,21,col);if(i===2)return crescent(x,y,22,col);
  const r=17,pt=a=>[x+r*Math.cos(a*Math.PI/180),y+r*Math.sin(a*Math.PI/180)],[sx,sy]=pt(-40),[ex,ey]=pt(250),a=250*Math.PI/180,tx=-Math.sin(a),ty=Math.cos(a),nx=Math.cos(a),ny=Math.sin(a);
  return `<path d="M${f1(sx)},${f1(sy)} A${r},${r} 0 1 1 ${f1(ex)},${f1(ey)}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round"/><path d="M${f1(ex+tx*11)},${f1(ey+ty*11)} L${f1(ex+nx*9)},${f1(ey+ny*9)} L${f1(ex-nx*9)},${f1(ey-ny*9)}Z" fill="${col}"/>`};
 Object.assign(SCR,{
-lhome:{where:['Home: the time lies behind a blob that is not a task yet. Nothing is chosen here; the day starts with the check-in in the phone app. Once the day is wrapped up there, today\'s verdicts show at the top as small signs.','홈: 아직 어떤 일도 아닌 덩어리 뒤에 시각이 깔려 있어요. 여기서 고르는 것은 없고, 하루는 폰 앱의 체크인으로 시작해요. 폰에서 하루를 마무리하면 오늘의 판정이 위쪽에 작은 표시로 보여요.'],
- draw(){const d=new Date(),clock=`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`,n=nowRec(),V=n&&Array.isArray(n.vd)?n.vd:[];
-  return ground()+huge(318,clock.length>4?208:250,clock)+big(MORPH,400,372,400)+(V.length?lTray(V,74):'')}},
-lday:{where:['After the check-in on the phone: today\'s pile, as the phone app mixed it. Tap a piece to see its name. A task is started in the phone app; the moment it is, this screen becomes that task.','폰에서 체크인이 끝난 뒤: 폰 앱이 섞어 준 오늘의 더미예요. 조각을 누르면 이름이 보여요. 일은 폰 앱에서 시작하고, 시작하는 순간 이 화면이 그 일로 바뀌어요.'],
- draw(){const n=nowRec(),PL=((n&&n.pile)||[]).map(linkTask).filter(Boolean),V=n&&Array.isArray(n.vd)?n.vd:[];
-  if(!PL.length)return SCR.lhome.draw();
-  const H=heap(PL),sel=LSEL?H.find(p=>p.t.id===LSEL):null;let s=ground()+big(MORPH,HS.x,HS.y,310);
-  for(const p of H){const on=p===sel;s+=im(p.t,p.x,p.y-(on?22:0),p.r*(on?3.3:2.7),{id:'p:'+p.t.id,drop:1,z:on?80:0,op:sel&&!on?.55:1});HITS.push({c:1,x:p.x,y:p.y,r:p.r,act:()=>{LSEL=LSEL===p.t.id?null:p.t.id;render()}})}
-  return s+(sel?ttl(400,78,28,short(nm(sel.t),L(24,14)))+axChip(400,116,sel.t):V.length?lTray(V,56):'')},
- center(){if(LSEL){LSEL=null;render()}}},
+lhome:{where:['Home: the time lies behind a blob that is not a task yet. Nothing is chosen here and nothing else is shown: the check-in, the pile and every choice are in the phone app. The moment a task is started there, this screen becomes that task.','홈: 아직 어떤 일도 아닌 덩어리 뒤에 시각이 깔려 있어요. 여기서는 고르는 것도, 더 보이는 것도 없어요. 체크인, 더미, 모든 선택은 폰 앱에 있어요. 폰에서 일을 시작하는 순간 이 화면이 그 일로 바뀌어요.'],
+ draw(){const d=new Date(),clock=`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+  return ground()+huge(318,clock.length>4?208:250,clock)+big(MORPH,400,372,400)}},
 lwork:{get where(){const r=lwRec();return r&&lwAsk(r)?['Time is up: the blob stands still, the ground has changed, and three answers lie along the bottom. Full circle: done. Ring that keeps going: still at it (more minutes are added and the blob moves again). Crescent: that is all for today (the task stays open). The answer goes to the phone app.','시간이 다 됐어요: 덩어리가 멈추고, 배경이 바뀌고, 아래에 답 세 개가 놓여요. 꽉 찬 원은 다 했어요, 계속 도는 고리는 아직 하는 중(시간이 더해지고 덩어리가 다시 움직여요), 초승달은 오늘은 여기까지(그 일은 열린 채로 남아요). 답은 폰 앱으로 가요.']
    :['Working: only the task\'s shape, filling the screen. It turns and breathes slowly and its inside flows; from about half the time on, all of that quickens, and near the end it shivers and the rim pulses. Tap to see the name for a moment. The work is ended in the phone app, or here when the time is up.','하는 중: 그 일의 모양만 화면을 꽉 채워요. 천천히 돌고 숨 쉬고 속이 흘러요. 시간이 절반쯤 지나면서부터 그 모든 것이 빨라지고, 끝이 가까우면 떨리면서 테두리가 맥동해요. 누르면 이름이 잠깐 보여요. 일은 폰 앱에서 끝내거나, 시간이 다 되면 여기서 답해요.']},
  draw(){const r=lwRec(),t=linkTask(r);if(!t)return ground();
