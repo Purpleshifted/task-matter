@@ -4832,9 +4832,48 @@ var TMBlob=(()=>{
      shapes but what a unit becomes. 걸릴 것 같음 → how many (1 to 5, the five time steps); 하나됨 → how far the pieces melt into one
      (vague = standing apart, one clear action = fused). The numbers are the renderer's count / arrange / fuse. */
   const COMBO={blob:0,box:2,pillar:6,disc:2,ring:5,capsule:1};
-  const deformOf=(m,prim)=>{const t=cl(num(m.time,.3),0,1);
-    return {stretch:r3(cl(.5-.3*(num(m.weight,.3)-.3),.3,.6)),taper:.5,facet:0,bulge:r3(cl(.5+.9*(num(m.pull,.5)-.5),.06,.94)),lean:r3(cl((num(m.urgency,0)-.3)/.7,0,1)*.8),bump:r3(cl((num(m.tension,.2)-.3)/.6,0,1)*.75),
-      count:1+Math.min(4,Math.floor(t*5)),arrange:COMBO[prim]||0,fuse:r3(cl(num(m.cohesion,.6),0,1)),size:r3(.92+.16*t)}};
+  /* 2026-12-10 13:33 (Hesse: "할 일에 대한 심리적 감상 (무거움 어쩌고 저쩌고 이런 거) 이랑 모양 팩터 파라미터 다른 레이어로 받아서 매핑하라고"):
+     three things, kept apart.
+     FEEL  the impression layer: how the task feels to the person (a record's mood: the guess, corrected by the person).
+     FACT  the shape layer: the factors the renderer is given (a record's shape: values + which of them the person set by hand).
+     MAP   the table between them, one row per shape factor: which feeling drives it (from, or null = stays at rest), over which
+           span of that feeling (in), to which span of the factor (out; out[0] > out[1] turns it round).
+     The table is the person's own (this browser + account prefs.map) and the same in the lab, the app and the device. A factor in
+     shape.own keeps the value the person gave it; every other factor follows the table from the feelings. */
+  const FEEL=[{id:'weight',ko:'부담감',en:'Burden',d:.3},{id:'time',ko:'걸릴 것 같음',en:'Feels long',d:.3},{id:'urgency',ko:'듀 임박',en:'Due near',d:0},
+    {id:'pull',ko:'기대',en:'Looking forward',d:.5},{id:'tension',ko:'긴장',en:'Tension',d:.2},{id:'cohesion',ko:'하나됨',en:'One piece',d:.6}];
+  const FACT=[{id:'count',ko:'개수',en:'Count',min:1,max:6,nu:1,int:1,lo:'하나',hi:'여럿',elo:'one',ehi:'many'},
+    {id:'fuse',ko:'녹아 붙음',en:'Melted together',min:0,max:1,nu:.5,lo:'따로 섬',hi:'한 덩어리',elo:'apart',ehi:'one lump'},
+    {id:'stretch',ko:'눌림·길쭉',en:'Squash / stretch',min:.2,max:.8,nu:.5,lo:'납작',hi:'길쭉',elo:'flat',ehi:'tall'},
+    {id:'bulge',ko:'잘록·볼록',en:'Pinch / puff',min:0,max:1,nu:.5,lo:'허리 잘록',hi:'볼록',elo:'pinched',ehi:'puffed'},
+    {id:'lean',ko:'기울기',en:'Lean',min:0,max:1,nu:0,lo:'곧게',hi:'앞으로 쏠림',elo:'upright',ehi:'leaning'},
+    {id:'bump',ko:'울퉁불퉁',en:'Bumps',min:0,max:1,nu:0,lo:'매끈',hi:'울퉁불퉁',elo:'smooth',ehi:'bumpy'},
+    {id:'size',ko:'크기',en:'Size',min:.8,max:1.2,nu:1,lo:'작게',hi:'크게',elo:'small',ehi:'large'}];
+  const MAP0={count:{from:'time',in:[0,1],out:[1,5]},fuse:{from:'cohesion',in:[0,1],out:[0,1]},stretch:{from:'weight',in:[0,1],out:[.6,.3]},
+    bulge:{from:'pull',in:[0,1],out:[.06,.94]},lean:{from:'urgency',in:[.3,1],out:[0,.8]},bump:{from:'tension',in:[.3,.9],out:[0,.75]},size:{from:'time',in:[0,1],out:[.92,1.08]}};
+  const MAP_KEY='task-matter:shape-map:v1';
+  const cleanRows=m=>{const o={};for(const f of FACT){const d=MAP0[f.id],r=m&&typeof m==='object'&&m[f.id]&&typeof m[f.id]==='object'?m[f.id]:d;
+      const from=r.from==null||r.from==='none'?null:FEEL.some(x=>x.id===r.from)?r.from:d.from,pair=(v,dv,a,b)=>Array.isArray(v)&&v.length===2&&v.every(n=>Number.isFinite(+n))?[r3(cl(+v[0],a,b)),r3(cl(+v[1],a,b))]:[...dv];
+      let inn=pair(r.in,d.in,0,1);if(inn[1]-inn[0]<.05)inn=[...d.in];o[f.id]={from,in:inn,out:pair(r.out,d.out,f.min,f.max)}}return o};
+  let MAPS=null;
+  const readMap=()=>{try{const v=JSON.parse(localStorage.getItem(MAP_KEY)||'null');if(v&&typeof v==='object'&&v.rows)return {at:num(v.at,0),rows:cleanRows(v.rows)}}catch(e){}return {at:0,rows:cleanRows(null)}};
+  const mapState=()=>MAPS||(MAPS=readMap());
+  const mapTell=()=>{for(const n of['tm-map','tm-axes'])try{document.dispatchEvent(new CustomEvent(n))}catch(e){}};
+  /* setMap: the person changed the table here (saved, told to the account through api.mapPusher). mergeMap: a table from the account;
+     the newer one stands. */
+  function setMap(rows,keep){MAPS={at:rows?Date.now():0,rows:cleanRows(rows)};try{rows?localStorage.setItem(MAP_KEY,JSON.stringify(MAPS)):localStorage.removeItem(MAP_KEY)}catch(e){}
+    mapTell();if(!keep&&typeof api.mapPusher==='function')try{api.mapPusher({map:{at:MAPS.at||Date.now(),rows:MAPS.rows}})}catch(e){}return MAPS}
+  function mergeMap(v){if(!v||typeof v!=='object'||!v.rows||num(v.at,0)<=mapState().at)return false;MAPS={at:num(v.at,0),rows:cleanRows(v.rows)};try{localStorage.setItem(MAP_KEY,JSON.stringify(MAPS))}catch(e){}mapTell();return true}
+  if(typeof addEventListener==='function')addEventListener('storage',e=>{if(e.key===MAP_KEY){MAPS=null;mapTell()}});
+  const mapOne=(f,row,m)=>{const F=row&&FEEL.find(x=>x.id===row.from);if(!F)return f.nu;
+    const x=cl((num(m[F.id],F.d)-row.in[0])/Math.max(1e-6,row.in[1]-row.in[0]),0,1),a=row.out[0],b=row.out[1];
+    if(f.int){const A=Math.round(a),B=Math.round(b),n=Math.abs(B-A);return A+Math.sign(B-A)*Math.min(n,Math.floor(x*(n+1)))}
+    return r3(cl(a+(b-a)*x,f.min,f.max))};
+  /* the shape layer of one task: m = its feelings, prim = its type's unit, S = its own shape layer ({own:[factor ids], v:{values}}) or null */
+  const shapeOf=(m,prim,S)=>{const rows=mapState().rows,own=S&&Array.isArray(S.own)?S.own:[],v=S&&S.v&&typeof S.v==='object'?S.v:{},o={taper:.5,facet:0};
+    for(const f of FACT){const mine=own.includes(f.id)&&Number.isFinite(+v[f.id]);o[f.id]=mine?(f.int?Math.round(cl(+v[f.id],f.min,f.max)):r3(cl(+v[f.id],f.min,f.max))):mapOne(f,rows[f.id],m||{})}
+    o.arrange=own.includes('arrange')&&Number.isFinite(+v.arrange)?cl(Math.round(+v.arrange),0,6):COMBO[prim]||0;return o};
+  const deformOf=(m,prim)=>shapeOf(m,prim,null);
   const BASE_AXES={angularity:.18,regularity:.9,entanglement:0,porosity:0,texture:.05};
   /* a task type drawn as its base shape, in the type's colour: what an axis looks like wherever axes are listed */
   function axisBlob(axis,hex){return {axis,hex:hex||null,lab:{mood:{weight:.3,pull:.5,tension:.2,urgency:.2,cohesion:.6},axes:{...BASE_AXES},geo:{prim:basePrim(axis)||'blob',stretch:.5,taper:.5,facet:0},
@@ -4945,7 +4984,7 @@ var TMBlob=(()=>{
        (no symmetry, flip, twist or bend, its own two values in the middle, the five form axes at rest), and the three bends stay
        inside their ranges. A shape made before this rule is drawn the same way. Without a type, the record's own values stand. */
     const ic=live?num(g.icon,0):Math.max(num(g.icon,0),ICON);
-    const dd=bp?deformOf(m,bp):null,axes=bp?{...(L.axes||{}),...BASE_AXES,...m,prim,fold:0,flip:0,twist:0,bend:0,taper:.5,stretch:dd.stretch,facet:0,bulge:dd.bulge,lean:dd.lean,dent:0,bump:dd.bump,pa:.5,pb:.5,count:dd.count,arrange:dd.arrange,fuse:dd.fuse,icon:ic}
+    const dd=bp?shapeOf(m,bp,L.shape):null,axes=bp?{...(L.axes||{}),...BASE_AXES,...m,prim,fold:0,flip:0,twist:0,bend:0,taper:.5,stretch:dd.stretch,facet:0,bulge:dd.bulge,lean:dd.lean,dent:0,bump:dd.bump,pa:.5,pb:.5,count:dd.count,arrange:dd.arrange,fuse:dd.fuse,icon:ic}
       :{...(L.axes||{}),...m,prim,fold:num(g.fold,0),flip:g.flip?1:0,twist:num(g.twist,0),bend:num(g.bend,0),taper:num(g.taper,.5),stretch:num(g.stretch,.5),facet:num(g.facet,0),pa:num(g.pa,.5),pb:num(g.pb,.5),bulge:num(g.bulge,.5),lean:num(g.lean,0),dent:num(g.dent,0),bump:num(g.bump,0),count:num(g.count,1),arrange:num(g.arrange,0),fuse:num(g.fuse,.4),icon:ic};
     /* live (drawn where it sits, by the lab's renderer): the record's own stage, shadow and blur stay; the cut-out path needs a white ground */
     const ap={gradDots:null,...(L.appearance||{}),...(live?{}:{background:'white',shadow:false,blur:0})};
@@ -5030,7 +5069,7 @@ var TMBlob=(()=>{
     on(fn){if(typeof fn==='function')document.addEventListener('tm-types',fn)}};
   if(typeof addEventListener==='function')addEventListener('storage',e=>{if(e.key===TY_KEY){TY=null;tyTell()}});
   if(typeof window!=='undefined')window.TMTypes=TYPES;
-  const api={get lock(){return LOCK},set lock(v){LOCK=!!v;try{document.dispatchEvent(new CustomEvent('tm-axes'))}catch(e){}},PRIMS,KIT,CORE,KINDS,SEE,VIEW0,coreOf,sizeOf,fromTask,fromLab,BASE,AX_DEFAULT,basePrim,setPicks,picks:()=>({...picks()}),deformOf,COMBO,axisBlob,persona:PERSONA,hslHex,types:TYPES,of:(o,kit,live)=>o&&o.lab?fromLab(o,live):fromTask(o,kit||'gloss',live)};
+  const api={get lock(){return LOCK},set lock(v){LOCK=!!v;try{document.dispatchEvent(new CustomEvent('tm-axes'))}catch(e){}},PRIMS,KIT,CORE,KINDS,SEE,VIEW0,coreOf,sizeOf,fromTask,fromLab,BASE,AX_DEFAULT,basePrim,setPicks,picks:()=>({...picks()}),deformOf,COMBO,FEEL,FACT,MAP0,shapeOf,map:()=>JSON.parse(JSON.stringify(mapState().rows)),mapState:()=>JSON.parse(JSON.stringify(mapState())),mapSig:()=>String(mapState().at),setMap,mergeMap,mapPusher:null,axisBlob,persona:PERSONA,hslHex,types:TYPES,of:(o,kit,live)=>o&&o.lab?fromLab(o,live):fromTask(o,kit||'gloss',live)};
   if(typeof window!=='undefined')window.TMBlob=api;return api})();
 const TM_NDIR=(()=>{const n=96,o=[],g=Math.PI*(3-Math.sqrt(5));for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),t=g*i;o.push(Math.cos(t)*r,y,Math.sin(t)*r)}return o})();
 /* Shape descriptor for family naming: invariant to rotation, position and size, so "is this a variant of an arch?" depends on form only.

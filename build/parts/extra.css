@@ -536,7 +536,7 @@ html[lang="en"] .axis-shapes[data-guess="1"]::after{content:"not picked yet · a
 .prim-locked{margin:2px 0 8px;font-size:12.5px;color:#6b6280}
 #records-clear.is-armed{color:#b3261e;font-weight:700}
 /* lab look: only the geometry a task may move is shown (see lockPrim in app.js); the type's own values have no controls */
-body.axis-lock:not([data-look="gradient"]):not([data-look="sphere"]):not([data-look="chroma"]) :is(#geo-own,.geo-row:has(#geo-fold),.mood-axis:has(#geo-twist),.mood-axis:has(#geo-icon),#shape-section,.examples,#suggest-shape,.suggest-note,.partial-kinds [data-kind="shape"]){display:none!important}
+body.axis-lock:not([data-look="gradient"]):not([data-look="sphere"]):not([data-look="chroma"]) :is(.geo-section,#geo-own,.geo-row:has(#geo-fold),.mood-axis:has(#geo-twist),.mood-axis:has(#geo-icon),#shape-section,.examples,#suggest-shape,.suggest-note,.partial-kinds [data-kind="shape"]){display:none!important}
 /* ===== the person's own task types: "+" and "✎" after the type chips, and the small editor under them (2026-12-10) ===== */
 #assess-kinds .kind-tools{order:3;display:inline-flex;gap:4px}#assess-kinds[data-guess="1"]::after{order:2}
 .kind-tool{border:1px dashed #cfc6de;background:#fff;border-radius:999px;min-width:30px;height:30px;padding:0 9px;font:inherit;font-size:14px;line-height:1;color:#5b4f72;cursor:pointer}
@@ -547,3 +547,26 @@ body.axis-lock:not([data-look="gradient"]):not([data-look="sphere"]):not([data-l
 .kind-row{display:grid;grid-template-columns:12px 1fr 30px 30px;align-items:center;gap:8px}.kind-row i{width:12px;height:12px;border-radius:50%}
 .kind-row input{min-width:0;border:1px solid #ddd6e8;border-radius:10px;padding:6px 10px;font:inherit;font-size:13.5px;color:#1d1730;background:#fff}
 .kind-row.add input{border-style:dashed}.kind-edit .button{justify-self:end;margin-top:2px}
+
+/* ===== feelings / table / shape factors kept as separate layers in the lab (2026-12-10) ===== */
+.layer-tag{display:inline-block;margin-right:8px;padding:2px 8px;border-radius:999px;background:#efeaf8;color:#5b4f8f;font-size:11px;font-weight:700;letter-spacing:.02em;vertical-align:2px}
+#shape-layer,#map-layer{display:none}
+body.axis-lock:not([data-look="gradient"]):not([data-look="sphere"]):not([data-look="chroma"]) #shape-layer{display:block;margin-top:18px}
+body.axis-lock:not([data-look="gradient"]):not([data-look="sphere"]):not([data-look="chroma"]) #map-layer{display:block;margin-top:18px;border:1px dashed #cfc6de;border-radius:14px;padding:10px 14px;background:#fbfaff}
+.shape-layer .controls-heading{border-top:1px solid var(--line)}
+.map-layer summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13.5px;color:#3d3550}.map-layer summary::-webkit-details-marker{display:none}
+.map-layer summary::after{content:"고치기";margin-left:auto;font-size:12px;color:#7a6aa8;font-weight:600}.map-layer[open] summary::after{content:"접기"}
+.map-layer summary small{flex-basis:100%;font-size:12px;line-height:1.5;color:#7b7390;font-weight:400}
+.map-layer .section-lede{margin:10px 0 6px}
+.map-row{padding:10px 0;border-top:1px solid #ece7f3}.map-head{display:flex;align-items:center;gap:8px;font-size:13px}.map-head b{min-width:76px;color:#3d3550}.map-head span{color:#9a90ad}
+.map-head select{flex:1;min-width:0;font:inherit;font-size:13px;padding:5px 8px;border:1px solid #d8d0e6;border-radius:8px;background:#fff;color:#3d3550}
+.map-end{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12px;color:#7b7390}.map-end[hidden]{display:none}.map-end span{width:112px;flex:none}.map-end .axis-range{flex:1;margin:0}.map-end output{width:26px;text-align:right;color:#8d73ad;font-variant-numeric:tabular-nums}
+#map-reset{margin-top:8px;border:0;background:none;padding:4px 0;font:inherit;font-size:12.5px;color:#6a5aa0;text-decoration:underline;cursor:pointer}
+.sf-row{padding:12px 0;border-bottom:1px solid #ece7f3}.sf-row:last-child{border-bottom:0}
+.sf-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}.sf-top label,.sf-top .sf-name{font-size:14px;font-weight:650;color:#2c2540}.sf-top output{margin-left:auto;font-size:13px;color:#5b4f8f;font-variant-numeric:tabular-nums;min-width:22px;text-align:right}
+.sf-src{border:0;background:#f3f0f8;color:#7b7390;border-radius:999px;padding:3px 9px;font:inherit;font-size:11.5px;line-height:1.4;cursor:default}
+.sf-src[data-own="1"]{background:#fff3e2;color:#a2590a;cursor:pointer;font-weight:600}
+.sf-row .axis-range{width:100%;margin:0}.sf-row .axis-ends{display:flex;justify-content:space-between;margin-top:6px;font-size:11.5px;color:#8a8298}
+.sf-arr{padding:10px 0 12px;border-bottom:1px solid #ece7f3}.sf-arr .sf-top .sf-src{margin-left:0}
+.sf-chips{display:flex;flex-wrap:wrap;gap:6px}.sf-chips button{border:1px solid #ddd5ea;background:#fff;border-radius:999px;padding:6px 11px;font:inherit;font-size:12.5px;color:#4a4158;cursor:pointer}
+.sf-chips button[aria-checked="true"]{background:#2c2540;border-color:#2c2540;color:#fff}
