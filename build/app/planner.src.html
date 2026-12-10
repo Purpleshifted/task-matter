@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Task Matter</title>
-<script>/* the page's UI follows the look (see "look ui" in the CSS): set the attribute before the first paint; matter-core's TMLook keeps it in step afterwards */try{var q=new URLSearchParams(location.search).get('look'),v=JSON.parse(localStorage.getItem('tm-look-v2')||'null');var k=/^(lab|gradient)$/;document.documentElement.dataset.tmLook=k.test(q)?q:v&&k.test(v.look)?v.look:'lab'}catch(_){}</script>
+<script>/* the page's UI follows the look (see "look ui" in the CSS): set the attribute before the first paint; matter-core's TMLook keeps it in step afterwards */try{var q=new URLSearchParams(location.search).get('look'),v=JSON.parse(localStorage.getItem('tm-look-v2')||'null');var k=/^(lab|gradient)$/;document.documentElement.dataset.tmLook=k.test(q)?q:v&&k.test(v.look)?v.look:'lab'}catch(_){}try{/* the app's own UI: paper (light) or night, set on the app home */var md=new URLSearchParams(location.search).get('mode')||localStorage.getItem('tm-app-mode');document.documentElement.dataset.tmUi=md==='night'?'night':'paper'}catch(_){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
@@ -96,7 +96,7 @@ body.m-app .guide{display:none}body.m-app .wrap{grid-template-columns:auto}
 .ub{align-self:flex-end;max-width:80%;background:var(--fg);color:#fff;border-radius:18px 18px 6px 18px;padding:9px 14px;font-weight:600;font-size:14px}
 .gcard{align-self:stretch;background:var(--card);border-radius:var(--r-l);padding:12px;box-shadow:var(--sh)}
 .ag{position:relative}
-.ag .sq{position:relative;height:196px;border-radius:12px;background:linear-gradient(90deg,#F4DCD6,#F6F4F2 50%,#DCEDE1);cursor:crosshair;touch-action:none;overflow:hidden}
+.ag .sq{position:relative;height:196px;border-radius:12px;background:var(--sq,linear-gradient(90deg,#F4DCD6,#F6F4F2 50%,#DCEDE1));cursor:crosshair;touch-action:none;overflow:hidden}
 .ag .sq:before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px solid rgba(27,30,37,.18)}
 .ag .sq:after{content:"";position:absolute;top:50%;left:0;right:0;border-top:1px solid rgba(27,30,37,.18)}
 .ag .lb{position:absolute;font-size:11px;font-weight:600;color:var(--dim);z-index:1;pointer-events:none}
@@ -215,6 +215,52 @@ canvas.tml.only{border-radius:0;-webkit-mask-image:none;mask-image:none}
 .vt span:last-child{margin-left:auto;font-weight:600;font-size:13px}
 .ico{width:16px;height:16px;display:inline-block;vertical-align:-3px}
 @media (prefers-reduced-motion: reduce){.hint,.box.hint:after,.run:before{animation:none}.hint{box-shadow:0 0 0 3px var(--hint)}.box.hint:after{box-shadow:0 0 0 3px var(--hint)}}
+/* ---- App mode work screen (vWork / vAfter): the app home's page, in the phone frame ---- */
+.wbloom{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0;--c3:color-mix(in oklab,var(--c1),#49cfd0 60%)}
+.wbloom i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55;transition:background 1.2s}
+.wbloom .a{width:520px;height:520px;left:50%;top:30%;transform:translate(-62%,-50%);background:var(--c1)}
+.wbloom .b{width:430px;height:430px;left:50%;top:40%;transform:translate(-20%,-40%);background:color-mix(in oklab,var(--c2),#8a6cff 30%)}
+.wbloom .c{width:330px;height:330px;left:50%;top:92%;transform:translate(-50%,-50%);background:var(--c3);opacity:.35}
+html[data-tm-ui="night"] .wbloom i{opacity:.32}
+.wtb,.wk{position:relative;z-index:1}
+.wpill{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 16px;border-radius:999px;border:0;background:var(--card);color:var(--fg);font:600 14px var(--font,inherit);text-decoration:none;cursor:pointer;box-shadow:0 10px 24px -18px #8a6cffb3}
+.wpill.ic{width:36px;height:36px;padding:0}
+.wpill.n{width:46px;height:46px;padding:0;font-size:15px}
+.wpill.on{background:linear-gradient(110deg,#ff7bca,#8a6cff 58%,#49cfd0);color:#fff}
+html[data-tm-ui="night"] .wpill:not(.on){background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff1f}
+.wst{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--dim)}
+.wst i{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.wst i.on{background:linear-gradient(120deg,#ff7bca,#8a6cff);animation:wst 2.4s ease-in-out infinite}
+@keyframes wst{50%{opacity:.35}}
+.wk{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 20px 22px}
+.wmid{position:relative;height:340px;flex:none}
+.wclock,.wword{position:absolute;left:50%;top:50%;transform:translate(-50%,-54%);font-size:112px;font-weight:200;letter-spacing:-.06em;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums;
+ background:linear-gradient(100deg,var(--c1,#8FA2E8),var(--c2,#E0457B) 60%,#49cfd0);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:.55;user-select:none;pointer-events:none}
+.wword{font-size:58px;font-weight:300;letter-spacing:-.03em;opacity:.9;transform:translate(-50%,-50%)}
+.whalo{position:absolute;left:50%;top:50%;width:360px;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,#fffffff2 0,#ffffffc8 48%,#ffffff00 100%)}
+html[data-tm-ui="night"] .whalo{background:radial-gradient(closest-side,#000000e6 0,#000000a8 50%,#0000 100%)}
+.wblob{position:absolute;left:50%;top:50%;width:300px;height:300px;transform:translate(-50%,-50%);border:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;display:grid;place-items:center;transition:opacity .5s}
+.wblob.done{cursor:default;opacity:.6}
+.wunder{text-align:center;margin-top:-8px}
+.wk2{font-size:13px;color:var(--dim)}
+.wt{font-size:26px;font-weight:300;letter-spacing:-.02em;line-height:1.2;text-wrap:balance;color:var(--fg)}
+.wctl{margin-top:auto;text-align:center;padding-top:14px}
+.wq{margin:0 0 10px;font-size:13px;color:var(--dim)}
+.wrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.wrow.v{flex-direction:column;align-items:stretch;max-width:300px;margin:0 auto}
+.wrow.v .wpill{height:46px}
+.wgo{display:grid;place-items:center;height:50px;padding:0 26px;border-radius:999px;border:0;color:#fff;font:700 15px var(--font,inherit);text-decoration:none;cursor:pointer;background:linear-gradient(110deg,#ff7bca,#8a6cff 58%,#49cfd0);box-shadow:0 18px 34px -20px #8a6cff}
+.wctl .tm{margin:14px auto 0;max-width:300px;text-align:left;background:var(--card);color:var(--fg);border-radius:18px;box-shadow:0 10px 24px -18px #8a6cffb3}
+.wctl .trk:before{background:var(--line)}
+/* on a phone the App is the whole screen: no frame, no bar (the home button sits in the screen's own top row) */
+@media (max-width:880px){
+ body.m-app header.bar,body.m-app .apphint{display:none}
+ body.m-app .wrap{display:block;padding:0}
+ body.m-app .frame{width:100%!important;height:100dvh!important;max-width:none}
+ body.m-app .phone{position:fixed;inset:0;width:100%;height:100dvh;transform:none!important;border-radius:0;box-shadow:none!important}
+ body.m-app .status{display:none}
+ body.m-app .view{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+}
 /* ===== look ui: the app's own screens follow the chosen look. matter-core's TMLook (and the one-line script in the head, so the
    first paint is already right) sets html[data-tm-look]. In the "lab" look the page chrome stays as it was; only the places where a blob sits become the lab's
    dark stage (see "lab look" at the end), because the lab's blobs are lit 3D things that go flat on a pale ground.
@@ -228,7 +274,7 @@ html[data-tm-look="sphere"]{--page:#e8e5ef;--surf:#ece9f5;--card:rgba(255,255,25
   --tm-bg:radial-gradient(120% 90% at 50% 0%,#f7f5fc 0%,#e8e5ef 52%,#d9d5e8 100%) fixed;--tm-on:linear-gradient(135deg,#4a4470,#27243a);
   --tm-screen:radial-gradient(130% 60% at 50% 0%,#faf9fe 0%,#ece9f5 55%,#dedaee 100%);--tm-pill:999px;
   --tm-bezel:0 0 0 10px rgba(255,255,255,.6),0 0 0 11px rgba(120,110,190,.3),0 30px 60px -20px rgba(72,60,130,.5)}
-html[data-tm-look="gradient"]{--page:#f2f2f4;--surf:#f7f6f9;--card:#fff;--white:#fff;--fg:#1c1a24;--ink:#1c1a24;--dim:#716d7c;--faint:#a9a5b5;--line:#e8e6ee;--soft:#f3f1f7;
+html:is([data-tm-look="gradient"],[data-tm-ui]){--page:#f2f2f4;--surf:#f7f6f9;--card:#fff;--white:#fff;--fg:#1c1a24;--ink:#1c1a24;--dim:#716d7c;--faint:#a9a5b5;--line:#e8e6ee;--soft:#f3f1f7;
   --accent:#8a6cff;--acc2:#ff7bca;--accent-soft:#f1ecff;--grey:#c9c5d6;--r-s:16px;--r-m:26px;--r-l:28px;
   --sh:0 14px 34px -22px rgba(138,108,255,.6),0 8px 22px -18px rgba(255,123,202,.55);
   --tm-bg:radial-gradient(60% 50% at 88% -6%,rgba(255,123,202,.22),transparent 70%),radial-gradient(50% 46% at 4% 4%,rgba(138,108,255,.16),transparent 70%),#f2f2f4 fixed;
@@ -240,25 +286,25 @@ html[data-tm-look="chroma"]{--page:#f3f1ea;--surf:#f3f1ea;--card:#fbfaf5;--white
   --sh:0 0 0 1px rgba(42,36,48,.3);--tm-bg:#f3f1ea;--tm-on:#2a2430;--tm-screen:#f3f1ea;--tm-pill:3px;
   --tm-bezel:0 0 0 1.5px #2a2430,0 0 0 10px #f8f6ef,0 0 0 11.5px #2a2430;
   --tm-serif:"Noto Serif KR","Iowan Old Style","Palatino Linotype","Nanum Myeongjo","AppleMyungjo","Noto Serif CJK KR",serif}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]){background:var(--tm-bg);min-height:100%}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) body{background:transparent}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) :is(.homebtn,.mode,#tm-data){background:var(--card);color:var(--fg);box-shadow:var(--sh);border-radius:var(--tm-pill)}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) .mode a{border-radius:var(--tm-pill)}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) .mode a.on{background:var(--tm-on);color:#fff}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) .phone{background:var(--tm-screen);box-shadow:var(--tm-bezel)}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) .foot{background:transparent}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) input[type="range"]{accent-color:var(--accent)}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]){background:var(--tm-bg);min-height:100%}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) body{background:transparent}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) :is(.homebtn,.mode,#tm-data){background:var(--card);color:var(--fg);box-shadow:var(--sh);border-radius:var(--tm-pill)}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) .mode a{border-radius:var(--tm-pill)}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) .mode a.on{background:var(--tm-on);color:#fff}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) .phone{background:var(--tm-screen);box-shadow:var(--tm-bezel)}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) .foot{background:transparent}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) input[type="range"]{accent-color:var(--accent)}
 /* what is "on" or the one main action takes the look's own fill */
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"]) :is(.btn:not(.ghost):not(.vio),.ctl button.main,.card.dark,.ub,.ti button,.chip[aria-pressed="true"],.fab button:not(.disc)){background:var(--tm-on);color:#fff;border-color:transparent}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"]) :is(.btn,.chips button,.ctl button,.back){border-radius:var(--tm-pill)}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-ui]) :is(.btn:not(.ghost):not(.vio),.ctl button.main,.card.dark,.ub,.ti button,.chip[aria-pressed="true"],.fab button:not(.disc)){background:var(--tm-on);color:#fff;border-color:transparent}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-ui]) :is(.btn,.chips button,.ctl button,.back){border-radius:var(--tm-pill)}
 html[data-tm-look="sphere"] :is(.card,.now,.tbl,.bb,.gcard,.homebtn,.mode){-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3)}
 html[data-tm-look="sphere"] .card.dark p{color:#c9c5e0}
-html[data-tm-look="gradient"] :is(.home h1,.hd h2,.now h2){font-weight:760;letter-spacing:-.02em}
-html[data-tm-look="gradient"] .card.dark :is(p,.eyebrow){color:rgba(255,255,255,.9)}
-html[data-tm-look="gradient"] .card:hover{box-shadow:0 0 0 2px var(--accent),var(--sh)}
-html[data-tm-look="gradient"] .eyebrow{background:var(--tm-on);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
-html[data-tm-look="gradient"] .card.dark .eyebrow{background:none;color:rgba(255,255,255,.9)}
-html[data-tm-look="gradient"] .jump button.on{background:var(--tm-on)}
+html:is([data-tm-look="gradient"],[data-tm-ui]) :is(.home h1,.hd h2,.now h2){font-weight:760;letter-spacing:-.02em}
+html:is([data-tm-look="gradient"],[data-tm-ui]) .card.dark :is(p,.eyebrow){color:rgba(255,255,255,.9)}
+html:is([data-tm-look="gradient"],[data-tm-ui]) .card:hover{box-shadow:0 0 0 2px var(--accent),var(--sh)}
+html:is([data-tm-look="gradient"],[data-tm-ui]) .eyebrow{background:var(--tm-on);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
+html:is([data-tm-look="gradient"],[data-tm-ui]) .card.dark .eyebrow{background:none;color:rgba(255,255,255,.9)}
+html:is([data-tm-look="gradient"],[data-tm-ui]) .jump button.on{background:var(--tm-on)}
 /* chroma: flat paper, ink rules, square corners, serif headings, mono small labels */
 html[data-tm-look="chroma"] :is(.home h1,.card h2,.hd h2,.now h2,.bar .brand,.timer){font-family:var(--tm-serif);font-weight:700;letter-spacing:-.01em}
 html[data-tm-look="chroma"] :is(.eyebrow,.lab){font-family:var(--mono);font-weight:500;letter-spacing:.08em}
@@ -271,16 +317,41 @@ html[data-tm-look="chroma"] .fab button:not(.disc){background:var(--fg);box-shad
 html[data-tm-look="chroma"] .phone{border-radius:30px}
 /* the box a task is dropped into: a glass tray, a white tray with a colour-tinted hollow, an ink-ruled square */
 html[data-tm-look="sphere"] .box{background:rgba(255,255,255,.42);box-shadow:inset 8px 8px 18px rgba(86,74,150,.2),inset -8px -8px 16px rgba(255,255,255,.95),0 1px 0 rgba(255,255,255,.9)}
-html[data-tm-look="gradient"] .box{background:#fff;box-shadow:inset 7px 9px 20px rgba(138,108,255,.2),inset -7px -7px 16px rgba(255,123,202,.12),0 1px 0 #fff}
+html:is([data-tm-look="gradient"],[data-tm-ui]) .box{background:#fff;box-shadow:inset 7px 9px 20px rgba(138,108,255,.2),inset -7px -7px 16px rgba(255,123,202,.12),0 1px 0 #fff}
 html[data-tm-look="chroma"] .box{background:transparent;box-shadow:inset 0 0 0 1.5px var(--fg)}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) .box.over{box-shadow:inset 0 0 0 3px var(--accent)}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) .box.over{box-shadow:inset 0 0 0 3px var(--accent)}
 /* chroma tokens carry a faint square of paper fibre with them: fade their edge so only the mark sits on the page's paper */
 html[data-tm-look="chroma"] :is(.pile img,.box img,.row img,img.ico){-webkit-mask-image:radial-gradient(circle,#000 50%,transparent 70%);mask-image:radial-gradient(circle,#000 50%,transparent 70%)}
 
 /* ===== lab look on the app pages: the page stays light and the slot stays the embossed tray (Hesse 2026-11-25, again 2026-12-09:
    the dark stage belongs to the device, not the app). Each blob is drawn live by the lab renderer straight onto the colour of the
    surface it sits on (liveGround in shapekit.js), so there is no dark tile and nothing cut out. ===== */
+/* ===== the app's own UI (Hesse 2026-12-10): the app pages carry html[data-tm-ui] = paper | night, set from the app home's
+   light/night switch (tm-app-mode). Paper is the gradient UI above whatever the blob look is; night is the same UI on black.
+   Blobs are still drawn live onto whatever surface they sit on (liveGround), so they follow these colours by themselves. ===== */
+html[data-tm-ui="night"]{color-scheme:dark;--page:#000;--surf:#0b0b0e;--card:#16161b;--white:#111115;--fg:#f2f3f5;--ink:#f2f3f5;--dim:#8b909b;--faint:#5d616b;--line:#26262e;--soft:#1d1c24;
+  --accent:#a48cff;--acc2:#ff7bca;--accent-soft:#2a2342;--grey:#3a3a45;
+  --sh:0 0 0 1px rgba(255,255,255,.07),0 16px 34px -22px rgba(138,108,255,.55);
+  --tm-bg:radial-gradient(60% 50% at 88% -6%,rgba(255,123,202,.16),transparent 70%),radial-gradient(50% 46% at 4% 4%,rgba(138,108,255,.16),transparent 70%),#000 fixed;
+  --tm-screen:radial-gradient(90% 34% at 86% 0%,rgba(255,123,202,.14),transparent 72%),radial-gradient(80% 34% at 8% 6%,rgba(138,108,255,.16),transparent 72%),#0a0a0d;
+  --tm-bezel:0 0 0 10px #16161b,0 0 0 11px rgba(138,108,255,.25),0 44px 80px -34px rgba(138,108,255,.5)}
+html[data-tm-ui="night"] body{color:var(--fg)}
+html[data-tm-ui="night"] .homebtn{color:var(--fg)}
+html[data-tm-ui="night"] .box{background:#121217;box-shadow:inset 7px 9px 20px rgba(0,0,0,.7),inset -6px -6px 14px rgba(138,108,255,.12),0 1px 0 rgba(255,255,255,.05)}
+html[data-tm-ui="night"] :is(.btn.ghost,.sw .reroll,.ico-wh){background:var(--card);color:var(--fg)}
+html[data-tm-ui="night"] .btn.ghost{box-shadow:inset 0 0 0 1.5px var(--line)}
+html[data-tm-ui="night"] :is(input,textarea,select){background:var(--card);color:var(--fg)}
+html[data-tm-ui="night"] .status .dots i{background:var(--fg)}
+html[data-tm-ui]{--sq:linear-gradient(90deg,#ffd6ea,#f7f5fa 50%,#d3f2f0)}
+html[data-tm-ui="night"]{--sq:linear-gradient(90deg,#3a1630,#141419 50%,#0f3332)}
+html[data-tm-ui="night"] .ag .sq:before,html[data-tm-ui="night"] .ag .sq:after{border-color:rgba(255,255,255,.16)}
 /* ===== end look ui ===== */
+
+
+
+
+
+
 
 
 
@@ -898,7 +969,8 @@ const shut=t=>!!t.icon&&t.icon.status&&t.icon.status!=='open';
 function closeOwn(id,v){const t=TASKS.find(x=>x.id===id);if(!t?.icon)return;const m=t.icon.mind||{};
  S.log=[...(S.log||[]),{at:Date.now(),k:dayKey(),id,ax:t.axis,est:S.mins??t.min,act:Math.round((S.el||0)/60),v,mo:S.motiv||0,u:m.u??2,w:m.w??2}].slice(-90);const st=v==='Done'?'done':v==='Discarded'?'dropped':'open';
  const n={...t.icon,status:st,doneAt:st==='open'?null:Date.now(),starts:(t.icon.starts||0)+1,last:v};t.icon=n;
- SYNC.tasks=SYNC.tasks.map(x=>x.id===n.id?n:x);if(SYNC.on)papi('POST',{task:n})}
+ SYNC.tasks=SYNC.tasks.map(x=>x.id===n.id?n:x);if(SYNC.on)papi('POST',{task:n});
+ else try{const g=JSON.parse(localStorage.getItem('tm-guest-tasks')||'null');if(g&&Array.isArray(g.tasks)){g.tasks=g.tasks.map(x=>x.id===n.id?{...x,status:n.status,doneAt:n.doneAt,starts:n.starts,last:n.last}:x);localStorage.setItem('tm-guest-tasks',JSON.stringify(g))}}catch(_){}}
 /* ---------- balance basis (App mode, the person's own tasks; runs in the background, never shown as numbers) ----------
    1 target share per axis (기준점): AI's = open demand clamped to 10-60%; from stage 3 the mean of the person's last 5 days of disc positions
    2 balance debt: actual started minutes per axis over the last 7 days vs target; under-served axes rise, over-served sink (exp(2.5·debt)).
@@ -1088,6 +1160,7 @@ function bankCard(){const p=phase(),cur=S.set,ids=S.order.map(i=>cur[i].id),
  <div class="ids"><span>겹침</span><b>${same}개</b></div>
  <details><summary>내일 ${p==='pm'?'저녁':'아침'}엔 이렇게 물어요</summary><ol>${nxo.map(i=>nx[i]).map(x=>`<li><code>${x.id}</code> ${x.anchor?'★ ':''}${esc(x.q)}</li>`).join('')}</ol></details></div>`}
 function vToday(){if(S.box&&!TASKS.some(t=>t.id===S.box)){clearInterval(tick);S.box=null;S.moment=0}const cur=TASKS.find(t=>t.id===S.box);let pop='';
+ if(MODE==='app'){if(cur)return vWork(cur);if(AFTER)return vAfter();if(!PERSONA_Q){if(!homeT){if(SYNC.on)setTimeout(saveNow,0);homeT=setTimeout(()=>location.replace('/start'),SYNC.on?2600:1400)}return vBack()}}
  if(!cur)pop=D()?`<div class="pop idle">아래 더미에서 하나를<br>상자로 끌어다 놓으면<br>바로 시작이에요.</div>`:'';
  else if(S.moment===1)pop=`<div class="pop"><div class="run"><b class="clk">${fmt(left())}</b>${D()?'남음 · 벌써 시작했어요':''}</div>${S.stage>=2?slider(cur):''}${D()?'<div class="q">동기는 어느 정도?</div>':''}<div class="scale5" data-h="motiv">${[1,2,3,4,5].map(i=>`<button data-a="motiv" data-v="${i}" class="${S.motiv===i?'on':''}">${i}</button>`).join('')}</div></div>`;
  else if(S.moment===2)pop=`<div class="pop"><div class="timer clk">${fmt(left())}</div>${D()?`<div class="meta2">${S.mins??cur.min}분 중 · ${esc(cur.name)}<br>동기 ${S.motiv||'-'} / 5 · 끝나면 상자를 눌러요</div>`:''}</div>`;
@@ -1097,6 +1170,28 @@ function vToday(){if(S.box&&!TASKS.some(t=>t.id===S.box)){clearInterval(tick);S.
  <div class="mid">${S.discOpen?disc():''}</div>
  ${S.stage>=3?`<button class="discbtn ${S.stage>=4?'dark':''}" data-a="disc" data-h="discbtn" aria-label="균형 원판"><span></span></button>`:''}
  ${pileHTML()}${S.toast?`<div class="toast">${S.toast[0]}<small>${S.toast[1]}</small></div>`:''}`}
+/* ---------- the app's work screen: the same page as the app home (/start). The task's blob big in the middle with the time lying
+   behind it, the task's own colours blooming around it, and one row of pills for what comes next (how much you want to, finish, verdict).
+   Tap the blob to finish early. Only in App mode; the demo keeps the box and the dark pop-up. ---------- */
+let AFTER=null,homeT=0;const PERSONA_Q=/[?&]persona=/.test(location.search);   // the verdict just given, for the screen after it: {name,v,c:[hex,hex2]}
+function colsOf(t){const i=t.icon||{},a=i.hex||hsl(hueOf(t)),b=i.hex2&&i.hex2!==a?i.hex2:a;return [a,b]}
+const HOME_IC='<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const wTop=right=>`<div class="tb wtb"><a class="wpill ic" href="/start" aria-label="앱 홈">${HOME_IC}</a>${right||'<span></span>'}</div>`;
+const wBloom=c=>`<div class="wbloom" style="--c1:${c[0]};--c2:${c[1]}"><i class="a"></i><i class="b"></i><i class="c"></i></div>`;
+function vWork(cur){const c=colsOf(cur),m=S.moment,min=S.mins??cur.min;let ctl;
+ if(m===1)ctl=`<p class="wq">지금 얼마나 내켜요?</p><div class="wrow" data-h="motiv">${[1,2,3,4,5].map(i=>`<button class="wpill n ${S.motiv===i?'on':''}" data-a="motiv" data-v="${i}">${i}</button>`).join('')}</div>${S.stage>=2?slider(cur):''}`;
+ else if(m===2)ctl=`<p class="wq">끝나면 덩어리를 눌러요</p><div class="wrow"><button class="wpill" data-a="clock">끝내기</button></div>`;
+ else ctl=`<p class="wq">어떻게 됐어요?</p><div class="wrow v" data-h="verdict"><button class="wgo" data-a="verdict" data-v="Done">다 했어요</button><button class="wpill" data-a="verdict" data-v="Doing">이어서 할래요</button><button class="wpill" data-a="verdict" data-v="Discarded">안 할래요</button></div>`;
+ return `${wBloom(c)}${wTop(`<span class="wst"><i class="${m===3?'':'on'}"></i>${m===3?'끝':'하는 중'}</span>`)}
+ <div class="wk" style="--c1:${c[0]};--c2:${c[1]}"><div class="wmid"><div class="whalo"></div><div class="wclock clk">${fmt(left())}</div><button class="wblob ${m===3?'done':''}" data-a="clock" data-h="box" aria-label="${m===3?'':'끝내기'}">${tok(cur,300)}</button></div>
+ <div class="wunder"><div class="wk2">${m===3?'방금':'지금'} · ${min}분</div><div class="wt">${esc(cur.name)}</div></div>
+ <div class="wctl">${ctl}</div></div>${S.toast?`<div class="toast">${S.toast[0]}<small>${S.toast[1]}</small></div>`:''}`}
+function vBack(){return `${wBloom(['#8FA2E8','#E0457B'])}${wTop()}<div class="wk"><div class="wmid"><div class="whalo"></div><div class="wword">고마워요</div></div>
+ <div class="wunder"><div class="wk2">오늘 상태를 적었어요 · 홈으로 가요</div></div><div class="wctl"><div class="wrow v"><a class="wgo" href="/start">홈으로</a></div></div></div>`}
+function vAfter(){const a=AFTER,w={Done:'다 했어요',Doing:'이어서 해요',Discarded:'내려놨어요'}[a.v]||a.v;
+ return `${wBloom(a.c)}${wTop()}<div class="wk" style="--c1:${a.c[0]};--c2:${a.c[1]}"><div class="wmid"><div class="whalo"></div><div class="wword">${w}</div></div>
+ <div class="wunder"><div class="wt">${esc(a.name)}</div><div class="wk2">${a.v==='Doing'?'더미에 그대로 남아요':'기록했어요'}</div></div>
+ <div class="wctl"><div class="wrow v"><a class="wgo" href="/start">홈에서 다음 것 보기</a><button class="wpill" data-a="eve">하루 마무리</button></div></div></div>`}
 function slider(cur){const MIN=5,MAX=120,pc=x=>(x-MIN)/(MAX-MIN)*100,free=S.stage>=4,lo=free?MIN:Math.round(cur.min*.7/5)*5,hi=free?MAX:Math.round(cur.min*1.3/5)*5,v=S.mins??cur.min;
  return `<div class="tm" data-h="time"><b class="tmv">${v}</b>${D()?`<small class="tml">${free?'자유':`AI 범위 ${lo}–${hi}분`}</small>`:''}<div class="trk" id="trk" data-lo="${lo}" data-hi="${hi}" role="slider" aria-label="작업 시간" aria-valuemin="${lo}" aria-valuemax="${hi}" aria-valuenow="${v}">${free?'':`<i class="rng" style="left:${pc(lo)}%;width:${pc(hi)-pc(lo)}%"></i>`}<span class="th" style="left:${pc(v)}%"></span></div></div>`}
 function pileHTML(){let x=0,y=0,row=0;const W=360;
@@ -1293,14 +1388,15 @@ document.getElementById('view').addEventListener('click',ev=>{if(suppressClick)r
  switch(a){case'ans':if(S.pending)return;answer(+v);break;
  case'skipck':S.skipped=true;break;
  case'start':startDay();break;
- case'box':if(S.discOpen||S.box)return;snap(v);break;
+ case'box':if(S.discOpen||S.box)return;AFTER=null;snap(v);break;
  case'motiv':S.motiv=+v;S.moment=2;break;
  case'clock':if(S.moment===1||S.moment===2)endClock();else return;break;
- case'verdict':verdict(v);break;
+ case'verdict':{const t=TASKS.find(x=>x.id===S.box);if(MODE==='app'&&t)AFTER={name:t.name,v,c:colsOf(t)};verdict(v);break}
+ case'pickhere':AFTER=null;break;
  case'days':if(S.stage>=5)toEvening();else passDays();break;
  case'disc':{const wasOpen=S.discOpen;S.discOpen=!S.discOpen;S.inner=false;
    if(MODE==='demo'&&wasOpen&&((S.stage===3&&S.dragged)||(S.stage===4&&S.axes.includes('classes'))))passDays();break}
- case'eve':toEvening();break;
+ case'eve':AFTER=null;toEvening();break;
  case'nextday':{const k={stage:S.stage,day:S.day+1,axes:S.axes,ai:S.ai,bal:S.bal,dot:S.dot,innerW:S.innerW,innerDot:S.innerDot,ang:S.ang,iang:S.iang,accHist:S.accHist,records:S.records,custom:S.custom,names:S.names,log:S.log,pref:S.pref,streak:S.streak};if(OWN()){k.bal=null;k.dot=null}/* each App day starts from the 기준점 plus balance debt */S=Object.assign(fresh(),k);break}
  case'addaxis':addAxis();break;
  case'axedit':S.sheet='axes';break;
@@ -1350,7 +1446,7 @@ function logCheckin(p){if(!SYNC.on||SYNC.hold||MODE!=='app'||!S.set)return;
 async function onAccount(){const id=window.Clerk?.user?.id||null;if(id===SYNC.uid)return;SYNC.uid=id;SYNC.on=false;SYNC.saved=null;dataBtn(false);if(DATA.open){DATA.open=false;render()}
  if(!id){SYNC.tasks=[];useTasks();if(MODE==='app'){restart(true);render()}return}
  const j=await papi('GET');if(!j||SYNC.uid!==id)return;SYNC.on=true;dataBtn(true);SYNC.tasks=j.tasks||[];SYNC.kit=j.prefs?.kit||'gloss';SYNC.pal=j.prefs?.pal||'vivid';useTasks();SYNC.keepText=!!j.prefs?.keepText;SYNC.saved=j.state||null;
- if(MODE==='app'){if(SYNC.saved)S=revive(SYNC.saved);else saveNow();render()}}
+ if(MODE==='app'){if(SYNC.saved)S=revive(SYNC.saved);else saveNow();takeNow();render()}}
 /* "내 데이터": export the account's planner records as JSON, then delete either the typed sentences or everything.
    Works in both modes while signed in; lab shapes and kits are not touched here. */
 const DATA={open:false,step:'menu',dump:null,got:false,busy:false,err:''};
@@ -1384,11 +1480,15 @@ function waitClerk(n=0){const C=window.Clerk;if(C&&C.loaded){C.addListener(()=>o
 setTimeout(waitClerk,0);
 function fit(){if(MODE==='home')return;const f=document.getElementById('frame'),p=document.getElementById('phone');const top=f.getBoundingClientRect().top+scrollY,w=innerWidth>880?390:document.querySelector('.wrap').clientWidth-32,h=innerWidth>880?innerHeight-top-28:1e9;const s=Math.min(1,w/390,h/844);p.style.transform=`scale(${s})`;f.style.width=390*s+'px';f.style.height=844*s+'px'}
 let MODE='home';
+/* from the app home (/start): ?take=<task id> goes straight into the box (the check-in stays a chip on the home, so it is skipped
+   here). Kept until the task is found: a signed-in person's tasks arrive later, with the account. */
+let TAKE=null;
+function takeNow(){if(!TAKE||MODE!=='app')return;const t=TASKS.find(x=>x.id==='m_'+TAKE||x.id===TAKE);if(!t)return;TAKE=null;S.skipped=true;S.screen='today';if(S.box!==t.id)snap(t.id)}
 function route(){const h=location.hash.slice(1);MODE=h==='app'||h==='demo'?h:'home';document.body.className='m-'+MODE;
  document.getElementById('m-app').classList.toggle('on',MODE==='app');document.getElementById('m-demo').classList.toggle('on',MODE==='demo');
  useTasks();restart(true);if(MODE==='app'&&SYNC.on&&SYNC.saved)S=revive(SYNC.saved);
  /* from the app home (/start): ?take=<task id> goes straight into the box; the check-in stays a chip there, so it is skipped here */
- const tk=new URLSearchParams(location.search).get('take');if(MODE==='app'&&tk){const t=TASKS.find(x=>x.id==='m_'+tk||x.id===tk);if(t){S.skipped=true;S.screen='today';snap(t.id)}history.replaceState(null,'',location.pathname+location.hash)}
+ {const tk=new URLSearchParams(location.search).get('take');if(tk){TAKE=tk;history.replaceState(null,'',location.pathname+location.hash)}}takeNow();
  {const hb=document.getElementById('tm-home');if(hb)hb.href=MODE==='app'?'/start':'/'}
  render();fit()}
 {const d=document.getElementById('tasks-door');if(d&&!location.pathname.startsWith('/planner'))d.href=LAB+'/tasks'}

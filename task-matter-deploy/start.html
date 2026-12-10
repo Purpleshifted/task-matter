@@ -102,12 +102,13 @@ const SAMPLE=[
  {id:'s5',name:'이메일 답장 3개',mins:20,shape:'ring',pa:.5,pb:.5,hex:'#93D3EA',surf:'plastic',mind:{w:1,a:1,t:1,u:3,o:3}},
  {id:'s6',name:'빨래 개기',mins:15,shape:'box',pa:.5,pb:.9,hex:'#2FC49E',surf:'velvet',mind:{w:1,a:1,t:0,u:1,o:3}}];
 const store=(()=>{try{return JSON.parse(localStorage.getItem('tm-guest-tasks')||'null')||{}}catch(_){return {}}})();
-const MINE=(Array.isArray(store.tasks)?store.tasks:[]).filter(t=>t&&t.name&&t.shape&&(!t.status||t.status==='open'));
-const KIT=store.kit||'gloss',REAL=MINE.length>0,TASKS=(REAL?MINE:SAMPLE).slice(0,7);
+const openOf=l=>(Array.isArray(l)?l:[]).filter(t=>t&&t.name&&t.shape&&(!t.status||t.status==='open'));
+let MINE=openOf(store.tasks),KIT=store.kit||'gloss',REAL=MINE.length>0,TASKS=(REAL?MINE:SAMPLE).slice(0,7),SRC=REAL?'guest':'sample';
 const minsOf=t=>Math.max(5,+t.mins||25),shapeOf=o=>TMBlob.of?TMBlob.of(o,KIT):TMBlob.fromTask(o,KIT);
 const hm=m=>{const h=Math.floor(m/60),r=Math.round(m%60);return h?(r?`${h}시간 ${r}분`:`${h}시간`):`${r}분`};
-$('pl').textContent=`오늘 ${TASKS.length}개 · ${hm(TASKS.reduce((a,t)=>a+minsOf(t),0))}`;
-$('note').textContent=REAL?'이 브라우저에 있는 오늘 할 일이에요':'예시 할 일이에요 · 할 일을 만들면 여기에 오늘 것이 나와요';
+function labels(){$('pl').textContent=`오늘 ${TASKS.length}개 · ${hm(TASKS.reduce((a,t)=>a+minsOf(t),0))}`;
+ $('note').textContent=SRC==='account'?'내 계정의 할 일이에요':SRC==='guest'?'이 브라우저에 있는 오늘 할 일이에요':'예시 할 일이에요 · 할 일을 만들면 여기에 오늘 것이 나와요'}
+labels();
 /* ---------- date, clock ---------- */
 const tick=()=>{const d=new Date();$('date').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}`;$('clock').textContent=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 tick();setInterval(tick,15000);
@@ -152,7 +153,7 @@ function frame(now){if(L[0].R){
 function rest(){const F=L[front];F.R.quality=64;paint(F,to.axes,to.appearance,to.yaw+yaw,to.pitch,to.roll);F.R.render()}
 /* bring a task to the middle: its colours fill the page, its name and minutes show, and 시작하기 takes it */
 function bring(t,quick){CUR=t;tint(t);$('dk').textContent=`${t===TASKS[0]?'다음':'이것부터'} · ${minsOf(t)}분`;$('dt').textContent=t.name;
-  const go=$('go');go.href=REAL?`/planner?take=${encodeURIComponent(t.id)}#app`:'/planner#app';go.setAttribute('aria-disabled','false');
+  const go=$('go');go.href=REAL?`/planner?take=${encodeURIComponent(t.id)}#app`:'/tasks';go.textContent=REAL?'시작하기':'할 일 만들기';go.setAttribute('aria-disabled','false');
   if(!L[0].R)return;L.forEach(l=>l.R.quality=40);mode='settle';startSeg(shapeOf(t),performance.now(),quick?1300:2000);heapSync()}
 if(L[0].R){cur=randomTarget();from=to=cur;paint(L[0],cur.axes,cur.appearance,cur.yaw,cur.pitch,cur.roll);L[0].R.setTime(0);L[0].R.render();L[1].cv.style.opacity=0;
   startSeg(randomTarget(),performance.now(),STILL?600:2600);requestAnimationFrame(frame)}
@@ -168,11 +169,12 @@ function sprite(t,s){const e=document.createElement('div');e.className='sp';e.st
   catch(_){e.style.cssText+=`;border-radius:50%;background:radial-gradient(circle at 35% 30%,${t.hex2||t.hex},${t.hex})`}
   return e}
 function relight(){for(const b of PB)if(b.e._R){const R=b.e._R;R.setAppearance(look(b.e._P.appearance));ground(R);R.render()}}
-TASKS.forEach((t,j)=>{const s=Math.round(62+Math.min(1,minsOf(t)/90)*34),b={t,s,r:s*.31,x:0,y:-80,px:0,py:-80,on:false,t0:300+j*260,a:(j*1.7)%1-.5};
-  b.e=sprite(t,s);b.e.onclick=()=>{if(CUR!==t)bring(t,true)};pile.appendChild(b.e);PB.push(b)});
+function buildPile(){for(const b of PB){const R=b.e._R;if(R){try{R.destroy();R.renderer.forceContextLoss()}catch(_){}}b.e.remove()}PB.length=0;p0=performance.now();
+ TASKS.forEach((t,j)=>{const s=Math.round(62+Math.min(1,minsOf(t)/90)*34),b={t,s,r:s*.31,x:0,y:-80,px:0,py:-80,on:false,t0:300+j*260,a:(j*1.7)%1-.5};
+  b.e=sprite(t,s);b.e.onclick=()=>{if(CUR!==t)bring(t,true)};b.e.style.transform='translate(-200px,-200px)';pile.appendChild(b.e);PB.push(b)})}
+let p0=performance.now();buildPile();
 function W(){return pile.clientWidth}function H(){return pile.clientHeight}
 function heapSync(){for(const b of PB){const away=b.t===CUR;b.e.style.opacity=away?'0':'1';b.e.style.pointerEvents=away?'none':'auto';if(away)b.on=false;else if(!b.on&&b.done){b.on=true;b.x=b.px=W()/2+rnd(-12,12);b.y=b.py=-b.r}}}
-let p0=performance.now();
 function heap(now){const w=W(),h=H(),g=.5;
   for(const b of PB){if(!b.on&&!b.done&&now-p0>b.t0&&b.t!==CUR){b.on=b.done=true;b.x=b.px=w/2+((PB.indexOf(b)%2?1:-1)*(4+PB.indexOf(b)*5));b.y=b.py=-b.r}}
   for(let n=0;n<2;n++){for(const b of PB){if(!b.on)continue;const vx=(b.x-b.px)*.98,vy=(b.y-b.py)*.98+g/2;b.px=b.x;b.py=b.y;b.x+=vx;b.y+=vy;b.a+=vx/b.r*.5}
@@ -180,8 +182,17 @@ function heap(now){const w=W(),h=H(),g=.5;
       for(const b of PB){if(!b.on)continue;if(b.y>h-b.r){b.y=h-b.r;b.px=b.x-(b.x-b.px)*.5}if(b.x<b.r)b.x=b.r;if(b.x>w-b.r)b.x=w-b.r}/* floor friction: pieces settle where they land */}}
   for(const b of PB)if(b.done)b.e.style.transform=`translate(${b.x-b.s/2}px,${b.y-b.s/2}px) rotate(${b.a*.5}rad)`;
   requestAnimationFrame(heap)}
-for(const b of PB)b.e.style.transform='translate(-200px,-200px)';
 requestAnimationFrame(heap);
+
+/* ---------- a signed-in person's own tasks (the same account as the lab, /tasks and the planner) replace this browser's ---------- */
+function useList(list,kit,src){MINE=openOf(list);if(!MINE.length)return;KIT=kit||KIT;REAL=true;SRC=src;TASKS=MINE.slice(0,7);labels();buildPile();bring(TASKS[0],true)}
+const loadScript=(src,at={})=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.async=true;e.crossOrigin='anonymous';for(const k in at)e.setAttribute(k,at[k]);e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+(async()=>{try{const cfg=await (await fetch('/api/config')).json();if(!cfg.auth||!cfg.db||!cfg.clerkPublishableKey)return;
+  const pk=cfg.clerkPublishableKey,host=atob(pk.split('_')[2]||'').replace(/\$$/,'');if(!/^[a-z0-9.-]+$/i.test(host))return;
+  if(!window.Clerk){await loadScript('https://'+host+'/npm/@clerk/ui@1/dist/ui.browser.js');await loadScript('https://'+host+'/npm/@clerk/clerk-js@6/dist/clerk.browser.js',{'data-clerk-publishable-key':pk})}
+  const C=window.Clerk;if(!C)return;if(!C.loaded)await C.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});if(!C.user)return;
+  const tk=await C.session?.getToken?.();if(!tk)return;const r=await fetch('/api/planner',{headers:{Authorization:'Bearer '+tk}});if(!r.ok)return;const j=await r.json();
+  useList(j.tasks,j.prefs?.kit,'account')}catch(e){console.info('start account:',e&&e.message)}})();
 
 /* ---------- light / night ---------- */
 const MI={light:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
