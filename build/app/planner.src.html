@@ -24,6 +24,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .mode{display:flex;background:var(--card);border-radius:12px;padding:3px;box-shadow:var(--sh)}
 .mode a{padding:6px 16px;border-radius:9px;font-weight:600;font-size:13px;color:var(--dim);text-decoration:none}
 .mode a.on{background:var(--fg);color:#fff}
+/* the example person standing in (?persona=1): a line under the bar says whose data this is and how to leave; the account chip is put away (nothing is saved) */
+.pstrip{display:none;max-width:1000px;margin:0 auto;padding:2px 16px 10px;font-size:13px;line-height:1.5;color:var(--dim);text-align:center}body.persona:not(.m-home) .pstrip{display:block}.pstrip b{color:var(--fg)}.pstrip a{color:var(--fg);font-weight:600;margin-left:6px;white-space:nowrap}body.persona #tm-acct,body.persona #tm-data{display:none}
+.home .plink{margin-top:18px;font-size:13.5px}.home .plink a{color:var(--fg);font-weight:600}@media (max-width:520px){.mode a{padding:6px 11px}}
 .wrap{display:grid;grid-template-columns:minmax(0,360px) auto;gap:48px;justify-content:center;align-items:start;padding:4px max(16px,env(safe-area-inset-right)) 32px max(16px,env(safe-area-inset-left))}
 .guide{position:sticky;top:12px;display:grid;gap:12px;min-width:0;max-height:calc(100vh - 84px);overflow:auto;padding:2px}
 .eyebrow{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
@@ -290,15 +293,18 @@ html[data-tm-look="chroma"] :is(.pile img,.box img,.row img,img.ico){-webkit-mas
 
 
 
+
 </style>
 </head>
 <body class="m-home">
-<header class="bar"><div class="lead"><a class="homebtn" id="tm-home" href="/" aria-label="홈으로"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>홈</a><a class="brand" href="#">Task Matter</a></div><nav class="mode" aria-label="보기 선택"><a href="#app" id="m-app">앱</a><a href="#demo" id="m-demo">데모</a></nav></header>
+<header class="bar"><div class="lead"><a class="homebtn" id="tm-home" href="/" aria-label="홈으로"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>홈</a><a class="brand" href="#">Task Matter</a></div><nav class="mode" aria-label="보기 선택"><a href="#app" id="m-app">앱</a><a href="#demo" id="m-demo">데모</a><a href="?persona=1#app" id="m-persona" title="예시 사람 서윤의 할 일과 지난 9일의 기록으로 앱을 봐요. 저장되지 않아요.">예시 사람</a></nav></header>
+<div class="pstrip" id="pstrip">예시 사람 <b>서윤</b>의 할 일 20개와 지난 9일의 기록으로 보고 있어요. 여기서 하는 것은 저장되지 않고, 새로 고치면 같은 아침으로 돌아가요. <a href="#app" id="pexit">내 앱으로 돌아가기</a></div>
 <script>/* home button: the lab's home (/) on the lab domain, the lab's address anywhere else */(()=>{const a=document.getElementById('tm-home');if(a&&!/task-matter-psi\.vercel\.app$/.test(location.hostname)&&!location.pathname.startsWith('/planner')&&!location.pathname.startsWith('/tasks'))a.href='https://task-matter-psi.vercel.app/'})()</script>
 <section class="home"><div class="eyebrow">앱</div><h1>할 일에 형태를 입히고, 그 형태로 하루를 보내요</h1>
  <p class="lede">랩에서 모양을 만든 할 일이 하루 보내기의 더미에 올라가요. 하루 보내기에서는 아침에 짧게 기분을 묻고, 낮엔 상자 하나에 한 가지만, 저녁엔 하루를 나란히 봐요.</p>
  <div class="cards"><a class="card" id="tasks-door" href="/tasks"><div class="eyebrow">할 일</div><h2>할 일과 모양</h2><p>모양은 랩에서 만들어요. 만든 할 일이 여기 모이고, 하루 보내기의 더미에 올라가요.</p><div class="go">할 일 보기 →</div></a>
- <a class="card dark" href="#app"><div class="eyebrow">하루 보내기</div><h2>상자에 하나씩</h2><p>아침 체크인, 상자에 하나씩, 저녁 돌아보기. 위의 앱 / 데모 버튼으로 실제 앱과 단계별 안내를 오가요.</p><div class="go">하루 보내기 →</div></a></div></section>
+ <a class="card dark" href="#app"><div class="eyebrow">하루 보내기</div><h2>상자에 하나씩</h2><p>아침 체크인, 상자에 하나씩, 저녁 돌아보기. 위의 앱 / 데모 버튼으로 실제 앱과 단계별 안내를 오가요.</p><div class="go">하루 보내기 →</div></a></div>
+ <p class="lede plink"><a href="?persona=1#app">예시 사람 서윤으로 둘러보기 →</a> 만들어 둔 사람 한 명의 할 일 20개와 9일 치 체크인·수행 기록이 든 앱이에요. 저장되지 않아요.</p></section>
 <div class="wrap">
   <aside class="guide">
     <div class="now" id="now"></div>
@@ -1416,9 +1422,11 @@ function waitClerk(n=0){const C=window.Clerk;if(C&&C.loaded){C.addListener(()=>o
 setTimeout(waitClerk,0);
 function fit(){if(MODE==='home')return;const f=document.getElementById('frame'),p=document.getElementById('phone');const top=f.getBoundingClientRect().top+scrollY,w=innerWidth>880?390:document.querySelector('.wrap').clientWidth-32,h=innerWidth>880?innerHeight-top-28:1e9;const s=Math.min(1,w/390,h/844);p.style.transform=`scale(${s})`;f.style.width=390*s+'px';f.style.height=844*s+'px'}
 let MODE='home';
-function route(){const h=location.hash.slice(1);MODE=h==='app'||h==='demo'?h:'home';document.body.className='m-'+MODE;
- document.getElementById('m-app').classList.toggle('on',MODE==='app');document.getElementById('m-demo').classList.toggle('on',MODE==='demo');
+function route(){const h=location.hash.slice(1);MODE=h==='app'||h==='demo'?h:'home';document.body.className='m-'+MODE+(PERSONA?' persona':'');
+ document.getElementById('m-app').classList.toggle('on',MODE==='app'&&!PERSONA);document.getElementById('m-persona').classList.toggle('on',MODE==='app'&&PERSONA);document.getElementById('m-demo').classList.toggle('on',MODE==='demo');
  useTasks();restart(true);if(MODE==='app'&&SYNC.on&&SYNC.saved)S=revive(SYNC.saved);else if(MODE==='app'&&!SYNC.on&&personaB())S=revive(personaB().state);render();fit()}
+/* leaving the example person is a plain link back to this page without the flag (a reload, so the account is read again) */
+if(PERSONA)for(const [id,h] of [['m-app','#app'],['m-demo','#demo'],['pexit','#app']])document.getElementById(id).href=location.pathname+h;
 {const d=document.getElementById('tasks-door');if(d&&!location.pathname.startsWith('/planner'))d.href=LAB+'/tasks'}
 addEventListener('hashchange',route);addEventListener('resize',fit);route();if(PERSONA)window.__tmPersona={get S(){return S},render,moodText,toEvening,aiW,balanceCtx,TASKS,OWN,shut};/* for looking at the example person's screens from outside (checks, captures) */window.__tmRender=()=>render();window.__ready=true;
 </script>
