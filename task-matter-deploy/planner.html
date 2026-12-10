@@ -319,6 +319,18 @@ html[data-tm-ui="night"] .ag .sq .fx{background-image:linear-gradient(120deg,#5a
 html[data-tm-ui="night"] .ag .sq.set .fx{background:conic-gradient(from 0deg at var(--gx) var(--gy),#8a2c66 0 25%,#16706b 0 50%,#34407a 0 75%,#4b3596 0)}
 @keyframes tmsplit{from{opacity:0;transform:scale(.4);transform-origin:var(--gx) var(--gy)}to{opacity:1;transform:none}}
 .ag .sq .pt{position:absolute;left:var(--gx);top:var(--gy);width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.45),0 4px 10px rgba(0,0,0,.2)}
+
+/* app: the original box screen, restyled. Pop = frosted glass; motivation = glass slider; time = glass bar whose gradient shrinks; verdict = round buttons */
+body.m-app .pop.gp{background:rgba(255,255,255,.55);color:var(--fg);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-radius:26px;padding:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),0 18px 40px -26px #8a6cff;align-self:center}
+html[data-tm-ui="night"] body.m-app .pop.gp{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.pop.gp .gname{font-size:14px;font-weight:650;letter-spacing:-.01em;margin:0 2px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pop.gp .wmot{width:100%}
+.gtime{position:relative;height:54px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.8),inset 0 2px 8px rgba(40,20,90,.08)}
+html[data-tm-ui="night"] .gtime{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.gtime i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(110deg,#ff7bca,#8a6cff 58%,#49cfd0);opacity:.75;transition:width 1s linear;filter:blur(.3px)}
+.gtime b{position:relative;display:grid;place-items:center;height:100%;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.gver{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.gver .wround{width:48px;height:48px}.gver .wround.big{width:60px;height:60px}
 /* ===== look ui: the app's own screens follow the chosen look. matter-core's TMLook (and the one-line script in the head, so the
    first paint is already right) sets html[data-tm-look]. In the "lab" look the page chrome stays as it was; only the places where a blob sits become the lab's
    dark stage (see "lab look" at the end), because the lab's blobs are lit 3D things that go flat on a pale ground.
@@ -404,6 +416,7 @@ html[data-tm-ui]{--sq:linear-gradient(90deg,#ffd6ea,#f7f5fa 50%,#d3f2f0)}
 html[data-tm-ui="night"]{--sq:linear-gradient(90deg,#3a1630,#141419 50%,#0f3332)}
 html[data-tm-ui="night"] .ag .sq:before,html[data-tm-ui="night"] .ag .sq:after{border-color:rgba(255,255,255,.16)}
 /* ===== end look ui ===== */
+
 
 
 
@@ -1224,12 +1237,16 @@ function bankCard(){const p=phase(),cur=S.set,ids=S.order.map(i=>cur[i].id),
  <div class="ids"><span>겹침</span><b>${same}개</b></div>
  <details><summary>내일 ${p==='pm'?'저녁':'아침'}엔 이렇게 물어요</summary><ol>${nxo.map(i=>nx[i]).map(x=>`<li><code>${x.id}</code> ${x.anchor?'★ ':''}${esc(x.q)}</li>`).join('')}</ol></details></div>`}
 function vToday(){if(S.box&&!TASKS.some(t=>t.id===S.box)){clearInterval(tick);S.box=null;S.moment=0}const cur=TASKS.find(t=>t.id===S.box);let pop='';
- if(MODE==='app'){if(cur)return vWork(cur);if(AFTER)return vAfter();if(!PERSONA_Q){if(!homeT){if(SYNC.on)setTimeout(saveNow,0);homeT=setTimeout(()=>location.replace('/start'),SYNC.on?2600:1400)}return vBack()}}
- if(!cur)pop=D()?`<div class="pop idle">아래 더미에서 하나를<br>상자로 끌어다 놓으면<br>바로 시작이에요.</div>`:'';
+ 
+ if(!cur)pop=D()?`<div class="pop idle">아래 더미에서 하나를<br>상자로 끌어다 놓으면<br>바로 시작이에요.</div>`:(MODE==='app'&&boxHint()?`<div class="pop idle hint">시작할 일을 드래그해서 넣으세요</div>`:'');
+ else if(MODE==='app'){const nm=`<div class="gname">${esc(cur.name)}</div>`;
+  if(S.moment===1)pop=`<div class="pop gp">${nm}<div class="wmot" id="wmot" data-h="motiv" role="slider" tabindex="0" aria-label="지금 얼마나 내키는지" aria-valuemin="1" aria-valuemax="5" aria-valuenow="${S.motiv||3}" style="--v:${((S.motiv||3)-1)/4}"><i class="f"></i><b class="th"></b></div>${S.stage>=2?slider(cur):''}</div>`;
+  else if(S.moment===2)pop=`<div class="pop gp">${nm}<div class="gtime"><i id="gtf" style="width:${leftPct()}%"></i><b class="clk">${fmt(left())}</b></div></div>`;
+  else pop=`<div class="pop gp">${nm}<div class="gver" data-h="verdict"><button class="wround" data-a="verdict" data-v="Doing" aria-label="이어서 할래요">${WI.again}</button><button class="wround big" data-a="verdict" data-v="Done" aria-label="다 했어요">${WI.check}</button><button class="wround" data-a="verdict" data-v="Discarded" aria-label="안 할래요">${WI.drop}</button></div></div>`}
  else if(S.moment===1)pop=`<div class="pop"><div class="run"><b class="clk">${fmt(left())}</b>${D()?'남음 · 벌써 시작했어요':''}</div>${S.stage>=2?slider(cur):''}${D()?'<div class="q">동기는 어느 정도?</div>':''}<div class="scale5" data-h="motiv">${[1,2,3,4,5].map(i=>`<button data-a="motiv" data-v="${i}" class="${S.motiv===i?'on':''}">${i}</button>`).join('')}</div></div>`;
  else if(S.moment===2)pop=`<div class="pop"><div class="timer clk">${fmt(left())}</div>${D()?`<div class="meta2">${S.mins??cur.min}분 중 · ${esc(cur.name)}<br>동기 ${S.motiv||'-'} / 5 · 끝나면 상자를 눌러요</div>`:''}</div>`;
  else pop=`<div class="pop"><div class="verdict" data-h="verdict"><button data-a="verdict" data-v="Done">Done</button><button data-a="verdict" data-v="Doing">Doing</button><button data-a="verdict" data-v="Discarded">Discarded</button></div></div>`;
- return `${topbar(`<span class="ic flat">${IC.sun}</span>`,MODE==='app'?(S.box?'':`<button class="ic" data-a="eve" aria-label="하루 마무리">${IC.moon}</button>`):chip(`${S.day}일차 · 단계 ${S.stage}`))}
+ return `${topbar(MODE==='app'?`<a class="ic" href="/start" aria-label="앱 홈">${HOME_IC}</a>`:`<span class="ic flat">${IC.sun}</span>`,MODE==='app'?(S.box?'':`<button class="ic" data-a="eve" aria-label="하루 마무리">${IC.moon}</button>`):chip(`${S.day}일차 · 단계 ${S.stage}`))}
  <div class="top">${S.discOpen?'':`<button class="box ${cur?'full':''}" data-a="clock" data-h="box" aria-label="상자">${cur?tok(cur,84):''}</button>${pop}`}</div>
  <div class="mid">${S.discOpen?disc():''}</div>
  ${S.stage>=3?`<button class="discbtn ${S.stage>=4?'dark':''}" data-a="disc" data-h="discbtn" aria-label="균형 원판"><span></span></button>`:''}
@@ -1238,13 +1255,14 @@ function vToday(){if(S.box&&!TASKS.some(t=>t.id===S.box)){clearInterval(tick);S.
    behind it, the task's own colours blooming around it, and one row of pills for what comes next (how much you want to, finish, verdict).
    Tap the blob to finish early. Only in App mode; the demo keeps the box and the dark pop-up. ---------- */
 const leftPct=()=>{const t=TASKS.find(x=>x.id===S.box);if(!t)return 0;const tot=(S.mins??t.min)*60;return tot?Math.max(0,Math.min(100,left()/tot*100)).toFixed(2):0};
-setInterval(()=>{const r=document.getElementById('wrv');if(r)r.setAttribute('stroke-dasharray',`${leftPct()} 100`)},1000);
+setInterval(()=>{const r=document.getElementById('wrv');if(r)r.setAttribute('stroke-dasharray',`${leftPct()} 100`);const g=document.getElementById('gtf');if(g)g.style.width=leftPct()+'%'},1000);
 /* how much you want to: one glass slider, its gradient filling as you drag; letting go keeps the value (1 to 5, one decimal) */
 function bindMot(el){const set=e=>{const r=el.getBoundingClientRect(),v=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));el.style.setProperty('--v',v);el.setAttribute('aria-valuenow',(1+v*4).toFixed(1));return v};
  let on=false;el.addEventListener('pointerdown',e=>{on=true;el.setPointerCapture(e.pointerId);el.classList.add('on');set(e)});
  el.addEventListener('pointermove',e=>{if(on)set(e)});
  const up=e=>{if(!on)return;on=false;const v=set(e);S.motiv=Math.round((1+v*4)*10)/10;S.moment=2;render()};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',()=>{on=false});
  el.addEventListener('keydown',e=>{if(e.key==='Enter'){const v=+getComputedStyle(el).getPropertyValue('--v')||.5;S.motiv=Math.round((1+v*4)*10)/10;S.moment=2;render()}})}
+let BOXH=-1;function boxHint(){try{if(BOXH<0){BOXH=+localStorage.getItem('tm-box-hint')||0;if(BOXH<3)localStorage.setItem('tm-box-hint',BOXH+1)}}catch(_){BOXH=9}return BOXH<3}
 let AFTER=null,homeT=0;const PERSONA_Q=/[?&]persona=/.test(location.search);   // the verdict just given, for the screen after it: {name,v,c:[hex,hex2]}
 function colsOf(t){const i=t.icon||{},a=i.hex||hsl(hueOf(t)),b=i.hex2&&i.hex2!==a?i.hex2:a;return [a,b]}
 const HOME_IC='<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -1374,7 +1392,7 @@ function restart(silent){clearInterval(tick);S=fresh();cur=0;if(!silent)render()
 /* ---------- actions ---------- */
 let tick=0;
 // Snap = start: the clock runs the moment the task lands in the box; motivation is asked beside the running clock.
-function snap(id){S.box=id;S.moment=1;S.motiv=0;S.mins=null;startClock()}
+function snap(id){BOXH=9;try{localStorage.setItem('tm-box-hint',9)}catch(_){}S.box=id;S.moment=1;S.motiv=0;S.mins=null;startClock()}
 function left(){const t=TASKS.find(x=>x.id===S.box);return t?Math.max(0,(S.mins??t.min)*60-(S.el||0)):0}
 /* the clock keeps to the wall time since the start (S.t0), so it does not fall behind while this page sleeps; the round device counts from the same moment */
 function startClock(){S.el=0;S.t0=Date.now();runClock()}

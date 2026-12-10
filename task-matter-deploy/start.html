@@ -7,8 +7,9 @@
 <title>Task Matter · 오늘</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
 <style>
-/* The app's one home (Hesse 2026-12-10): laid out like the round device's home (big time behind the next task's blob,
-   today's pile heaped below), dressed in the gradient look's UI: paper, white pills, and a bloom whose colours come from
+/* The app's home (Hesse 2026-12-10): laid out like the round device's home (big time behind the not-yet-a-task blob),
+   and below it the empty embossed box. No pile here (Hesse 13:13 KST): tasks are started on the day screen, where a task from
+   the pile goes into that box (/planner#app, the original flow, restyled). Dressed in the gradient look's UI: paper, white pills, and a bloom whose colours come from
    the blob in the middle, so the page and the blob always agree. Light first; night is the same page on black.
    Every blob is drawn live by the lab renderer (matter-core.js). The renderer's canvas is opaque, so its ground is the
    page's own ground and a blend lets the page through (multiply on paper, lighten on black): nothing is cut out. */
@@ -43,7 +44,15 @@ html[data-mode="night"] .mood{box-shadow:inset 0 0 0 1px var(--line)}
 .ring{position:absolute;left:50%;top:50%;width:min(82vw,360px);aspect-ratio:1;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none;overflow:visible}
 .ring circle{fill:none;stroke-width:1.6}.ring .rt{stroke:var(--line)}
 .ring .rv{stroke:url(#rg);stroke-width:3;stroke-linecap:round;transition:stroke-dasharray 1.2s ease}
+/* the box: the same pressed-in (embossed) box the day screen starts tasks in, empty here; tap it to go there */
+.tray{display:block;position:relative;width:112px;height:112px;border-radius:28px;margin:auto auto max(46px,9vh);flex:none;background:#fff;
+ box-shadow:inset 7px 9px 20px rgba(138,108,255,.2),inset -7px -7px 16px rgba(255,123,202,.12),0 1px 0 #fff;-webkit-tap-highlight-color:transparent;transition:transform .2s}
+.tray i{position:absolute;inset:26px;border-radius:50%;background:radial-gradient(circle,var(--c1),transparent 70%);opacity:.18;filter:blur(8px)}
+.tray:active{transform:scale(.96)}
+html[data-mode="night"] .tray{background:#121217;box-shadow:inset 7px 9px 20px rgba(0,0,0,.7),inset -6px -6px 14px rgba(138,108,255,.12),0 1px 0 rgba(255,255,255,.05)}
+html[data-mode="night"] .tray i{opacity:.3}
 .island{display:none}
+.app{min-height:100svh}
 /* the centre: big time lying behind the blob */
 .mid{position:relative;height:min(80vw,370px);margin-top:4px}
 .clock{position:absolute;left:50%;top:50%;transform:translate(-50%,-54%);font-size:min(30vw,138px);font-weight:200;letter-spacing:-.06em;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums;
@@ -107,18 +116,11 @@ html[data-mode="night"] .shd{background:radial-gradient(closest-side,color-mix(i
     <div class="halo" aria-hidden="true"></div>
     <svg class="ring" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--c1)"/><stop offset=".6" stop-color="var(--c2)"/><stop offset="1" stop-color="var(--c3)"/></linearGradient></defs>
       <circle cx="100" cy="100" r="92" class="rt"/><circle cx="100" cy="100" r="92" class="rv" id="rv" pathLength="100" stroke-dasharray="0 100"/></svg>
-    <div class="blob" id="blob" role="button" tabindex="0" aria-label="이 할 일 시작하기">
+    <div class="blob" id="blob" role="button" tabindex="0" aria-label="오늘 상자 열기">
       <canvas id="c0" width="512" height="512"></canvas><canvas id="c1" width="512" height="512"></canvas>
     </div>
   </div>
-  <div class="under">
-    <div class="k" id="dk" hidden></div>
-    <div class="t" id="dt" aria-live="polite">&nbsp;</div>
-    <a class="go" id="go" href="/planner#app" aria-disabled="true" aria-label="시작하기"></a>
-  </div>
-  <div class="pile"><div class="lab" id="pl" hidden></div><div class="bowl" id="pile"></div><div class="floor"></div></div>
-  <p class="note" id="note" hidden></p>
-  <p class="hint" id="hint" hidden>시작할 일을 끌어서 가운데에 놓으세요</p>
+  <a class="tray" id="tray" href="/planner#app" aria-label="오늘 상자 열기"><i></i></a>
 </main></div>
 <script src="/matter-core.js"></script>
 <script>
@@ -129,22 +131,6 @@ const FR=matchMedia('(pointer:fine),(min-width:881px)');
 const fitDev=()=>{$('dev').style.setProperty('--s',FR.matches?Math.min(1,(innerHeight-48)/844,(innerWidth-48)/390).toFixed(3):'1')};fitDev();addEventListener('resize',fitDev);
 const STILL=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const night=()=>root.dataset.mode==='night';
-/* ---------- today's tasks: the ones /tasks keeps in this browser; examples only when there are none ---------- */
-const SAMPLE=[
- {id:'s1',name:'논문 3장 초안',mins:90,shape:'peanut',pa:.55,pb:.6,hex:'#3D5BD9',hex2:'#8A5CF0',surf:'pearl',mind:{w:3,a:2,t:1,u:3,o:2}},
- {id:'s2',name:'포트폴리오 사진 고르기',mins:45,shape:'flower',pa:.5,pb:.6,hex:'#E0457B',hex2:'#EE9FBB',surf:'jelly',mind:{w:1,a:3,t:1,u:2,o:3}},
- {id:'s3',name:'사이드 앱 버그 하나',mins:30,shape:'knot',pa:.45,pb:.5,hex:'#2BB3E0',surf:'cobalt',mind:{w:2,a:2,t:1,u:2,o:2}},
- {id:'s4',name:'주간 회고 쓰기',mins:25,shape:'capsule',pa:.45,pb:.6,hex:'#F08A24',hex2:'#F2C230',surf:'ceramic',mind:{w:2,a:2,t:1,u:2,o:3}},
- {id:'s5',name:'이메일 답장 3개',mins:20,shape:'ring',pa:.5,pb:.5,hex:'#93D3EA',surf:'plastic',mind:{w:1,a:1,t:1,u:3,o:3}},
- {id:'s6',name:'빨래 개기',mins:15,shape:'box',pa:.5,pb:.9,hex:'#2FC49E',surf:'velvet',mind:{w:1,a:1,t:0,u:1,o:3}}];
-const store=(()=>{try{return JSON.parse(localStorage.getItem('tm-guest-tasks')||'null')||{}}catch(_){return {}}})();
-const openOf=l=>(Array.isArray(l)?l:[]).filter(t=>t&&t.name&&t.shape&&(!t.status||t.status==='open'));
-let MINE=openOf(store.tasks),KIT=store.kit||'gloss',REAL=MINE.length>0,TASKS=(REAL?MINE:SAMPLE).slice(0,7),SRC=REAL?'guest':'sample';
-const minsOf=t=>Math.max(5,+t.mins||25),shapeOf=o=>TMBlob.of?TMBlob.of(o,KIT,true):TMBlob.fromTask(o,KIT,true);/* the same values and path as the lab and the app pages (live: the lab's own detail, not the simplified icon) */
-const hm=m=>{const h=Math.floor(m/60),r=Math.round(m%60);return h?(r?`${h}시간 ${r}분`:`${h}시간`):`${r}분`};
-function labels(){$('pl').textContent=`오늘 ${TASKS.length}개 · ${hm(TASKS.reduce((a,t)=>a+minsOf(t),0))}`;
- $('note').textContent=SRC==='account'?'내 계정의 할 일이에요':SRC==='guest'?'이 브라우저에 있는 오늘 할 일이에요':'예시 할 일이에요 · 할 일을 만들면 여기에 오늘 것이 나와요'}
-labels();
 /* ---------- date, clock ---------- */
 const tick=()=>{const d=new Date();$('date').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}`;$('clock').textContent=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 tick();setInterval(tick,15000);
@@ -188,87 +174,21 @@ function frame(now){if(L[0].R){
   F.R.setTime(now/1000);F.R.render();if(f<1){B.R.setTime(now/1000);B.R.render()}}
   requestAnimationFrame(frame)}
 function rest(){const F=L[front];F.R.quality=64;paint(F,to.axes,to.appearance,to.yaw+yaw,to.pitch,to.roll);F.R.render()}
-/* bring a task to the middle: its colours fill the page, its name and minutes show, and 시작하기 takes it */
-const PLAY='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>',
- PLUS='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
-let nameT=0;
-function bring(t,quick){CUR=t;document.querySelector('.mid').classList.remove('und');tint(t);$('dk').textContent=`${minsOf(t)}분`;
-  const dt=$('dt');dt.textContent=t.name;dt.classList.add('on');clearTimeout(nameT);nameT=setTimeout(()=>dt.classList.remove('on'),2600);
-  $('rv').setAttribute('stroke-dasharray',`${Math.min(100,minsOf(t)/120*100).toFixed(1)} 100`);
-  const go=$('go');go.href=REAL?`/planner?take=${encodeURIComponent(t.id)}#app`:'/tasks';go.innerHTML=REAL?PLAY:PLUS;go.setAttribute('aria-label',REAL?`${t.name} 시작하기 · ${minsOf(t)}분`:'할 일 만들기');go.setAttribute('aria-disabled','false');
-  if(!L[0].R)return;L.forEach(l=>l.R.quality=40);mode='settle';FADE=1100;startSeg(shapeOf(t),performance.now(),quick?1300:2000);heapSync()}
 /* not a task yet: the very blob the round device shows on its home (same renderer, its own morph: a clear round body that keeps
    changing between soft outlines), until a piece is lifted out of the pile into the middle */
 const MORPH={axes:{prim:0,angularity:0,regularity:1,entanglement:0,porosity:0,texture:0,weight:0,cohesion:.5,pull:.6,tension:0,urgency:.25,fold:0,flip:0,twist:0,bend:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:0},
  appearance:{look:'lab',material:'glass',pattern:'gradient',palette:'material',color:'#9d8cff',color2:'#ff9ecb',core:'smoke',see:null,gel:0,soak:0,film:0,mix:null,morph:1},yaw:.3,pitch:.12,roll:0};
 if(L[0].R){cur=MORPH;from=to=cur;L[0].R.quality=48;paint(L[0],cur.axes,cur.appearance,cur.yaw,cur.pitch,cur.roll);L[0].R.setTime(0);L[0].R.render();L[1].cv.style.opacity=0;L[0].cv.style.opacity=1;seg0=performance.now();SEG=1;FADE=1;requestAnimationFrame(frame)}
 tint({hex:'#9d8cff',hex2:'#ff9ecb'});document.querySelector('.mid').classList.add('und');
-$('blob').onpointerenter=()=>{if(CUR){$('dt').classList.add('on');clearTimeout(nameT);nameT=setTimeout(()=>$('dt').classList.remove('on'),2200)}};
-$('blob').onclick=()=>{if(CUR&&$('go').getAttribute('aria-disabled')==='false')location.href=$('go').href};
+$('blob').onclick=()=>{location.href='/planner#app'};
 $('blob').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('blob').click()}};
-
-/* ---------- the pile: every other task, dropped and heaped; still (nothing beats unless it is under way) ---------- */
-const pile=$('pile'),PB=[];
-function sprite(t,s){const e=document.createElement('div');e.className='sp';e.style.width=e.style.height=s+'px';e.setAttribute('role','button');e.setAttribute('aria-label',t.name);
-  const c=document.createElement('canvas'),px=Math.round(s*Math.min(2,devicePixelRatio||1));c.width=c.height=px;e.appendChild(c);
-  try{const R=new MatterRenderer(c,{onError:()=>{}});R.quality=64;R.setSize(px,px,1);R.camera.position.z=4.6;R.setMotion(false);const P=REAL?shapeOf(t):soft(shapeOf(t));R.setAxes(P.axes);R.setAppearance(look(P.appearance));ground(R);R.setRotation(P.yaw,P.pitch,P.roll);R.setTime(0);R.render();e._R=R;e._P=P}
-  catch(_){e.style.cssText+=`;border-radius:50%;background:radial-gradient(circle at 35% 30%,${t.hex2||t.hex},${t.hex})`}
-  return e}
-function relight(){for(const b of PB)if(b.e._R){const R=b.e._R;R.setAppearance(look(b.e._P.appearance));ground(R);R.render()}}
-function buildPile(){for(const b of PB){const R=b.e._R;if(R){try{R.destroy();R.renderer.forceContextLoss()}catch(_){}}b.e.remove();b.sh&&b.sh.remove()}PB.length=0;p0=performance.now();
- TASKS.forEach((t,j)=>{const s=Math.round(62+Math.min(1,minsOf(t)/90)*34),b={t,s,r:s*.31,x:0,y:-80,px:0,py:-80,on:false,t0:300+j*260,a:(j*1.7)%1-.5};
-  b.e=sprite(t,s);b.e.onclick=()=>{if(b.dragged){b.dragged=false;return}if(CUR!==t)bring(t,true)};grab(b);b.e.style.transform='translate(-200px,-200px)';b.e.style.visibility='hidden';
-  b.sh=document.createElement('i');b.sh.className='shd';b.sh.style.setProperty('--g',t.hex||'#8a6cff');b.sh.style.width=Math.round(s*.78)+'px';pile.insertBefore(b.sh,pile.firstChild);
-  b.ra=0;b.sq=0;pile.appendChild(b.e);PB.push(b)})}
-/* drag a piece up out of the pile and let go over the middle: it becomes the one in the middle; let go low and it falls back */
-function grab(b){const e=b.e;let d=null;
- e.addEventListener('pointerdown',ev=>{jostle(b);d={x0:ev.clientX,y0:ev.clientY,moved:false};e.setPointerCapture(ev.pointerId)});
- e.addEventListener('pointermove',ev=>{if(!d)return;if(!d.moved&&Math.hypot(ev.clientX-d.x0,ev.clientY-d.y0)<6)return;d.moved=true;b.on=false;b.done=true;e.classList.add('held');
-  const r=pile.getBoundingClientRect(),k=r.width/pile.offsetWidth||1;b.x=b.px=(ev.clientX-r.left)/k;b.y=b.py=(ev.clientY-r.top)/k;e.style.opacity='1'});
- const up=ev=>{if(!d)return;const moved=d.moved;d=null;e.classList.remove('held');if(!moved)return;b.dragged=true;setTimeout(()=>b.dragged=false,350);
-  if(ev.clientY<pile.getBoundingClientRect().top){b.on=true;bring(b.t,true);hintDone()}else b.on=true};
- e.addEventListener('pointerup',up);e.addEventListener('pointercancel',up)}
-/* a press nudges whatever touches the piece, so the heap answers before the piece lifts out */
-function jostle(b){for(const o of PB){if(o===b||!o.on)continue;const dx=o.x-b.x,dy=o.y-b.y,d=Math.hypot(dx,dy);if(d<(b.r+o.r)*1.5){const k=2.2*(1-d/((b.r+o.r)*1.5));o.px-=dx/d*k;o.py-=dy/d*k+k*.8}}}
-let p0=performance.now();buildPile();
-function W(){return pile.clientWidth}function H(){return pile.clientHeight}
-function heapSync(){for(const b of PB){const away=b.t===CUR;b.e.style.opacity=away?'0':'1';b.e.style.pointerEvents=away?'none':'auto';if(away)b.on=false;else if(!b.on&&b.done){b.on=true;b.x=b.px=W()/2+rnd(-12,12);b.y=b.py=-b.r}}}
-function heap(now){const w=W(),h=H(),g=.5;
-  for(const b of PB){if(!b.on&&!b.done&&now-p0>b.t0&&b.t!==CUR){b.on=b.done=true;b.x=b.px=w/2+((PB.indexOf(b)%2?1:-1)*(4+PB.indexOf(b)*5));b.y=b.py=-b.r}}
-  for(let n=0;n<2;n++){for(const b of PB){if(!b.on)continue;const vx=Math.max(-9,Math.min(9,(b.x-b.px)*.98)),vy=Math.max(-6,Math.min(14,(b.y-b.py)*.98+g/2));/* capped: a deep overlap on landing must not fling a piece away */b.vy0=vy;b.px=b.x;b.py=b.y;b.x+=vx;b.y+=vy;b.a+=vx/b.r*.5}
-    for(let it=0;it<4;it++){for(let i=0;i<PB.length;i++)for(let j=i+1;j<PB.length;j++){const a=PB[i],c=PB[j];if(!a.on||!c.on)continue;const dx=c.x-a.x,dy=c.y-a.y,d=Math.hypot(dx,dy)||1,m=a.r+c.r;if(d<m){const o=(m-d)/2,ux=dx/d,uy=dy/d;a.x-=ux*o;a.y-=uy*o;c.x+=ux*o;c.y+=uy*o}}
-      for(const b of PB){if(!b.on)continue;const u=(b.x-w/2)/(w/2),fy=h-b.r-u*u*52;if(b.y>fy){b.y=fy;b.px=b.x-(b.x-b.px)*.5+u*.9}if(b.x<b.r)b.x=b.r;if(b.x>w-b.r)b.x=w-b.r}/* floor friction: pieces settle where they land */}}
-  /* a hard stop squashes a piece for a moment (it has weight); the 2D picture is never spun: the blob turns in 3D instead */
-  for(const b of PB){if(!b.on)continue;const v=b.y-b.py;if(b.vy0>2.2&&v<.6)b.sq=Math.min(1,b.sq+b.vy0/9);b.sq*=.86}
-  const due=PB.filter(b=>b.done&&b.e._R&&Math.abs(b.a-b.ra)>.035).sort((p,q)=>Math.abs(q.a-q.ra)-Math.abs(p.a-p.ra)).slice(0,2);
-  for(const b of due){const R=b.e._R,P=b.e._P;b.ra=b.a;R.setRotation(P.yaw+b.a*.55,P.pitch+Math.sin(b.a)*.25,P.roll-b.a*.8);R.render()}
-  for(const b of PB){if(!b.done)continue;b.e.style.visibility='';const q=b.sq*.09;
-    b.e.style.transform=`translate(${b.x-b.s/2}px,${b.y-b.s/2}px) scale(${1+q},${1-q})`;b.e.style.transformOrigin='50% 82%';
-    /* contact: a soft shadow on paper (a glow of the blob's colour at night) right under it, stronger the nearer the floor */
-    const u2=((b.x-w/2)/(w/2))**2,fl=Math.max(0,1-(h-u2*52-b.y-b.r)/(b.r*3)),vis=b.e.style.opacity!=='0';
-    b.sh.style.transform=`translate(${b.x-b.s*.39}px,${b.y+b.r*.86}px) scale(${1+q*1.5},1)`;b.sh.style.opacity=vis?(.35+.65*fl).toFixed(2):'0'}
-  requestAnimationFrame(heap)}
-requestAnimationFrame(heap);
-/* the hint shows on the first three visits, until a piece has been dragged up once */
-function hintDone(){try{localStorage.setItem('tm-start-hint','9')}catch(_){}const h=$('hint');h.classList.remove('on')}
-{let n=0;try{n=+(localStorage.getItem('tm-start-hint')||0)}catch(_){}if(n<3){try{localStorage.setItem('tm-start-hint',String(n+1))}catch(_){}const h=$('hint');h.hidden=false;setTimeout(()=>h.classList.add('on'),3200);setTimeout(()=>h.classList.remove('on'),11000)}}
-
-/* ---------- a signed-in person's own tasks (the same account as the lab, /tasks and the planner) replace this browser's ---------- */
-function useList(list,kit,src){MINE=openOf(list);if(!MINE.length)return;KIT=kit||KIT;REAL=true;SRC=src;TASKS=MINE.slice(0,7);labels();buildPile()}
-const loadScript=(src,at={})=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.async=true;e.crossOrigin='anonymous';for(const k in at)e.setAttribute(k,at[k]);e.onload=ok;e.onerror=no;document.head.appendChild(e)});
-(async()=>{try{const cfg=await (await fetch('/api/config')).json();if(!cfg.auth||!cfg.db||!cfg.clerkPublishableKey)return;
-  const pk=cfg.clerkPublishableKey,host=atob(pk.split('_')[2]||'').replace(/\$$/,'');if(!/^[a-z0-9.-]+$/i.test(host))return;
-  if(!window.Clerk){await loadScript('https://'+host+'/npm/@clerk/ui@1/dist/ui.browser.js');await loadScript('https://'+host+'/npm/@clerk/clerk-js@6/dist/clerk.browser.js',{'data-clerk-publishable-key':pk})}
-  const C=window.Clerk;if(!C)return;if(!C.loaded)await C.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});if(!C.user)return;
-  const tk=await C.session?.getToken?.();if(!tk)return;const r=await fetch('/api/planner',{headers:{Authorization:'Bearer '+tk}});if(!r.ok)return;const j=await r.json();
-  useList(j.tasks,j.prefs?.kit,'account')}catch(e){console.info('start account:',e&&e.message)}})();
 
 /* ---------- light / night ---------- */
 const MI={light:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
  night:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'};
 const setIcon=()=>{$('mode').innerHTML=MI[night()?'night':'light'];document.querySelector('meta[name=theme-color]').content=night()?'#000000':'#f2f2f4'};setIcon();
 $('mode').onclick=()=>{root.dataset.mode=night()?'light':'night';try{localStorage.setItem('tm-app-mode',root.dataset.mode)}catch(_){}setIcon();
-  if(L[0].R){L.forEach(l=>{ground(l.R)});if(mode==='rest')rest()}relight()};
+  if(L[0].R){L.forEach(l=>{ground(l.R)});if(mode==='rest')rest()}};
 })();
 </script>
 </body>
