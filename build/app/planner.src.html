@@ -287,6 +287,8 @@ html[data-tm-look="chroma"] :is(.pile img,.box img,.row img,img.ico){-webkit-mas
 
 
 
+
+
 </style>
 </head>
 <body class="m-home">
@@ -1328,7 +1330,12 @@ const SYNC={on:false,keepText:false,saved:null,uid:null,hold:false,tasks:[],kit:
 function guestTasks(){try{const g=JSON.parse(localStorage.getItem('tm-guest-tasks')||'null');if(!g||!Array.isArray(g.tasks))return [];
  if(g.kit)SYNC.kit=g.kit;if(g.pal)SYNC.pal=g.pal;return g.tasks.filter(t=>t&&t.id&&t.name&&t.shape)}catch(_){return []}}
 const asPlanner=t=>({id:'m_'+t.id,name:t.name,axis:t.axis,min:t.mins,burden:(t.mind?.w??2)/4,icon:t});
-function useTasks(){const own=MODE!=='app'?[]:SYNC.on?SYNC.tasks:guestTasks(),mine=own.length?own.map(asPlanner):null;TASKS.splice(0,TASKS.length,...(mine||FIXTURES))}
+/* /planner?persona=1#app, signed out: the example person (TMBlob.persona in matter-core) stands in as if it were this person's
+   account, with its tasks and the nine days it lived (check-ins, starts, the stage reached). Nothing is saved anywhere; a reload
+   starts the same morning again. For showing the app with a history behind it. */
+const PERSONA=new URLSearchParams(location.search).has('persona');let PB=null;
+const personaB=()=>PB||(PB=(PERSONA&&window.TMBlob?.persona?.behaviour?.())||null);
+function useTasks(){const own=MODE!=='app'?[]:SYNC.on?SYNC.tasks:personaB()?personaB().tasks:guestTasks(),mine=own.length?own.map(asPlanner):null;TASKS.splice(0,TASKS.length,...(mine||FIXTURES))}
 const TRANSIENT=['draft','pending','toast','sheet','el'];
 async function papi(method,body,q=''){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}if(!tk)return null;
  try{const r=await fetch(PAPI+q,{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}
@@ -1385,9 +1392,9 @@ function fit(){if(MODE==='home')return;const f=document.getElementById('frame'),
 let MODE='home';
 function route(){const h=location.hash.slice(1);MODE=h==='app'||h==='demo'?h:'home';document.body.className='m-'+MODE;
  document.getElementById('m-app').classList.toggle('on',MODE==='app');document.getElementById('m-demo').classList.toggle('on',MODE==='demo');
- useTasks();restart(true);if(MODE==='app'&&SYNC.on&&SYNC.saved)S=revive(SYNC.saved);render();fit()}
+ useTasks();restart(true);if(MODE==='app'&&SYNC.on&&SYNC.saved)S=revive(SYNC.saved);else if(MODE==='app'&&!SYNC.on&&personaB())S=revive(personaB().state);render();fit()}
 {const d=document.getElementById('tasks-door');if(d&&!location.pathname.startsWith('/planner'))d.href=LAB+'/tasks'}
-addEventListener('hashchange',route);addEventListener('resize',fit);route();window.__tmRender=()=>render();window.__ready=true;
+addEventListener('hashchange',route);addEventListener('resize',fit);route();if(PERSONA)window.__tmPersona={get S(){return S},render,moodText,toEvening,aiW,balanceCtx,TASKS,OWN,shut};/* for looking at the example person's screens from outside (checks, captures) */window.__tmRender=()=>render();window.__ready=true;
 </script>
 <!-- Task Matter lab kit: own chunks by task type + shared account (hooks: tok, axis icon, window.__tmRender) -->
 <script src="/planner-kit.js" defer></script>
