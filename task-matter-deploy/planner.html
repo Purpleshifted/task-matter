@@ -287,6 +287,7 @@ html[data-tm-look="chroma"] :is(.pile img,.box img,.row img,img.ico){-webkit-mas
 
 
 
+
 </style>
 </head>
 <body class="m-home">
@@ -1385,7 +1386,11 @@ function fit(){if(MODE==='home')return;const f=document.getElementById('frame'),
 let MODE='home';
 function route(){const h=location.hash.slice(1);MODE=h==='app'||h==='demo'?h:'home';document.body.className='m-'+MODE;
  document.getElementById('m-app').classList.toggle('on',MODE==='app');document.getElementById('m-demo').classList.toggle('on',MODE==='demo');
- useTasks();restart(true);if(MODE==='app'&&SYNC.on&&SYNC.saved)S=revive(SYNC.saved);render();fit()}
+ useTasks();restart(true);if(MODE==='app'&&SYNC.on&&SYNC.saved)S=revive(SYNC.saved);
+ /* from the app home (/start): ?take=<task id> goes straight into the box; the check-in stays a chip there, so it is skipped here */
+ const tk=new URLSearchParams(location.search).get('take');if(MODE==='app'&&tk){const t=TASKS.find(x=>x.id==='m_'+tk||x.id===tk);if(t){S.skipped=true;S.screen='today';snap(t.id)}history.replaceState(null,'',location.pathname+location.hash)}
+ {const hb=document.getElementById('tm-home');if(hb)hb.href=MODE==='app'?'/start':'/'}
+ render();fit()}
 {const d=document.getElementById('tasks-door');if(d&&!location.pathname.startsWith('/planner'))d.href=LAB+'/tasks'}
 addEventListener('hashchange',route);addEventListener('resize',fit);route();window.__tmRender=()=>render();window.__ready=true;
 </script>
