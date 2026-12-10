@@ -56,11 +56,14 @@ html[data-mode="night"] .halo{background:radial-gradient(closest-side,#000000e6 
 /* today's pile, heaped at the bottom; tap one to bring it to the middle */
 .pile{position:relative;flex:1;min-height:150px;max-height:230px;margin-top:14px}
 /* a narrow bowl, so the pieces heap instead of lining up */
-.pile .bowl{position:absolute;left:0;right:0;margin:0 auto;bottom:0;top:22px;width:min(100%,290px)}/* no transform: it would make the bowl its own blend group */
-.pile .floor{position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--line)}
+.pile .bowl{position:absolute;left:0;right:0;margin:0 auto;bottom:0;top:22px;width:min(100%,230px)}/* no transform: it would make the bowl its own blend group */
+.pile .floor{position:absolute;left:0;right:0;margin:0 auto;width:min(100%,250px);bottom:-1px;height:54px;border-bottom:1px solid var(--line);border-radius:0 0 50% 50%/0 0 100% 100%}/* the bowl the pieces heap in */
 .pile .lab{position:absolute;left:0;top:0;font-size:12px;color:var(--mute)}
 .sp{position:absolute;left:0;top:0;cursor:pointer;-webkit-tap-highlight-color:transparent;mix-blend-mode:var(--bl)}
 .sp canvas{display:block;width:100%;height:100%}
+.shd{position:absolute;left:0;top:0;height:18px;opacity:0;border-radius:50%;pointer-events:none;transition:opacity .25s;
+ background:radial-gradient(closest-side,#1c1a2459,#1c1a2422 55%,#1c1a2400);mix-blend-mode:multiply;filter:blur(2px)}
+html[data-mode="night"] .shd{background:radial-gradient(closest-side,color-mix(in oklab,var(--g),#000 20%) 0,#0000 100%);mix-blend-mode:lighten;filter:blur(6px);height:22px}
 .note{font-size:11.5px;color:var(--mute);text-align:center;margin:12px 0 0;opacity:.8}
 [hidden]{display:none!important}
 </style>
@@ -104,7 +107,7 @@ const SAMPLE=[
 const store=(()=>{try{return JSON.parse(localStorage.getItem('tm-guest-tasks')||'null')||{}}catch(_){return {}}})();
 const openOf=l=>(Array.isArray(l)?l:[]).filter(t=>t&&t.name&&t.shape&&(!t.status||t.status==='open'));
 let MINE=openOf(store.tasks),KIT=store.kit||'gloss',REAL=MINE.length>0,TASKS=(REAL?MINE:SAMPLE).slice(0,7),SRC=REAL?'guest':'sample';
-const minsOf=t=>Math.max(5,+t.mins||25),shapeOf=o=>TMBlob.of?TMBlob.of(o,KIT):TMBlob.fromTask(o,KIT);
+const minsOf=t=>Math.max(5,+t.mins||25),shapeOf=o=>TMBlob.of?TMBlob.of(o,KIT,true):TMBlob.fromTask(o,KIT,true);/* the same values and path as the lab and the app pages (live: the lab's own detail, not the simplified icon) */
 const hm=m=>{const h=Math.floor(m/60),r=Math.round(m%60);return h?(r?`${h}시간 ${r}분`:`${h}시간`):`${r}분`};
 function labels(){$('pl').textContent=`오늘 ${TASKS.length}개 · ${hm(TASKS.reduce((a,t)=>a+minsOf(t),0))}`;
  $('note').textContent=SRC==='account'?'내 계정의 할 일이에요':SRC==='guest'?'이 브라우저에 있는 오늘 할 일이에요':'예시 할 일이에요 · 할 일을 만들면 여기에 오늘 것이 나와요'}
@@ -165,22 +168,34 @@ $('blob').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('b
 const pile=$('pile'),PB=[];
 function sprite(t,s){const e=document.createElement('div');e.className='sp';e.style.width=e.style.height=s+'px';e.setAttribute('role','button');e.setAttribute('aria-label',t.name);
   const c=document.createElement('canvas'),px=Math.round(s*Math.min(2,devicePixelRatio||1));c.width=c.height=px;e.appendChild(c);
-  try{const R=new MatterRenderer(c,{onError:()=>{}});R.quality=40;R.setSize(px,px,1);R.camera.position.z=4.6;R.setMotion(false);const P=soft(shapeOf(t));R.setAxes(P.axes);R.setAppearance(look(P.appearance));ground(R);R.setRotation(P.yaw,P.pitch,P.roll);R.setTime(0);R.render();e._R=R;e._P=P}
+  try{const R=new MatterRenderer(c,{onError:()=>{}});R.quality=64;R.setSize(px,px,1);R.camera.position.z=4.6;R.setMotion(false);const P=REAL?shapeOf(t):soft(shapeOf(t));R.setAxes(P.axes);R.setAppearance(look(P.appearance));ground(R);R.setRotation(P.yaw,P.pitch,P.roll);R.setTime(0);R.render();e._R=R;e._P=P}
   catch(_){e.style.cssText+=`;border-radius:50%;background:radial-gradient(circle at 35% 30%,${t.hex2||t.hex},${t.hex})`}
   return e}
 function relight(){for(const b of PB)if(b.e._R){const R=b.e._R;R.setAppearance(look(b.e._P.appearance));ground(R);R.render()}}
-function buildPile(){for(const b of PB){const R=b.e._R;if(R){try{R.destroy();R.renderer.forceContextLoss()}catch(_){}}b.e.remove()}PB.length=0;p0=performance.now();
+function buildPile(){for(const b of PB){const R=b.e._R;if(R){try{R.destroy();R.renderer.forceContextLoss()}catch(_){}}b.e.remove();b.sh&&b.sh.remove()}PB.length=0;p0=performance.now();
  TASKS.forEach((t,j)=>{const s=Math.round(62+Math.min(1,minsOf(t)/90)*34),b={t,s,r:s*.31,x:0,y:-80,px:0,py:-80,on:false,t0:300+j*260,a:(j*1.7)%1-.5};
-  b.e=sprite(t,s);b.e.onclick=()=>{if(CUR!==t)bring(t,true)};b.e.style.transform='translate(-200px,-200px)';pile.appendChild(b.e);PB.push(b)})}
+  b.e=sprite(t,s);b.e.onclick=()=>{if(CUR!==t)bring(t,true)};b.e.onpointerdown=()=>jostle(b);b.e.style.transform='translate(-200px,-200px)';
+  b.sh=document.createElement('i');b.sh.className='shd';b.sh.style.setProperty('--g',t.hex||'#8a6cff');b.sh.style.width=Math.round(s*.78)+'px';pile.insertBefore(b.sh,pile.firstChild);
+  b.ra=0;b.sq=0;pile.appendChild(b.e);PB.push(b)})}
+/* a press nudges whatever touches the piece, so the heap answers before the piece lifts out */
+function jostle(b){for(const o of PB){if(o===b||!o.on)continue;const dx=o.x-b.x,dy=o.y-b.y,d=Math.hypot(dx,dy);if(d<(b.r+o.r)*1.5){const k=2.2*(1-d/((b.r+o.r)*1.5));o.px-=dx/d*k;o.py-=dy/d*k+k*.8}}}
 let p0=performance.now();buildPile();
 function W(){return pile.clientWidth}function H(){return pile.clientHeight}
 function heapSync(){for(const b of PB){const away=b.t===CUR;b.e.style.opacity=away?'0':'1';b.e.style.pointerEvents=away?'none':'auto';if(away)b.on=false;else if(!b.on&&b.done){b.on=true;b.x=b.px=W()/2+rnd(-12,12);b.y=b.py=-b.r}}}
 function heap(now){const w=W(),h=H(),g=.5;
   for(const b of PB){if(!b.on&&!b.done&&now-p0>b.t0&&b.t!==CUR){b.on=b.done=true;b.x=b.px=w/2+((PB.indexOf(b)%2?1:-1)*(4+PB.indexOf(b)*5));b.y=b.py=-b.r}}
-  for(let n=0;n<2;n++){for(const b of PB){if(!b.on)continue;const vx=(b.x-b.px)*.98,vy=(b.y-b.py)*.98+g/2;b.px=b.x;b.py=b.y;b.x+=vx;b.y+=vy;b.a+=vx/b.r*.5}
+  for(let n=0;n<2;n++){for(const b of PB){if(!b.on)continue;const vx=(b.x-b.px)*.98,vy=(b.y-b.py)*.98+g/2;b.vy0=vy;b.px=b.x;b.py=b.y;b.x+=vx;b.y+=vy;b.a+=vx/b.r*.5}
     for(let it=0;it<4;it++){for(let i=0;i<PB.length;i++)for(let j=i+1;j<PB.length;j++){const a=PB[i],c=PB[j];if(!a.on||!c.on)continue;const dx=c.x-a.x,dy=c.y-a.y,d=Math.hypot(dx,dy)||1,m=a.r+c.r;if(d<m){const o=(m-d)/2,ux=dx/d,uy=dy/d;a.x-=ux*o;a.y-=uy*o;c.x+=ux*o;c.y+=uy*o}}
-      for(const b of PB){if(!b.on)continue;if(b.y>h-b.r){b.y=h-b.r;b.px=b.x-(b.x-b.px)*.5}if(b.x<b.r)b.x=b.r;if(b.x>w-b.r)b.x=w-b.r}/* floor friction: pieces settle where they land */}}
-  for(const b of PB)if(b.done)b.e.style.transform=`translate(${b.x-b.s/2}px,${b.y-b.s/2}px) rotate(${b.a*.5}rad)`;
+      for(const b of PB){if(!b.on)continue;const u=(b.x-w/2)/(w/2),fy=h-b.r-u*u*52;if(b.y>fy){b.y=fy;b.px=b.x-(b.x-b.px)*.5+u*.9}if(b.x<b.r)b.x=b.r;if(b.x>w-b.r)b.x=w-b.r}/* floor friction: pieces settle where they land */}}
+  /* a hard stop squashes a piece for a moment (it has weight); the 2D picture is never spun: the blob turns in 3D instead */
+  for(const b of PB){if(!b.on)continue;const v=b.y-b.py;if(b.vy0>2.2&&v<.6)b.sq=Math.min(1,b.sq+b.vy0/9);b.sq*=.86}
+  const due=PB.filter(b=>b.done&&b.e._R&&Math.abs(b.a-b.ra)>.035).sort((p,q)=>Math.abs(q.a-q.ra)-Math.abs(p.a-p.ra)).slice(0,2);
+  for(const b of due){const R=b.e._R,P=b.e._P;b.ra=b.a;R.setRotation(P.yaw+b.a*.55,P.pitch+Math.sin(b.a)*.25,P.roll-b.a*.8);R.render()}
+  for(const b of PB){if(!b.done)continue;const q=b.sq*.09;
+    b.e.style.transform=`translate(${b.x-b.s/2}px,${b.y-b.s/2}px) scale(${1+q},${1-q})`;b.e.style.transformOrigin='50% 82%';
+    /* contact: a soft shadow on paper (a glow of the blob's colour at night) right under it, stronger the nearer the floor */
+    const u2=((b.x-w/2)/(w/2))**2,fl=Math.max(0,1-(h-u2*52-b.y-b.r)/(b.r*3)),vis=b.e.style.opacity!=='0';
+    b.sh.style.transform=`translate(${b.x-b.s*.39}px,${b.y+b.r*.86}px) scale(${1+q*1.5},1)`;b.sh.style.opacity=vis?(.35+.65*fl).toFixed(2):'0'}
   requestAnimationFrame(heap)}
 requestAnimationFrame(heap);
 
