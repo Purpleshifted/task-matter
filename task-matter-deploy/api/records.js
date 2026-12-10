@@ -7,7 +7,8 @@ import { sql, plannerSchema, userIdFrom, sameOrigin, fail } from './_lib/store.j
 import { isObj, cleanAxis, labPatch, labTask } from './_lib/lab.js';
 
 const MAX_RECORDS = 500, MAX_TASKS = 550, MAX_THUMB = 40000, MAX_JSON = 20000;
-const KINDS = ['project', 'weekly', 'chores', 'classes'];
+// the task type: one of the four built-in ones or one the person made (TMTypes ids, see _lib/lab.js cleanTypes)
+const KIND = /^[A-Za-z][A-Za-z0-9_-]{0,30}$/;
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
 const okJson = v => isObj(v) && JSON.stringify(v).length <= MAX_JSON;
 export function clean(r) {
@@ -16,7 +17,7 @@ export function clean(r) {
   const touched = isObj(r.touched) ? Object.fromEntries(Object.entries(r.touched).filter(([k, v]) => /^[a-z]{1,16}$/.test(k) && typeof v === 'boolean').slice(0, 12)) : null;
   const extra = { ...(axis ? { axis } : {}), ...(touched ? { touched } : {}) };
   return {
-    id: r.id, kind: KINDS.includes(r.kind) ? r.kind : null, task: r.task.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80), at: Number.isFinite(r.at) ? Math.floor(r.at) : Date.now(),
+    id: r.id, kind: typeof r.kind === 'string' && KIND.test(r.kind) ? r.kind : null, task: r.task.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80), at: Number.isFinite(r.at) ? Math.floor(r.at) : Date.now(),
     base: okJson(r.base) ? r.base : null, final: r.final, family: okJson(r.family) ? r.family : null,
     thumb: typeof r.thumb === 'string' && r.thumb.length <= MAX_THUMB && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(r.thumb) ? r.thumb : null,
     extra: Object.keys(extra).length ? extra : null,
@@ -40,7 +41,7 @@ export default async function handler(req, res) {
       if (!list.length) return res.status(400).json({ error: '저장할 기록이 없어요.' });
       const [{ n }] = await q`SELECT count(*)::int AS n FROM tm_records WHERE user_id = ${user}`;
       if (n + list.length > MAX_RECORDS + 50) return res.status(409).json({ error: '기록이 너무 많아요. 오래된 기록을 지워 주세요.' });
-      const [plan] = await q`SELECT state->'axes' AS axes, state->'custom' AS custom, prefs->>'pal' AS pal FROM tm_planner WHERE user_id = ${user}`;
+      const [plan] = await q`SELECT state->'axes' AS axes, state->'custom' AS custom, prefs->'types' AS types, prefs->>'pal' AS pal FROM tm_planner WHERE user_id = ${user}`;
       let tasks = 0;
       for (const r of list) {
         await q`INSERT INTO tm_records (user_id, id, kind, task, at, base, final, family, thumb, extra, updated_at)

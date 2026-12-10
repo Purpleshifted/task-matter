@@ -46,6 +46,14 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .btn.warn{background:var(--white);color:#C2412D;box-shadow:inset 0 0 0 1.5px #E5B5AC}
 .btn:disabled{opacity:.5}
 .foot a.btn{display:grid;place-items:center;text-decoration:none}
+/* 할 일 유형 screen */
+.ty{margin:0 20px 12px;background:var(--card);border-radius:16px;padding:10px 12px 12px;box-shadow:var(--sh)}
+.ty-h{display:flex;align-items:center;gap:10px}.ty-n{flex:1;min-width:0;display:grid;gap:2px}
+.ty-name{border:1.5px solid transparent;border-radius:10px;padding:5px 8px;margin-left:-8px;font-size:16px;font-weight:700;background:transparent;min-width:0}
+.ty-name:hover,.ty-name:focus{border-color:var(--line);background:var(--white)}
+.ty-b{border:none;background:var(--soft);border-radius:10px;width:34px;height:34px;font-size:15px;flex:none}.ty-b:disabled{opacity:.35}
+.ty-shapes{margin-top:10px;gap:6px}.ty-shapes .chip{padding:5px 10px;font-size:12.5px}.ty-shapes .chip[aria-pressed="true"]{border-color:var(--fg);background:var(--fg);color:#fff}
+.ty-add{display:flex;gap:8px;margin:4px 20px 16px}.ty-add input{flex:1;min-width:0;border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px;font-size:15px;background:var(--white)}.ty-add .btn{flex:none;width:auto;padding:0 18px}
 /*@@LOOKUI@@*/
 .hhome{display:inline-grid;place-items:center;width:36px;padding:0;color:var(--fg)}
 /* on a phone the app is the whole screen: no frame, no bar (the home button sits in the list's own header) */
@@ -86,12 +94,13 @@ const GROW_LAB={fur:'털 길이',moss:'이끼 높이',thorn:'가시 길이'};
 const roughOf=e=>e.rough??(e.surf&&e.surf!=='none'?SURF_P[e.surf]?.roughness:KIT_ROUGH[S.kit])??.5;
 const coreHint=e=>{const m=e.mind||{};return (m.a??2)>=3?'ember':(m.t??2)>=3?'thread':(m.o??2)<=1?'grains':'none'};
 
-/* ---------- axes come from the planner (stage 4-5 lets the person add and rename them) ---------- */
+/* ---------- axes = the person's own task types: one list with the lab and the planner (matter-core TMTypes, the account's
+   prefs.types), edited on the 유형 screen here (sTypes) or in the lab. Without matter-core: the planner's axes as before ---------- */
 const AXES={project:{ko:'프로젝트',h:224},weekly:{ko:'주간',h:28},chores:{ko:'집안일',h:162},classes:{ko:'수업',h:322}};
 const S={kit:'gloss',pal:'vivid',scr:'list',tasks:[],plan:null,acct:'wait',draft:null,recs:null,pick:0,edit:null,editing:null,saved:null,align:null,alignDone:null,dexFam:'전체',toast:null};
-function axList(){const st=S.plan||{},ids=Array.isArray(st.axes)&&st.axes.length?st.axes:['project','weekly','chores'];
+function axList(){if(window.TMTypes)return TMTypes.list().map(x=>({id:x.id,ko:x.name,h:x.h}));const st=S.plan||{},ids=Array.isArray(st.axes)&&st.axes.length?st.axes:['project','weekly','chores'];
  return ids.map(id=>{const b=AXES[id]||st.custom?.[id]||{ko:id,h:0};return {id,ko:st.names?.[id]||b.ko,h:b.h}})}
-const axOf=id=>axList().find(a=>a.id===id)||{id,ko:'지운 축',h:AXES[id]?.h??0,gone:true};
+const axOf=id=>axList().find(a=>a.id===id)||(window.TMTypes&&TMTypes.get(id)?{id,ko:TMTypes.name(id),h:TMTypes.hue(id),gone:true}:{id,ko:'뺀 유형',h:AXES[id]?.h??0,gone:true});
 const hexOfHue=h=>{const c=new THREE.Color();c.setHSL((((h%360)+360)%360)/360,.72,.5);return '#'+c.getHexString()};
 const rgb=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));
 function nearestCol(hex){const p=PAL[S.pal],A=rgb(hex);let best=0,bd=1e9;p.forEach((c,i)=>{const d=rgb(c).reduce((s,v,j)=>s+(v-A[j])**2,0);if(d<bd){bd=d;best=i}});return best}
@@ -217,9 +226,9 @@ const axChips=(cur,act)=>`<div class="chips">${axList().map(a=>`<button class="c
 const minChips=(cur,act)=>`<div class="chips">${[10,25,45,90].map(m=>`<button class="chip" data-act="${act}" data-v="${m}" aria-pressed="${cur===m}">${m}분</button>`).join('')}</div>`;
 function acctLine(){return S.acct==='in'?`계정에 저장됨 · ${S.tasks.length}개`:S.acct==='out'?'로그인 전이라 이 브라우저에만 저장돼요 · 로그인하면 계정에 따로 저장돼요':'계정 확인 중…'}
 function sList(){const ax=axList(),closed=S.tasks.filter(t=>t.status&&t.status!=='open'),T=S.tasks.filter(t=>!closed.includes(t)),groups=ax.map(a=>({a,ts:T.filter(t=>t.axis===a.id)})),lost=T.filter(t=>!ax.some(a=>a.id===t.axis));
- if(lost.length)groups.push({a:{id:'',ko:'지운 축',h:0,gone:true},ts:lost});
+ for(const id of [...new Set(lost.map(t=>t.axis))])groups.push({a:{...axOf(id),ko:axOf(id).ko+' · 뺀 유형'},ts:lost.filter(t=>t.axis===id)});
  const row=t=>`<button class="row" data-act="open" data-v="${t.id}"><span class="tokw">${iconOf(t,42)}</span><div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="mt">${t.status&&t.status!=='open'?`${t.status==='done'?'끝냄':'버림'}${t.doneAt?' · '+new Date(t.doneAt).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'}):''}`:`${t.mins}분`}${t.starts?` · ${t.starts}번 시작`:''} · <span class="jev">${esc(jevText(t))}</span></div></div></button>`;
- return `<div class="hd"><a class="hbtn hhome" href="/start" aria-label="앱 홈"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><div style="flex:1;min-width:0"><div class="sub">${acctLine()}</div><h2 style="margin-top:2px">할 일</h2></div><button class="hbtn" data-act="go" data-v="dex">도감</button><button class="hbtn" data-act="go" data-v="kit">키트</button></div>
+ return `<div class="hd"><a class="hbtn hhome" href="/start" aria-label="앱 홈"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><div style="flex:1;min-width:0"><div class="sub">${acctLine()}</div><h2 style="margin-top:2px">할 일</h2></div><button class="hbtn" data-act="go" data-v="types">유형</button><button class="hbtn" data-act="go" data-v="dex">도감</button><button class="hbtn" data-act="go" data-v="kit">키트</button></div>
  <div class="scroll" style="padding-bottom:100px">${labBox()}${T.length?groups.filter(g=>g.ts.length).map(g=>`<div class="grp"><span class="dot" style="background:${g.a.gone?'#B9BFCC':hexOfHue(g.a.h)}"></span>${esc(g.a.ko)}<b>${g.ts.length}</b></div><div class="rows">${g.ts.map(row).join('')}</div>`).join('')+(closed.length?`<div class="grp"><span class="dot" style="background:#B9BFCC"></span>끝낸 일 · 버린 일<b>${closed.length}</b></div><div class="rows" style="opacity:.62">${closed.map(row).join('')}</div>`:'')
   :`<div class="empty"><div class="big">+</div>아직 할 일이 없어요.<br>+ 를 누르면 랩에서 모양을 만들어요.<br>만든 모양은 여기로 들어와요.</div>`}</div>
  ${S.toast?`<div class="toast fix" role="status">${esc(S.toast)}</div>`:''}
@@ -319,7 +328,23 @@ function sKit(){const demo=[{shape:'arch',pa:.4,pb:.7,col:0},{shape:'cluster',pa
  <div class="sec" style="display:grid;gap:10px">${KITS.map(k=>`<button class="kit" data-act="kit" data-v="${k.id}" aria-pressed="${S.kit===k.id}"><span class="t">${k.ko}<span class="radio"></span></span><small class="sub">${k.d}</small><span class="row3">${row(k.id)}</span></button>`).join('')}</div>
  <div class="sec"><div class="lab">팔레트</div><div class="seg"><button data-act="pal" data-v="vivid" aria-pressed="${S.pal==='vivid'}">선명</button><button data-act="pal" data-v="pastel" aria-pressed="${S.pal==='pastel'}">차분한 파스텔</button></div><div class="sw" style="margin-top:10px">${PAL[S.pal].map(c=>`<span style="width:26px;height:26px;border-radius:50%;background:${c};display:inline-block"></span>`).join('')}</div></div>
  </div>`}
-const VIEWS={list:sList,add:sAdd,recs:sRecs,tune:sTune,saved:sSaved,dex:sDex,kit:sKit};
+/* 할 일 유형: the person's own types (Hesse 2026-12-10, "각자 느끼는 방식이 다르니"). Add, rename, reorder, drop, and pick each
+   one's base shape; the same list as the lab's 유형 (TMTypes), kept in the account when signed in. Each type is drawn live as its
+   base shape in its colour (TMBlob.axisBlob), like everywhere else a type is shown. */
+function sTypes(){if(!window.TMTypes)return `<div class="hd">${back('list')}<h2>할 일 유형</h2></div><div class="empty">아직 불러오는 중이에요.</div>`;
+ const L=TMTypes.list(),off=TMTypes.all().filter(x=>x.off),open=id=>S.tasks.filter(t=>t.axis===id&&(!t.status||t.status==='open')).length;
+ return `<div class="hd">${back('list')}<div style="flex:1;min-width:0"><div class="sub">${S.acct==='in'?'계정에 저장 · 랩·플래너·기기에 같이 바뀌어요':'이 브라우저에 저장 · 로그인하면 계정에 저장돼요'}</div><h2 style="margin-top:2px">할 일 유형</h2></div></div>
+ <div class="scroll" style="padding-bottom:40px">
+ <div class="sec sub" style="line-height:1.5">내가 느끼는 대로 묶어요. 유형마다 기본 도형을 하나 고르면, 그 유형의 할 일은 모두 그 도형을 조금씩 변형한 모양이 돼요.</div>
+ ${L.map((x,i)=>`<div class="ty"><div class="ty-h"><span class="tokw">${iconOf(TMBlob.axisBlob(x.id,TMBlob.hslHex(x.h,62,66)),52)}</span>
+  <div class="ty-n"><input class="ty-name" data-act="tyname" data-v="${x.id}" value="${esc(x.name)}" maxlength="12" aria-label="유형 이름"><span class="sub">할 일 ${open(x.id)}개</span></div>
+  ${i?`<button class="ty-b" data-act="tyup" data-v="${x.id}" aria-label="${esc(x.name)} 위로">↑</button>`:''}<button class="ty-b" data-act="tydrop" data-v="${x.id}" aria-label="${esc(x.name)} 빼기" ${L.length<=TMTypes.MIN?'disabled':''}>×</button></div>
+  <div class="chips ty-shapes" role="radiogroup" aria-label="${esc(x.name)} 기본 도형">${TMTypes.SHAPES.map(([p,ko])=>`<button class="chip" role="radio" data-act="typrim" data-v="${x.id}" data-p="${p}" aria-checked="${x.prim===p}" aria-pressed="${x.prim===p}">${ko}</button>`).join('')}</div></div>`).join('')}
+ ${L.length<TMTypes.MAX?`<form class="ty-add" id="tyAdd"><input name="n" maxlength="12" placeholder="새 유형 이름" aria-label="새 유형 이름" autocomplete="off"><button class="btn" type="submit">추가</button></form>`:`<div class="sec sub">유형은 ${TMTypes.MAX}개까지예요.</div>`}
+ ${off.length?`<div class="sec" style="margin-top:6px"><div class="lab">뺀 유형 <span style="text-transform:none;letter-spacing:0">그 할 일들은 이름을 그대로 가져요</span></div><div class="chips">${off.map(x=>`<button class="chip" data-act="tyback" data-v="${x.id}" ${L.length>=TMTypes.MAX?'disabled':''}><span class="dot" style="background:${hexOfHue(x.h)}"></span>${esc(x.name)} 다시 넣기</button>`).join('')}</div></div>`:''}
+ </div>
+ ${S.toast?`<div class="toast fix" role="status">${esc(S.toast)}</div>`:''}`}
+const VIEWS={list:sList,add:sAdd,recs:sRecs,tune:sTune,saved:sSaved,dex:sDex,kit:sKit,types:sTypes};
 const scr=document.getElementById('scr');
 function draw(){const sc=scr.querySelector('.scroll'),top=sc&&scr.dataset.v===S.scr?sc.scrollTop:0;scr.innerHTML=(VIEWS[S.scr]||sList)();scr.dataset.v=S.scr;const s2=scr.querySelector('.scroll');if(s2)s2.scrollTop=top}
 function go(v){S.scr=v;draw();const s=scr.querySelector('.scroll');if(s)s.scrollTop=0}
@@ -384,10 +409,11 @@ async function onAccount(){const id=window.Clerk?.user?.id||null;if(id===uid)ret
  if(!id){S.acct='out';S.plan=guestPlan();loadGuest();draw();loadLabs();return}
  const j=await api('GET');if(uid!==id)return;if(!j){S.acct='out';loadGuest();draw();return}
  S.acct='in';S.plan=j.state||null;S.kit=j.prefs?.kit||S.kit;S.pal=j.prefs?.pal||S.pal;if(window.TMBlob&&TMBlob.setPicks&&j.prefs?.shapes)TMBlob.setPicks(j.prefs.shapes);
+ if(window.TMTypes){if(!j.prefs?.types)TMTypes.fromPlan(j.state);TMTypes.merge(j.prefs?.types)}
  S.tasks=(j.tasks||[]).map(t=>({...t})).sort((a,b)=>b.at-a.at);
  if(S.draft&&!axList().some(a=>a.id===S.draft.axis))S.draft.axis=axList()[0].id;draw();loadLabs()}
 function guestPlan(){try{const p=JSON.parse(localStorage.getItem('tm-plan-axes')||'null');return p&&Array.isArray(p.axes)?p:null}catch(_){return null}}
-async function refreshPlan(){if(S.acct==='in'){const j=await api('GET');if(j&&S.acct==='in')S.plan=j.state||S.plan}else if(S.acct==='out')S.plan=guestPlan();
+async function refreshPlan(){if(S.acct==='in'){const j=await api('GET');if(j&&S.acct==='in'){S.plan=j.state||S.plan;if(window.TMTypes)TMTypes.merge(j.prefs?.types);if(window.TMBlob&&TMBlob.setPicks&&j.prefs?.shapes)TMBlob.setPicks(j.prefs.shapes)}}else if(S.acct==='out')S.plan=guestPlan();
  if(['list','add','tune'].includes(S.scr)&&!document.activeElement?.matches?.('textarea,input[type=text],input:not([type])'))draw();loadLabs()}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshPlan()});
 function waitClerk(n=0){const C=window.Clerk;if(C&&C.loaded){C.addListener(()=>onAccount());onAccount();return}if(n<60)setTimeout(()=>waitClerk(n+1),500);else{S.acct='out';S.plan=guestPlan();loadGuest();draw();loadLabs()}}
@@ -402,7 +428,8 @@ scr.addEventListener('input',ev=>{const t=ev.target;
  if(t.dataset.act==='ename'){S.edit.name=t.value;softPreview()}
  if(t.dataset.act==='ang'){S.edit[t.dataset.k]=+t.value/DEG;t.nextElementSibling.value=t.value+'°';softPreview()}
  if(t.dataset.act==='cpick'){const e=curEdit();e[t.dataset.k]=t.value;if(e.hex2===e.hex)e.hex2=null;softPreview()}});
-scr.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.act==='slide'||t.dataset.act==='cpick'||t.dataset.act==='ang')draw();if(t.dataset.act==='alck'){S.align[+t.dataset.v].on=t.checked;draw()}});
+scr.addEventListener('change',ev=>{const t=ev.target;
+ if(t.dataset.act==='tyname'){const id=t.dataset.v;if(!TMTypes.rename(id,t.value)){t.value=TMTypes.name(id);toast('이름이 비었거나 같은 이름의 유형이 있어요.');draw()}return}if(t.dataset.act==='slide'||t.dataset.act==='cpick'||t.dataset.act==='ang')draw();if(t.dataset.act==='alck'){S.align[+t.dataset.v].on=t.checked;draw()}});
 scr.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');if(!b||b.dataset.act==='slide'||b.dataset.act==='alck'||b.dataset.act==='ename'||b.dataset.act==='cpick'||b.dataset.act==='ang')return;
  const a=b.dataset.act,v=b.dataset.v;
  switch(a){
@@ -448,12 +475,22 @@ scr.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');
  case'alignSkip':S.alignDone='그대로 뒀어요.';draw();break;
  case'labImp':case'labAll':{const L=pendingLabs().filter(r=>a==='labAll'||r.id===v);if(!L.length)return;const ts=L.map(fromLab);S.tasks=[...ts,...S.tasks];toast(ts.length>1?`랩 모양 ${ts.length}개를 할 일로 가져왔어요.`:`"${ts[0].name}" 할 일로 가져왔어요.`);draw();persist(ts);break}
  case'dexfam':S.dexFam=v;draw();break;
+ case'tyup':{const i=TMTypes.ids().indexOf(v);if(i>0)TMTypes.move(v,i-1);break}
+ case'tydrop':{const n=TMTypes.name(v);if(TMTypes.remove(v))toast(`‘${n}’ 유형을 뺐어요. 그 할 일들은 이름을 그대로 가져요.`);else toast(`유형은 ${TMTypes.MIN}개 이상 있어야 해요.`);draw();break}
+ case'tyback':{const n=TMTypes.name(v);if(TMTypes.add(n))toast(`‘${n}’ 유형을 다시 넣었어요.`);draw();break}
+ case'typrim':TMTypes.setPrim(v,b.dataset.p);draw();break;
  case'kit':S.kit=v;draw();saveGuest();if(S.acct==='in')api('POST',{prefs:{kit:S.kit,pal:S.pal}});break;
  case'pal':{const from=S.pal;S.pal=v;draw();saveGuest();if(S.acct==='in')api('POST',{prefs:{kit:S.kit,pal:S.pal}});break}
  }});
 
 /* drag the preview to set the view angle (saved with the task; the planner draws it from the same angle) */
 let drag=null;
+scr.addEventListener('submit',ev=>{if(ev.target.id!=='tyAdd')return;ev.preventDefault();const n=ev.target.n.value.trim();if(!n)return;
+ const id=TMTypes.add(n);if(!id){toast(TMTypes.list().length>=TMTypes.MAX?`유형은 ${TMTypes.MAX}개까지예요.`:'같은 이름의 유형이 있어요.');draw();return}
+ toast(`‘${n}’ 유형을 만들었어요. 기본 도형을 골라요.`);draw();setTimeout(()=>{const r=[...scr.querySelectorAll('.ty')].pop();r&&r.scrollIntoView({block:'center'})},0)});
+/* the list changed (here, in the lab, or from the account): redraw unless the person is typing */
+if(window.TMTypes){TMTypes.pusher=prefs=>{if(S.acct==='in')api('POST',{prefs})};
+ TMTypes.on(()=>{const f=document.activeElement;if(f&&/^(INPUT|TEXTAREA)$/.test(f.tagName)&&scr.contains(f))return;if(S.draft&&!axList().some(a=>a.id===S.draft.axis))S.draft.axis=axList()[0].id;draw()})}
 scr.addEventListener('pointerdown',ev=>{const p=ev.target.closest('#tunePrev');if(!p||ev.target.closest('button')||!S.edit&&S.scr!=='tune')return;const e=curEdit();
  drag={x:ev.clientX,y:ev.clientY,yaw:Number.isFinite(e.yaw)?e.yaw:VIEW0.yaw,pitch:Number.isFinite(e.pitch)?e.pitch:VIEW0.pitch,moved:false};p.setPointerCapture(ev.pointerId)});
 scr.addEventListener('pointermove',ev=>{if(!drag)return;const dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<4)return;drag.moved=true;const e=curEdit();

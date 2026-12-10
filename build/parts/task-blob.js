@@ -57,31 +57,70 @@ var TMBlob=(()=>{
   const APP_SHAPE={blob:'cluster',pillar:'capsule'};
   const PERSONA=(()=>{
     const shapes={project:'gem',weekly:'ring',chores:'blob',classes:'box'};
-    /* id, type, project, hue, ko, en, 부담감, 걸릴 것 같음, 듀 임박, 기대, 긴장, 하나됨, state */
+    /* id, type, project, hue, ko, en, 부담감, 걸릴 것 같음, 듀 임박, 기대, 긴장, 하나됨 */
     const rows=[
       ['a1','project','thesis',222,'논문 3장 초안','Thesis ch. 3 draft',.9,.9,.55,.3,.7,.4],
       ['a2','project','port',194,'포트폴리오 사진 고르기','Pick portfolio photos',.3,.5,.2,.85,.2,.6],
       ['a3','project','side',258,'사이드 앱 버그 하나','One side-app bug',.55,.35,.7,.55,.5,.7],
-      ['a4','project','thesis',222,'참고문헌 정리','Sort the references',.45,.5,.3,.25,.2,.8,'done'],
+      ['a4','project','thesis',222,'참고문헌 정리','Sort the references',.45,.5,.3,.25,.2,.8],
+      ['a5','project','port',194,'포트폴리오 표지 시안','Portfolio cover draft',.4,.5,.35,.8,.3,.6],
       ['b1','weekly','review',14,'주간 회고 쓰기','Weekly review',.3,.3,.45,.5,.2,.7],
       ['b2','weekly','mail',34,'이메일 답장 3개','Reply to 3 emails',.7,.2,.95,.15,.75,.5],
       ['b3','weekly','plan',52,'다음 주 계획 세우기','Plan next week',.4,.35,.3,.7,.3,.6],
+      ['b4','weekly','mail',34,'지도교수께 답장','Reply to the advisor',.65,.2,.9,.2,.7,.6],
       ['c1','chores','laundry',142,'빨래 개기','Fold the laundry',.1,.15,.2,.6,.05,.9],
       ['c2','chores','clean',166,'세탁기 필터 청소','Clean washer filter',.35,.1,.1,.3,.1,.9],
       ['c3','chores','shop',188,'장보기','Grocery run',.25,.5,.6,.75,.2,.6],
-      ['c4','chores','clean',166,'욕실 청소','Clean the bathroom',.6,.45,.35,.1,.3,.8,'dropped'],
+      ['c4','chores','clean',166,'욕실 청소','Clean the bathroom',.6,.45,.35,.1,.3,.8],
+      ['c5','chores','clean',166,'분리수거 내놓기','Take out the recycling',.15,.1,.7,.3,.1,.9],
+      ['c6','chores','shop',188,'약국 들르기','Stop by the pharmacy',.2,.1,.5,.4,.15,.8],
       ['d1','classes','read',300,'수업 읽기 자료','Class reading',.6,.6,.5,.45,.4,.5],
       ['d2','classes','assign',324,'과제 2번 문제','Assignment, problem 2',.7,.5,.85,.3,.7,.6],
       ['d3','classes','exam',346,'중간고사 복습','Midterm review',.85,.8,.65,.2,.8,.3],
-      ['d4','classes','read',300,'지난주 필기 정리','Tidy last week\'s notes',.25,.3,.2,.5,.1,.8,'done'],
+      ['d4','classes','read',300,'지난주 필기 정리','Tidy last week\'s notes',.25,.3,.2,.5,.1,.8],
+      ['d5','classes','assign',324,'발표 슬라이드 고치기','Fix the talk slides',.5,.5,.8,.5,.5,.6],
     ];
-    const q=v=>Math.round(v*4),DAY=864e5,T0=Date.UTC(2026,11,1);
-    const tasks=rows.map(([id,axis,proj,h,ko,en,w,time,u,pull,tension,coh,st],i)=>{const mood={weight:w,pull,tension,urgency:u,cohesion:coh,time},d=deformOf(mood),prim=shapes[axis],hex=hslHex(h,62,66),at=T0+i*DAY/3;
+    /* ---- what this person did: nine days, the day before today being the last ----
+       Each day: the morning and the evening check-in (where the mood dot was put, x 불쾌→쾌, y 0 = 활성; the six indices a-f it
+       came to) and the tasks that were started: [task, minutes planned, minutes it took, how it ended, motivation 1-5 said at the start].
+       The story: an avoiding start (the urgent emails opened and left, the bathroom thrown out), a first good day on the thesis,
+       side quests on a low morning, then guesses that start to come true, so control is handed over twice (to stage 3).
+       Check-in mood is its own record; no task's shape reads it. */
+    const DAYS=[
+      {am:[.30,.62,32,28,30,58,30,35],pm:[.35,.58,38,33,34,52,36,38],did:[['b2',25,12,'Doing',4],['c5',10,9,'Done',2]]},
+      {am:[.42,.40,45,55,42,50,38,44],pm:[.30,.34,30,62,30,66,25,33],did:[['d2',45,70,'Doing',4],['b4',25,31,'Done',3],['c4',45,6,'Discarded',3]]},
+      {am:[.55,.46,55,52,50,40,48,52],pm:[.52,.56,52,40,48,38,50,50],did:[['a4',45,50,'Done',3],['d4',25,22,'Done',2],['a1',25,8,'Doing',3]]},
+      {am:[.68,.36,70,66,68,25,62,70],pm:[.64,.52,66,45,60,28,60,62],did:[['a1',45,52,'Doing',2],['d1',45,40,'Doing',2],['c6',10,12,'Done',4]]},
+      {am:[.36,.66,36,24,30,48,34,30],pm:[.44,.62,44,30,38,42,42,36],did:[['a2',25,27,'Doing',2],['c1',10,12,'Doing',2],['b1',25,21,'Doing',3]]},
+      {am:[.58,.44,58,54,55,36,52,56],pm:[.60,.50,60,46,56,32,55,55],did:[['d5',45,49,'Done',4],['d2',45,58,'Doing',2],['a3',25,30,'Doing',3],['c2',10,16,'Doing',2]]},
+      {am:[.50,.38,48,68,50,46,40,55],pm:[.46,.48,46,52,44,44,42,48],did:[['d3',45,50,'Doing',3],['b2',25,20,'Doing',2],['a1',45,44,'Doing',2]]},
+      {am:[.70,.40,72,62,70,22,66,72],pm:[.66,.56,68,42,62,24,64,60],did:[['a5',45,41,'Done',4],['a1',90,78,'Doing',3],['d1',45,47,'Doing',2],['b3',25,24,'Doing',2]]},
+      {am:[.54,.50,54,48,50,38,50,52],pm:[.56,.58,56,38,52,34,54,50],did:[['d3',45,52,'Doing',2],['a3',25,31,'Doing',2],['b2',25,23,'Doing',3]]},
+    ];
+    const q=v=>Math.round(v*4),DAY=864e5,N=DAYS.length,dayKey=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+    /* day n (1..N) at h o'clock, local time, counted back from `now` so the last day is always yesterday */
+    const when=(now,n,h)=>{const d=new Date(now);d.setHours(0,0,0,0);return d.getTime()-(N+1-n)*DAY+Math.round(h*36e5)};
+    const build=now=>{const hist={};
+      DAYS.forEach((D,i)=>D.did.forEach(([id,est,act,v],j)=>{const at=when(now,i+1,10+j*2.4)+act*6e4;(hist[id]||(hist[id]=[])).push({at,v})}));
+      return rows.map(([id,axis,proj,h,ko,en,w,time,u,pull,tension,coh],i)=>{const mood={weight:w,pull,tension,urgency:u,cohesion:coh,time},d=deformOf(mood),prim=shapes[axis],hex=hslHex(h,62,66),
+        H=hist[id]||[],end=H.length?H[H.length-1]:null,st=!end?'open':end.v==='Done'?'done':end.v==='Discarded'?'dropped':'open',at=when(now,1,9)-(rows.length-i)*DAY/4;
       return {id:'Lpersona-'+id,at,name:ko,en,axis,proj,mins:[10,25,45,90,180][Math.min(4,Math.floor(time*5))],shape:APP_SHAPE[prim]||prim,pa:.5,pb:.5,bend:0,taper:0,tflip:false,ratio:.5,facet:0,trans:0,rough:null,core:'none',surf:'pearl',grow:.5,
-        hex,col:0,mind:{w:q(w),a:q(pull),t:q(tension),u:q(u),o:q(coh)},fix:{bend:0},status:st||'open',doneAt:st?at+DAY:null,starts:st?(st==='done'?2:1):i%4===1?1:0,last:st==='done'?'Done':st==='dropped'?'Discarded':i%4===1?'Doing':null,
+        hex,col:0,mind:{w:q(w),a:q(pull),t:q(tension),u:q(u),o:q(coh)},fix:{bend:0},status:st,doneAt:st==='open'?null:end.at,starts:H.length,last:end?end.v:null,
         lab:{mood,axes:{...BASE_AXES},geo:{prim,stretch:d.stretch,taper:d.taper,facet:d.facet,pa:.5,pb:.5},appearance:{material:'pearl',pattern:'solid',palette:'own',color:hex,color2:'',background:'dark',core:'none',shadow:true,blur:0,size:d.size},
-          axis:{kind:axis,base:prim,picked:true,kept:true,...d}},from:'persona-'+id}});
-    return {name:{ko:'서윤',en:'Seoyun'},about:{ko:'대학원 2년차. 논문, 포트폴리오, 사이드 앱을 같이 굴리고 수업도 듣는 사람.',en:'Second-year grad student juggling a thesis, a portfolio, a side app and classes.'},shapes,tasks}})();
+          axis:{kind:axis,base:prim,picked:true,kept:true,...d}},from:'persona-'+id}})};
+    const tasks=build(Date.now());
+    /* The behaviour, in the shapes the phone app keeps: `log` (one entry per start, as closeOwn writes it), `checkins` (one row per
+       finished check-in, marked persona:true; the sentences asked are not made up, only the mood dot and the six indices) and the
+       `state` the app would have reached: each day's guesses scored as scoreDay does (motivation ≥3 ↔ Done, minutes within ±30%),
+       three days in a row at ≥70% hand one stage over. */
+    const behaviour=(now=Date.now())=>{const T=build(now),by=Object.fromEntries(T.map(t=>[t.id.slice(-2),t])),log=[],checkins=[],acc=[.42];let stage=1,streak=0;
+      const row=(n,slot,[x,y,a,b,c,d,e,f],h)=>({id:'persona-d'+n+'-'+slot,at:when(now,n,h),day:n,slot,data:{grid:[x,y],items:[],ans:[],skipped:false,idx:{a,b,c,d,e,f},text:[],cues:[],risk:'none',src:[],persona:true}});
+      DAYS.forEach((D,i)=>{const n=i+1;checkins.push(row(n,'am',D.am,8.7));let hit=0,m=0;
+        D.did.forEach(([id,est,act,v,mo],j)=>{const t=by[id],at=when(now,n,10+j*2.4)+act*6e4;log.push({at,k:dayKey(at),id:'m_'+t.id,ax:t.axis,est,act,v,mo,u:t.mind.u,w:t.mind.w,scored:1});
+          m+=2;if((mo>=3)===(v==='Done'))hit++;if(Math.abs(act-est)/est<=.3)hit++});
+        checkins.push(row(n,'pm',D.pm,21.5));const r=Math.round(hit/m*100)/100;acc.push(r);streak=r>=.7?streak+1:0;if(streak>=3&&stage<5){stage++;streak=0}});
+      return {tasks:T,log,checkins,state:{screen:'am',stage,day:N+1,accHist:acc.slice(-10),streak,records:log.length,log,axes:Object.keys(shapes),ai:{project:.34,weekly:.24,chores:.2,classes:.22}}}};
+    return {name:{ko:'서윤',en:'Seoyun'},about:{ko:'대학원 2년차. 논문, 포트폴리오, 사이드 앱을 같이 굴리고 수업도 듣는 사람.',en:'Second-year grad student juggling a thesis, a portfolio, a side app and classes.'},shapes,tasks,days:DAYS,behaviour}})();
   function fromTask(o,kit,live){const m=o.mind||{},q=k=>Math.max(0,Math.min(1,num(m[k],2)/4));
     const bp=LOCK?basePrim(o.axis):null,own=!bp||bp===o.shape,prim=Math.max(0,PRIMS.indexOf(own?o.shape:bp)),pa=own?num(o.pa,.5):.5,pb=own?num(o.pb,.5):.5;
     const twist=o.twist==null?num(o.bend,0):num(o.twist,0),bend=o.twist==null?num(o.bend,0)*.35:num(o.bend,0),taper=num(o.taper,0);
@@ -118,5 +157,81 @@ var TMBlob=(()=>{
     if(o.core&&o.core!=='none'&&CORE[o.core])ap.core=CORE[o.core];else if(o.burden!=null)ap.core=CORE[coreOf(o.burden)];
     ap.coreRich=o.burden!=null?true:null;ap.burden=o.burden!=null?+o.burden:null;if(o.lookJ)ap.lookJ=o.lookJ;inner(o,axes,ap);
     return {axes,appearance:ap,yaw:num(o.yaw,VIEW0.yaw)-.55,pitch:num(o.pitch,VIEW0.pitch)+.38,roll:num(o.roll,VIEW0.roll),size:sizeOf(o.mins)}}
-  const api={get lock(){return LOCK},set lock(v){LOCK=!!v;try{document.dispatchEvent(new CustomEvent('tm-axes'))}catch(e){}},PRIMS,KIT,CORE,KINDS,SEE,VIEW0,coreOf,sizeOf,fromTask,fromLab,BASE,AX_DEFAULT,basePrim,setPicks,picks:()=>({...picks()}),deformOf,axisBlob,persona:PERSONA,hslHex,of:(o,kit,live)=>o&&o.lab?fromLab(o,live):fromTask(o,kit||'gloss',live)};
+  /* ---- the task types (축) themselves: each person's own list ----
+     Hesse 2026-12-10: people feel their work in different groups, so the types are theirs to add, rename and drop, in the lab
+     and in the app alike, kept in step through the account. One list per person: {id, name, h (hue), off}. The four built-in
+     types are where everyone starts; a built-in keeps its own label (Korean or English, by TMLang) until renamed. Dropping a
+     type only marks it off: tasks already filed under it keep its name and colour, and adding a type of the same name brings
+     it back. The base shape of a type stays in the picks above (prefs.shapes). Kept in this browser (TY_KEY) and, signed in,
+     in the account's prefs.types = {at, list}: the newer of the two wins (merge). Pages hand their account call to
+     TMTypes.pusher(prefs) and listen to the document event 'tm-types'. */
+  const TY_KEY='task-matter:types:v1',TY_MIN=2,TY_MAX=6,TY_ID=/^[A-Za-z][A-Za-z0-9_-]{0,30}$/;
+  const TY_BUILT={project:{ko:'프로젝트',en:'Project',h:224},weekly:{ko:'주간',en:'Weekly',h:28},chores:{ko:'집안일',en:'Chores',h:162},classes:{ko:'수업',en:'Classes',h:322}};
+  const TY_HUES=[96,268,4,196,52,300,130,236,224,28,162,322];
+  const tyText=s=>typeof s==='string'?s.replace(/[\u0000-\u001f<>]/g,' ').replace(/\s+/g,' ').trim().slice(0,12):'';
+  const tyHash=id=>{let h=0;for(let i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))>>>0;return h};
+  function tyClean(v){if(!v||typeof v!=='object'||!Array.isArray(v.list))return null;const seen=new Set(),list=[];
+    for(const x of v.list){if(!x||typeof x!=='object'||!TY_ID.test(x.id||'')||seen.has(x.id))continue;seen.add(x.id);
+      const b=TY_BUILT[x.id],name=tyText(x.name),h=Number.isFinite(+x.h)?((Math.round(+x.h)%360)+360)%360:b?b.h:TY_HUES[tyHash(x.id)%TY_HUES.length];
+      if(!b&&!name)continue;list.push({id:x.id,...(name?{name}:{}),h,...(x.off===true?{off:true}:{})});if(list.length>=24)break}
+    if(list.filter(x=>!x.off).length<1)return null;return {at:Number.isFinite(+v.at)?Math.max(0,Math.floor(+v.at)):0,list}}
+  const tyDefault=()=>({at:0,list:Object.entries(TY_BUILT).map(([id,b])=>({id,h:b.h}))});
+  /* before this list existed, the app kept its own axes in the planner (axes, custom {ko, h}, names): taken over once, when
+     the person had changed them there */
+  function tyFromPlan(p){if(!p||typeof p!=='object'||!Array.isArray(p.axes)||!p.axes.length)return null;const cu=p.custom||{},nm=p.names||{};
+    if(!Object.keys(cu).length&&!Object.keys(nm).length)return null;
+    const on=p.axes.filter(a=>typeof a==='string'&&(TY_BUILT[a]||cu[a])),list=on.map(id=>({id,...(nm[id]||cu[id]?.ko?{name:nm[id]||cu[id].ko}:{}),h:TY_BUILT[id]?TY_BUILT[id].h:cu[id].h}));
+    for(const id of Object.keys(TY_BUILT))if(!on.includes(id))list.push({id,h:TY_BUILT[id].h,off:true});return tyClean({at:0,list})}
+  let TY=null;
+  function tyRead(){let v=null;try{v=tyClean(JSON.parse(localStorage.getItem(TY_KEY)||'null'))}catch(e){}
+    if(!v)try{v=tyFromPlan(JSON.parse(localStorage.getItem('tm-plan-axes')||'null'));if(v)v.at=1}catch(e){}return v||tyDefault()}
+  const ty=()=>TY||(TY=tyRead());
+  const tyLang=()=>{try{return typeof TMLang!=='undefined'&&TMLang.get()==='en'?'en':'ko'}catch(e){return 'ko'}};
+  function tyTell(){try{document.dispatchEvent(new CustomEvent('tm-types'))}catch(e){}}
+  function tyPut(next,push){TY=next;try{localStorage.setItem(TY_KEY,JSON.stringify(next))}catch(e){}tyTell();
+    if(push&&typeof TYPES.pusher==='function')try{TYPES.pusher({types:next})}catch(e){}}
+  function tyEdit(f){const cur=ty(),next={at:Date.now(),list:cur.list.map(x=>({...x}))};if(f(next.list)===false)return false;const c=tyClean(next);if(!c)return false;tyPut(c,true);return true}
+  const tyView=x=>x&&{id:x.id,name:x.name||(TY_BUILT[x.id]?TY_BUILT[x.id][tyLang()]:x.id),h:x.h,off:!!x.off,builtin:!!TY_BUILT[x.id],renamed:!!(x.name&&TY_BUILT[x.id]),prim:basePrim(x.id)};
+  const tyOn=()=>ty().list.filter(x=>!x.off);
+  const tySame=(a,b)=>tyText(a).toLowerCase()===tyText(b).toLowerCase();
+  /* the base shapes a type can stand on, with their names (as in the lab's picker) */
+  const TY_SHAPES=[['blob','구','Sphere'],['box','상자','Box'],['ring','고리','Ring'],['pillar','원기둥','Cylinder'],['capsule','알약','Capsule'],['gem','보석','Gem'],['stack','쌓임','Stack'],['flower','꽃','Flower'],['frame','틀','Frame'],['coil','스프링','Coil']];
+  const TYPES={MIN:TY_MIN,MAX:TY_MAX,BUILT:TY_BUILT,SHAPES:TY_SHAPES,pusher:null,
+    /* the person's types in their order; all() also gives the dropped ones */
+    list:()=>tyOn().map(tyView),all:()=>ty().list.map(tyView),ids:()=>tyOn().map(x=>x.id),
+    get:id=>tyView(ty().list.find(x=>x.id===id))||(TY_BUILT[id]?tyView({id,h:TY_BUILT[id].h,off:true}):null),
+    has:id=>tyOn().some(x=>x.id===id),
+    name:id=>{const v=TYPES.get(id);return v?v.name:null},
+    hue:id=>{const v=TYPES.get(id);return v?v.h:null},
+    /* a new type (or a dropped one of the same name back): its hue is the one farthest from the hues in use */
+    add(name,prim){name=tyText(name);if(!name)return null;let id=null;
+      const ok=tyEdit(L=>{const on=L.filter(x=>!x.off);if(on.length>=TY_MAX||on.some(x=>tySame(tyView(x).name,name)))return false;
+        const back=L.find(x=>x.off&&(tySame(tyView(x).name,name)||(TY_BUILT[x.id]&&(tySame(TY_BUILT[x.id].ko,name)||tySame(TY_BUILT[x.id].en,name)))));
+        const end=()=>{const o=L.filter(x=>!x.off);return o.length?L.indexOf(o[o.length-1])+1:0};
+        if(back){delete back.off;if(!TY_BUILT[back.id]||!(tySame(TY_BUILT[back.id].ko,name)||tySame(TY_BUILT[back.id].en,name)))back.name=name;id=back.id;L.splice(L.indexOf(back),1);L.splice(end(),0,back);return}
+        const used=on.map(x=>x.h),far=h=>used.length?Math.min(...used.map(u=>{const d=Math.abs(((h-u)%360+360)%360);return Math.min(d,360-d)})):180;
+        const h=[...TY_HUES].sort((a,b)=>far(b)-far(a))[0];id='u'+Date.now().toString(36)+Math.floor(Math.random()*36).toString(36);
+        L.splice(end(),0,{id,name,h})});
+      if(!ok)return null;if(prim&&BASE.includes(prim))setPicks({[id]:prim});return id},
+    rename(id,name){name=tyText(name);return tyEdit(L=>{const x=L.find(y=>y.id===id);if(!x||!name)return false;
+      if(L.some(y=>y!==x&&!y.off&&tySame(tyView(y).name,name)))return false;
+      if(TY_BUILT[id]&&(name===TY_BUILT[id].ko||name===TY_BUILT[id].en))delete x.name;else x.name=name})},
+    hueSet(id,h){return tyEdit(L=>{const x=L.find(y=>y.id===id);if(!x||!Number.isFinite(+h))return false;x.h=((Math.round(+h)%360)+360)%360})},
+    remove(id){return tyEdit(L=>{const x=L.find(y=>y.id===id);if(!x||x.off||L.filter(y=>!y.off).length<=TY_MIN)return false;x.off=true})},
+    move(id,to){return tyEdit(L=>{const on=L.filter(x=>!x.off),x=on.find(y=>y.id===id);if(!x)return false;const i=L.indexOf(x);L.splice(i,1);
+      const t=Math.max(0,Math.min(on.length-1,to|0)),ref=on.filter(y=>y!==x)[t];L.splice(ref?L.indexOf(ref):L.length,0,x)})},
+    /* the base shape of a type (the same picks the lab and the device read) */
+    setPrim(id,p){if(!BASE.includes(p))return false;const ch=setPicks({[id]:p});if(ch&&typeof TYPES.pusher==='function')try{TYPES.pusher({shapes:{...picks()}})}catch(e){}return ch},
+    /* the account's copy (prefs.types) against this browser's: the newer wins. Returns 'took' (the account's is now here),
+       'push' (this browser's is newer: send it, done here when a pusher is set) or ''. */
+    merge(remote,pushIt){const r=tyClean(remote),cur=ty();
+      if(r&&r.at>cur.at){if(JSON.stringify(r)!==JSON.stringify(cur))tyPut(r,false);else TY=r;return 'took'}
+      if(cur.at>0&&(!r||cur.at>r.at)){if(pushIt!==false&&typeof TYPES.pusher==='function')try{TYPES.pusher({types:cur})}catch(e){}return 'push'}return ''},
+    /* an older planner state that has the person's own axes in it, while this browser has no list yet */
+    fromPlan(p){if(ty().at>0)return false;const v=tyFromPlan(p);if(!v)return false;v.at=1;tyPut(v,false);return true},
+    raw:()=>JSON.parse(JSON.stringify(ty())),
+    on(fn){if(typeof fn==='function')document.addEventListener('tm-types',fn)}};
+  if(typeof addEventListener==='function')addEventListener('storage',e=>{if(e.key===TY_KEY){TY=null;tyTell()}});
+  if(typeof window!=='undefined')window.TMTypes=TYPES;
+  const api={get lock(){return LOCK},set lock(v){LOCK=!!v;try{document.dispatchEvent(new CustomEvent('tm-axes'))}catch(e){}},PRIMS,KIT,CORE,KINDS,SEE,VIEW0,coreOf,sizeOf,fromTask,fromLab,BASE,AX_DEFAULT,basePrim,setPicks,picks:()=>({...picks()}),deformOf,axisBlob,persona:PERSONA,hslHex,types:TYPES,of:(o,kit,live)=>o&&o.lab?fromLab(o,live):fromTask(o,kit||'gloss',live)};
   if(typeof window!=='undefined')window.TMBlob=api;return api})();

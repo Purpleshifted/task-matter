@@ -65,6 +65,7 @@ html[data-mode="night"] .halo{background:radial-gradient(closest-side,#000000e6 
  background:radial-gradient(closest-side,#1c1a2459,#1c1a2422 55%,#1c1a2400);mix-blend-mode:multiply;filter:blur(2px)}
 html[data-mode="night"] .shd{background:radial-gradient(closest-side,color-mix(in oklab,var(--g),#000 20%) 0,#0000 100%);mix-blend-mode:lighten;filter:blur(6px);height:22px}
 .note{font-size:11.5px;color:var(--mute);text-align:center;margin:12px 0 0;opacity:.8}
+.note .ex{color:inherit;text-decoration:underline;text-underline-offset:3px}
 [hidden]{display:none!important}
 </style>
 <script>try{var m=new URLSearchParams(location.search).get('mode')||localStorage.getItem('tm-app-mode');document.documentElement.dataset.mode=m==='night'?'night':'light'}catch(_){}</script>
@@ -89,6 +90,7 @@ html[data-mode="night"] .shd{background:radial-gradient(closest-side,color-mix(i
   </div>
   <div class="pile"><div class="lab" id="pl"></div><div class="bowl" id="pile"></div><div class="floor"></div></div>
   <p class="note" id="note"></p>
+  <p class="note"><a class="ex" href="/planner?persona=1#app">예시 사람 서윤의 하루로 둘러보기 →</a></p>
 </main>
 <script src="/matter-core.js"></script>
 <script>

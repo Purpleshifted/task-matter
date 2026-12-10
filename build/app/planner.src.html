@@ -24,6 +24,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .mode{display:flex;background:var(--card);border-radius:12px;padding:3px;box-shadow:var(--sh)}
 .mode a{padding:6px 16px;border-radius:9px;font-weight:600;font-size:13px;color:var(--dim);text-decoration:none}
 .mode a.on{background:var(--fg);color:#fff}
+/* the example person standing in (?persona=1): a line under the bar says whose data this is and how to leave; the account chip is put away (nothing is saved) */
+.pstrip{display:none;max-width:1000px;margin:0 auto;padding:2px 16px 10px;font-size:13px;line-height:1.5;color:var(--dim);text-align:center}body.persona:not(.m-home) .pstrip{display:block}.pstrip b{color:var(--fg)}.pstrip a{color:var(--fg);font-weight:600;margin-left:6px;white-space:nowrap}body.persona #tm-acct,body.persona #tm-data{display:none}
+.home .plink{margin-top:18px;font-size:13.5px}.home .plink a{color:var(--fg);font-weight:600}@media (max-width:520px){.mode a{padding:6px 11px}}
 .wrap{display:grid;grid-template-columns:minmax(0,360px) auto;gap:48px;justify-content:center;align-items:start;padding:4px max(16px,env(safe-area-inset-right)) 32px max(16px,env(safe-area-inset-left))}
 .guide{position:sticky;top:12px;display:grid;gap:12px;min-width:0;max-height:calc(100vh - 84px);overflow:auto;padding:2px}
 .eyebrow{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
@@ -357,18 +360,17 @@ html[data-tm-ui="night"] .ag .sq:before,html[data-tm-ui="night"] .ag .sq:after{b
 
 
 
-
-
-
 </style>
 </head>
 <body class="m-home">
-<header class="bar"><div class="lead"><a class="homebtn" id="tm-home" href="/" aria-label="홈으로"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>홈</a><a class="brand" href="#">Task Matter</a></div><nav class="mode" aria-label="보기 선택"><a href="#app" id="m-app">앱</a><a href="#demo" id="m-demo">데모</a></nav></header>
+<header class="bar"><div class="lead"><a class="homebtn" id="tm-home" href="/" aria-label="홈으로"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>홈</a><a class="brand" href="#">Task Matter</a></div><nav class="mode" aria-label="보기 선택"><a href="#app" id="m-app">앱</a><a href="#demo" id="m-demo">데모</a><a href="?persona=1#app" id="m-persona" title="예시 사람 서윤의 할 일과 지난 9일의 기록으로 앱을 봐요. 저장되지 않아요.">예시 사람</a></nav></header>
+<div class="pstrip" id="pstrip">예시 사람 <b>서윤</b>의 할 일 20개와 지난 9일의 기록으로 보고 있어요. 여기서 하는 것은 저장되지 않고, 새로 고치면 같은 아침으로 돌아가요. <a href="#app" id="pexit">내 앱으로 돌아가기</a></div>
 <script>/* home button: the lab's home (/) on the lab domain, the lab's address anywhere else */(()=>{const a=document.getElementById('tm-home');if(a&&!/task-matter-psi\.vercel\.app$/.test(location.hostname)&&!location.pathname.startsWith('/planner')&&!location.pathname.startsWith('/tasks'))a.href='https://task-matter-psi.vercel.app/'})()</script>
 <section class="home"><div class="eyebrow">앱</div><h1>할 일에 형태를 입히고, 그 형태로 하루를 보내요</h1>
  <p class="lede">랩에서 모양을 만든 할 일이 하루 보내기의 더미에 올라가요. 하루 보내기에서는 아침에 짧게 기분을 묻고, 낮엔 상자 하나에 한 가지만, 저녁엔 하루를 나란히 봐요.</p>
  <div class="cards"><a class="card" id="tasks-door" href="/tasks"><div class="eyebrow">할 일</div><h2>할 일과 모양</h2><p>모양은 랩에서 만들어요. 만든 할 일이 여기 모이고, 하루 보내기의 더미에 올라가요.</p><div class="go">할 일 보기 →</div></a>
- <a class="card dark" href="#app"><div class="eyebrow">하루 보내기</div><h2>상자에 하나씩</h2><p>아침 체크인, 상자에 하나씩, 저녁 돌아보기. 위의 앱 / 데모 버튼으로 실제 앱과 단계별 안내를 오가요.</p><div class="go">하루 보내기 →</div></a></div></section>
+ <a class="card dark" href="#app"><div class="eyebrow">하루 보내기</div><h2>상자에 하나씩</h2><p>아침 체크인, 상자에 하나씩, 저녁 돌아보기. 위의 앱 / 데모 버튼으로 실제 앱과 단계별 안내를 오가요.</p><div class="go">하루 보내기 →</div></a></div>
+ <p class="lede plink"><a href="?persona=1#app">예시 사람 서윤으로 둘러보기 →</a> 만들어 둔 사람 한 명의 할 일 20개와 9일 치 체크인·수행 기록이 든 앱이에요. 저장되지 않아요.</p></section>
 <div class="wrap">
   <aside class="guide">
     <div class="now" id="now"></div>
@@ -1234,7 +1236,7 @@ function sheetView(){if(S.sheet==='axes')return axSheet();if(S.sheet!=='record')
  <div class="acc">${S.accHist.map((a,i)=>`<i class="${a>=.7?'ok':''}" style="height:${a*100}%"><em>${i+1}</em></i>`).join('')}<div class="thr"><span>넘겨줄 선 70%</span></div></div>
  <p>${S.stage>=5?'조작은 다 넘어왔어요. 기분·동기 기록만 계속 AI가 맡아요.':'아직이면 그냥 계속해요. 같은 고리를 며칠 더 돌면 예측이 맞는지 보여요.'}</p>
  <button class="btn" data-a="days" data-h="days">${S.stage>=5?'저녁으로':'며칠 더 지나 보기'}</button></div></div>`}
-function render(){const v=document.getElementById('view');if(!dragging)document.querySelectorAll('body>.ghost').forEach(g=>g.remove());
+function render(){typesToAxes();const v=document.getElementById('view');if(!dragging)document.querySelectorAll('body>.ghost').forEach(g=>g.remove());
  const b=S.screen==='am'||S.screen==='pm'?vChat():S.screen==='pm3'?vEvening():vToday();
  v.className='view'+(S.screen==='today'?' today':'');v.innerHTML=b+sheetView()+dataView();bind();guide();syncSoon();
  const ch=document.getElementById('chat');if(ch)ch.scrollTop=ch.scrollHeight}
@@ -1309,7 +1311,26 @@ function addAxis(){if(S.axes.includes('classes'))return;S.axes=[...S.axes,'class
 function rebal(){if(S.dot){const f=S.dragged;dragTo(...S.dot);S.dragged=f}else S.bal=null}
 function gapAng(){const as=S.axes.map((a,i)=>S.ang[a]??baseAng(i,S.axes.length)).map(a=>(a%(2*Math.PI)+2*Math.PI)%(2*Math.PI)).sort((x,y)=>x-y);
  let best=0,at=0;as.forEach((a,i)=>{const b=i+1<as.length?as[i+1]:as[0]+2*Math.PI;if(b-a>best){best=b-a;at=a+(b-a)/2}});return at}
-function newAxis(name){name=String(name||'').trim().slice(0,12);if(!name||S.axes.length>=MAXAX)return false;
+/* App mode: the axes are the person's own task types, one list with the lab and /tasks (matter-core TMTypes, kept in the account's
+   prefs.types). Edits made here go to that list, and the planner follows it (typesToAxes, run before each render): a new type
+   gets a share of the balance, a dropped one leaves the disc (its tasks keep its name), a renamed one shows the new name. The demo
+   keeps its own scripted axes. */
+const TYPED=()=>MODE==='app'&&!!window.TMTypes;
+function typesToAxes(){if(!TYPED())return false;const L=TMTypes.list();if(L.length<MINAX)return false;
+ const ids=L.map(x=>x.id).slice(0,MAXAX),custom={},names={};
+ for(const x of L){if(!ids.includes(x.id))continue;if(AXES[x.id]){if(x.renamed)names[x.id]=x.name}
+  else{const used=ids.filter(a=>a!==x.id).map(a=>AXES[a]?.shape||custom[a]?.shape||S.custom?.[a]?.shape),cnt=sh=>used.filter(u=>u===sh).length;
+   custom[x.id]={ko:x.name,shape:S.custom?.[x.id]?.shape||[...SHAPES].sort((p,q)=>cnt(p)-cnt(q))[0],h:x.h}}}
+ const same=ids.length===S.axes.length&&ids.every((a,i)=>a===S.axes[i])&&JSON.stringify(custom)===JSON.stringify(S.custom||{})&&JSON.stringify(names)===JSON.stringify(S.names||{});
+ if(same)return false;const moved=!(ids.length===S.axes.length&&ids.every(a=>S.axes.includes(a)));
+ if(moved){const ai={};let t=0;ids.forEach(a=>{ai[a]=S.axes.includes(a)?(S.ai?.[a]??0):1/ids.length;t+=ai[a]});ids.forEach(a=>ai[a]=t>0?ai[a]/t:1/ids.length);S.ai=ai;
+  if(S.ang){const g={};ids.forEach(a=>{if(S.ang[a]!=null)g[a]=S.ang[a]});S.ang=Object.keys(g).length===ids.length?g:null}
+  if(S.inner&&!ids.includes(S.inner))S.inner=false}
+ S.axes=ids;S.custom=custom;S.names=names;if(moved)rebal();return true}
+if(window.TMTypes)document.addEventListener('tm-types',()=>{if(!TYPED())return;const f=document.activeElement;if(typesToAxes()&&!dragging&&!(f&&/^(INPUT|TEXTAREA)$/.test(f.tagName)&&!f.dataset.axname))render()});
+else addEventListener('load',()=>{if(window.TMTypes)document.addEventListener('tm-types',()=>{if(TYPED()&&typesToAxes()&&!dragging)render()})});
+function newAxis(name){if(TYPED()){const id=TMTypes.add(name);if(id)typesToAxes();return !!id}
+ name=String(name||'').trim().slice(0,12);if(!name||S.axes.length>=MAXAX)return false;
  if(S.axes.some(a=>axName(a)===name))return false;
  let id=Object.keys(AXES).find(k=>!S.axes.includes(k)&&AXES[k].ko===name);
  if(!id){const used=S.axes.map(axOf),cnt=sh=>used.filter(u=>u.shape===sh).length,shape=[...SHAPES].sort((x,y)=>cnt(x)-cnt(y))[0],
@@ -1318,11 +1339,13 @@ function newAxis(name){name=String(name||'').trim().slice(0,12);if(!name||S.axes
  const n=S.axes.length+1,ai={};S.axes.forEach(a=>ai[a]=(S.ai[a]??1/(n-1))*(n-1)/n);ai[id]=1/n;
  if(S.ang){const g=gapAng();S.ang={...S.ang,[id]:g}}
  S.axes=[...S.axes,id];S.ai=ai;rebal();return true}
-function delAxis(a){if(S.axes.length<=MINAX||!S.axes.includes(a))return;S.axes=S.axes.filter(x=>x!==a);
+function delAxis(a){if(TYPED()){TMTypes.remove(a);typesToAxes();return}
+ if(S.axes.length<=MINAX||!S.axes.includes(a))return;S.axes=S.axes.filter(x=>x!==a);
  const ai={};let t=0;S.axes.forEach(x=>{ai[x]=S.ai[x]??0;t+=ai[x]});S.axes.forEach(x=>ai[x]=t>0?ai[x]/t:1/S.axes.length);S.ai=ai;
  if(S.ang){const g={...S.ang};delete g[a];S.ang=g}if(S.custom?.[a]){const c={...S.custom};delete c[a];S.custom=c}if(S.names?.[a]){const m={...S.names};delete m[a];S.names=m}
  if(S.inner===a)S.inner=false;rebal()}
-function renameAxis(a,v){v=String(v||'').trim().slice(0,12);const m={...S.names};if(!v||v===axOf(a).ko)delete m[a];else m[a]=v;S.names=m}
+function renameAxis(a,v){if(TYPED()){v=String(v||'').trim();if(!v&&TMTypes.BUILT[a])v=TMTypes.BUILT[a].ko;if(v)TMTypes.rename(a,v);typesToAxes();return}
+ v=String(v||'').trim().slice(0,12);const m={...S.names};if(!v||v===axOf(a).ko)delete m[a];else m[a]=v;S.names=m}
 function dragTo(x,y){const ax=S.axes,n=ax.length;let px=x,py=y;const dx=px-C,dy=py-C,r=Math.hypot(dx,dy);if(r>RAD-6){px=C+dx/r*(RAD-6);py=C+dy/r*(RAD-6)}
  if(S.stage===3){const ap=aiPoint(),ex=px-ap[0],ey=py-ap[1],er=Math.hypot(ex,ey);if(er>46){px=ap[0]+ex/er*46;py=ap[1]+ey/er*46}}
  S.dot=[px,py];const w={};ax.forEach((a,i)=>{const[p,q]=oPos(a,i,n);w[a]=Math.pow(Math.max(.02,1-Math.hypot(px-p,py-q)/(RAD*2)),3)});const s=Object.values(w).reduce((a,b)=>a+b,0);for(const k in w)w[k]/=s;S.bal=w;S.dragged=true}
@@ -1426,7 +1449,12 @@ const SYNC={on:false,keepText:false,saved:null,uid:null,hold:false,tasks:[],kit:
 function guestTasks(){try{const g=JSON.parse(localStorage.getItem('tm-guest-tasks')||'null');if(!g||!Array.isArray(g.tasks))return [];
  if(g.kit)SYNC.kit=g.kit;if(g.pal)SYNC.pal=g.pal;return g.tasks.filter(t=>t&&t.id&&t.name&&t.shape)}catch(_){return []}}
 const asPlanner=t=>({id:'m_'+t.id,name:t.name,axis:t.axis,min:t.mins,burden:(t.mind?.w??2)/4,icon:t});
-function useTasks(){const own=MODE!=='app'?[]:SYNC.on?SYNC.tasks:guestTasks(),mine=own.length?own.map(asPlanner):null;TASKS.splice(0,TASKS.length,...(mine||FIXTURES))}
+/* /planner?persona=1#app: the example person (TMBlob.persona in matter-core) stands in as if it were this person's
+   account (signed in or not; an account is left alone), with its tasks and the nine days it lived (check-ins, starts, the stage reached). Nothing is saved anywhere; a reload
+   starts the same morning again. For showing the app with a history behind it. */
+const PERSONA=new URLSearchParams(location.search).has('persona');let PB=null;
+const personaB=()=>PB||(PB=(PERSONA&&window.TMBlob?.persona?.behaviour?.())||null);
+function useTasks(){const own=MODE!=='app'?[]:SYNC.on?SYNC.tasks:personaB()?personaB().tasks:guestTasks(),mine=own.length?own.map(asPlanner):null;TASKS.splice(0,TASKS.length,...(mine||FIXTURES))}
 const TRANSIENT=['draft','pending','toast','sheet','el'];
 async function papi(method,body,q=''){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}if(!tk)return null;
  try{const r=await fetch(PAPI+q,{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}
@@ -1444,9 +1472,13 @@ function logCheckin(p){if(!SYNC.on||SYNC.hold||MODE!=='app'||!S.set)return;
   data:{grid:S.grid,items:(S.order||[]).map(i=>S.set[i].id),ans:S.ans,skipped:S.skipped,idx:p==='pm'?S.pmIdx:S.amIdx,text:(S.txt||[]).map(t=>({ix:t.ix,skip:t.skip})),
    cues:[...new Set(notes.flatMap(n=>n.res.cues||[]))],risk,src:notes.map(n=>n.res.source||'lexicon')},
   texts:SYNC.keepText?notes.map(n=>n.text):null}})}
-async function onAccount(){const id=window.Clerk?.user?.id||null;if(id===SYNC.uid)return;SYNC.uid=id;SYNC.on=false;SYNC.saved=null;dataBtn(false);if(DATA.open){DATA.open=false;render()}
+async function onAccount(){if(PERSONA)return;/* the example person stands in whoever is signed in: the account is neither read nor written */const id=window.Clerk?.user?.id||null;if(id===SYNC.uid)return;SYNC.uid=id;SYNC.on=false;SYNC.saved=null;dataBtn(false);if(DATA.open){DATA.open=false;render()}
  if(!id){SYNC.tasks=[];useTasks();if(MODE==='app'){restart(true);render()}return}
  const j=await papi('GET');if(!j||SYNC.uid!==id)return;SYNC.on=true;dataBtn(true);SYNC.tasks=j.tasks||[];SYNC.kit=j.prefs?.kit||'gloss';SYNC.pal=j.prefs?.pal||'vivid';useTasks();SYNC.keepText=!!j.prefs?.keepText;SYNC.saved=j.state||null;
+ /* the person's task types and base shapes (one list with the lab and /tasks): the newer list wins; an older planner state with
+    its own axes in it seeds the list once */
+ if(window.TMTypes){TMTypes.pusher=prefs=>{if(SYNC.on&&SYNC.uid===id)papi('POST',{prefs})};if(!j.prefs?.types)TMTypes.fromPlan(j.state);TMTypes.merge(j.prefs?.types)}
+ if(window.TMBlob&&TMBlob.setPicks&&j.prefs?.shapes)TMBlob.setPicks(j.prefs.shapes);
  if(MODE==='app'){if(SYNC.saved)S=revive(SYNC.saved);else saveNow();takeNow();render()}}
 /* "내 데이터": export the account's planner records as JSON, then delete either the typed sentences or everything.
    Works in both modes while signed in; lab shapes and kits are not touched here. */
@@ -1485,15 +1517,17 @@ let MODE='home';
    here). Kept until the task is found: a signed-in person's tasks arrive later, with the account. */
 let TAKE=null;
 function takeNow(){if(!TAKE||MODE!=='app')return;const t=TASKS.find(x=>x.id==='m_'+TAKE||x.id===TAKE);if(!t)return;TAKE=null;S.skipped=true;S.screen='today';if(S.box!==t.id)snap(t.id)}
-function route(){const h=location.hash.slice(1);MODE=h==='app'||h==='demo'?h:'home';document.body.className='m-'+MODE;
- document.getElementById('m-app').classList.toggle('on',MODE==='app');document.getElementById('m-demo').classList.toggle('on',MODE==='demo');
- useTasks();restart(true);if(MODE==='app'&&SYNC.on&&SYNC.saved)S=revive(SYNC.saved);
+function route(){const h=location.hash.slice(1);MODE=h==='app'||h==='demo'?h:'home';document.body.className='m-'+MODE+(PERSONA?' persona':'');
+ document.getElementById('m-app').classList.toggle('on',MODE==='app'&&!PERSONA);document.getElementById('m-persona').classList.toggle('on',MODE==='app'&&PERSONA);document.getElementById('m-demo').classList.toggle('on',MODE==='demo');
+ useTasks();restart(true);if(MODE==='app'&&SYNC.on&&SYNC.saved)S=revive(SYNC.saved);else if(MODE==='app'&&!SYNC.on&&personaB())S=revive(personaB().state);
  /* from the app home (/start): ?take=<task id> goes straight into the box; the check-in stays a chip there, so it is skipped here */
  {const tk=new URLSearchParams(location.search).get('take');if(tk){TAKE=tk;history.replaceState(null,'',location.pathname+location.hash)}}takeNow();
  {const hb=document.getElementById('tm-home');if(hb)hb.href=MODE==='app'?'/start':'/'}
  render();fit()}
+/* leaving the example person is a plain link back to this page without the flag (a reload, so the account is read again) */
+if(PERSONA)for(const [id,h] of [['m-app','#app'],['m-demo','#demo'],['pexit','#app']])document.getElementById(id).href=location.pathname+h;
 {const d=document.getElementById('tasks-door');if(d&&!location.pathname.startsWith('/planner'))d.href=LAB+'/tasks'}
-addEventListener('hashchange',route);addEventListener('resize',fit);route();window.__tmRender=()=>render();window.__ready=true;
+addEventListener('hashchange',route);addEventListener('resize',fit);route();if(PERSONA)window.__tmPersona={get S(){return S},render,moodText,toEvening,aiW,balanceCtx,TASKS,OWN,shut};/* for looking at the example person's screens from outside (checks, captures) */window.__tmRender=()=>render();window.__ready=true;
 </script>
 <!-- Task Matter lab kit: own chunks by task type + shared account (hooks: tok, axis icon, window.__tmRender) -->
 <script src="/planner-kit.js" defer></script>
