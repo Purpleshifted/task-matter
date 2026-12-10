@@ -298,6 +298,9 @@ html[data-tm-look="chroma"] :is(.pile img,.box img,.row img,img.ico){-webkit-mas
 
 
 
+
+
+
 </style>
 </head>
 <body class="m-home">
@@ -886,17 +889,17 @@ const iwOf=a=>{const w=S.innerW?.[a],g=subsOf(a)||[];return w&&g.length&&g.every
 /* Task Matter lab hook: the person's own chunk for this task when planner-kit.js has one (see that file), else the placeholder. */
 /* a task saved on /tasks keeps the icon the person tuned there (style kit and palette from the account) */
 /* a task's blob is drawn live where it sits by the lab's renderer (SK.live), not pasted in as a cut-out picture */
-const ownTok=(t,size)=>t.icon?SK.live({...t.icon,hex:t.icon.hex||(t.icon.lab?null:SK.PAL[SYNC.pal]?.[t.icon.col]||SK.PAL.vivid[0])},SYNC.kit,size,{alt:t.name}):null;
 /* every other task is drawn as the new blob (matter-core TMBlob, same rules as the lab and the device): the axis gives the shell,
    the hue its colour, the burden the kind of inside, the minutes its size (sizeOf below); the look follows the site-wide setting */
 const SKSHAPE={ball:'peanut',cone:'cone',box:'box',sparkle:'sparkle'};
 const blobIcon=t=>{const A=axOf(t.axis),h=hueOf(t);return {shape:SKSHAPE[A.shape]||'blob',pa:.5,pb:.5,hex:hsl(h),hex2:hsl((h+40)%360),surf:'glass',burden:t.burden??.5,mins:t.min,mind:t.mind,inner:1}};
-const blobTok=(t,size)=>window.TMBlob?SK.live(blobIcon(t),SYNC.kit,size,{alt:t.name}):null;
 /* a shape the person made in the lab for this type of task (planner-kit.js): drawn live from the values the lab saved,
    on this page's own ground. Its saved picture is never pasted in (it carries the lab's dark ground as a square tile). */
 const kitIcon=r=>r&&r.final&&r.final.geo&&window.TMBlob?{lab:{mood:{...(r.final.mood||{})},axes:{...(r.final.axes||{})},geo:{...r.final.geo},appearance:{...(r.final.appearance||{})}}}:null;
-const kitTok=(t,size)=>{const i=kitIcon(window.TMKit?.rec?.(t));return i?SK.live(i,SYNC.kit,size,{alt:t.name}):null};
-const tok=(t,size)=>ownTok(t,size)||kitTok(t,size)||blobTok(t,size)||`<img draggable="false" alt="${t.name}" style="width:${size}px;height:${size}px" src="${tokenURL(axOf(t.axis).shape,hsl(hueOf(t)),t.burden)}">`;
+/* what is drawn for a task, as one record: the task's own icon, else the lab shape made for its type, else the new blob.
+   tok() draws exactly this, and the round device is sent exactly this (see nowRec), so both screens show one shape. */
+const drawRec=t=>t.icon?{...t.icon,hex:t.icon.hex||(t.icon.lab?null:SK.PAL[SYNC.pal]?.[t.icon.col]||SK.PAL.vivid[0])}:kitIcon(window.TMKit?.rec?.(t))||(window.TMBlob?blobIcon(t):null);
+const tok=(t,size)=>{const d=drawRec(t);return (d&&SK.live(d,SYNC.kit,size,{alt:t.name}))||`<img draggable="false" alt="${t.name}" style="width:${size}px;height:${size}px" src="${tokenURL(axOf(t.axis).shape,hsl(hueOf(t)),t.burden)}">`};
 document.addEventListener('tm-look',()=>{try{render()}catch(e){}});
 /* an axis on the disc: in App mode with own tasks, the shape most of its tasks have (in the axis hue); else the lab chunk or placeholder */
 function axIcon(a){const A=axOf(a);if(OWN()){const c={};TASKS.forEach(t=>{if(t.axis===a&&!shut(t))c[t.icon.shape]=(c[t.icon.shape]||0)+1});const s=Object.keys(c).sort((x,y)=>c[y]-c[x])[0];
@@ -1374,17 +1377,17 @@ const TRANSIENT=['draft','pending','toast','sheet','el'];
 async function papi(method,body,q=''){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}if(!tk)return null;
  try{const r=await fetch(PAPI+q,{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}
 /* ---------- the round device follows this app (Hesse 2026-12-10) ----------
-   The device does nothing on its own. It shows its home, today's pile once the check-in here is finished, and the task in progress
-   once one is put in the box here. So this app says where it is ("now": the screen, today's pile, the task in the box with the wall
-   time it was started and the minutes planned), and takes the one answer the device gives when the time is up: done (Done), still
-   at it (the clock goes on with more minutes) or that is all for today (Doing: the task stays open). In this browser both travel in
-   localStorage, so a device open in another tab hears them at once; signed in they also go through /api/now, so a device
-   elsewhere can follow. Nothing here changes what the app shows. */
+   The device does nothing on its own. It shows its home, and the task in progress once one is put in the box here; nothing else
+   (no check-in, no pile). So this app says where it is ("now": the screen, and the task in the box with the wall time it was
+   started, the minutes planned and the very record this app draws it from, drawRec), and takes the one answer the device gives
+   when the time is up: done (Done), still at it (the clock goes on with more minutes) or that is all for today (Doing: the task
+   stays open). In this browser both travel in localStorage, so a device open in another tab hears them at once; signed in they
+   also go through /api/now, so a device elsewhere can follow. Nothing here changes what the app shows. */
 const NOWK='tm-now',ANSK='tm-now-ans',NAPI=PAPI.replace(/planner$/,'now');let nowSig='',nowT=0,ansSeen='',ansT=0;
 const rawId=t=>t.icon?.id||t.id;
-function nowRec(){if(MODE==='home')return null;const cur=S.box?TASKS.find(t=>t.id===S.box):null,P=S.screen==='today'?pile():[],lite=t=>({id:rawId(t),name:t.name,axis:t.axis,min:t.min,proj:t.proj||null,burden:t.burden??null});
- return {v:1,day:dayKey(),mode:MODE,scr:S.screen,pile:P.filter(t=>t.id!==S.box).slice(0,12).map(lite),vd:Object.values(S.verdicts||{}).slice(-5).map(v=>v==='Done'?0:v==='Doing'?1:2),
-  task:cur?{...lite(cur),icon:cur.icon||null,t0:S.t0||0,mins:S.mins??cur.min,state:S.moment>=3?'ask':'run'}:null}}
+function nowRec(){if(MODE==='home')return null;const cur=S.box?TASKS.find(t=>t.id===S.box):null;
+ return {v:2,day:dayKey(),mode:MODE,scr:S.screen,kit:SYNC.kit,
+  task:cur?{id:rawId(cur),name:cur.name,axis:cur.axis,min:cur.min,burden:cur.burden??null,draw:drawRec(cur),t0:S.t0||0,mins:S.mins??cur.min,state:S.moment>=3?'ask':'run'}:null}}
 async function napi(method,body){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}if(!tk)return null;
  try{const r=await fetch(NAPI,{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}
 function pubNow(){const r=nowRec();if(!r)return;const sig=JSON.stringify(r);if(sig===nowSig)return;nowSig=sig;r.at=Date.now();
