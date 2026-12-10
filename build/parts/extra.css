@@ -547,3 +547,8 @@ body.axis-lock:not([data-look="gradient"]):not([data-look="sphere"]):not([data-l
 .kind-row{display:grid;grid-template-columns:12px 1fr 30px 30px;align-items:center;gap:8px}.kind-row i{width:12px;height:12px;border-radius:50%}
 .kind-row input{min-width:0;border:1px solid #ddd6e8;border-radius:10px;padding:6px 10px;font:inherit;font-size:13.5px;color:#1d1730;background:#fff}
 .kind-row.add input{border-style:dashed}.kind-edit .button{justify-self:end;margin-top:2px}
+
+/* 2026-12-10 13:18: three fixed axes; the groups inside the picked axis as a second row (double-click an axis to edit them) */
+.kind-subs{margin:-8px 0 14px 46px}.kind-subs[hidden]{display:none}.kind-subs button{font-size:12px;padding:3px 10px}.kind-subs button i{width:9px;height:9px;border-radius:50%;display:inline-block}
+#save-subs{margin:8px 0 0}
+.kind-row.sub{grid-template-columns:12px 1fr 30px}.kind-row.axis{grid-template-columns:12px 1fr}.kind-row.axis input{font-weight:700}

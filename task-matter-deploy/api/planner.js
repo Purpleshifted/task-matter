@@ -43,6 +43,8 @@ function cleanTask(t) {
     starts: Number.isInteger(t.starts) ? Math.max(0, Math.min(9999, t.starts)) : 0, last: ['Done', 'Doing', 'Discarded'].includes(t.last) ? t.last : null,
     // 랩에서 가져온 모양 (its values + the lab record it came from) and the task's own 쾌/불쾌·각성 (0-4, asked in 형태 만들기 only)
     ...(cleanLab(t.lab) ? { lab: cleanLab(t.lab) } : {}), ...(typeof t.from === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(t.from) ? { from: t.from } : {}),
+    // the group inside its axis (TMTypes subs; opened by double-clicking the axis)
+    ...(typeof t.proj === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(t.proj) ? { proj: t.proj } : {}),
     ...(isObj(t.va) && (vaStep(t.va.v) !== null || vaStep(t.va.a) !== null) ? { va: { v: vaStep(t.va.v), a: vaStep(t.va.a) } } : {}) } };
 }
 function cleanPrefs(p) {

@@ -678,6 +678,11 @@ body.axis-lock:not([data-look="gradient"]):not([data-look="sphere"]):not([data-l
 .kind-row input{min-width:0;border:1px solid #ddd6e8;border-radius:10px;padding:6px 10px;font:inherit;font-size:13.5px;color:#1d1730;background:#fff}
 .kind-row.add input{border-style:dashed}.kind-edit .button{justify-self:end;margin-top:2px}
 
+/* 2026-12-10 13:18: three fixed axes; the groups inside the picked axis as a second row (double-click an axis to edit them) */
+.kind-subs{margin:-8px 0 14px 46px}.kind-subs[hidden]{display:none}.kind-subs button{font-size:12px;padding:3px 10px}.kind-subs button i{width:9px;height:9px;border-radius:50%;display:inline-block}
+#save-subs{margin:8px 0 0}
+.kind-row.sub{grid-template-columns:12px 1fr 30px}.kind-row.axis{grid-template-columns:12px 1fr}.kind-row.axis input{font-weight:700}
+
 </style>
 <!-- Bundled dependency: Three.js 0.187.0
 The MIT License
@@ -1031,7 +1036,7 @@ THE SOFTWARE.
     const axes=cleanAxes(data.axes),mood=cleanMood(data.mood),geo=cleanGeo(data.geo),appearance=data.version===1?{...DEFAULT_APPEARANCE}:cleanAppearance(data.appearance);
     state.axes=axes;state.mood=mood;state.geo=geo;state.appearance=appearance;
     if(typeof data.task==='string')state.task=data.task.slice(0,80);
-    if(typeof data.kind==='string'&&KINDS[data.kind]){SAVE_KIND=data.kind;KIND_SET=true;}
+    if(typeof data.kind==='string'&&KINDS[data.kind]){SAVE_KIND=data.kind;SAVE_SUB=typeof data.sub==='string'?data.sub:null;KIND_SET=true;}
     if(typeof data.motion==='boolean'&&!IS_QA)state.motion=data.motion&&!REDUCED_MOTION;
     state.yaw=Number.isFinite(data.yaw)?data.yaw%(Math.PI*2):.28;
     state.pitch=Number.isFinite(data.pitch)?clamp(data.pitch,-1.35,1.35):-.12;
@@ -1039,7 +1044,7 @@ THE SOFTWARE.
     state.preset=null;
   }
   function restore(){if(IS_QA)return;for(const key of [STORAGE_KEY,...LEGACY_KEYS]){try{const saved=JSON.parse(localStorage.getItem(key));if(saved){applyConfiguration(saved);return;}}catch{/* An unreadable save must never block the controls; try the next one. */}}}
-  function serialise(){return {version:5,task:state.task,kind:SAVE_KIND,mood:{...state.mood},geo:{...state.geo},axes:{...state.axes},appearance:{...state.appearance},motion:state.motion,yaw:state.yaw,pitch:state.pitch,roll:state.roll||0};}
+  function serialise(){return {version:5,task:state.task,kind:SAVE_KIND,...(SAVE_SUB?{sub:SAVE_SUB}:{}),mood:{...state.mood},geo:{...state.geo},axes:{...state.axes},appearance:{...state.appearance},motion:state.motion,yaw:state.yaw,pitch:state.pitch,roll:state.roll||0};}
   function persist(){if(IS_QA)return;clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(serialise()));}catch{$('save-status').textContent='설정 내보내기로 보관하세요';}},200);}
   function toast(message,ms=3300){clearTimeout(toastTimer);$('toast').textContent=message;$('toast').hidden=false;toastTimer=setTimeout(()=>{$('toast').hidden=true;},ms);}
   const changed=()=>{if(STEP===2||STEP===4||STEP===5)setStep(3);state.preset=null;syncPresets();invalidate();persist();scheduleLibrary();};
@@ -1066,7 +1071,7 @@ THE SOFTWARE.
   const moodDef=k=>k==='time'?TIME:MOOD.find(d=>d.key===k);
   function paintGuess(){for(const k of ASKED){const el=$('mood-'+k);if(el)el.closest('.mood-axis').dataset.guess=GUESSED&&!TOUCH[k]?'1':'0';}const g=$('assess-kinds');if(g){g.dataset.guess=GUESSED&&!TOUCH.kind?'1':'0';g.querySelectorAll('button[data-kind]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.kind===SAVE_KIND)));}paintKinds();paintAxisShapes();}
   function createMoodControls(){
-    paintKindChips();createKindEdit();
+    paintKindChips();
     createAxisShapes();
     const add=(box,def)=>anchorSlider(box,def,'mood',v=>{state.mood[def.key]=clamp(v,0,1);if(ASKED.includes(def.key)){TOUCH[def.key]=true;applyAxisShape(def.key);syncGeo();paintGuess();}else if(def.key==='tension'||def.key==='cohesion'){applyAxisShape(def.key);syncGeo();}syncAnchorSlider(def,'mood',state.mood[def.key]);syncMoodCaption();changed();});
     for(const k of ASKED)add($('mood'),moodDef(k));for(const k of['tension','cohesion'])add($('mood-more'),moodDef(k));
@@ -1479,15 +1484,16 @@ THE SOFTWARE.
      colours  → OKLab average of near records' colours. The same neighbours go to the LLM as few-shot examples. */
   const REC_KEY='task-matter:records:v1',REC_MAX=200;
   /* Task type (the planner's axes). Each record carries one, so the app and the device put the shape in that type's place.
-     The types are the person's own (Hesse 2026-12-10): added, renamed and dropped here or in the app, one list kept by matter-core
-     (TMTypes in build/parts/task-blob.js) and the account. KINDS = id → name of every type this person has had (a dropped one
-     stays so its records keep their name); the chips show only the ones in use (kindList). */
+     Hesse 2026-12-10 13:18: the axes are FIXED at three (프로젝트, 주간, 집안일; names can change). Similar work is grouped INSIDE an
+     axis: double-click (or double-tap) an axis chip to open it and add, rename or drop its groups. One list kept by matter-core
+     (TMTypes in build/parts/task-blob.js) and the account. A record keeps its axis in kind and its group in sub. KINDS = axis id → name. */
   const KINDS={};
-  const kindList=()=>window.TMTypes?TMTypes.list():[{id:'project',name:'프로젝트'},{id:'weekly',name:'주간'},{id:'chores',name:'집안일'},{id:'classes',name:'수업'}];
+  const kindList=()=>window.TMTypes?TMTypes.list():[{id:'project',name:'프로젝트',subs:[]},{id:'weekly',name:'주간',subs:[]},{id:'chores',name:'집안일',subs:[]}];
   const kname=k=>KINDS[k]||k;
-  function refreshKinds(){for(const k of Object.keys(KINDS))delete KINDS[k];for(const x of (window.TMTypes?TMTypes.all():kindList()))KINDS[x.id]=x.name;
-    for(const k of ['project','weekly','chores','classes'])if(!KINDS[k]&&window.TMTypes)KINDS[k]=TMTypes.name(k);}
+  function refreshKinds(){for(const k of Object.keys(KINDS))delete KINDS[k];for(const x of kindList())KINDS[x.id]=x.name;}
   refreshKinds();
+  const subsOf=k=>window.TMTypes?TMTypes.subs(k):[];
+  const subName=id=>{const x=id&&window.TMTypes?TMTypes.sub(id):null;return x?x.name:'';};
 
   /* ---------- A base shape per task type, picked by the person (Hesse 2026-12-09) ----------
      "사람마다 그 축에 맞는 기본도형을 고르게 만들고 그걸 상위 정보로 두고 제브판정/변형기록": each person picks one base shape for
@@ -1526,46 +1532,60 @@ THE SOFTWARE.
         const P=window.TMBlob?TMBlob.PRIMS:[];for(const[p]of AX_SHAPES){const i=P.indexOf(p);if(i<0)continue;L.setAxes({...ax,prim:i});L.render();const c=document.createElement('canvas');c.width=c.height=88;c.getContext('2d').drawImage(L.canvas,22,22,88,88,0,0,88,88);AX_THUMB[p]=c.toDataURL('image/png');}
         L.destroy();paintAxisShapes();}catch(e){console.warn('axis shape pictures',e);}};
     if(window.requestIdleCallback)requestIdleCallback(draw,{timeout:1500});else setTimeout(draw,600);}
-  const KIND_RX=[['classes',/수업|강의|과제|레포트|리포트|시험|퀴즈|읽기\s*자료|lecture|homework/i],['chores',/빨래|청소|설거지|장보기|분리수거|쓰레기|세탁|요리|화분|이불|욕실|냉장고|필터|집\s*정리/],['weekly',/주간|회고|이메일|메일|답장|정산|미팅|회의|보고|일정|계획|가계부|예약|연락/]];
-  const guessKind=t=>{const on=kindList(),low=String(t||'').toLowerCase();
+  const KIND_RX=[['chores',/빨래|청소|설거지|장보기|분리수거|쓰레기|세탁|요리|화분|이불|욕실|냉장고|필터|집\s*정리/],['weekly',/주간|회고|이메일|메일|답장|정산|미팅|회의|보고|일정|계획|가계부|예약|연락/]];
+  /* a group whose name is in the task's text files the task there (and so on that group's axis) */
+  const guessSub=t=>{const low=String(t||'').toLowerCase();for(const x of kindList())for(const g of x.subs||[])if(g.name&&g.name.length>=2&&low.includes(g.name.toLowerCase()))return g;return null;};
+  const guessKind=t=>{const on=kindList(),low=String(t||'').toLowerCase(),g=guessSub(t);if(g)return g.axis;
     for(const x of on)if(x.name&&x.name.length>=2&&low.includes(x.name.toLowerCase()))return x.id;
-    for(const[k,rx]of KIND_RX)if(rx.test(t)&&on.some(x=>x.id===k))return k;return on.some(x=>x.id==='project')?'project':(on[0]?on[0].id:'project');};
-  const kindOf=r=>KINDS[r&&r.kind]?r.kind:guessKind((r&&r.task)||'');
-  let SAVE_KIND='project';
-  function paintKinds(){document.querySelectorAll('#save-kinds button[data-kind]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.kind===SAVE_KIND)));}
-  /* the type chips (under 유형 and in the save dialog), rebuilt whenever the person's list changes; a task of a dropped type keeps
-     a chip of its own until another type is picked */
-  function pickKind(k,inSave){SAVE_KIND=k;KIND_SET=true;TOUCH.kind=true;applyAxisShape('all');syncUI();changed();if(inSave){renderNow();$('save-thumb').src=grabThumb(192);}}
-  function paintKindChips(){const on=kindList(),list=on.some(x=>x.id===SAVE_KIND)||!KINDS[SAVE_KIND]?on:[...on,{id:SAVE_KIND,name:kname(SAVE_KIND),off:true}];
-    for(const[id,save]of[['assess-kinds',false],['save-kinds',true]]){const g=$(id);if(!g)continue;g.querySelectorAll('button[data-kind]').forEach(b=>b.remove());const tail=g.querySelector('.kind-tools');
-      for(const x of list){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.dataset.kind=x.id;if(x.off)b.className='kind-off';b.innerHTML='<img alt=""><span></span>';b.querySelector('span').textContent=x.name;
-        b.setAttribute('aria-checked',String(x.id===SAVE_KIND));b.addEventListener('click',()=>pickKind(x.id,save));g.insertBefore(b,tail||null);}}
-    paintAxisShapes();}
-  /* adding, renaming and dropping types, in the lab (the app has the same, /tasks 유형): "+" and "✎" sit at the end of the chips */
-  function createKindEdit(){const g=$('assess-kinds');if(!g||!window.TMTypes)return;
-    const tools=document.createElement('span');tools.className='kind-tools';
-    const add=document.createElement('button');add.type='button';add.className='kind-tool';add.id='kind-add';add.textContent='+';add.setAttribute('aria-label',T('유형 추가','Add a type'));
-    const ed=document.createElement('button');ed.type='button';ed.className='kind-tool';ed.id='kind-edit-open';ed.textContent='✎';ed.setAttribute('aria-label',T('유형 편집','Edit types'));ed.setAttribute('aria-expanded','false');
-    tools.append(add,ed);g.appendChild(tools);
-    const box=document.createElement('div');box.id='kind-edit';box.className='kind-edit';box.hidden=true;g.closest('.assess-kind').after(box);
-    const open=(v,focusNew)=>{box.hidden=!v;ed.setAttribute('aria-expanded',String(!!v));if(v){paintKindEdit();if(focusNew)setTimeout(()=>{const i=$('kind-new');i&&i.focus();},0);}};
-    add.addEventListener('click',()=>open(true,true));ed.addEventListener('click',()=>open(box.hidden,false));
-    box.addEventListener('submit',e=>{e.preventDefault();const i=$('kind-new'),v=i.value.trim();if(!v)return;const id=TMTypes.add(v);
-      if(!id){toast(TMTypes.list().length>=TMTypes.MAX?T('유형은 '+TMTypes.MAX+'개까지예요.','Up to '+TMTypes.MAX+' types.'):T('같은 이름의 유형이 있어요.','A type with that name is there already.'));return;}
-      i.value='';pickKind(id,false);toast(T('‘'+v+'’ 유형을 만들었어요. 아래에서 이 유형의 기본 도형을 골라요.','Made the type ‘'+v+'’. Pick its base shape below.'));});
-    box.addEventListener('change',e=>{const t=e.target;if(!t.dataset.kindName)return;if(!TMTypes.rename(t.dataset.kindName,t.value)){t.value=TMTypes.name(t.dataset.kindName);toast(T('같은 이름의 유형이 있거나 이름이 비었어요.','That name is empty or taken.'));}});
-    box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-      if(b.dataset.kindDrop){const k=b.dataset.kindDrop,nm=kname(k);if(!TMTypes.remove(k))return toast(T('유형은 '+TMTypes.MIN+'개 이상 있어야 해요.','Keep at least '+TMTypes.MIN+' types.'));
-        if(SAVE_KIND===k){const f=kindList()[0];if(f)pickKind(f.id,false);}toast(T('‘'+nm+'’ 유형을 뺐어요. 이 유형의 기록은 이름을 그대로 가져요. 같은 이름으로 다시 만들면 돌아와요.','Dropped ‘'+nm+'’. Its records keep the name; make a type of that name to bring it back.'),4200);}
-      else if(b.dataset.kindUp){const L=kindList(),i=L.findIndex(x=>x.id===b.dataset.kindUp);if(i>0)TMTypes.move(b.dataset.kindUp,i-1);}
-      else if(b.id==='kind-edit-done')open(false);});}
-  function paintKindEdit(){const box=$('kind-edit');if(!box||box.hidden||!window.TMTypes)return;const L=kindList(),esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    for(const[k,rx]of KIND_RX)if(rx.test(t))return k;return 'project';};
+  /* a record's axis and group. Records from before 2026-12-10 13:18 may carry an old type (수업, a type the person made) as kind:
+     that type is now a group inside an axis (TMTypes moved it), so TMTypes.place finds both. */
+  const placeOfRec=r=>{if(!r)return {axis:'project',sub:null};if(KINDS[r.kind])return {axis:r.kind,sub:r.sub&&subsOf(r.kind).some(g=>g.id===r.sub)?r.sub:null};
+    if(window.TMTypes&&(TMTypes.sub(r.kind)||TMTypes.sub(r.sub)))return TMTypes.place(r.kind,r.sub);return {axis:guessKind(r.task||''),sub:null};};
+  const kindOf=r=>placeOfRec(r).axis;
+  let SAVE_KIND='project',SAVE_SUB=null;
+  function paintKinds(){document.querySelectorAll('#save-kinds button[data-kind],#assess-kinds button[data-kind]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.kind===SAVE_KIND)));paintSubChips();}
+  /* the three axis chips (under 유형 and in the save dialog). One press picks the axis; two presses open its groups (KIND_EDIT). */
+  function pickKind(k,inSave){if(k!==SAVE_KIND)SAVE_SUB=null;SAVE_KIND=k;KIND_SET=true;TOUCH.kind=true;applyAxisShape('all');syncUI();changed();if(inSave){renderNow();$('save-thumb').src=grabThumb(192);}}
+  function pickSub(id,inSave){SAVE_SUB=id||null;KIND_SET=true;TOUCH.kind=true;paintSubChips();if(inSave)$('save-thumb').src=grabThumb(192);}
+  let KIND_EDIT=null;const TAP={k:null,t:0};
+  function kindTap(k,inSave){const now=performance.now(),two=TAP.k===k&&now-TAP.t<450;TAP.k=two?null:k;TAP.t=now;
+    if(two){openKindEdit(k);return;}if(k!==SAVE_KIND)pickKind(k,inSave);}
+  function paintKindChips(){const on=kindList();
+    for(const[id,save]of[['assess-kinds',false],['save-kinds',true]]){const g=$(id);if(!g)continue;g.querySelectorAll('button[data-kind]').forEach(b=>b.remove());
+      for(const x of on){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.dataset.kind=x.id;b.innerHTML='<img alt=""><span></span>';b.querySelector('span').textContent=x.name;
+        b.title=T('두 번 누르면 이 축 안에 비슷한 일 묶음을 만들어요','Press twice to group similar tasks inside this axis');
+        b.setAttribute('aria-checked',String(x.id===SAVE_KIND));b.addEventListener('click',()=>kindTap(x.id,save));b.addEventListener('dblclick',e=>{e.preventDefault();openKindEdit(x.id);});g.appendChild(b);}}
+    paintSubChips();paintAxisShapes();}
+  /* the groups of the picked axis, as a second row of chips: — (the axis itself) and each group. Hidden while the axis has none. */
+  function paintSubChips(){const L=subsOf(SAVE_KIND);if(SAVE_SUB&&!L.some(g=>g.id===SAVE_SUB))SAVE_SUB=null;
+    for(const[id,after,save]of[['assess-subs','assess-kinds',false],['save-subs','save-kinds',true]]){let row=$(id);const host=$(after);if(!host)continue;
+      if(!row){row=document.createElement('div');row.id=id;row.className='save-kinds kind-subs';row.setAttribute('role','radiogroup');row.setAttribute('aria-label',T('묶음','Group'));(save?host:host.closest('.assess-kind')).after(row);}
+      row.hidden=!L.length;row.textContent='';if(!L.length)continue;
+      for(const g of [{id:'',name:'—',h:null},...L]){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.dataset.sub=g.id;
+        b.innerHTML=(g.h!=null?'<i style="background:hsl('+g.h+' 62% 66%)"></i>':'')+'<span></span>';b.querySelector('span').textContent=g.name;if(!g.id)b.setAttribute('aria-label',T(kname(SAVE_KIND)+' (묶음 없이)',kname(SAVE_KIND)+' (no group)'));
+        b.setAttribute('aria-checked',String((g.id||null)===SAVE_SUB));b.addEventListener('click',()=>pickSub(g.id,save));row.appendChild(b);}}}
+  /* one axis opened: its name, its groups (rename, drop) and a new group. Same list as the app's (TMTypes). */
+  function openKindEdit(k){KIND_EDIT=k;let box=$('kind-edit');
+    if(!box){const g=$('assess-kinds');if(!g)return;box=document.createElement('div');box.id='kind-edit';box.className='kind-edit';(document.getElementById('assess-subs')||g.closest('.assess-kind')).after(box);
+      box.addEventListener('submit',e=>{e.preventDefault();const i=$('sub-new'),v=i.value.trim();if(!v)return;const id=TMTypes.addSub(KIND_EDIT,v);
+        if(!id){toast(subsOf(KIND_EDIT).length>=TMTypes.SUBMAX?T('묶음은 한 축에 '+TMTypes.SUBMAX+'개까지예요.','Up to '+TMTypes.SUBMAX+' groups in an axis.'):T('같은 이름의 묶음이 있어요.','A group with that name is there already.'));return;}
+        i.value='';if(SAVE_KIND!==KIND_EDIT)pickKind(KIND_EDIT,false);pickSub(id,false);paintKindEdit();setTimeout(()=>{const n=$('sub-new');n&&n.focus();},0);});
+      box.addEventListener('change',e=>{const t=e.target;
+        if(t.dataset.kindName){TMTypes.rename(t.dataset.kindName,t.value);t.value=TMTypes.name(t.dataset.kindName);}
+        else if(t.dataset.subName&&!TMTypes.renameSub(t.dataset.subName,t.value)){t.value=subName(t.dataset.subName);toast(T('같은 이름의 묶음이 있거나 이름이 비었어요.','That name is empty or taken.'));}});
+      box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+        if(b.dataset.subDrop){const nm=subName(b.dataset.subDrop);if(TMTypes.removeSub(b.dataset.subDrop))toast(T('‘'+nm+'’ 묶음을 뺐어요. 그 안의 할 일은 '+kname(KIND_EDIT)+'에 그대로 있어요.','Dropped ‘'+nm+'’. Its tasks stay in '+kname(KIND_EDIT)+'.'),3600);}
+        else if(b.id==='kind-edit-done')closeKindEdit();});}
+    box.hidden=false;paintKindEdit();setTimeout(()=>{const n=$('sub-new');n&&n.focus();},0);}
+  function closeKindEdit(){KIND_EDIT=null;const box=$('kind-edit');if(box)box.hidden=true;}
+  function paintKindEdit(){const box=$('kind-edit');if(!box||box.hidden||!KIND_EDIT||!window.TMTypes)return;const x=kindList().find(y=>y.id===KIND_EDIT);if(!x)return;const L=x.subs||[],esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     const hsl=h=>'hsl('+h+' 62% 66%)';
-    box.innerHTML='<form class="kind-edit-in"><p class="kind-edit-h">'+T('내 할 일 유형','My task types')+' <small>'+T('이름을 고치면 앱과 기기에도 바로 바뀌어요. 뺀 유형의 할 일은 그 이름을 그대로 가져요.','Renaming changes the app and the device too. Tasks of a dropped type keep its name.')+'</small></p>'+
-      L.map((x,i)=>'<div class="kind-row"><i style="background:'+hsl(x.h)+'"></i><input data-kind-name="'+x.id+'" value="'+esc(x.name)+'" maxlength="12" aria-label="'+esc(T('유형 이름','Type name'))+'">'+
-        (i?'<button type="button" class="kind-tool" data-kind-up="'+x.id+'" aria-label="'+esc(T('위로','Move up'))+'">↑</button>':'<span class="kind-sp"></span>')+
-        '<button type="button" class="kind-tool" data-kind-drop="'+x.id+'" aria-label="'+esc(T(x.name+' 빼기','Drop '+x.name))+'"'+(L.length<=TMTypes.MIN?' disabled':'')+'>×</button></div>').join('')+
-      (L.length<TMTypes.MAX?'<div class="kind-row add"><i></i><input id="kind-new" maxlength="12" placeholder="'+esc(T('새 유형 이름','New type name'))+'" autocomplete="off"><button type="submit" class="kind-tool" aria-label="'+esc(T('추가','Add'))+'">↵</button><span class="kind-sp"></span></div>':'<p class="kind-edit-h"><small>'+T('유형은 '+TMTypes.MAX+'개까지예요.','Up to '+TMTypes.MAX+' types.')+'</small></p>')+
+    box.innerHTML='<form class="kind-edit-in"><div class="kind-row axis"><i style="background:'+hsl(x.h)+'"></i><input data-kind-name="'+x.id+'" value="'+esc(x.name)+'" maxlength="12" aria-label="'+esc(T('축 이름','Axis name'))+'"></div>'+
+      '<p class="kind-edit-h"><small>'+T('이 축 안의 비슷한 일 묶음. 앱과 기기에도 같이 바뀌어요.','Groups of similar tasks inside this axis. The app and the device follow.')+'</small></p>'+
+      L.map(g=>'<div class="kind-row sub"><i style="background:'+hsl(g.h)+'"></i><input data-sub-name="'+g.id+'" value="'+esc(g.name)+'" maxlength="12" aria-label="'+esc(T('묶음 이름','Group name'))+'">'+
+        '<button type="button" class="kind-tool" data-sub-drop="'+g.id+'" aria-label="'+esc(T(g.name+' 빼기','Drop '+g.name))+'">×</button></div>').join('')+
+      (L.length<TMTypes.SUBMAX?'<div class="kind-row sub add"><i></i><input id="sub-new" maxlength="12" placeholder="'+esc(T('새 묶음 이름','New group name'))+'" autocomplete="off"><button type="submit" class="kind-tool" aria-label="'+esc(T('추가','Add'))+'">↵</button></div>':'<p class="kind-edit-h"><small>'+T('묶음은 한 축에 '+TMTypes.SUBMAX+'개까지예요.','Up to '+TMTypes.SUBMAX+' groups in an axis.')+'</small></p>')+
       '<button type="button" class="button secondary" id="kind-edit-done">'+T('닫기','Close')+'</button></form>';}
   /* the list changed (here, in the app in another tab, or from the account) */
   if(window.TMTypes)TMTypes.on(()=>{refreshKinds();paintKindChips();const box=$('kind-edit');const f=document.activeElement;if(box&&!box.hidden&&!(f&&f.tagName==='INPUT'&&box.contains(f)))paintKindEdit();});
@@ -2016,7 +2036,7 @@ THE SOFTWARE.
       if(ACCOUNT.auth&&ACCOUNT.user){const m=document.createElement('span');m.className='account-mount';box.appendChild(m);try{ACCOUNT.clerk.mountUserButton(m);}catch{}}
       else if(ACCOUNT.auth){const b=document.createElement('button');b.type='button';b.className='button secondary';b.id='account-in';b.textContent=T('로그인','Sign in');b.addEventListener('click',()=>ACCOUNT.clerk.openSignIn({}));box.appendChild(b);}}
     if(st)st.textContent=signedIn()?(ACCOUNT.busy?T('계정과 맞추는 중…','Syncing with your account…'):T('계정에 저장 · 앱과 기기에서도 보여요','Saved to your account · shows in the app and on the device')):ACCOUNT.auth?T('이 브라우저에만 저장 · 로그인하면 계정에 저장','Saved only in this browser · sign in to save to your account'):T('이 브라우저에 자동 저장','Saved in this browser automatically');}
-  const cloudRec=r=>({id:r.id,task:r.task,kind:r.kind,at:r.at,base:r.base,final:r.final,family:r.family,axis:r.axis,touched:r.touched,thumb:r.thumb});
+  const cloudRec=r=>({id:r.id,task:r.task,kind:r.kind,...(r.sub?{sub:r.sub}:{}),at:r.at,base:r.base,final:r.final,family:r.family,axis:r.axis,touched:r.touched,thumb:r.thumb});
   async function pushRecord(r){if(!signedIn())return false;try{await acct('/api/records','POST',{record:cloudRec(r)});return true;}catch(e){toast(T('계정에 저장하지 못했어요(이 브라우저에는 남아 있어요): ','Could not save to your account (it is still in this browser): ')+e.message);return false;}}
   /* going back to the app waits for the account (a few seconds at most), so the task is there when /tasks opens */
   const pushed=r=>Promise.race([pushRecord(r),new Promise(z=>setTimeout(z,4000))]);
@@ -2088,17 +2108,17 @@ THE SOFTWARE.
 
   /* ---------- Final save: record (data) / image / JSON ---------- */
   function baseFor(text){if(AUTO.base&&AUTO.base.task===text)return AUTO.base.form;const keep=snapshot(),h=heuristicForm(text);state.appearance={...state.appearance,color:'',color2:''};state.mood=h.mood;state.geo={...BASE_GEO,prim:h.prim};suggestFromMood(true);suggestLook(true);state.appearance.blur=h.blur;const b=snapshot();Object.assign(state,keep);return b;}
-  function openSave(){const t=state.task.trim()||'이름 없는 과업',f=flatLook()?null:(FAMILY||nameShape());{if(!KIND_SET){const prev=RECORDS.find(r=>r.task===t);SAVE_KIND=prev?kindOf(prev):guessKind(t);}paintGuess();}$('save-task').textContent=t+(f?'  ·  '+f.full+' '+Math.round(f.p*100)+'%':'');$('save-thumb').src=grabThumb(192);$('save-dialog').showModal?$('save-dialog').showModal():$('save-dialog').setAttribute('open','');}
+  function openSave(){const t=state.task.trim()||'이름 없는 과업',f=flatLook()?null:(FAMILY||nameShape());{if(!KIND_SET){const prev=RECORDS.find(r=>r.task===t);if(prev){const p=placeOfRec(prev);SAVE_KIND=p.axis;SAVE_SUB=p.sub;}else{const g=guessSub(t);SAVE_KIND=g?g.axis:guessKind(t);SAVE_SUB=g?g.id:null;}}paintGuess();}$('save-task').textContent=t+(f?'  ·  '+f.full+' '+Math.round(f.p*100)+'%':'');$('save-thumb').src=grabThumb(192);$('save-dialog').showModal?$('save-dialog').showModal():$('save-dialog').setAttribute('open','');}
   function closeSave(){const d=$('save-dialog');d.close?d.close():d.removeAttribute('open');}
   function confirmSave(){
     const text=state.task.trim()||'이름 없는 과업',done=[];let sent=null;
-    if($('save-record').checked){const rec={id:(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,''),task:text,kind:SAVE_KIND,at:Date.now(),base:JSON.parse(JSON.stringify(baseFor(text))),final:snapshot(),axis:axisRecord(),...(gradSummary()?{grad:gradSummary()}:{}),touched:Object.fromEntries(TOUCH_KEYS.map(k=>[k,!!TOUCH[k]||!(GUESSED&&AUTO.base&&AUTO.base.task===text)])),thumb:grabThumb(128),family:(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:null;})()};
+    if($('save-record').checked){const rec={id:(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,''),task:text,kind:SAVE_KIND,...(SAVE_SUB?{sub:SAVE_SUB}:{}),at:Date.now(),base:JSON.parse(JSON.stringify(baseFor(text))),final:snapshot(),axis:axisRecord(),...(gradSummary()?{grad:gradSummary()}:{}),touched:Object.fromEntries(TOUCH_KEYS.map(k=>[k,!!TOUCH[k]||!(GUESSED&&AUTO.base&&AUTO.base.task===text)])),thumb:grabThumb(128),family:(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:null;})()};
       const i=RECORDS.findIndex(r=>r.task===text);if(i>=0){rec.id=RECORDS[i].id;RECORDS.splice(i,1);}RECORDS.unshift(rec);sent=pushed(rec);makeChip(rec.final,rec.kind).then(c=>{if(c){rec.chip=c;rec.chipOf=cardKey(rec);saveRecords();renderRecords();}}).catch(()=>{});if(RECORDS.length>REC_MAX)RECORDS.length=REC_MAX;if(saveRecords())done.push('내 기록');renderRecords();}
     if($('save-image').checked){exportPNG();done.push('이미지');}
     if($('save-json').checked){downloadBlob(new Blob([JSON.stringify({...serialise(),base:baseFor(text),savedAt:new Date().toISOString()},null,2)],{type:'application/json'}),filename()+'.json');done.push('데이터 파일');}
     closeSave();if(done.length){setStep(5);toast('저장했어요: '+done.join(' · ')+'.'+(done.includes('내 기록')?' 기록 '+RECORDS.length+'개 — 다음 제안부터 이 취향을 따라가요.':''),4200);}if(done.includes('내 기록'))Promise.resolve(sent).then(backToApp);
   }
-  function openRecord(r){try{AUTO.undo=snapshot();SAVE_KIND=kindOf(r);KIND_SET=true;TOUCH={...(r.touched||Object.fromEntries(TOUCH_KEYS.map(k=>[k,true])))};GUESSED=true;state.mood=cleanMood(r.final.mood);state.axes=cleanAxes(r.final.axes);state.geo=cleanGeo(r.final.geo);state.appearance=cleanAppearance(r.final.appearance);if(ruled())applyAxisShape('re');state.task=r.task;AUTO.last=r.task;AUTO.base={task:r.task,form:r.base};state.preset=null;syncUI();invalidate();persist();setStep(3);setAutoStatus('기록 ‘'+r.task+'’을 불러왔어요.',true);openRecEdit(r);}catch(e){toast('이 기록을 불러오지 못했어요.');}}
+  function openRecord(r){try{AUTO.undo=snapshot();{const p=placeOfRec(r);SAVE_KIND=p.axis;SAVE_SUB=p.sub;}KIND_SET=true;TOUCH={...(r.touched||Object.fromEntries(TOUCH_KEYS.map(k=>[k,true])))};GUESSED=true;state.mood=cleanMood(r.final.mood);state.axes=cleanAxes(r.final.axes);state.geo=cleanGeo(r.final.geo);state.appearance=cleanAppearance(r.final.appearance);if(ruled())applyAxisShape('re');state.task=r.task;AUTO.last=r.task;AUTO.base={task:r.task,form:r.base};state.preset=null;syncUI();invalidate();persist();setStep(3);setAutoStatus('기록 ‘'+r.task+'’을 불러왔어요.',true);openRecEdit(r);}catch(e){toast('이 기록을 불러오지 못했어요.');}}
   /* Opened from the app (/tasks → /lab?from=app): shape making lives here only, so the app sends the person over to make or
      fix a shape and gets them back once the record is saved. Which record or which words to open with comes through
      sessionStorage, not the address. Without ?from=app nothing here runs and the lab behaves as before. */
@@ -2110,7 +2130,7 @@ THE SOFTWARE.
     if(r)openRecord(r);else if(tx){state.task=tx;syncUI();persist();}}
   function renderRecords(){
     const ul=$('records-grid');ul.replaceChildren();
-    for(const r of RECORDS){const li=document.createElement('li');li.className='record'+(r.id===REC_EDIT?' editing':'');li.dataset.id=r.id;const b=document.createElement('button');b.type='button';b.className='rec-open';const img=document.createElement('img');img.alt='';if(r.chip||r.thumb)img.src=r.chip||r.thumb;if(r.chip)img.className='is-chip';const s=document.createElement('span');s.textContent=r.task;const kd=document.createElement('i');kd.className='rec-kind';kd.textContent=KINDS[kindOf(r)];b.append(img,kd,s);if(r.family&&r.family.name){const fm=document.createElement('small');fm.className='rec-family';fm.textContent=r.family.name;b.appendChild(fm);}
+    for(const r of RECORDS){const li=document.createElement('li');li.className='record'+(r.id===REC_EDIT?' editing':'');li.dataset.id=r.id;const b=document.createElement('button');b.type='button';b.className='rec-open';const img=document.createElement('img');img.alt='';if(r.chip||r.thumb)img.src=r.chip||r.thumb;if(r.chip)img.className='is-chip';const s=document.createElement('span');s.textContent=r.task;const kd=document.createElement('i');kd.className='rec-kind';{const p=placeOfRec(r);kd.textContent=KINDS[p.axis]+(p.sub?' · '+subName(p.sub):'');}b.append(img,kd,s);if(r.family&&r.family.name){const fm=document.createElement('small');fm.className='rec-family';fm.textContent=r.family.name;b.appendChild(fm);}
       b.addEventListener('click',()=>openRecord(r));
       const del=document.createElement('button');del.type='button';del.className='rec-del';del.textContent='×';del.setAttribute('aria-label',r.task+' 기록 지우기');del.addEventListener('click',()=>{RECORDS=RECORDS.filter(x=>x!==r);dropRecord(r.id);saveRecords();renderRecords();toast('기록을 지웠어요. 다음 제안에서 빠져요.');});
       li.append(b,del);ul.appendChild(li);}
