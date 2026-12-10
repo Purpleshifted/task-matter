@@ -1,10 +1,11 @@
 // Task Matter planner — the signed-in person's planner state and check-in log (the planner itself is served at /planner).
 // GET returns { state, prefs, checkins } (latest 120); GET ?export=1 returns every row for a JSON download; GET ?prefs=1 only the prefs, GET ?tasks=1 the prefs and the tasks (the device reads this).
 // DELETE ?scope=texts clears typed sentences (check-ins and saved state) and turns text saving off; ?scope=all deletes every planner row.
-// POST takes any of { state, prefs, checkin, task, tasks, deleteTask }:
+// POST takes any of { state, prefs, checkin, checkins, task, tasks, deleteTask }:
 //   state    the App's resumable state (stage, day, weights, verdicts, current check-in…), one row per person
 //   prefs    { keepText }: whether typed check-in sentences may be stored; turning it off also clears stored sentences
 //   checkin  one finished check-in: items asked, answers, a-f indices, text-derived indices, cues, risk; texts only with keepText
+//   checkins several of them at once (up to 40): the lab's example person brings its days this way
 //   task(s)  tasks saved on /tasks (name, axis, minutes, shape values, palette colour, five felt values); the planner's pile uses them
 //   prefs merge key by key: keepText from the planner, kit and pal (icon style) from /tasks, shapes (base shape per task type) and types
 //   (the person's own task types: names, colours, which are dropped) from the lab and the app
@@ -136,11 +137,12 @@ export default async function handler(req, res) {
       await q`UPDATE tm_checkins SET texts = NULL WHERE user_id = ${user} AND texts IS NOT NULL`;
       if (!state) await q`UPDATE tm_planner SET state = state - 'notes' - 'typed' - 'gridNote' WHERE user_id = ${user} AND state IS NOT NULL`;
     }
-    if (body.checkin) {
+    const cins = [...(body.checkin ? [body.checkin] : []), ...(Array.isArray(body.checkins) ? body.checkins.slice(0, 40) : [])];
+    if (cins.length) {
       const [row] = await q`SELECT prefs FROM tm_planner WHERE user_id = ${user}`;
-      const c = cleanCheckin(body.checkin, !!row?.prefs?.keepText);
-      if (!c) return res.status(400).json({ error: '체크인 기록을 읽지 못했어요.' });
-      await q`INSERT INTO tm_checkins (user_id, id, at, day, slot, data, texts, updated_at)
+      const cs = cins.map(c => cleanCheckin(c, !!row?.prefs?.keepText));
+      if (cs.some(c => !c)) return res.status(400).json({ error: '체크인 기록을 읽지 못했어요.' });
+      for (const c of cs) await q`INSERT INTO tm_checkins (user_id, id, at, day, slot, data, texts, updated_at)
         VALUES (${user}, ${c.id}, ${c.at}, ${c.day}, ${c.slot}, ${JSON.stringify(c.data)}::jsonb, ${c.texts ? JSON.stringify(c.texts) : null}::jsonb, now())
         ON CONFLICT (user_id, id) DO UPDATE SET at = EXCLUDED.at, day = EXCLUDED.day, slot = EXCLUDED.slot, data = EXCLUDED.data, texts = EXCLUDED.texts, updated_at = now()`;
     }

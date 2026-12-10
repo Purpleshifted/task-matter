@@ -2032,14 +2032,23 @@ THE SOFTWARE.
       /* each one is drawn by a renderer of its own, off the page, so what is on the stage is left alone */
       const all=Object.fromEntries(TOUCH_KEYS.map(k=>[k,true])),made=[],nm=t=>t.name,L=new MatterRenderer(document.createElement('canvas'),{}),cv=document.createElement('canvas');cv.width=cv.height=128;
       L.setMotion(false);L.setTime(0);L.quality=40;L.setSize(176,176,1);L.setRotation(.28,-.12,0);
-      for(const t of P.tasks){const A=t.lab,fin={mood:cleanMood(A.mood),axes:cleanAxes(A.axes),geo:cleanGeo({...BASE_GEO,...A.geo}),appearance:cleanAppearance({...DEFAULT_APPEARANCE,...A.appearance})},{kind,base,picked,kept,...deform}=A.axis;
+      const B=P.behaviour();
+      for(const t of B.tasks){const A=t.lab,fin={mood:cleanMood(A.mood),axes:cleanAxes(A.axes),geo:cleanGeo({...BASE_GEO,...A.geo}),appearance:cleanAppearance({...DEFAULT_APPEARANCE,...A.appearance})},{kind,base,picked,kept,...deform}=A.axis;
         L.setAxes(axesFor(fin));L.setAppearance(fin.appearance);L.render();cv.getContext('2d').drawImage(L.canvas,0,0,L.canvas.width,L.canvas.height,0,0,128,128);
         made.push({id:t.from,task:nm(t),kind:t.axis,at:t.at,base:JSON.parse(JSON.stringify(fin)),final:fin,axis:{kind,base,picked,kept,deform},touched:all,thumb:cv.toDataURL('image/jpeg',.82)});}
       L.destroy();applyAxisShape('all');syncUI();invalidate();
       RECORDS=[...made,...RECORDS.filter(r=>!made.some(m=>m.id===r.id))].sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,REC_MAX);saveRecords();renderRecords();
       if(signedIn()){await acct('/api/records','POST',{records:made.map(cloudRec)});
-        await acct('/api/planner','POST',{prefs:{shapes:Object.fromEntries(Object.entries(AX_PICK).filter(([k])=>axisPicked(k)))},tasks:P.tasks.map(({en,proj,...t})=>t)});
-        toast(T('예시 사람 '+P.name.ko+'의 할 일 '+made.length+'개를 계정에 넣었어요. 앱과 기기에서 보여요.','Added '+made.length+' tasks of the example person '+P.name.en+' to your account. They show in the app and on the device.'),5200);}
+        /* what this person did comes along: the days' check-ins as rows of their own, and the starts in the app's saved state.
+           The state that is there is kept and added to (its own log entries stay; stage and day only go up). */
+        const cur=(await acct('/api/planner','GET'))||{},own=cur.state&&typeof cur.state==='object'?cur.state:{},st=B.state,
+          log=[...(Array.isArray(own.log)?own.log.filter(e=>e&&!String(e.id).startsWith('m_Lpersona-')):[]),...st.log].sort((a,b)=>a.at-b.at).slice(-90),
+          axes=[...new Set([...(Array.isArray(own.axes)?own.axes:[]),...st.axes])],sameAxes=Array.isArray(own.axes)&&own.axes.length===axes.length,
+          state={...own,stage:Math.max(own.stage||1,st.stage),day:Math.max(own.day||1,st.day),accHist:(own.accHist||[]).length>st.accHist.length?own.accHist:st.accHist,streak:Math.max(own.streak||0,st.streak),
+            records:Math.max(own.records||0,st.records),log,axes,...(sameAxes?{}:{ai:axes.length===st.axes.length?st.ai:Object.fromEntries(axes.map(a=>[a,1/axes.length])),ang:null,bal:null,dot:null})};
+        if(!own.screen)state.screen='am';
+        await acct('/api/planner','POST',{prefs:{shapes:Object.fromEntries(Object.entries(AX_PICK).filter(([k])=>axisPicked(k)))},tasks:B.tasks.map(({en,proj,...t})=>t),state,checkins:B.checkins});
+        toast(T('예시 사람 '+P.name.ko+'의 할 일 '+made.length+'개와 '+P.days.length+'일 치 체크인·수행 기록을 계정에 넣었어요. 앱과 기기에서 보여요.','Added the example person '+P.name.en+': '+made.length+' tasks and '+P.days.length+' days of check-ins and starts. They show in the app and on the device.'),5200);}
       else toast(T('예시 사람 '+P.name.ko+'의 할 일 '+made.length+'개를 이 브라우저에 넣었어요.','Added '+made.length+' tasks of the example person '+P.name.en+' to this browser.'),5200);
     }catch(e){toast(T('넣지 못했어요: ','Could not add it: ')+e.message);}finally{btn.disabled=false;}}
   /* every record this person made, gone: this browser's and, signed in, the account's (with the tasks that came from them) */
