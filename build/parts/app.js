@@ -47,22 +47,7 @@
     {id:'flower',family:'radial',label:'꽃',icon:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="5" r="3"/><circle cx="12" cy="19" r="3"/><circle cx="5" cy="12" r="3"/><circle cx="19" cy="12" r="3"/>',hint:'꽃잎이 둘러선 납작한 꽃.',params:['꽃잎 수','두께']},
     {id:'frame',family:'frame',label:'큐브 틀',icon:'<path d="M4 8 12 4l8 4v9l-8 4-8-4Z"/><path d="M8 10l4-2 4 2v5l-4 2-4-2Z"/>',hint:'속이 빈 상자의 뼈대예요.',params:['-','살 두께']},
     {id:'honeycomb',family:'frame',label:'벌집',icon:'<path d="M7 4h4l2 3.5-2 3.5H7L5 7.5ZM13 7.5h4l2 3.5-2 3.5h-4l-2-3.5ZM7 11h4l2 3.5-2 3.5H7l-2-3.5Z"/>',hint:'육각 칸이 이어진 틀.',params:['칸 수','벽 두께']},
-    /* soft base shapes added 2026-12-10 (no sharp faces), for task types */
-    {id:'drop',family:'mass',label:'물방울',icon:'<path d="M12 3c3 5 6 8 6 12a6 6 0 0 1-12 0c0-4 3-7 6-12Z"/>',hint:'아래가 둥글고 위가 모인 물방울.',params:['끝 뾰족함','몸통']},
-    {id:'bean',family:'tube',label:'콩',icon:'<path d="M5 15c0-6 5-6 7-6s7 0 7 6"/>',hint:'통통하게 휜 콩.',params:['휨','굵기']},
-    {id:'mushroom',family:'mass',label:'버섯',icon:'<path d="M4 12a8 7 0 0 1 16 0Z"/><path d="M10 12v7h4v-7"/>',hint:'둥근 갓과 기둥.',params:['갓 높이','기둥 굵기']},
-    {id:'bowl',family:'frame',label:'그릇',icon:'<path d="M3 10h18a9 9 0 0 1-18 0Z"/>',hint:'속이 빈 둥근 그릇.',params:['깊이','두께']},
-    {id:'snail',family:'tube',label:'달팽이',icon:'<path d="M12 12a2 2 0 1 1 2 2 4 4 0 1 1-4-4 6 6 0 1 1 6 6"/>',hint:'점점 굵어지며 말린 나선.',params:['감김','굵기']},
-    {id:'saturn',family:'radial',label:'토성',icon:'<circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="10" ry="3"/>',hint:'납작한 고리를 두른 공.',params:['고리 크기','공 크기']},
-    {id:'cloud',family:'mass',label:'구름',icon:'<path d="M6 17a4 4 0 0 1 1-8 5 5 0 0 1 9-1 4 4 0 0 1 2 9Z"/>',hint:'바닥이 납작한 뭉게구름.',params:['두께','녹아 붙음']},
-    {id:'cross',family:'solid',label:'플러스',icon:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z"/>',hint:'통통한 더하기 표.',params:['두께','팔 굵기']},
-    {id:'tripillow',family:'solid',label:'세모 쿠션',icon:'<path d="M12 4 21 19H3Z"/>',hint:'모서리가 둥근 세모 쿠션.',params:['두께','둥글기']},
-    {id:'mobius',family:'frame',label:'뫼비우스',icon:'<path d="M4 12c0-4 4-6 8-2s8 2 8-2M4 12c0 4 4 6 8 2s8-2 8 2"/>',hint:'한 번 꼬인 띠.',params:['폭','두께']},
-    {id:'button',family:'solid',label:'단추',icon:'<circle cx="12" cy="12" r="9"/><circle cx="10" cy="10" r="1"/><circle cx="14" cy="10" r="1"/><circle cx="10" cy="14" r="1"/><circle cx="14" cy="14" r="1"/>',hint:'구멍 넷 뚫린 두툼한 단추.',params:['두께','구멍 크기']},
-    {id:'mug',family:'frame',label:'머그',icon:'<path d="M5 5h11v12a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3Z"/><path d="M16 8h2a3 3 0 0 1 0 6h-2"/>',hint:'손잡이 달린 컵.',params:['손잡이','몸통']},
-    {id:'bone',family:'tube',label:'뼈',icon:'<path d="M7 9h10M7 15h10"/><circle cx="5" cy="9" r="2"/><circle cx="5" cy="15" r="2"/><circle cx="19" cy="9" r="2"/><circle cx="19" cy="15" r="2"/>',hint:'양끝이 둥근 뼈다귀.',params:['끝 크기','굵기']},
-    {id:'wavering',family:'tube',label:'물결 고리',icon:'<path d="M12 4c3 0 4 2 6 3s2 4 2 5-1 3-2 5-3 3-6 3-4-2-6-3-2-4-2-5 1-3 2-5 3-3 6-3Z"/>',hint:'물결치는 고리.',params:['물결 수','출렁임']},
-    {id:'puffstar',family:'radial',label:'별 쿠션',icon:'<path d="m12 3 2.5 6H21l-5 4 2 7-6-4-6 4 2-7-5-4h6.5Z"/>',hint:'끝이 둥근 통통한 별.',params:['뻗음','두께']}
+    {id:'disc',family:'solid',label:'원판',icon:'<ellipse cx="12" cy="12" rx="9" ry="4"/><path d="M3 12v2c0 2 4 4 9 4s9-2 9-4v-2"/>',hint:'둥근 판 하나. 쌓임의 단위예요.',params:['모서리 둥글기','두께']}
   ];
   const FOLDS=[0,2,3,4,5,6,8];
   const GEO_SLIDERS=[
@@ -86,7 +71,7 @@
   /* App look by default: every new suggestion starts at 아이콘화 .85 (base shape + material + colour, no holes, grain or melt).
      The raw look stays one slide away (아이콘화 → 0). */
   const APP_ICON=.85;
-  const BASE_GEO={prim:'blob',fold:0,flip:false,twist:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:APP_ICON,bulge:.5,lean:0,dent:0,bump:0};
+  const BASE_GEO={prim:'blob',fold:0,flip:false,twist:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:APP_ICON,bulge:.5,lean:0,dent:0,bump:0,count:1,arrange:0,fuse:.4};
   const DEFAULT_APPEARANCE={material:'pearl',pattern:'gradient',background:'dark',palette:'material',core:'none',cut:false,furLength:.55,furDensity:.65,contrast:.8,blur:0};
   const FUR_CONTROLS=[{key:'furLength',name:'털 길이'},{key:'furDensity',name:'털 밀도'}];
   const FEEL_NOTES={glossy:'광택 있는 표면은 대체로 끌리게 느껴져요(Meert 외 2014).',soft:'부드러운 촉감은 쾌하고 다가가고 싶게 느껴져요(Löken 외 2009).',rough:'거친 촉감은 상황을 더 어렵게 느끼게 했어요(Ackerman 외 2010).',hard:'단단한 촉감은 판단을 더 경직되게 만들었어요(Ackerman 외 2010).'};
@@ -117,11 +102,11 @@
       {id:'none',label:'비어 있음',hint:''},
       {id:'glow',label:'작은 불씨',hint:'안에 남아 있는 작은 동기예요. 끌릴수록 따뜻하게, 급할수록 빠르게 깜빡여요.'},
       {id:'beads',label:'여러 알갱이',hint:'안에 담긴 작은 마음들이에요.'},
-      {id:'knot',label:'엉킨 실타래',hint:'겉은 단순해 보여도 속이 얽혀 있는 일이에요.'},
-      {id:'frost',label:'서리',hint:'가장 가벼운 부담이에요. 서리 낀 유리 너머로 빛이 비쳐요.'},
-      {id:'smoke',label:'연기',hint:'흐릿하게 맴도는 부담이에요.'},
-      {id:'marble',label:'마블',hint:'섞여서 쉽게 풀리지 않는 무거운 부담이에요.'},
-      {id:'crystal',label:'수정',hint:'가장 무겁고 단단하게 굳은 부담이에요.'}
+      {old:true,id:'knot',label:'엉킨 실타래',hint:'겉은 단순해 보여도 속이 얽혀 있는 일이에요.'},
+      {old:true,id:'frost',label:'서리',hint:'가장 가벼운 부담이에요. 서리 낀 유리 너머로 빛이 비쳐요.'},
+      {old:true,id:'smoke',label:'연기',hint:'흐릿하게 맴도는 부담이에요.'},
+      {old:true,id:'marble',label:'마블',hint:'섞여서 쉽게 풀리지 않는 무거운 부담이에요.'},
+      {old:true,id:'crystal',label:'수정',hint:'가장 무겁고 단단하게 굳은 부담이에요.'}
     ],
     palette:[{id:'jev',label:'판별 색'},{id:'own',label:'직접 고른 색'},{id:'material',label:'재질 기본'},{id:'mood',label:'마음 색'},{id:'dawn',label:'새벽'},{id:'sunset',label:'노을'},{id:'forest',label:'숲'},{id:'ocean',label:'바다'},{id:'candy',label:'사탕'},{id:'ink',label:'먹'},{id:'fg_venus',label:'Sunset on Venus'},{id:'fg_nebulae',label:'Distance Nebulae'},{id:'fg_alfheim',label:'Alfheim Forest'},{id:'fg_saturn',label:'Fragment of Saturn'},{id:'fg_poseidon',label:'Poseidon\'s Realm'},{id:'fg_butterfly',label:'Cosmic Butterfly'},{id:'fg_light01',label:'Light 01'},{id:'fg_light09',label:'Light 09'},{id:'fg_light12',label:'Light 12'},{id:'fg_boreal',label:'Boreal'},{id:'fg_harmony',label:'Harmony'},{id:'fg_pastel',label:'Pastel'},{id:'ug_hazel',label:'Hazel'},{id:'ug_montecarlo',label:'Monte Carlo'},{id:'ug_atlas',label:'Atlas'},{id:'ug_radar',label:'Radar'},{id:'ug_relay',label:'Relay'},{id:'ug_lunada',label:'Lunada'},{id:'ug_azurlane',label:'Azur Lane'},{id:'ug_jshine',label:'JShine'},{id:'ug_megatron',label:'MegaTron'},{id:'ug_unicornrainbow',label:'Unicorn Rainbow'},{id:'ug_weddingdayblues',label:'Wedding Day Blues'},{id:'ug_redsunset',label:'Red Sunset'}],
     /* Hesse 2026-12-09: no patterns; colour goes on as one colour or as a gradient, so the blobs stay one family */pattern:[{id:'solid',label:'단색'},{id:'gradient',label:'그라데이션'}],
@@ -187,7 +172,8 @@
     if(PRIMS.some(p=>p.id===input.prim))g.prim=input.prim;
     if(FOLDS.includes(input.fold))g.fold=input.fold;
     g.flip=!!input.flip;
-    for(const key of [...GEO_SLIDERS.map(d=>d.key),'pa','pb','bulge','lean','dent','bump'])if(typeof input[key]==='number'&&Number.isFinite(input[key]))g[key]=clamp(input[key],0,1);
+    for(const key of [...GEO_SLIDERS.map(d=>d.key),'pa','pb','bulge','lean','dent','bump','fuse'])if(typeof input[key]==='number'&&Number.isFinite(input[key]))g[key]=clamp(input[key],0,1);
+    if(Number.isFinite(input.count))g.count=Math.round(clamp(input.count,1,6));if(Number.isFinite(input.arrange))g.arrange=Math.round(clamp(input.arrange,0,6));
     return g;
   }
   function cleanAppearance(input){
@@ -264,7 +250,7 @@
   function createMoodControls(){
     paintKindChips();createKindEdit();
     createAxisShapes();
-    const add=(box,def)=>anchorSlider(box,def,'mood',v=>{state.mood[def.key]=clamp(v,0,1);if(ASKED.includes(def.key)){TOUCH[def.key]=true;applyAxisShape(def.key);syncGeo();paintGuess();}else if(def.key==='tension'){applyAxisShape('tension');syncGeo();}syncAnchorSlider(def,'mood',state.mood[def.key]);syncMoodCaption();changed();});
+    const add=(box,def)=>anchorSlider(box,def,'mood',v=>{state.mood[def.key]=clamp(v,0,1);if(ASKED.includes(def.key)){TOUCH[def.key]=true;applyAxisShape(def.key);syncGeo();paintGuess();}else if(def.key==='tension'||def.key==='cohesion'){applyAxisShape(def.key);syncGeo();}syncAnchorSlider(def,'mood',state.mood[def.key]);syncMoodCaption();changed();});
     for(const k of ASKED)add($('mood'),moodDef(k));for(const k of['tension','cohesion'])add($('mood-more'),moodDef(k));
   }
   function moodWords(){
@@ -445,7 +431,7 @@
   function createAppearanceControls(){
     for(const [key,options]of Object.entries(APPEARANCE_OPTIONS)){
       const container=$('appearance-'+key);
-      for(const option of options){
+      for(const option of options){if(option.old)continue;/* kept for old records, no longer offered (Hesse 2026-12-10: only empty, ember, grains) */
         const button=document.createElement('button');button.type='button';button.className='appearance-option';button.dataset.appearance=key;button.dataset.value=option.id;button.setAttribute('aria-pressed','false');
         const swatch=document.createElement('span');swatch.className='appearance-swatch '+key+'-'+option.id;swatch.setAttribute('aria-hidden','true');button.appendChild(swatch);
         const label=document.createElement('span');label.textContent=option.label;button.appendChild(label);
@@ -617,7 +603,7 @@
      A suggestion, a preset or a record made before this rule may bring other values in; they are put back before anything is drawn
      or saved. Not in the fixed test view, and not in the gradient look (it reads the form axes in its own way). */
   const LOCK_AXES={angularity:.18,regularity:.9,entanglement:0,porosity:0,texture:.05};
-  function lockPrim(){if(IS_QA||flatLook())return;const g=state.geo,p=axisPrim(SAVE_KIND);g.prim=p;g.fold=0;g.flip=false;g.twist=0;g.pa=.5;g.pb=.5;
+  function lockPrim(){if(IS_QA||flatLook())return;const g=state.geo,p=axisPrim(SAVE_KIND);g.prim=p;g.fold=0;g.flip=false;g.twist=0;g.pa=.5;g.pb=.5;g.count=Math.round(clamp(g.count??1,1,6));g.arrange=Math.round(clamp(g.arrange??0,0,6));
     g.stretch=clamp(g.stretch??.5,.3,.6);g.taper=.5;g.facet=0;g.bulge=clamp(g.bulge??.5,.06,.94);g.lean=clamp(g.lean??0,0,.8);g.dent=0;g.bump=clamp(g.bump??0,0,.75);Object.assign(state.axes,LOCK_AXES);}
   const snapshot=()=>{lockPrim();return JSON.parse(JSON.stringify({mood:state.mood,axes:state.axes,geo:state.geo,appearance:state.appearance}));};
   function setAutoStatus(text,undo){const el=$('auto-shape-status');el.replaceChildren(document.createTextNode(text));if(undo&&AUTO.undo){const b=document.createElement('button');b.type='button';b.className='text-button autoshape-undo';b.textContent='되돌리기';b.addEventListener('click',()=>{Object.assign(state,AUTO.undo);AUTO.undo=null;state.preset=null;syncUI();invalidate();persist();setAutoStatus('이전 값으로 되돌렸어요.');});el.append(' ',b);}}
@@ -691,20 +677,20 @@
      strengths that leave the base shape readable at 50px (sheet: project files, one-system/lab-primitives). The record keeps the
      pick and the bend next to Jev's reading. Kept in this browser (AX_KEY), like the lab's records. */
   const AX_KEY='task-matter:axis-shapes:v1';
-  const AX_SHAPES=[['blob','구','Sphere'],['box','상자','Box'],['ring','고리','Ring'],['pillar','원기둥','Cylinder'],['capsule','알약','Capsule'],['gem','보석','Gem'],['stack','쌓임','Stack'],['flower','꽃','Flower'],['frame','틀','Frame'],['coil','스프링','Coil'],
-    ['pebble','조약돌','Pebble'],['arch','아치','Arch'],['knot','매듭','Knot'],['link','사슬','Links'],['peanut','땅콩','Peanut'],['cluster','뭉치','Cluster'],['star','열매','Berry'],['ribbed','주름구','Ribbed'],['honeycomb','벌집','Honeycomb'],
-    ['drop','물방울','Drop'],['bean','콩','Bean'],['mushroom','버섯','Mushroom'],['bowl','그릇','Bowl'],['snail','달팽이','Snail'],['saturn','토성','Saturn'],['cloud','구름','Cloud'],['cross','플러스','Plus'],['tripillow','세모 쿠션','Tri pillow'],['mobius','뫼비우스','Möbius'],['button','단추','Button'],['mug','머그','Mug'],['bone','뼈','Bone'],['wavering','물결 고리','Wavy ring'],['puffstar','별 쿠션','Puffy star']];
+  const AX_SHAPES=[['blob','구','Sphere'],['box','상자','Box'],['pillar','원기둥','Cylinder'],['disc','원판','Disc'],['ring','고리','Ring'],['capsule','알약','Capsule']];
   const AX_DEFAULT={project:'box',weekly:'ring',chores:'blob',classes:'capsule'};
   let AX_PICK=(()=>{try{const v=JSON.parse(localStorage.getItem(AX_KEY)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?v:{};}catch{return {};}})();
   const axisPicked=k=>AX_SHAPES.some(s=>s[0]===AX_PICK[k]);
   const axisPrim=k=>axisPicked(k)?AX_PICK[k]:AX_DEFAULT[k]||(window.TMBlob?TMBlob.basePrim(k):null)||'blob';
   /* 2026-12-10 mapping (all soft, no cut faces): 부담감 → squashed · 기대 → puffed up (looked forward to) or pinched at the waist (disliked)
      · 듀 임박 → leans forward · 걸릴 것 같음 → size · 긴장 → soft bumps. Same numbers as TMBlob.deformOf. */
-  function deformOf(m){return window.TMBlob&&TMBlob.deformOf?TMBlob.deformOf(m):{stretch:.5,taper:.5,facet:0,bulge:.5,lean:0,bump:0,size:1};}
-  /* which: 'all' = take the type's base shape and bend it afresh; a value's key = only that value's bend follows */
+  function deformOf(m){return window.TMBlob&&TMBlob.deformOf?TMBlob.deformOf(m,axisPrim(SAVE_KIND)):{stretch:.5,taper:.5,facet:0,bulge:.5,lean:0,bump:0,count:1,arrange:0,fuse:.5,size:1};}
+  /* which: 'all' = take the type's base shape and bend it afresh; 're' = bend what is there again by the rule; a value's key = only that value's bend follows */
   function applyAxisShape(which){const d=deformOf(state.mood),g=state.geo;
     if(which==='all'){state.geo={...BASE_GEO,prim:axisPrim(SAVE_KIND),icon:g.icon};state.axes=cleanAxes({...state.axes,angularity:.18,regularity:.9,entanglement:0,porosity:0,texture:.05});}
-    const G=state.geo;G.taper=.5;G.facet=0;if(which==='all'||which==='weight')G.stretch=d.stretch;if(which==='all'||which==='pull')G.bulge=d.bulge;if(which==='all'||which==='urgency')G.lean=d.lean;if(which==='all'||which==='tension')G.bump=d.bump;if(which==='all'||which==='time')state.appearance.size=d.size;}
+    const G=state.geo,A=which==='all'||which==='re';G.taper=.5;G.facet=0;if(A||which==='weight')G.stretch=d.stretch;if(A||which==='pull')G.bulge=d.bulge;if(A||which==='urgency')G.lean=d.lean;if(A||which==='tension')G.bump=d.bump;if(A||which==='time'){state.appearance.size=d.size;G.count=d.count;G.arrange=d.arrange;}if(A||which==='cohesion')G.fuse=d.fuse;}
+  /* a record is its type and its values: wherever it is drawn (stage, card, device) the type's unit is bent by the same rule */
+  const ruled=()=>!IS_QA&&!flatLook();
   function axisRecord(){const base=axisPrim(SAVE_KIND);return {kind:SAVE_KIND,base,picked:axisPicked(SAVE_KIND),kept:state.geo.prim===base,deform:deformOf(state.mood)};}
   const AX_THUMB={};
   function paintAxisShapes(){const box=$('axis-shapes');if(!box)return;const cur=axisPrim(SAVE_KIND);box.dataset.guess=axisPicked(SAVE_KIND)?'0':'1';
@@ -713,7 +699,7 @@
     document.querySelectorAll('#assess-kinds button,#save-kinds button').forEach(b=>{const im=b.querySelector('img'),u=AX_THUMB[axisPrim(b.dataset.kind)];if(im&&u&&im.getAttribute('src')!==u)im.src=u;});}
   function createAxisShapes(){const box=$('axis-shapes');if(!box)return;
     for(const[p]of AX_SHAPES){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.dataset.prim=p;b.innerHTML='<img alt=""><span></span>';
-      b.addEventListener('click',()=>{AX_PICK={...AX_PICK,[SAVE_KIND]:p};try{localStorage.setItem(AX_KEY,JSON.stringify(AX_PICK));}catch{}window.TMBlob&&TMBlob.setPicks&&TMBlob.setPicks(AX_PICK);pushPicks();applyAxisShape('all');syncUI();changed();});box.appendChild(b);}
+      b.addEventListener('click',()=>{AX_PICK={...AX_PICK,[SAVE_KIND]:p};try{localStorage.setItem(AX_KEY,JSON.stringify(AX_PICK));}catch{}window.TMBlob&&TMBlob.setPicks&&TMBlob.setPicks(AX_PICK);pushPicks();applyAxisShape('all');syncUI();changed();setTimeout(backfillChips,300);});box.appendChild(b);}
     paintAxisShapes();
     /* the little pictures are the lab renderer's own, drawn once when the page is idle (not in the fixed test view) */
     if(IS_QA||typeof MatterRenderer!=='function')return;
@@ -1023,6 +1009,14 @@
     const task=jt?{choice:jt.choice,p:jt.p,probs:jt.probs,all:jt.probs.length?jt.probs:lt.all,strength:jt.strength||lt.strength,kind:lt.kind,source:'jev'}:lt;
     const agreement=jt&&c.fit&&typeof c.fit.agreement==='number'?c.fit.agreement:agreementOf(c.choice,task.all),fit=(jt&&c.fit&&FITS.includes(c.fit.level))?c.fit.level:fitFromAgreement(agreement);
     const taskLine=task.choice!==c.choice&&FITS.indexOf(fit)<=1?'할 일엔 '+primLabel(task.choice)+' 쪽':FIT_WORDS[fit];
+    /* Under the type rule the shape is not judged, it is derived: type → unit, 걸릴 것 같음 → how many, 하나됨 → how fused, the other
+       values → the bends. The chip says exactly that, so the name, the stage and the card cannot disagree. */
+    if(ruled()){const g=state.geo,m=state.mood,u=AX_SHAPES.find(x=>x[0]===g.prim),un=u?T(u[1],u[2]):base,n=g.count||1,
+        cw=[['뭉침','clustered'],['나란히','in a row'],['쌓임','stacked'],['둘러앉음','in a circle'],['큰 것과 작은 것','one big, some small'],['사슬','chained'],['줄어들며 쌓임','piled, shrinking']][g.arrange|0]||['',''],w=[];
+      if(m.weight>.6)w.push(T('눌린','pressed'));if(m.pull>.62)w.push(T('부푼','puffed'));else if(m.pull<.38)w.push(T('잘록한','pinched'));if(m.urgency>.55)w.push(T('기운','leaning'));if(m.tension>.5)w.push(T('혹 난','bumpy'));
+      name=(w.length?w.slice(0,2).join(' ')+' ':'')+un+(n>1?T(' '+n+'개 '+cw[0],' ×'+n+' '+cw[1]):'');near='';band='base';
+      const line=T(kname(SAVE_KIND)+' 유형',kname(SAVE_KIND)+' type');
+      return{name,near,band,ruled:true,choice:c.choice,p:c.p,probs:c.probs,top5:c.top5,source:c.source||'local',model:c.model||'',variation:c.variation||null,task,fit,agreement,taskLine:line,colour:colourOf(c.colour,task.strength),full:name+' · '+line};}
     return{name,near,band,choice:c.choice,p:c.p,probs:c.probs,top5:c.top5,source:c.source||'local',model:c.model||'',variation:c.variation||null,
       task,fit,agreement,taskLine,colour:colourOf(c.colour,task.strength),full:name+(near?' · '+near:'')+' · '+taskLine};
   }
@@ -1039,7 +1033,7 @@
       if(!PRIMS.some(x=>x.id===data.choice)||!Array.isArray(data.probs)||typeof data.p!=='number')return null;const t=data.task&&PRIMS.some(x=>x.id===data.task.choice)&&Array.isArray(data.task.probs)?{choice:data.task.choice,p:Number(data.task.p)||0,probs:data.task.probs.filter(x=>Array.isArray(x)&&PRIMS.some(p=>p.id===x[0])),strength:STRENGTHS.includes(data.task.strength)?data.task.strength:null}:null;
       const r={choice:data.choice,p:data.p,probs:data.probs,top5:data.probs,variation:data.variation,task:t,fit:t&&data.fit?{level:data.fit.level,agreement:data.fit.agreement}:null,colour:data.colour&&HUES[data.colour.hue]?{hue:data.colour.hue,lightness:data.colour.lightness,vividness:data.colour.vividness,probs:Array.isArray(data.colour.probs)?data.colour.probs:[]}:null,source:'jev',model:typeof data.model==='string'?data.model:''};jevCache.set(key,r);return r;}catch{return null;}
   }
-  function paintFamily(f){FAMILY=f;const el=$('family-chip');if(!el)return;el.dataset.band=f.band;el.dataset.source=f.source;el.querySelector('.fam-label').textContent=f.source==='jev'?(/clef/i.test(f.model||'')?'Clef':'Jev'):'계열';el.querySelector('.fam-name').textContent=f.name;el.querySelector('.fam-p').textContent=(f.near?f.near+' ':'')+Math.round(f.p*100)+'%';
+  function paintFamily(f){FAMILY=f;const el=$('family-chip');if(!el)return;el.dataset.band=f.band;el.dataset.source=f.source;el.querySelector('.fam-label').textContent=f.source==='jev'?(/clef/i.test(f.model||'')?'Clef':'Jev'):'계열';el.querySelector('.fam-name').textContent=f.name;el.querySelector('.fam-p').textContent=f.ruled?'':(f.near?f.near+' ':'')+Math.round(f.p*100)+'%';
     let tk=el.querySelector('.fam-task');if(!tk){tk=document.createElement('span');tk.className='fam-task';el.appendChild(tk);}tk.textContent=f.taskLine||'';tk.dataset.fit=f.fit||'';
     const who=s=>s==='jev'?(/clef/i.test(f.model||'')?'Clef(Cloudflare)':'Jev(TypeSafe AI)'):'브라우저';
     el.title='형태 층 — '+who(f.source)+'가 본 기본 도형: '+f.probs.map(([k,p])=>primLabel(k)+' '+Math.round(p*100)+'%').join(' · ')+
@@ -1187,7 +1181,7 @@
     return{dots:n,spread:r2(c?sp/c:0),front:r2(f.r),off:r2(Math.hypot(f.x,f.y)),dir:Math.round(Math.atan2(f.y,f.x)*180/Math.PI),blur:r2(D.reduce((a,d)=>a+d.s,0)/n),colours:new Set(D.map(d=>d.c)).size,hues:Math.round(hd),byHand:!!gradDots()};}
   function checkFamily(){if(!renderer||previewing)return;gradSync();if(flatLook())return checkLookJev();lookJevKey='';const k=familyKey();if(k!==lastFamilyKey){lastFamilyKey=k;syncFamily();}}
   function oldSyncFamily(){clearTimeout(familyTimer);familyTimer=setTimeout(()=>{const f=nameShape();if(!f)return;FAMILY=f;const el=$('family-chip');if(!el)return;
-    el.dataset.band=f.band;el.querySelector('.fam-name').textContent=f.name;el.querySelector('.fam-p').textContent=(f.near?f.near+' ':'')+Math.round(f.p*100)+'%';
+    el.dataset.band=f.band;el.querySelector('.fam-name').textContent=f.name;el.querySelector('.fam-p').textContent=f.ruled?'':(f.near?f.near+' ':'')+Math.round(f.p*100)+'%';
     el.title='어느 기본 도형으로 보이는지: '+f.probs.map(([k,p])=>primLabel(k)+' '+Math.round(p*100)+'%').join(' · ');},260);}
 
   /* ---------- Account (Clerk sign-in, Neon Postgres) ----------
@@ -1219,7 +1213,7 @@
       if(n){RECORDS.sort((a,b)=>(b.at||0)-(a.at||0));RECORDS=RECORDS.slice(0,REC_MAX);saveRecords();renderRecords();}
       /* base shapes: the account's picks win; picks made here that the account lacks go up */
       const cloud=pf?.prefs?.shapes&&typeof pf.prefs.shapes==='object'?pf.prefs.shapes:{},mine=Object.keys(AX_PICK).some(k=>axisPicked(k)&&!cloud[k]),merged={...AX_PICK,...cloud};
-      if(JSON.stringify(merged)!==JSON.stringify(AX_PICK)){AX_PICK=merged;try{localStorage.setItem(AX_KEY,JSON.stringify(AX_PICK));}catch{}paintAxisShapes();}
+      if(JSON.stringify(merged)!==JSON.stringify(AX_PICK)){AX_PICK=merged;try{localStorage.setItem(AX_KEY,JSON.stringify(AX_PICK));}catch{}paintAxisShapes();setTimeout(backfillChips,300);}
       if(mine)pushPicks();
       /* the person's task types: the newer list wins (TMTypes.merge sends this browser's up when it is the newer) */
       if(window.TMTypes)TMTypes.merge(pf?.prefs?.types);
@@ -1281,12 +1275,12 @@
   function confirmSave(){
     const text=state.task.trim()||'이름 없는 과업',done=[];let sent=null;
     if($('save-record').checked){const rec={id:(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,''),task:text,kind:SAVE_KIND,at:Date.now(),base:JSON.parse(JSON.stringify(baseFor(text))),final:snapshot(),axis:axisRecord(),...(gradSummary()?{grad:gradSummary()}:{}),touched:Object.fromEntries(TOUCH_KEYS.map(k=>[k,!!TOUCH[k]||!(GUESSED&&AUTO.base&&AUTO.base.task===text)])),thumb:grabThumb(128),family:(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:null;})()};
-      const i=RECORDS.findIndex(r=>r.task===text);if(i>=0){rec.id=RECORDS[i].id;RECORDS.splice(i,1);}RECORDS.unshift(rec);sent=pushed(rec);makeChip(rec.final).then(c=>{if(c){rec.chip=c;saveRecords();renderRecords();}}).catch(()=>{});if(RECORDS.length>REC_MAX)RECORDS.length=REC_MAX;if(saveRecords())done.push('내 기록');renderRecords();}
+      const i=RECORDS.findIndex(r=>r.task===text);if(i>=0){rec.id=RECORDS[i].id;RECORDS.splice(i,1);}RECORDS.unshift(rec);sent=pushed(rec);makeChip(rec.final,rec.kind).then(c=>{if(c){rec.chip=c;rec.chipOf=cardKey(rec);saveRecords();renderRecords();}}).catch(()=>{});if(RECORDS.length>REC_MAX)RECORDS.length=REC_MAX;if(saveRecords())done.push('내 기록');renderRecords();}
     if($('save-image').checked){exportPNG();done.push('이미지');}
     if($('save-json').checked){downloadBlob(new Blob([JSON.stringify({...serialise(),base:baseFor(text),savedAt:new Date().toISOString()},null,2)],{type:'application/json'}),filename()+'.json');done.push('데이터 파일');}
     closeSave();if(done.length){setStep(5);toast('저장했어요: '+done.join(' · ')+'.'+(done.includes('내 기록')?' 기록 '+RECORDS.length+'개 — 다음 제안부터 이 취향을 따라가요.':''),4200);}if(done.includes('내 기록'))Promise.resolve(sent).then(backToApp);
   }
-  function openRecord(r){try{AUTO.undo=snapshot();SAVE_KIND=kindOf(r);KIND_SET=true;TOUCH={...(r.touched||Object.fromEntries(TOUCH_KEYS.map(k=>[k,true])))};GUESSED=true;state.mood=cleanMood(r.final.mood);state.axes=cleanAxes(r.final.axes);state.geo=cleanGeo(r.final.geo);state.appearance=cleanAppearance(r.final.appearance);state.task=r.task;AUTO.last=r.task;AUTO.base={task:r.task,form:r.base};state.preset=null;syncUI();invalidate();persist();setStep(3);setAutoStatus('기록 ‘'+r.task+'’을 불러왔어요.',true);openRecEdit(r);}catch(e){toast('이 기록을 불러오지 못했어요.');}}
+  function openRecord(r){try{AUTO.undo=snapshot();SAVE_KIND=kindOf(r);KIND_SET=true;TOUCH={...(r.touched||Object.fromEntries(TOUCH_KEYS.map(k=>[k,true])))};GUESSED=true;state.mood=cleanMood(r.final.mood);state.axes=cleanAxes(r.final.axes);state.geo=cleanGeo(r.final.geo);state.appearance=cleanAppearance(r.final.appearance);if(ruled())applyAxisShape('re');state.task=r.task;AUTO.last=r.task;AUTO.base={task:r.task,form:r.base};state.preset=null;syncUI();invalidate();persist();setStep(3);setAutoStatus('기록 ‘'+r.task+'’을 불러왔어요.',true);openRecEdit(r);}catch(e){toast('이 기록을 불러오지 못했어요.');}}
   /* Opened from the app (/tasks → /lab?from=app): shape making lives here only, so the app sends the person over to make or
      fix a shape and gets them back once the record is saved. Which record or which words to open with comes through
      sessionStorage, not the address. Without ?from=app nothing here runs and the lab behaves as before. */
@@ -1337,11 +1331,14 @@
        materials keep their real transparency, no keying;
      - cropped by visible area (not bounding box) so a thin ring and a solid box carry the same weight;
      - no contact shadow (removed 2026-11-27: the app shows tokens without anything under them). */
-  async function makeChip(f){if(!f||!renderer||renderFailed)return'';
-    const keep=snapshot(),q=renderer.quality,yaw=state.yaw,pitch=state.pitch,roll=state.roll;previewing=true;state.roll=0;
+  /* kind: the record's own type. The card is drawn on THAT type's unit, by the same rule as the stage; before 2026-12-10 it was drawn on
+     whichever type happened to be selected on the stage, and never again, so a card could show a box where the stage showed a flower. */
+  async function makeChip(f,kind){if(!f||!renderer||renderFailed)return'';
+    const keep=snapshot(),keepKind=SAVE_KIND,q=renderer.quality,yaw=state.yaw,pitch=state.pitch,roll=state.roll;previewing=true;state.roll=0;makeChip.fam=null;
     try{
-      applyPatch({mood:f.mood,axes:f.axes,geo:{...f.geo,icon:Math.max(f.geo?.icon||0,.85)},appearance:{...f.appearance,background:'white',shadow:false,blur:0,core:'none'}});
-      state.yaw=-.5;state.pitch=.38;renderer.quality=84;renderNow();
+      if(kind)SAVE_KIND=kind;
+      applyPatch({mood:f.mood,axes:f.axes,geo:{...BASE_GEO,...f.geo,icon:Math.max(f.geo?.icon||0,.85)},appearance:{...f.appearance,background:'white',shadow:false,blur:0,core:'none'}});if(ruled())applyAxisShape('re');
+      state.yaw=-.5;state.pitch=.38;renderer.quality=84;renderNow();try{makeChip.fam=nameShape();}catch{}
       const R=renderer,gl=R.renderer,src=$('matter'),W=src.width,H=src.height,S=Math.min(W,H),ox=(W-S)/2,oy=(H-S)/2,N=Math.min(512,S);
       const grab=()=>{const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,ox,oy,S,S,0,0,N,N);return x.getImageData(0,0,N,N).data;};
       const bg=R.scene.background,exp=gl.toneMappingExposure;gl.toneMappingExposure=.62;R.render();const A=grab();
@@ -1357,13 +1354,16 @@
       x.imageSmoothingQuality='high';x.drawImage(full,T/2-cx*s,T/2-cy*s-T*.02,N*s,N*s);
       let url=c.toDataURL('image/webp',.9);if(!url.startsWith('data:image/webp'))url=c.toDataURL('image/png');return url;
     }catch{return'';}
-    finally{state.mood=keep.mood;state.axes=keep.axes;state.geo=keep.geo;state.appearance=keep.appearance;state.yaw=yaw;state.pitch=pitch;state.roll=roll;renderer.quality=q;renderNow();previewing=false;await new Promise(r=>setTimeout(r,0));}}
+    finally{SAVE_KIND=keepKind;state.mood=keep.mood;state.axes=keep.axes;state.geo=keep.geo;state.appearance=keep.appearance;state.yaw=yaw;state.pitch=pitch;state.roll=roll;renderer.quality=q;renderNow();previewing=false;await new Promise(r=>setTimeout(r,0));}}
+  /* what a record's card was drawn with: redraw when the rule, the record's type or that type's unit changes */
+  const cardKey=r=>'u2|'+kindOf(r)+'|'+axisPrim(kindOf(r));
+  async function drawCard(r){const c=await makeChip(r.final,kindOf(r));if(!c)return false;r.chip=c;r.chipOf=cardKey(r);const f=makeChip.fam;if(f&&ruled())r.family={name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source};return true;}
   let chipJob=null;
   function backfillChips(){if(chipJob||!renderer||renderFailed)return chipJob;chipJob=(async()=>{let n=0;
     /* chips drawn before the current pipeline (v3: app look at 아이콘화 .85 by default) are redrawn once per record and browser.
        The redrawn ids are remembered here. */
     let done=new Set();try{done=new Set(JSON.parse(localStorage.getItem('tm-chip-v5')||'[]'));}catch{}
-    for(const r of RECORDS.slice(0,60)){if(r.chip&&done.has(r.id))continue;try{const c=await makeChip(r.final);if(c){r.chip=c;n++;done.add(r.id);}}catch{}await new Promise(z=>setTimeout(z,30));}
+    for(const r of RECORDS.slice(0,60)){if(r.chip&&r.chipOf===cardKey(r))continue;try{if(await drawCard(r)){n++;done.add(r.id);}}catch{}await new Promise(z=>setTimeout(z,30));}
     if(n){saveRecords();renderRecords();}try{localStorage.setItem('tm-chip-v5',JSON.stringify([...done].slice(-200)));}catch{}})().finally(()=>{chipJob=null;});return chipJob;}
   function sendToDemo(){
     /* The planner demo is on this same site and reads this browser's records (chips update there as they are redrawn here). */
@@ -1379,7 +1379,7 @@
   function closeRecEdit(){REC_EDIT=null;$('rec-edit').hidden=true;document.querySelectorAll('.record.editing').forEach(li=>li.classList.remove('editing'));}
   async function applyRecEdit(){const r=RECORDS.find(x=>x.id===REC_EDIT);if(!r)return closeRecEdit();
     renderNow();r.final=snapshot();r.kind=SAVE_KIND;r.axis=axisRecord();r.touched=Object.fromEntries(TOUCH_KEYS.map(k=>[k,!!TOUCH[k]]));r.thumb=grabThumb(128);r.at=Date.now();r.family=(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:r.family;})();
-    r.chip=(await makeChip(r.final))||r.chip;saveRecords();renderRecords();openRecEdit(r);toast('기록 ‘'+r.task+'’을 다듬은 모습으로 바꿨어요. 플래너에도 이 모습으로 보여요.',3600);await pushed(r);backToApp();}
+    await drawCard(r);saveRecords();renderRecords();openRecEdit(r);toast('기록 ‘'+r.task+'’을 다듬은 모습으로 바꿨어요. 플래너에도 이 모습으로 보여요.',3600);await pushed(r);backToApp();}
   function createFlow(){
     loadRecords();renderRecords();setStep(1);setTimeout(backfillChips,1800);
     $('rec-icon').addEventListener('input',e=>{state.geo.icon=clamp(Number(e.target.value)/100,0,1);paintRecEdit();syncUI();invalidate();persist();});
@@ -1397,7 +1397,7 @@
 
   /* ---------- Rendering ---------- */
   function rendererAxes(){lockPrim();return axesFor(state);}
-  function axesFor(f){const g=f.geo;return {...f.axes,...f.mood,prim:PRIMS.findIndex(p=>p.id===g.prim),fold:g.fold,flip:g.flip?1:0,twist:g.twist,taper:g.taper,stretch:g.stretch,facet:g.facet,pa:g.pa??.5,pb:g.pb??.5,icon:g.icon||0,bulge:g.bulge??.5,lean:g.lean||0,dent:g.dent||0,bump:g.bump||0};}
+  function axesFor(f){const g=f.geo;return {...f.axes,...f.mood,prim:PRIMS.findIndex(p=>p.id===g.prim),fold:g.fold,flip:g.flip?1:0,twist:g.twist,taper:g.taper,stretch:g.stretch,facet:g.facet,pa:g.pa??.5,pb:g.pb??.5,icon:g.icon||0,bulge:g.bulge??.5,lean:g.lean||0,dent:g.dent||0,bump:g.bump||0,count:g.count||1,arrange:g.arrange||0,fuse:g.fuse??.4};}
   let lastFamilyKey='',previewing=false;
   function invalidate(){if(loopFrame!==null)return;if(frame===null)frame=requestAnimationFrame(()=>{frame=null;renderNow();});}
   function renderNow(){

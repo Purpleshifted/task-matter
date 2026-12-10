@@ -364,7 +364,7 @@ async function persist(list){if(S.acct!=='in'){saveGuest();return true}const r=a
    (/api/records), where the server also makes the task (id 'L'+record id, the same id as here, so the two never double). Each one not yet brought over shows on the list; taking it makes a task that keeps the lab values (t.lab), so its
    icon here and in the planner is drawn from exactly what was made in the lab. */
 const RAPI=PAPI.replace('/api/planner','/api/records'),LAB_REC_KEY='task-matter:records:v1';
-const LAB_NEAR={blob:'cluster',pebble:'capsule',pillar:'capsule',crystal:'gem',star:'sparkle',drop:'peanut',bean:'capsule',mushroom:'peanut',bowl:'ring',snail:'coil',saturn:'ring',cloud:'cluster',cross:'box',tripillow:'gem',mobius:'ring',button:'ring',mug:'ring',bone:'capsule',wavering:'ring',puffstar:'sparkle'};
+const LAB_NEAR={blob:'cluster',pebble:'capsule',pillar:'capsule',crystal:'gem',star:'sparkle',disc:'stack'};
 const labOK=r=>r&&typeof r.id==='string'&&typeof r.task==='string'&&r.task.trim()&&r.final&&r.final.geo&&typeof r.final.geo.prim==='string';
 async function loadLabs(){let list=[];try{const a=JSON.parse(localStorage.getItem(LAB_REC_KEY)||'[]');if(Array.isArray(a))list=a.filter(labOK)}catch(_){}
  if(S.acct==='in'){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}

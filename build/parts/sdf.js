@@ -19,9 +19,6 @@ const TM_FIB=n=>{let o=[],g=Math.PI*(3-Math.sqrt(5));for(let i=0;i<n;i++){let y=
 let tmFibCache={};
 function tmRoundExtrude(d2,z,th,rr){let wx=d2+rr,wy=Math.abs(z)-th+rr;return Math.min(Math.max(wx,wy),0)+Math.hypot(Math.max(wx,0),Math.max(wy,0))-rr}
 function tmHex(x,y,r){x=Math.abs(x);y=Math.abs(y);let kx=-.8660254,ky=.5,kz=.57735027,d=2*Math.min(kx*x+ky*y,0);x-=d*kx;y-=d*ky;let cx=Math.max(-kz*r,Math.min(kz*r,x));x-=cx;y-=r;return Math.hypot(x,y)*Math.sign(y)}
-let tmSnailCache={};
-function tmSnail(a){let k=Math.round(a*4);if(tmSnailCache[k])return tmSnailCache[k];let turns=1.6+.25*k,n=Math.round(48*turns),P=new Float32Array(n*4);
-for(let i=0;i<n;i++){let t=i/(n-1),an=t*turns*Math.PI*2,g=Math.pow(t,1.15),R=.08+.6*g;P[i*4]=Math.cos(an)*R;P[i*4+1]=Math.sin(an)*R;P[i*4+2]=.05+.3*g}return tmSnailCache[k]=P}
 function tmAsset(k,x,y,z,t,a,b){switch(k){
 case 8:{let L=.3+.5*a,r=.3+.22*b;return tmSeg(x,y,z,0,-L,0,0,L,0)-r}/* capsule 알약 */
 case 9:{/* arch U, optional ball tips */let w=.42,r=.17,leg=.2+.7*a,rb=b*.34,yc=(leg+rb-w)*.5-.05,qy=y-yc,dA=qy>=0?Math.hypot(Math.hypot(x,qy)-w,z):1e9,
@@ -48,22 +45,7 @@ case 22:{/* box frame 큐브 프레임 */let B=.7,e=.08+.08*b,px=Math.abs(x)-B,p
 f=(u,v,w)=>Math.hypot(Math.max(u,0),Math.max(v,0),Math.max(w,0))+Math.min(Math.max(u,Math.max(v,w)),0);return Math.min(f(px,qy,qz),f(qx,py,qz),f(qx,qy,pz))-.03}
 case 23:{/* honeycomb 벌집 */let C=a<.34?[[0,0],[1,0],[0,1]]:a<.67?[[0,0],[1,0],[0,1],[1,1]]:[[0,0],[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]],rh=a<.67?.36:.27,sx=Math.sqrt(3)*rh,cx=0,cy=0;
 let P=C.map(([q,r])=>[sx*(q+r/2),1.5*rh*r]);for(const[u,v]of P)cx+=u/P.length,cy+=v/P.length;let w=.045+.05*b,m=1e9;for(const[u,v]of P){let d=Math.abs(tmHex(y-(v-cy),x-(u-cx),rh*.866))-w;if(d<m)m=d}return tmRoundExtrude(m,z,.16,.04)}
-case 24:{/* drop 물방울: round cone, soft tip */let r1=.5+.2*b,r2=.08+.16*(1-a),h=1,py=y+.3,q=Math.hypot(x,z),bb=(r1-r2)/h,aa=Math.sqrt(1-bb*bb),k=-bb*q+aa*py;
-if(k<0)return Math.hypot(q,py)-r1;if(k>aa*h)return Math.hypot(q,py-h)-r2;return q*aa+py*bb-r1}
-case 25:{/* bean 콩: a thick capsule bent along an arc */let R0=1,th=.5+.4*a,r=.36+.14*b,py=y+.2,an=Math.atan2(x,py+R0);an=Math.max(-th,Math.min(th,an));return Math.hypot(x-R0*Math.sin(an),py-(R0*Math.cos(an)-R0),z)-r}
-case 26:{/* mushroom 버섯: dome cap on a soft stem */let cy=-.15+.1*a,cap=tmSmax(Math.hypot(x,y-cy,z)-.88,.12-y,.14),q=Math.hypot(x,z),sr=.22+.12*b,dx=q-sr+.08,dy=Math.abs(y+.42)-.42+.08,stem=Math.min(Math.max(dx,dy),0)+Math.hypot(Math.max(dx,0),Math.max(dy,0))-.08;return tmSmin(cap,stem,.12)}
-case 27:{/* bowl 그릇: half shell with a round rim */let R=.86,t=.07+.07*b,sy=.75+.5*a,qx=Math.hypot(x,z),qy=(y-.3)/sy;return(qy>0?Math.hypot(qx-R,qy)-t:Math.abs(Math.hypot(qx,qy)-R)-t)*Math.min(1,sy)}
-case 28:{/* snail 달팽이: a growing tube wound in a flat spiral */let L=Math.hypot(x,y,z);if(L>1.5)return L-1.2;let P=tmSnail(a),m=1e9,nn=P.length/4;for(let i=0;i<nn-1;i++){let j=i*4,ax=P[j],ay=P[j+1],bx=P[j+4],by=P[j+5],dx=bx-ax,dy=by-ay,h=((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy);h=h<0?0:h>1?1:h;let d=Math.hypot(x-ax-dx*h,y-ay-dy*h,z)-(P[j+2]+(P[j+6]-P[j+2])*h)*(.8+.4*b);if(d<m)m=d}return m}
-case 29:{/* saturn 토성: a ball in a flat soft ring */let s=Math.hypot(x,y,z)-(.45+.15*b),c=Math.cos(.38),sn=Math.sin(.38),yy=y*c-z*sn,zz=y*sn+z*c,R=.7+.1*a,qx=Math.abs(Math.hypot(x,zz)-R)-.14,qy=Math.abs(yy)-.03,ring=Math.min(Math.max(qx,qy),0)+Math.hypot(Math.max(qx,0),Math.max(qy,0))-.045;return Math.min(s,ring)}
-case 30:{/* cloud 구름: round puffs on a flat soft underside */let kk=.08+.1*b,dz=1.3-.4*a,d=1e9;for(const[u,v,r]of[[-.62,-.12,.3],[-.28,.12,.42],[.14,.24,.48],[.54,.02,.36],[.8,-.14,.24],[0,-.14,.4]])d=tmSmin(d,Math.hypot(x-u+.08,y-v,z*dz)-r,kk);return tmSmax(d,-.36-y,.08)}
-case 31:{/* cross 플러스: puffy plus sign */let w=.24+.1*b,L=.78,X=Math.abs(x),Y=Math.abs(y),r=.2,bx=(u,v,hx,hy)=>{let qx=u-hx,qy=v-hy;return Math.min(Math.max(qx,qy),0)+Math.hypot(Math.max(qx,0),Math.max(qy,0))},d2=tmSmin(bx(X,Y,L-r,w-r),bx(X,Y,w-r,L-r),.12)-r;return tmRoundExtrude(d2,z,.16+.12*a,.16)*.9}
-case 32:{/* tri-pillow 세모 쿠션: rounded triangle, puffed */let k=Math.sqrt(3),r=.5,px=Math.abs(x)-r,py=y+r/k-.12;if(px+k*py>0){let t=px;px=(px-k*py)/2;py=(-k*t-py)/2}px-=Math.max(-2*r,Math.min(0,px));let d2=-Math.hypot(px,py)*Math.sign(py)-(.24+.08*b),th=.16+.14*a;return tmRoundExtrude(d2,z,th,Math.min(.2,th))*.9}
-case 33:{/* mobius 뫼비우스: a band with a half twist */let R=.6,an=Math.atan2(y,x),qx=Math.hypot(x,y)-R,qy=z,c=Math.cos(an/2),s=Math.sin(an/2),u=qx*c-qy*s,v=qx*s+qy*c,hx=.24+.1*a,hy=.05+.03*b,dx=Math.abs(u)-hx,dy=Math.abs(v)-hy;return(Math.min(Math.max(dx,dy),0)+Math.hypot(Math.max(dx,0),Math.max(dy,0))-.05)*.6}
-case 34:{/* button 단추: thick disc with four holes */let d=tmRoundExtrude(Math.hypot(x,y)-.78,z,.1+.08*a,.08),o=.2,hr=.08+.04*b;for(const[u,v]of[[o,o],[-o,o],[o,-o],[-o,-o]])d=tmSmax(d,-(Math.hypot(x-u,y-v)-hr),.05);return d}
-case 35:{/* mug 머그: cup with a loop handle */let q=Math.hypot(x,z),H=.6,Rr=.5+.08*b,dx=q-Rr+.1,dy=Math.abs(y)-H+.1,out=Math.min(Math.max(dx,dy),0)+Math.hypot(Math.max(dx,0),Math.max(dy,0))-.1,ix=q-Rr+.1,iy=-(y+H-.12),inn=Math.max(ix,iy),cup=tmSmax(out,-inn,.06),hx=x-(Rr+.08),hd=Math.hypot(Math.hypot(hx,y)-(.22+.1*a),z)-.07;return Math.min(cup,Math.max(hd,-(q-Rr+.04)))}
-case 36:{/* bone 뼈: a bar with two round knobs at each end */let L=.55,r=.13+.05*b,e=.17+.07*a,d=tmSeg(x,y,z,-L,0,0,L,0,0)-r;for(const s of[-1,1])for(const t of[-1,1])d=tmSmin(d,Math.hypot(x-s*(L+.1),y-t*.15,z)-e,.05);return d}
-case 37:{/* wavy ring 물결 고리 */let an=Math.atan2(y,x),n=Math.round(4+3*a),w=Math.sin(n*an),rr=Math.hypot(x,y)-(.66+.04*w),zz=z-(.06+.08*b)*w;return(Math.hypot(rr,zz)-.19)*.8}
-case 38:{/* puffy star 별 쿠션: five round points */let n=5,an=Math.atan2(x,y),rho=Math.hypot(x,y),sec=2*Math.PI/n,f=Math.abs(((an%sec)+sec*1.5)%sec-sec/2)/(sec/2),rad=.42+(.4+.12*a)*Math.pow(1-f,1.6);return tmRoundExtrude((rho-rad)*.62,z,.16+.1*b,.15)}
+case 24:{/* disc 원판: one round-edged disc, the unit a stack is made of */let R=.9,h=.13+.1*b,rr=.08+.06*a,dx=Math.hypot(x,z)-R+rr,dy=Math.abs(y)-h+rr;return Math.min(Math.max(dx,dy),0)+Math.hypot(Math.max(dx,0),Math.max(dy,0))-rr}
 }return 0}
 function tmBase(k,x,y,z,t,a,b){if(k>=8)return tmAsset(k,x,y,z,t,a,b);switch(k){
 case 1:{let X=x*.82,Y=y*1.75,Z=z*.82,f=Math.sqrt(X*X+Y*Y+Z*Z)-1.045,d=(Math.abs(X)+Math.abs(Y)+Math.abs(Z)-1.48)*.577350269;return Pn(f,d,t)/1.75}
@@ -96,14 +78,36 @@ let S=pr?tmBase(pr,h,p,u,t,pa,pb):Pn(Math.sqrt(h*h+p*p+u*u)-1.045,(Math.abs(h)+M
 if(n>1e-4){let f=Math.atan2(p,h),d=Math.sqrt(h*h+p*p),M=1.5*f,w=.325*Math.cos(M),b=.325*Math.sin(M),T=d-.765-w,A=u-b,m=d-.765+w,y=u+b,N=Math.min(Math.sqrt(T*T+A*A),Math.sqrt(m*m+y*y)),I=Math.min(Math.abs(T)+Math.abs(A),Math.abs(m)+Math.abs(y))*.78;S=Pn(S,Pn(N,I,t)-.215,n)}
 if(e>1e-4&&(S+=e*.12*Math.sin(o*2.9+.7)*Math.sin(c*2.6-.4)*Math.sin(l*2.8+1.2)),r>1e-4){let f=h*17.5+p*4+1.35*Math.sin(p*2.6)+.75*Math.sin(u*3.2),d=Math.sin(f),M=Math.sin(f*2+.55)*.12,w=.06*r*(1-i.porosity*.22);S+=w*(d+M)}
 if(i.porosity>.003){let f=il(h,.76),d=il(p,.76),M=il(u,.76),w=Math.sqrt(Math.min(f*f+d*d,d*d+M*M,M*M+f*f))-s;S=rg(S,-w,.065)}
-if(coh>.01&&pr!==5&&![9,10,11,12,22,23,27,28,29,33,34,35,37].includes(pr)){let rr=Math.sqrt(o*o+c*c+l*l)-coreR,k=.32,q=Math.max(k-Math.abs(S-rr),0)/k;S=Math.min(S,rr)-q*q*k*.25}
+if(coh>.01&&pr!==5&&![9,10,11,12,22,23].includes(pr)){let rr=Math.sqrt(o*o+c*c+l*l)-coreR,k=.32,q=Math.max(k-Math.abs(S-rr),0)/k;S=Math.min(S,rr)-q*q*k*.25}
 return S}
 const seat=(S,gw)=>sag>1e-4?rg(S,cut-gw,.16*sag+.02):S;
 /* dent (눌린 자국): a soft round press into the upper front; bump (돋음): seven soft swellings spread over the surface */
 const DN=[.3,.42,.86],BU=TM_FIB(7);
 function post(S,o,c,l){if(dn>.01){let k=1.55-.6*dn;S=tmSmax(S,-(Math.hypot(o-DN[0]*k,c-DN[1]*k,l-DN[2]*k)-.62),.2)}
  if(bu>.01){let L=Math.hypot(o,c,l)+1e-6,g=0;for(const[u,v,w]of BU){let e=Math.exp(-(1-(o*u+c*v+l*w)/L)*16);if(e>g)g=e}S-=bu*.17*g}return S}
-return function(x,y,z){let[o,c,l,gw]=tf(x,y,z);return seat(post(core(o,c,l),o,c,l),gw)}}
+const one=(x,y,z)=>{let[o,c,l,gw]=tf(x,y,z);return seat(post(core(o,c,l),o,c,l),gw)};
+/* count (개수) and arrange (조합): the base shape is ONE unit (one disc, one ring, one ball); a task is that unit n times, put together in one
+   of these ways: 0 cluster 뭉치기 · 1 row 일렬 · 2 stack 쌓기 · 3 circle 둘러앉기 · 4 one big with small ones · 5 chain 걸기 (hollow units hook into
+   each other) · 6 shrinking stack 줄어들며 쌓기. fuse: 0 = the pieces stand apart, 1 = they sink into each other and melt.
+   The vocabulary follows the usual SDF kits (hg_sdf's pMod / pModPolar and fOpUnionRound, fogleman/sdf's repeat / circular_array / blend). */
+const LAY=tmLayout(Math.round(i.count||1),i.arrange|0,TM_EXT[pr]||[1,1,1],i.fuse??.5);if(LAY.length<2)return one;
+const fk=.03+.16*(i.fuse??.5),EX=TM_EXT[pr]||[1,1,1],thin=Math.min(1,Math.min(EX[0],EX[1],EX[2])/.45);
+return function(x,y,z){let d=1e9;for(const[a,b,c,s,r,rx]of LAY){let px=(x-a)/s,py=(y-b)/s,pz=(z-c)/s;
+if(r){let cr=Math.cos(r),sr=Math.sin(r),t=px*cr-pz*sr;pz=px*sr+pz*cr;px=t}if(rx){let t=py;py=-pz;pz=t}
+d=tmSmin(d,one(px,py,pz)*s,fk*thin*Math.min(1,s*1.6))}return d}}
+/* half extents of one unit (x, y, z) at rest, so pieces are spaced by their real size */
+const TM_EXT={0:[1.05,1.05,1.05],1:[1.27,.6,1.27],2:[.84,.84,.84],3:[.8,.95,.8],5:[1.02,1.02,.3],7:[1.1,1.1,1.1],8:[.41,.96,.41],9:[.59,.62,.2],10:[.72,.93,.72],11:[1,1,.62],15:[.9,.84,.9],16:[.86,.86,.86],21:[.88,.88,.26],22:[.73,.73,.73],24:[.9,.18,.9]};
+function tmLayout(n,ar,E,fuse){n=Math.max(1,Math.min(6,n|0));if(n<2)return[[0,0,0,1,0,0]];
+const g=1.14-.34*fuse,flat=E[2]<.6*Math.min(E[0],E[1]),T=k=>k*2.39996,L=[];
+if(ar===5&&n>1){const w=2*E[0]*.66;for(let k=0;k<n;k++)L.push([(k-(n-1)/2)*w,0,0,1,0,k%2])}
+else if(ar===1||(ar===3&&n<3)){const w=2*E[0]*g;for(let k=0;k<n;k++)L.push([(k-(n-1)/2)*w,0,0,1,flat?0:T(k),0])}
+else if(ar===2||ar===6){const h=flat?E[2]:E[1],q=ar===6?.76:1;let y=0,sc=1;for(let k=0;k<n;k++){if(k)y+=(h*sc/q+h*sc)*g;L.push([0,y,0,sc,T(k)*.25,flat?1:0]);sc*=q}const m=y/2;for(const e of L)e[1]-=m}
+else if(ar===3){const R=E[0]*g/Math.sin(Math.PI/n);for(let k=0;k<n;k++){const a=k/n*Math.PI*2+Math.PI/2;L.push([Math.cos(a)*R,Math.sin(a)*R,0,1,0,0])}}
+else if(ar===4){const M=Math.max(E[0],E[1]),R=M*(1+.4*g);L.push([0,0,0,1,0,0]);for(let k=1;k<n;k++){const a=(k-1)/(n-1)*Math.PI*2+.9;L.push([Math.cos(a)*R,Math.sin(a)*R,.2*Math.sin(a*2),.4,T(k),0])}}
+else{const M=(E[0]+E[1]+E[2])/3,D=n===2?[[-1,0,0],[1,0,0]]:n===3?[[-1,-.58,0],[1,-.58,0],[0,1.15,0]]:TM_FIB(n),R=M*g*(n===2?1:n===3?1:1.02);for(let k=0;k<n;k++){const[u,v,w]=D[k],q=Math.hypot(u,v,w)||1;L.push([u/q*R*(n===3?1.15:1),v/q*R*(n===3?1.15:1),w/q*R,1,T(k),0])}}
+/* fit the whole group in about the room one unit takes, so pages that frame one shape frame the group too */
+let m=0,ME=Math.max(E[0],E[1],E[2]);for(const[a,b,c,s,r,rx]of L){const ex=rx?[E[0],E[2],E[1]]:E;m=Math.max(m,Math.abs(a)+ex[0]*s,Math.abs(b)+ex[1]*s,Math.hypot(a,b,c)+Math.min(ex[0],ex[1],ex[2])*s)}
+const k=Math.min(1,1.14/m);return L.map(([a,b,c,s,r,rx])=>[a*k,b*k,c*k,s*k,r,rx])}
 /* Planar cuts (facet). The smooth surface is meshed first, then cut by real planes on the CPU: triangles crossing a plane are split
    exactly on it, the cut-away part is dropped, and each opening is closed by a flat cap (one normal per plane). Curved parts keep
    their smooth normals, so every crease between a cut face and the curved body is a true edge, independent of mesh resolution. */

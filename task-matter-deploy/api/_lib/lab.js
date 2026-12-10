@@ -7,15 +7,15 @@
 export const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 export const SHAPE_IDS = ['capsule','arch','ring','coil','knot','link','peanut','cluster','ribbed','box','gem','cone','stack','twistbar','sparkle','burst','flower','frame','honeycomb'];
 export const SURFS = ['plastic', 'flock', 'pearl', 'cobalt', 'chrome', 'obsidian', 'ceramic', 'glass', 'frost', 'jelly', 'velvet', 'fur', 'moss', 'thorn'];
-/* the base shapes a person can pick for a task type in the lab (no cone) */
-export const BASE_SHAPES = ['blob', 'box', 'ring', 'pillar', 'capsule', 'gem', 'stack', 'flower', 'frame', 'coil', 'pebble', 'arch', 'knot', 'link', 'peanut', 'cluster', 'star', 'ribbed', 'honeycomb', 'drop', 'bean', 'mushroom', 'bowl', 'snail', 'saturn', 'cloud', 'cross', 'tripillow', 'mobius', 'button', 'mug', 'bone', 'wavering', 'puffstar'];
+/* the unit shapes a person can pick for a task type in the lab (six since 2026-12-10); the rest are earlier picks, still accepted */
+export const BASE_SHAPES = ['blob', 'box', 'pillar', 'disc', 'ring', 'capsule', 'gem', 'stack', 'flower', 'frame', 'coil', 'pebble', 'arch', 'knot', 'link', 'peanut', 'cluster', 'star', 'ribbed'];
 export const HEX = /^#[0-9a-fA-F]{6}$/;
 const LAB_KEY = /^[a-z][A-Za-z0-9]{0,23}$/, LAB_TOK = /^[#A-Za-z0-9_-]{0,24}$/;
 export function cleanGroup(g, strings) {
   if (!isObj(g)) return {}; const o = {};
   for (const [k, v] of Object.entries(g).slice(0, 48)) {
     if (!LAB_KEY.test(k)) continue;
-    if (typeof v === 'number' && Number.isFinite(v)) o[k] = Math.max(-4, Math.min(4, Math.round(v * 1e4) / 1e4));
+    if (typeof v === 'number' && Number.isFinite(v)) o[k] = Math.max(-8, Math.min(8, Math.round(v * 1e4) / 1e4));
     else if (typeof v === 'boolean') o[k] = v;
     else if (v === null) o[k] = null;
     else if (strings && typeof v === 'string' && LAB_TOK.test(v)) o[k] = v;
@@ -27,7 +27,9 @@ export function cleanAxis(a) {
   if (!isObj(a) || !BASE_SHAPES.includes(a.base)) return null;
   const d = isObj(a.deform) ? a.deform : a, o = { base: a.base, picked: a.picked === true, kept: a.kept !== false };
   if (typeof a.kind === 'string' && /^[A-Za-z][A-Za-z0-9_-]{0,30}$/.test(a.kind)) o.kind = a.kind;
-  for (const k of ['stretch', 'taper', 'facet', 'bulge', 'lean', 'dent', 'bump', 'size']) if (Number.isFinite(d[k])) o[k] = Math.max(0, Math.min(2, Math.round(d[k] * 1e3) / 1e3));
+  for (const k of ['stretch', 'taper', 'facet', 'bulge', 'lean', 'dent', 'bump', 'pa', 'fuse', 'size']) if (Number.isFinite(d[k])) o[k] = Math.max(0, Math.min(2, Math.round(d[k] * 1e3) / 1e3));
+  if (Number.isFinite(d.count)) o.count = Math.max(1, Math.min(6, Math.round(d.count)));
+  if (Number.isFinite(d.arrange)) o.arrange = Math.max(0, Math.min(6, Math.round(d.arrange)));
   return o;
 }
 export function cleanLab(l) {
@@ -36,7 +38,7 @@ export function cleanLab(l) {
   return { mood: cleanGroup(l.mood, false), axes: cleanGroup(l.axes, false), geo: cleanGroup(l.geo, true), appearance: cleanGroup(l.appearance, true), ...(axis ? { axis } : {}) };
 }
 
-const LAB_NEAR = { blob: 'cluster', pebble: 'capsule', pillar: 'capsule', crystal: 'gem', star: 'sparkle', drop: 'peanut', bean: 'capsule', mushroom: 'peanut', bowl: 'ring', snail: 'coil', saturn: 'ring', cloud: 'cluster', cross: 'box', tripillow: 'gem', mobius: 'ring', button: 'ring', mug: 'ring', bone: 'capsule', wavering: 'ring', puffstar: 'sparkle' };
+const LAB_NEAR = { blob: 'cluster', pebble: 'capsule', pillar: 'capsule', crystal: 'gem', star: 'sparkle', disc: 'stack' };
 const step5 = v => Math.max(0, Math.min(4, Math.round((Number.isFinite(v) ? v : .5) * 4)));
 const unit = v => Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : .5;
 export function labPatch(r) {
