@@ -365,6 +365,8 @@ let e=f.ext,P=c.position;P.set(P.x*(P.x>0?e[0]:e[1]),P.y*(P.y>0?e[2]:e[3]),P.z*(
 setAxes(t){for(let e of Object.keys(Fa))Number.isFinite(t?.[e])&&(this.axes[e]=TM_INT.includes(e)?Math.round(t[e]):pi.clamp(t[e],0,1))}
 setRotation(t,e,r=0){this.group.rotation.order='ZXY';this.group.rotation.set(e,t,r)}
 setMotion(t){this.motion=t?1:0}
+/* how much of the surface roughness (strands, shells, edge blur) is left at this 아이콘화: 1 at 0, .25 at 100 */
+tidyOf(){return 1-.75*pi.clamp(this.axes.icon||0,0,1)}
 setTime(t){this.time=t}
 updatePose(){let a=this.axes,t=this.time,mo=this.motion,w=a.weight,lift=Math.max(0,(.35-w)/.35),ur=a.urgency,te=a.tension*a.tension,
 /* appearance.beat (0..1, unset = 1): how much of the heartbeat shows. 0 = the blob floats and its inside sways, but nothing beats (a task that is not being worked on).
@@ -372,13 +374,16 @@ updatePose(){let a=this.axes,t=this.time,mo=this.motion,w=a.weight,lift=Math.max
 bk=this.appearance.beat==null?1:pi.clamp(+this.appearance.beat||0,0,1),bob=mo*Math.sin(t*1.2)*(.01+.055*lift*lift),rate=1.1+5.6*ur*ur,amp=.005+.022*ur,beat=Math.sin(t*rate),
 breathe=1+mo*bk*amp*(ur>.65?Math.pow(Math.max(beat,0),6)*1.8-.25:beat),
 jx=mo*te*.016*(Math.sin(t*47.3)+Math.sin(t*31.1+1.3))*.5,jy=mo*te*.012*(Math.sin(t*39.7+.4)+Math.sin(t*27.9+2.1))*.5;
-let def=sl[this.appearance.material],fr=def?.shell,reach=fr?fr.length*(1+.6*fr.droop):def?.strands?.155*this.appearance.furLength:0;
+/* 아이콘화 also tidies the surface: strands (털), shells (이끼, 가시) and the edge blur shrink with it (tidyOf), so a furry or
+   blurred record reads as clean as a smooth one at 아이콘화 100, while it keeps its material and colours. */
+let tidy=this.tidyOf(),def=sl[this.appearance.material],fr=def?.shell,reach=fr?fr.length*(1+.6*fr.droop)*tidy:def?.strands?.155*this.appearance.furLength*tidy:0;
+if(this.shells.length){let n=this.shells.length;this.shells.forEach((m,k)=>m.visible=(k+1)/n<=Math.max(tidy,2/n)+1e-6)}
 /* appearance.size (optional, the lab's 걸릴 것 같음): the whole object bigger or smaller, still standing on the ground */let sz=typeof this.appearance.size==="number"?this.appearance.size:1;
 this.floater.position.set(jx,this.ground-this.bottom*sz+reach+lift*.24+bob+jy,0),this.floater.scale.setScalar(breathe*(1-.55*reach)*sz);
 let light=this.appearance.background!=="dark",sx=this.footprint*1.55*(1+.8*lift)*breathe;this.shadow.position.set(jx,this.ground-.01,0),this.shadow.scale.set(sx,sx*.82,1);
 let u=this.shadowMaterial.uniforms;u.uOpacity.value=(light?.26+.4*w:.45+.4*w)*(1-.6*lift),u.uSoft.value=lift,u.uColor.value.setRGB(light?.09:0,light?.06:0,light?.14:.01),u.uGlow.value=light?0:.16*(1-.5*lift);
 this.appearance.palette==="mood"&&this.applyPalette(),this.shared.time.value=t*mo,this.shared.pull.value=a.pull,this.shared.weight.value=w,this.shared.tension.value=a.tension*(1-(a.icon||0));
-this.fur.uniforms.furLength.value=Math.min(1,this.furBase*(1+.35*a.tension));
+this.fur.uniforms.furLength.value=Math.min(1,this.furBase*(1+.35*a.tension*(1-(a.icon||0))))*tidy;
 this.rim.color.copy(this.rimCalm).lerp(this.rimHot,Math.pow(ur,1.4)),this.rim.intensity=1.4+2.6*ur*ur*(mo&&bk?.75+.25*Math.max(beat,0):1);
 if(this.glow){let gm=this.glow.material,pulse=mo&&bk?.5+.5*Math.pow(Math.max(beat,0),3):.6;gm.emissiveIntensity=1.2+1.2*a.pull+1.6*ur*pulse,gm.emissive.setRGB(1,.45+.3*(1-a.pull),.2+.55*(1-a.pull)),this.glow.scale.setScalar(.27+.05*pulse*ur)}
 if(this.rich){let ph=t*mo*.5,pulse=mo&&bk?.5+.5*Math.pow(Math.max(beat,0),3):.6,iv=this.appearance.inner||this.autoInner,f=this.coreFit;{let rk=f&&f.gm?1/Math.pow(f.gm,3):1;this.coreGroup.rotation.set(.1*rk*Math.sin(2*ph),.42*rk*Math.sin(ph)+(+this.appearance.flow||0)*t*mo*.55,0)}this.rich.tick&&this.rich.tick(t*mo,a,pulse,iv);
@@ -449,7 +454,7 @@ if(!this.backdrop){let t=new gs(cv);t.colorSpace="srgb";this.backdrop=new ee(new
 let m=this.backdrop,c=this.camera,z=-2.4,d=c.position.z-z,h=2*d*Math.tan(c.fov*Math.PI/360)*1.004;if(m.material.map.image!==cv){m.material.map.image=cv}m.position.set(c.position.x,c.position.y,z);m.scale.set(h*(c.aspect||1),h,1);m.material.map.needsUpdate=!0;m.visible=!0;return!0}
 renderLab(){this.ensureGeometry();this.fur.mesh.visible&&this.fur.bindSurface(this.mesh.geometry);
 this.updatePose();
-let e=this.renderer,T=this.targets,amt=this.appearance.blur||0;e.setRenderTarget(T.source),e.render(this.scene,this.camera);
+let e=this.renderer,T=this.targets,amt=(this.appearance.blur||0)*this.tidyOf();e.setRenderTarget(T.source),e.render(this.scene,this.camera);
 if(amt>.005){let bg=this.scene.background,hide=[this.shadow,this.fur.mesh,this.coreGroup,...this.shells].filter(o=>o&&o.visible);hide.forEach(o=>o.visible=!1);this.scene.background=null,this.scene.overrideMaterial=this.maskMaterial;let cc=e.getClearColor(new Ct),ca=e.getClearAlpha();e.setClearColor(0,0),e.setRenderTarget(T.mask),e.render(this.scene,this.camera),e.setClearColor(cc,ca),this.scene.overrideMaterial=null,this.scene.background=bg,hide.forEach(o=>o.visible=!0);
 let r=.45+amt*1.35;this.blur(T.source.texture,T.colorX,r/T.colorX.width,0),this.blur(T.colorX.texture,T.colorY,0,r/T.colorY.height),this.blur(T.mask.texture,T.maskX,r/T.maskX.width,0),this.blur(T.maskX.texture,T.maskY,0,r/T.maskY.height)}
 let F=this.finalMaterial.uniforms;F.amount.value=amt,F.lightBackground.value=this.appearance.background!=="dark"?1:0,F.tintA.value.copy(this.shared.colA.value),F.tintB.value.copy(this.shared.colC.value);this.quad.material=this.finalMaterial,e.setRenderTarget(null),e.render(this.passScene,this.passCamera)}

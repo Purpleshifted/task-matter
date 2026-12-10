@@ -45,6 +45,7 @@ case 22:{/* box frame 큐브 프레임 */let B=.7,e=.08+.08*b,px=Math.abs(x)-B,p
 f=(u,v,w)=>Math.hypot(Math.max(u,0),Math.max(v,0),Math.max(w,0))+Math.min(Math.max(u,Math.max(v,w)),0);return Math.min(f(px,qy,qz),f(qx,py,qz),f(qx,qy,pz))-.03}
 case 23:{/* honeycomb 벌집 */let C=a<.34?[[0,0],[1,0],[0,1]]:a<.67?[[0,0],[1,0],[0,1],[1,1]]:[[0,0],[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]],rh=a<.67?.36:.27,sx=Math.sqrt(3)*rh,cx=0,cy=0;
 let P=C.map(([q,r])=>[sx*(q+r/2),1.5*rh*r]);for(const[u,v]of P)cx+=u/P.length,cy+=v/P.length;let w=.045+.05*b,m=1e9;for(const[u,v]of P){let d=Math.abs(tmHex(y-(v-cy),x-(u-cx),rh*.866))-w;if(d<m)m=d}return tmRoundExtrude(m,z,.16,.04)}
+case 24:{/* disc 원판: one round-edged disc, the unit a stack is made of */let R=.9,h=.13+.1*b,rr=.08+.06*a,dx=Math.hypot(x,z)-R+rr,dy=Math.abs(y)-h+rr;return Math.min(Math.max(dx,dy),0)+Math.hypot(Math.max(dx,0),Math.max(dy,0))-rr}
 }return 0}
 function tmBase(k,x,y,z,t,a,b){if(k>=8)return tmAsset(k,x,y,z,t,a,b);switch(k){
 case 1:{let X=x*.82,Y=y*1.75,Z=z*.82,f=Math.sqrt(X*X+Y*Y+Z*Z)-1.045,d=(Math.abs(X)+Math.abs(Y)+Math.abs(Z)-1.48)*.577350269;return Pn(f,d,t)/1.75}
@@ -58,13 +59,15 @@ case 7:{let r=Math.sqrt(x*x+y*y+z*z)+1e-9,ax=Math.abs(x)/r,ay=Math.abs(y)/r,az=M
 /* Task SDF. World-level: weight (settle/spread/flat seat). Shape-level: flip, stretch, taper, twist, bend (bow sideways, used by the app's 휨), fold symmetry, base primitive.
    Then the original five axes, and cohesion fills from a shared core. Planar cuts (facet) are applied on the GPU, not here. */
 function ag(i){let t=Math.pow(fh(0,1,i.angularity),2),coh=i.cohesion||0,e=(1-i.regularity)*(1-.45*coh)*((i.prim|0)?.55:1),n=fh(0,1,i.entanglement),s=.235*Math.sqrt(i.porosity),r=Math.pow(i.texture,1.15)*(1-.6*coh),
-sag=fh(.35,1,i.weight||0),cut=-1.02+.34*sag,coreR=.22+.66*coh,pr=i.prim|0,pa=i.pa??.5,pb=i.pb??.5,fold=i.fold|0,flip=!!i.flip,st=Math.pow(2,((i.stretch??.5)-.5)*1.2),sq=Math.sqrt(st),tk=((i.taper??.5)-.5)*2,tw=(i.twist||0)*2.4,bd=i.bend||0;
+sag=fh(.35,1,i.weight||0),cut=-1.02+.34*sag,coreR=.22+.66*coh,pr=i.prim|0,pa=i.pa??.5,pb=i.pb??.5,fold=i.fold|0,flip=!!i.flip,st=Math.pow(2,((i.stretch??.5)-.5)*1.2),sq=Math.sqrt(st),tk=((i.taper??.5)-.5)*2,tw=(i.twist||0)*2.4,bd=i.bend||0,bg=((i.bulge??.5)-.5)*2,ln=(i.lean||0)*.5,dn=i.dent||0,bu=i.bump||0;
 function tf(o,c,l){
 if(sag>1e-4){c=(c+.1*sag)*(1+.24*sag);let bl=fh(.5,-1.1,c),sp=1+.34*sag*bl;o/=sp;l/=sp}
 let gw=c;
 if(flip)c=-c;
 if(st!==1){c/=st;o*=sq;l*=sq}
 if(Math.abs(tk)>1e-3){let f=1+1.5*Math.abs(tk)*Math.max(0,(tk>0?c:-c)+1)*.5;o*=f;l*=f}
+if(Math.abs(bg)>1e-3){let cc=Math.max(-1,Math.min(1,c/.95)),f=1+(bg>0?.42:.34)*bg*(1-cc*cc);o/=f;l/=f}
+if(ln>1e-4)o-=ln*c;
 if(tw>1e-4){let a=tw*c,ca=Math.cos(a),sa=Math.sin(a),x=o*ca-l*sa;l=o*sa+l*ca;o=x}
 if(Math.abs(bd)>1e-4){let cc=Math.max(-1,Math.min(1,c));o-=bd*.55*(1-cc*cc)}
 if(fold>=2){let rr=Math.hypot(o,l),a=Math.atan2(l,o),sec=2*Math.PI/fold;a=Math.abs((a%sec+sec)%sec-sec/2);o=rr*Math.cos(a);l=rr*Math.sin(a)}
@@ -78,7 +81,33 @@ if(i.porosity>.003){let f=il(h,.76),d=il(p,.76),M=il(u,.76),w=Math.sqrt(Math.min
 if(coh>.01&&pr!==5&&![9,10,11,12,22,23].includes(pr)){let rr=Math.sqrt(o*o+c*c+l*l)-coreR,k=.32,q=Math.max(k-Math.abs(S-rr),0)/k;S=Math.min(S,rr)-q*q*k*.25}
 return S}
 const seat=(S,gw)=>sag>1e-4?rg(S,cut-gw,.16*sag+.02):S;
-return function(x,y,z){let[o,c,l,gw]=tf(x,y,z);return seat(core(o,c,l),gw)}}
+/* dent (눌린 자국): a soft round press into the upper front; bump (돋음): seven soft swellings spread over the surface */
+const DN=[.3,.42,.86],BU=TM_FIB(7);
+function post(S,o,c,l){if(dn>.01){let k=1.55-.6*dn;S=tmSmax(S,-(Math.hypot(o-DN[0]*k,c-DN[1]*k,l-DN[2]*k)-.62),.2)}
+ if(bu>.01){let L=Math.hypot(o,c,l)+1e-6,g=0;for(const[u,v,w]of BU){let e=Math.exp(-(1-(o*u+c*v+l*w)/L)*16);if(e>g)g=e}S-=bu*.17*g}return S}
+const one=(x,y,z)=>{let[o,c,l,gw]=tf(x,y,z);return seat(post(core(o,c,l),o,c,l),gw)};
+/* count (개수) and arrange (조합): the base shape is ONE unit (one disc, one ring, one ball); a task is that unit n times, put together in one
+   of these ways: 0 cluster 뭉치기 · 1 row 일렬 · 2 stack 쌓기 · 3 circle 둘러앉기 · 4 one big with small ones · 5 chain 걸기 (hollow units hook into
+   each other) · 6 shrinking stack 줄어들며 쌓기. fuse: 0 = the pieces stand apart, 1 = they sink into each other and melt.
+   The vocabulary follows the usual SDF kits (hg_sdf's pMod / pModPolar and fOpUnionRound, fogleman/sdf's repeat / circular_array / blend). */
+const LAY=tmLayout(Math.round(i.count||1),i.arrange|0,TM_EXT[pr]||[1,1,1],i.fuse??.5);if(LAY.length<2)return one;
+const fk=.03+.16*(i.fuse??.5),EX=TM_EXT[pr]||[1,1,1],thin=Math.min(1,Math.min(EX[0],EX[1],EX[2])/.45);
+return function(x,y,z){let d=1e9;for(const[a,b,c,s,r,rx]of LAY){let px=(x-a)/s,py=(y-b)/s,pz=(z-c)/s;
+if(r){let cr=Math.cos(r),sr=Math.sin(r),t=px*cr-pz*sr;pz=px*sr+pz*cr;px=t}if(rx){let t=py;py=-pz;pz=t}
+d=tmSmin(d,one(px,py,pz)*s,fk*thin*Math.min(1,s*1.6))}return d}}
+/* half extents of one unit (x, y, z) at rest, so pieces are spaced by their real size */
+const TM_EXT={0:[1.05,1.05,1.05],1:[1.27,.6,1.27],2:[.84,.84,.84],3:[.8,.95,.8],5:[1.02,1.02,.3],7:[1.1,1.1,1.1],8:[.41,.96,.41],9:[.59,.62,.2],10:[.72,.93,.72],11:[1,1,.62],15:[.9,.84,.9],16:[.86,.86,.86],21:[.88,.88,.26],22:[.73,.73,.73],24:[.9,.18,.9]};
+function tmLayout(n,ar,E,fuse){n=Math.max(1,Math.min(6,n|0));if(n<2)return[[0,0,0,1,0,0]];
+const g=1.14-.34*fuse,flat=E[2]<.6*Math.min(E[0],E[1]),T=k=>k*2.39996,L=[];
+if(ar===5&&n>1){const w=2*E[0]*.66;for(let k=0;k<n;k++)L.push([(k-(n-1)/2)*w,0,0,1,0,k%2])}
+else if(ar===1||(ar===3&&n<3)){const w=2*E[0]*g;for(let k=0;k<n;k++)L.push([(k-(n-1)/2)*w,0,0,1,flat?0:T(k),0])}
+else if(ar===2||ar===6){const h=flat?E[2]:E[1],q=ar===6?.76:1;let y=0,sc=1;for(let k=0;k<n;k++){if(k)y+=(h*sc/q+h*sc)*g;L.push([0,y,0,sc,T(k)*.25,flat?1:0]);sc*=q}const m=y/2;for(const e of L)e[1]-=m}
+else if(ar===3){const R=E[0]*g/Math.sin(Math.PI/n);for(let k=0;k<n;k++){const a=k/n*Math.PI*2+Math.PI/2;L.push([Math.cos(a)*R,Math.sin(a)*R,0,1,0,0])}}
+else if(ar===4){const M=Math.max(E[0],E[1]),R=M*(1+.4*g);L.push([0,0,0,1,0,0]);for(let k=1;k<n;k++){const a=(k-1)/(n-1)*Math.PI*2+.9;L.push([Math.cos(a)*R,Math.sin(a)*R,.2*Math.sin(a*2),.4,T(k),0])}}
+else{const M=(E[0]+E[1]+E[2])/3,D=n===2?[[-1,0,0],[1,0,0]]:n===3?[[-1,-.58,0],[1,-.58,0],[0,1.15,0]]:TM_FIB(n),R=M*g*(n===2?1:n===3?1:1.02);for(let k=0;k<n;k++){const[u,v,w]=D[k],q=Math.hypot(u,v,w)||1;L.push([u/q*R*(n===3?1.15:1),v/q*R*(n===3?1.15:1),w/q*R,1,T(k),0])}}
+/* fit the whole group in about the room one unit takes, so pages that frame one shape frame the group too */
+let m=0,ME=Math.max(E[0],E[1],E[2]);for(const[a,b,c,s,r,rx]of L){const ex=rx?[E[0],E[2],E[1]]:E;m=Math.max(m,Math.abs(a)+ex[0]*s,Math.abs(b)+ex[1]*s,Math.hypot(a,b,c)+Math.min(ex[0],ex[1],ex[2])*s)}
+const k=Math.min(1,1.14/m);return L.map(([a,b,c,s,r,rx])=>[a*k,b*k,c*k,s*k,r,rx])}
 /* Planar cuts (facet). The smooth surface is meshed first, then cut by real planes on the CPU: triangles crossing a plane are split
    exactly on it, the cut-away part is dropped, and each opening is closed by a flat cap (one normal per plane). Curved parts keep
    their smooth normals, so every crease between a cut face and the curved body is a true edge, independent of mesh resolution. */

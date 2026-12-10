@@ -38,11 +38,11 @@ pigment=mTint;}pigment*=mix(1.,.6,uWeight*uWeight*uMoodTint);"""
 s = src
 # 1. SDF defaults + new SDF + resolution/primitive pass-through
 s = swap(s, 'uh=Object.freeze({angularity:.18,regularity:.7,entanglement:0,porosity:0,texture:.08})',
-         'uh=Object.freeze({angularity:.18,regularity:.7,entanglement:0,porosity:0,texture:.08,weight:0,cohesion:0,twist:0,bend:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:0})')
+         'uh=Object.freeze({angularity:.18,regularity:.7,entanglement:0,porosity:0,texture:.08,weight:0,cohesion:0,twist:0,bend:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:0,bulge:.5,lean:0,dent:0,bump:0,fuse:.4})')
 a = s.index('function ag(i){'); b = s.index('function ph(i={}){')
 s = s[:a] + read('sdf.js') + s[b:]
 s = swap(s, 'let b=new ke;return b.setAttribute("position",new he(l,3))', 'if(i.refine&&!(e.icon>.01))tmRefine(n,l,h,o);if(e.icon>.01)tmTaubin(l,h,u,Math.round(2+10*e.icon));if(e.facet>.03)({l,h,p,u}=tmCutMesh(l,h,p,u,e.facet));u=tmCullSpecks(l,u);let b=new ke;return b.setAttribute("position",new he(l,3))')
-s = swap(s, 'let n=ag(e),s=hh,', 'e.prim=i.prim|0,e.fold=i.fold|0,e.flip=i.flip?1:0;let n=ag(e),s=i.res||hh,')
+s = swap(s, 'let n=ag(e),s=hh,', 'e.prim=i.prim|0,e.fold=i.fold|0,e.flip=i.flip?1:0,e.count=Math.max(1,Math.min(6,Math.round(i.count||1))),e.arrange=i.arrange|0;let n=ag(e),s=i.res||hh,')
 
 # 2. Fur fibres share the pattern + mood tint
 a = s.index('  vec3 mp=vFurRoot;'); b = s.index('pigment=furPattern<.5?furColorA:pigment;') + len('pigment=furPattern<.5?furColorA:pigment;')
@@ -67,7 +67,7 @@ s = swap(s, '<meta name="description" content="다섯 가지 형태와 표면의
          '<meta name="description" content="마음의 무게와 기하 요소, 다섯 가지 형태 축, 겉과 속의 재질로 하나의 행동에 형태를 입혀 보세요.">')
 out.write_text(s)
 print('wrote', out, len(s))
-s = swap(s, 'e.prim=i.prim|0,e.fold=i.fold|0,e.flip=i.flip?1:0;let n=ag(e)', 'e.prim=i.prim|0,e.fold=i.fold|0,e.flip=i.flip?1:0;tmIconAxes(e);let n=ag(e)')
+s = swap(s, 'e.arrange=i.arrange|0;let n=ag(e)', 'e.arrange=i.arrange|0;tmIconAxes(e);let n=ag(e)')
 s = swap(s, 'for(let I=0;I<s;I++)c[N+I]=n(I*o-Jn,y,A)}}let l=[]', 'for(let I=0;I<s;I++)c[N+I]=n(I*o-Jn,y,A)}}if(e.icon>.01)tmBlurGrid(c,s,e.icon);let l=[]')
 
 # 5. The renderer is one shared file: matter-core.js = the first script (three.js r187, mesher, SDF, materials, MatterRenderer).

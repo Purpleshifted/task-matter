@@ -12,7 +12,7 @@
    - a shape made in the lab (task.lab = the record's final values) is drawn with the lab's own values (fromLab).
    - whatever shape a task was saved with, it is drawn on the base shape of its task type (basePrim). */
 var TMBlob=(()=>{
-  const PRIMS=['blob','pebble','box','pillar','cone','ring','crystal','star','capsule','arch','coil','knot','link','peanut','cluster','ribbed','gem','stack','twistbar','sparkle','burst','flower','frame','honeycomb'];
+  const PRIMS=['blob','pebble','box','pillar','cone','ring','crystal','star','capsule','arch','coil','knot','link','peanut','cluster','ribbed','gem','stack','twistbar','sparkle','burst','flower','frame','honeycomb','disc'];
   const KIT={gloss:{material:'plastic',rough:.26},matte:{material:'ceramic',rough:.85},flock:{material:'flock'},ceramic:{material:'ceramic',rough:.42}};
   /* the app's names for the insides → the renderer's */
   const CORE={ember:'glow',grains:'beads',thread:'knot',smoke:'smoke',marble:'marble',frost:'frost',crystal:'crystal',glow:'glow',beads:'beads',knot:'knot'};
@@ -28,11 +28,12 @@ var TMBlob=(()=>{
      it). Every task is drawn on its type's base shape, whatever shape it was saved with: old records and tasks follow too, and
      changing the pick changes the whole type. Picks live in this browser (AX_KEY, shared with the lab) and, signed in, in the
      account's prefs.shapes, which the pages hand over with setPicks(). */
-  const AX_KEY='task-matter:axis-shapes:v1',BASE=['blob','box','ring','pillar','capsule','gem','stack','flower','frame','coil'],AX_DEFAULT={project:'box',weekly:'ring',chores:'blob',classes:'capsule'};
+  const AX_KEY='task-matter:axis-shapes:v1',BASE=['blob','box','pillar','disc','ring','capsule'],AX_DEFAULT={project:'box',weekly:'ring',chores:'blob',classes:'capsule'};
   let PICKS=null;
-  /* LOCK: draw every typed task as its type's base shape (see fromLab). The round device turns it on; the phone app pages keep
-     drawing a task as it was saved until that is asked for there. */
-  let LOCK=false;
+  /* LOCK: draw every typed task as its type's unit, put together and bent by its values (see fromLab, fromTask). On everywhere:
+     the shape rule is common to the lab, the phone app and the device (Hesse 2026-12-10 "도형 규칙 이건 다 공통"). A task without a
+     type is still drawn as it was saved. */
+  let LOCK=true;
   const readPicks=()=>{try{const v=JSON.parse(localStorage.getItem(AX_KEY)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}};
   const picks=()=>PICKS||(PICKS=readPicks());
   function basePrim(axis){if(!axis||typeof axis!=='string')return null;const p=picks()[axis];if(BASE.includes(p))return p;if(AX_DEFAULT[axis])return AX_DEFAULT[axis];
@@ -44,7 +45,17 @@ var TMBlob=(()=>{
   /* how the asked values bend the base shape (same numbers as the lab): burden squashes, looked-forward-to raises or narrows,
      due cuts faces, felt length sizes */
   const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),r3=v=>Math.round(v*1e3)/1e3;
-  const deformOf=m=>({stretch:r3(cl(.5-.3*(num(m.weight,.3)-.3),.3,.6)),taper:r3(cl(.5+.5*(num(m.pull,.5)-.5),.26,.74)),facet:r3(cl((num(m.urgency,0)-.3)*.72,0,.5)),size:r3(.8+.4*cl(num(m.time,.3),0,1))});
+  /* 2026-12-10: no more cut faces (facet) or taper; 기대 puffs or pinches, 듀 임박 leans, 긴장 raises soft bumps */
+  /* 2026-12-10 (Hesse: keep the base shapes; vary how they are bent, how many there are and how they are put together; "one disc is
+     the unit, not three"): a base shape is ONE unit. A task is that unit several times, put together the way that suits the unit
+     (COMBO: discs and boxes stack, rings hook into a chain, balls cluster, cylinders pile up shrinking, capsules stand in a row). Six units
+     at most (Hesse: more cannot be kept in hand across the form factors), so 쌓임, 사슬, 뭉치, 땅콩 are no longer base
+     shapes but what a unit becomes. 걸릴 것 같음 → how many (1 to 5, the five time steps); 하나됨 → how far the pieces melt into one
+     (vague = standing apart, one clear action = fused). The numbers are the renderer's count / arrange / fuse. */
+  const COMBO={blob:0,box:2,pillar:6,disc:2,ring:5,capsule:1};
+  const deformOf=(m,prim)=>{const t=cl(num(m.time,.3),0,1);
+    return {stretch:r3(cl(.5-.3*(num(m.weight,.3)-.3),.3,.6)),taper:.5,facet:0,bulge:r3(cl(.5+.9*(num(m.pull,.5)-.5),.06,.94)),lean:r3(cl((num(m.urgency,0)-.3)/.7,0,1)*.8),bump:r3(cl((num(m.tension,.2)-.3)/.6,0,1)*.75),
+      count:1+Math.min(4,Math.floor(t*5)),arrange:COMBO[prim]||0,fuse:r3(cl(num(m.cohesion,.6),0,1)),size:r3(.92+.16*t)}};
   const BASE_AXES={angularity:.18,regularity:.9,entanglement:0,porosity:0,texture:.05};
   /* a task type drawn as its base shape, in the type's colour: what an axis looks like wherever axes are listed */
   function axisBlob(axis,hex){return {axis,hex:hex||null,lab:{mood:{weight:.3,pull:.5,tension:.2,urgency:.2,cohesion:.6},axes:{...BASE_AXES},geo:{prim:basePrim(axis)||'blob',stretch:.5,taper:.5,facet:0},
@@ -54,9 +65,12 @@ var TMBlob=(()=>{
      can be put into a test account from the lab. Four task types with a picked base shape each, and tasks answered on the five
      asked values; every shape follows from those by the rules above, nothing is hand-drawn. Colour = the project's hue. */
   const hslHex=(h,s,l)=>{s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+(((h%360)+360)%360)/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)};
-  const APP_SHAPE={blob:'cluster',pillar:'capsule'};
+  /* the app's own shape list (shape kit SH) has no entry for some base shapes: a task names the nearest one there for its labels and families; it is still drawn as its base shape */
+  const APP_SHAPE={blob:'cluster',pillar:'capsule',pebble:'capsule',star:'cluster',disc:'stack'};
+  /* the core deck's "material = burden": light tasks are frosted glass, heavy ones deep cobalt */
+  const MAT_OF=w=>w<.2?'frost':w<.4?'pearl':w<.6?'ceramic':w<.8?'flock':'cobalt';
   const PERSONA=(()=>{
-    const shapes={project:'gem',weekly:'ring',chores:'blob',classes:'box'};
+    const shapes={project:'disc',weekly:'ring',chores:'blob',classes:'capsule'};
     /* id, type, project, hue, ko, en, 부담감, 걸릴 것 같음, 듀 임박, 기대, 긴장, 하나됨 */
     const rows=[
       ['a1','project','thesis',222,'논문 3장 초안','Thesis ch. 3 draft',.9,.9,.55,.3,.7,.4],
@@ -102,11 +116,11 @@ var TMBlob=(()=>{
     const when=(now,n,h)=>{const d=new Date(now);d.setHours(0,0,0,0);return d.getTime()-(N+1-n)*DAY+Math.round(h*36e5)};
     const build=now=>{const hist={};
       DAYS.forEach((D,i)=>D.did.forEach(([id,est,act,v],j)=>{const at=when(now,i+1,10+j*2.4)+act*6e4;(hist[id]||(hist[id]=[])).push({at,v})}));
-      return rows.map(([id,axis,proj,h,ko,en,w,time,u,pull,tension,coh],i)=>{const mood={weight:w,pull,tension,urgency:u,cohesion:coh,time},d=deformOf(mood),prim=shapes[axis],hex=hslHex(h,62,66),
+      return rows.map(([id,axis,proj,h,ko,en,w,time,u,pull,tension,coh],i)=>{const prim=shapes[axis],mood={weight:w,pull,tension,urgency:u,cohesion:coh,time},d=deformOf(mood,prim),hex=hslHex(h,62,66),hex2=hslHex(h-(pull-.5)*160,78,pull>.5?72:56),mat=MAT_OF(w),
         H=hist[id]||[],end=H.length?H[H.length-1]:null,st=!end?'open':end.v==='Done'?'done':end.v==='Discarded'?'dropped':'open',at=when(now,1,9)-(rows.length-i)*DAY/4;
-      return {id:'Lpersona-'+id,at,name:ko,en,axis,proj,mins:[10,25,45,90,180][Math.min(4,Math.floor(time*5))],shape:APP_SHAPE[prim]||prim,pa:.5,pb:.5,bend:0,taper:0,tflip:false,ratio:.5,facet:0,trans:0,rough:null,core:'none',surf:'pearl',grow:.5,
-        hex,col:0,mind:{w:q(w),a:q(pull),t:q(tension),u:q(u),o:q(coh)},fix:{bend:0},status:st,doneAt:st==='open'?null:end.at,starts:H.length,last:end?end.v:null,
-        lab:{mood,axes:{...BASE_AXES},geo:{prim,stretch:d.stretch,taper:d.taper,facet:d.facet,pa:.5,pb:.5},appearance:{material:'pearl',pattern:'solid',palette:'own',color:hex,color2:'',background:'dark',core:'none',shadow:true,blur:0,size:d.size},
+      return {id:'Lpersona-'+id,at,name:ko,en,axis,proj,mins:[10,25,45,90,180][Math.min(4,Math.floor(time*5))],shape:APP_SHAPE[prim]||prim,base:prim,pa:.5,pb:.5,bend:0,taper:0,tflip:false,ratio:.5,facet:0,trans:0,rough:null,core:'none',surf:mat,grow:.5,
+        hex,hex2,col:0,mind:{w:q(w),a:q(pull),t:q(tension),u:q(u),o:q(coh)},fix:{bend:0},status:st,doneAt:st==='open'?null:end.at,starts:H.length,last:end?end.v:null,
+        lab:{mood,axes:{...BASE_AXES},geo:{prim,stretch:d.stretch,taper:d.taper,facet:d.facet,bulge:d.bulge,lean:d.lean,dent:0,bump:d.bump,pa:.5,pb:.5,count:d.count,arrange:d.arrange,fuse:d.fuse},appearance:{material:mat,pattern:'gradient',palette:'own',color:hex,color2:hex2,background:'dark',core:'none',shadow:true,blur:0,size:d.size},
           axis:{kind:axis,base:prim,picked:true,kept:true,...d}},from:'persona-'+id}})};
     const tasks=build(Date.now());
     /* The behaviour, in the shapes the phone app keeps: `log` (one entry per start, as closeOwn writes it), `checkins` (one row per
@@ -122,12 +136,15 @@ var TMBlob=(()=>{
       return {tasks:T,log,checkins,state:{screen:'am',stage,day:N+1,accHist:acc.slice(-10),streak,records:log.length,log,axes:Object.keys(shapes),ai:{project:.34,weekly:.24,chores:.2,classes:.22}}}};
     return {name:{ko:'서윤',en:'Seoyun'},about:{ko:'대학원 2년차. 논문, 포트폴리오, 사이드 앱을 같이 굴리고 수업도 듣는 사람.',en:'Second-year grad student juggling a thesis, a portfolio, a side app and classes.'},shapes,tasks,days:DAYS,behaviour}})();
   function fromTask(o,kit,live){const m=o.mind||{},q=k=>Math.max(0,Math.min(1,num(m[k],2)/4));
-    const bp=LOCK?basePrim(o.axis):null,own=!bp||bp===o.shape,prim=Math.max(0,PRIMS.indexOf(own?o.shape:bp)),pa=own?num(o.pa,.5):.5,pb=own?num(o.pb,.5):.5;
+    const bp=LOCK?(BASE.includes(o.base)?o.base:basePrim(o.axis)):null,own=!bp||bp===o.shape,prim=Math.max(0,PRIMS.indexOf(own?o.shape:bp)),pa=own?num(o.pa,.5):.5,pb=own?num(o.pb,.5):.5;
     const twist=o.twist==null?num(o.bend,0):num(o.twist,0),bend=o.twist==null?num(o.bend,0)*.35:num(o.bend,0),taper=num(o.taper,0);
     let ang=.18;if(own){if(o.shape==='box')ang=.15+.7*(1-pb);else if(o.shape==='cone'&&pb>.5)ang=.5+.4*pb;else if(o.shape==='gem')ang=.55}
     const axes={angularity:ang,regularity:bp?.9:.62,entanglement:0,porosity:0,texture:.05,
       weight:q('w'),pull:q('a'),tension:q('t'),urgency:q('u'),cohesion:q('o')*.7,
       prim,fold:0,flip:0,twist:Math.min(1,twist*.6),bend:bend*1.1,taper:o.tflip?.5-taper/2:.5+taper/2,stretch:num(o.ratio,.5),facet:kit==='matte'?Math.max(.3,num(o.facet,0)):num(o.facet,0),pa,pb,icon:ICON};
+    /* a typed task made in the app (no lab values): the same rule from what the app knows, its five felt values and its minutes */
+    if(bp){const mn=num(o.mins,25),d=deformOf({weight:q('w'),pull:q('a'),tension:q('t'),urgency:q('u'),cohesion:q('o'),time:mn<=10?.1:mn<=25?.3:mn<=45?.5:mn<=90?.7:.9},bp);
+      Object.assign(axes,{twist:0,bend:0,taper:.5,facet:0,pa:.5,pb:.5,stretch:d.stretch,bulge:d.bulge,lean:d.lean,dent:0,bump:d.bump,count:d.count,arrange:d.arrange,fuse:d.fuse})}
     const K=KIT[kit]||KIT.gloss,surf=o.surf&&o.surf!=='none'?o.surf:null,trans=num(o.trans,0),rough=o.rough==null||o.rough===''?(surf?null:K.rough??null):num(o.rough,null);
     const two=!!(o.hex2&&o.hex2!==o.hex);
     /* the inside: the task's own pick, else its burden; in the lab look it shows only through a see-through shell (as before),
@@ -143,13 +160,14 @@ var TMBlob=(()=>{
     return {axes,appearance,yaw:num(o.yaw,VIEW0.yaw)-.55,pitch:num(o.pitch,VIEW0.pitch)+.38,roll:num(o.roll,VIEW0.roll),size:sizeOf(o.mins)}}
   function fromLab(o,live){const L=o.lab,g=L.geo||{},m={...(L.mood||{})};
     if(o.mind)for(const[k,n]of[['w','weight'],['a','pull'],['t','tension'],['u','urgency'],['o','cohesion']])if(Number.isFinite(o.mind[k]))m[n]=o.mind[k]/4;
-    const bp=LOCK?basePrim(o.axis||(L.axis&&L.axis.kind)):null,prim=Math.max(0,PRIMS.indexOf(bp||g.prim));
+    /* o.base: a base shape the task itself carries (the example person's own picks), before this browser's picks */
+    const bp=LOCK?(BASE.includes(o.base)?o.base:basePrim(o.axis||(L.axis&&L.axis.kind))):null,prim=Math.max(0,PRIMS.indexOf(bp||g.prim));
     /* a task of a known type is that type's base shape bent only by what was asked about it: the primitive stays plain and smooth
        (no symmetry, flip, twist or bend, its own two values in the middle, the five form axes at rest), and the three bends stay
        inside their ranges. A shape made before this rule is drawn the same way. Without a type, the record's own values stand. */
     const ic=live?num(g.icon,0):Math.max(num(g.icon,0),ICON);
-    const axes=bp?{...(L.axes||{}),...BASE_AXES,...m,prim,fold:0,flip:0,twist:0,bend:0,taper:cl(num(g.taper,.5),.26,.74),stretch:cl(num(g.stretch,.5),.3,.6),facet:cl(num(g.facet,0),0,.5),pa:.5,pb:.5,icon:ic}
-      :{...(L.axes||{}),...m,prim,fold:num(g.fold,0),flip:g.flip?1:0,twist:num(g.twist,0),bend:num(g.bend,0),taper:num(g.taper,.5),stretch:num(g.stretch,.5),facet:num(g.facet,0),pa:num(g.pa,.5),pb:num(g.pb,.5),icon:ic};
+    const dd=bp?deformOf(m,bp):null,axes=bp?{...(L.axes||{}),...BASE_AXES,...m,prim,fold:0,flip:0,twist:0,bend:0,taper:.5,stretch:dd.stretch,facet:0,bulge:dd.bulge,lean:dd.lean,dent:0,bump:dd.bump,pa:.5,pb:.5,count:dd.count,arrange:dd.arrange,fuse:dd.fuse,icon:ic}
+      :{...(L.axes||{}),...m,prim,fold:num(g.fold,0),flip:g.flip?1:0,twist:num(g.twist,0),bend:num(g.bend,0),taper:num(g.taper,.5),stretch:num(g.stretch,.5),facet:num(g.facet,0),pa:num(g.pa,.5),pb:num(g.pb,.5),bulge:num(g.bulge,.5),lean:num(g.lean,0),dent:num(g.dent,0),bump:num(g.bump,0),count:num(g.count,1),arrange:num(g.arrange,0),fuse:num(g.fuse,.4),icon:ic};
     /* live (drawn where it sits, by the lab's renderer): the record's own stage, shadow and blur stay; the cut-out path needs a white ground */
     const ap={gradDots:null,...(L.appearance||{}),...(live?{}:{background:'white',shadow:false,blur:0})};
     delete ap.size;   // the lab's own size (걸릴 것 같음); pages size a token by its minutes
@@ -233,5 +251,5 @@ var TMBlob=(()=>{
     on(fn){if(typeof fn==='function')document.addEventListener('tm-types',fn)}};
   if(typeof addEventListener==='function')addEventListener('storage',e=>{if(e.key===TY_KEY){TY=null;tyTell()}});
   if(typeof window!=='undefined')window.TMTypes=TYPES;
-  const api={get lock(){return LOCK},set lock(v){LOCK=!!v;try{document.dispatchEvent(new CustomEvent('tm-axes'))}catch(e){}},PRIMS,KIT,CORE,KINDS,SEE,VIEW0,coreOf,sizeOf,fromTask,fromLab,BASE,AX_DEFAULT,basePrim,setPicks,picks:()=>({...picks()}),deformOf,axisBlob,persona:PERSONA,hslHex,types:TYPES,of:(o,kit,live)=>o&&o.lab?fromLab(o,live):fromTask(o,kit||'gloss',live)};
+  const api={get lock(){return LOCK},set lock(v){LOCK=!!v;try{document.dispatchEvent(new CustomEvent('tm-axes'))}catch(e){}},PRIMS,KIT,CORE,KINDS,SEE,VIEW0,coreOf,sizeOf,fromTask,fromLab,BASE,AX_DEFAULT,basePrim,setPicks,picks:()=>({...picks()}),deformOf,COMBO,axisBlob,persona:PERSONA,hslHex,types:TYPES,of:(o,kit,live)=>o&&o.lab?fromLab(o,live):fromTask(o,kit||'gloss',live)};
   if(typeof window!=='undefined')window.TMBlob=api;return api})();
