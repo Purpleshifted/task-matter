@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Task Matter · 할 일</title>
-<script>/* the page's UI follows the look (see "look ui" in the CSS): set the attribute before the first paint; matter-core's TMLook keeps it in step afterwards */try{var q=new URLSearchParams(location.search).get('look'),v=JSON.parse(localStorage.getItem('tm-look-v2')||'null');var k=/^(lab|gradient)$/;document.documentElement.dataset.tmLook=k.test(q)?q:v&&k.test(v.look)?v.look:'lab'}catch(_){}</script>
+<script>/* the page's UI follows the look (see "look ui" in the CSS): set the attribute before the first paint; matter-core's TMLook keeps it in step afterwards */try{var q=new URLSearchParams(location.search).get('look'),v=JSON.parse(localStorage.getItem('tm-look-v2')||'null');var k=/^(lab|gradient)$/;document.documentElement.dataset.tmLook=k.test(q)?q:v&&k.test(v.look)?v.look:'lab'}catch(_){}try{/* the app's own UI: paper (light) or night, set on the app home */var md=new URLSearchParams(location.search).get('mode')||localStorage.getItem('tm-app-mode');document.documentElement.dataset.tmUi=md==='night'?'night':'paper'}catch(_){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
@@ -228,7 +228,7 @@ html[data-tm-look="sphere"]{--page:#e8e5ef;--surf:#ece9f5;--card:rgba(255,255,25
   --tm-bg:radial-gradient(120% 90% at 50% 0%,#f7f5fc 0%,#e8e5ef 52%,#d9d5e8 100%) fixed;--tm-on:linear-gradient(135deg,#4a4470,#27243a);
   --tm-screen:radial-gradient(130% 60% at 50% 0%,#faf9fe 0%,#ece9f5 55%,#dedaee 100%);--tm-pill:999px;
   --tm-bezel:0 0 0 10px rgba(255,255,255,.6),0 0 0 11px rgba(120,110,190,.3),0 30px 60px -20px rgba(72,60,130,.5)}
-html[data-tm-look="gradient"]{--page:#f2f2f4;--surf:#f7f6f9;--card:#fff;--white:#fff;--fg:#1c1a24;--ink:#1c1a24;--dim:#716d7c;--faint:#a9a5b5;--line:#e8e6ee;--soft:#f3f1f7;
+html:is([data-tm-look="gradient"],[data-tm-ui]){--page:#f2f2f4;--surf:#f7f6f9;--card:#fff;--white:#fff;--fg:#1c1a24;--ink:#1c1a24;--dim:#716d7c;--faint:#a9a5b5;--line:#e8e6ee;--soft:#f3f1f7;
   --accent:#8a6cff;--acc2:#ff7bca;--accent-soft:#f1ecff;--grey:#c9c5d6;--r-s:16px;--r-m:26px;--r-l:28px;
   --sh:0 14px 34px -22px rgba(138,108,255,.6),0 8px 22px -18px rgba(255,123,202,.55);
   --tm-bg:radial-gradient(60% 50% at 88% -6%,rgba(255,123,202,.22),transparent 70%),radial-gradient(50% 46% at 4% 4%,rgba(138,108,255,.16),transparent 70%),#f2f2f4 fixed;
@@ -240,25 +240,25 @@ html[data-tm-look="chroma"]{--page:#f3f1ea;--surf:#f3f1ea;--card:#fbfaf5;--white
   --sh:0 0 0 1px rgba(42,36,48,.3);--tm-bg:#f3f1ea;--tm-on:#2a2430;--tm-screen:#f3f1ea;--tm-pill:3px;
   --tm-bezel:0 0 0 1.5px #2a2430,0 0 0 10px #f8f6ef,0 0 0 11.5px #2a2430;
   --tm-serif:"Noto Serif KR","Iowan Old Style","Palatino Linotype","Nanum Myeongjo","AppleMyungjo","Noto Serif CJK KR",serif}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]){background:var(--tm-bg);min-height:100%}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) body{background:transparent}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) :is(.homebtn,.mode,#tm-data){background:var(--card);color:var(--fg);box-shadow:var(--sh);border-radius:var(--tm-pill)}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) .mode a{border-radius:var(--tm-pill)}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) .mode a.on{background:var(--tm-on);color:#fff}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) .phone{background:var(--tm-screen);box-shadow:var(--tm-bezel)}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) .foot{background:transparent}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) input[type="range"]{accent-color:var(--accent)}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]){background:var(--tm-bg);min-height:100%}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) body{background:transparent}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) :is(.homebtn,.mode,#tm-data){background:var(--card);color:var(--fg);box-shadow:var(--sh);border-radius:var(--tm-pill)}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) .mode a{border-radius:var(--tm-pill)}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) .mode a.on{background:var(--tm-on);color:#fff}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) .phone{background:var(--tm-screen);box-shadow:var(--tm-bezel)}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) .foot{background:transparent}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) input[type="range"]{accent-color:var(--accent)}
 /* what is "on" or the one main action takes the look's own fill */
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"]) :is(.btn:not(.ghost):not(.vio),.ctl button.main,.card.dark,.ub,.ti button,.chip[aria-pressed="true"],.fab button:not(.disc)){background:var(--tm-on);color:#fff;border-color:transparent}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"]) :is(.btn,.chips button,.ctl button,.back){border-radius:var(--tm-pill)}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-ui]) :is(.btn:not(.ghost):not(.vio),.ctl button.main,.card.dark,.ub,.ti button,.chip[aria-pressed="true"],.fab button:not(.disc)){background:var(--tm-on);color:#fff;border-color:transparent}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-ui]) :is(.btn,.chips button,.ctl button,.back){border-radius:var(--tm-pill)}
 html[data-tm-look="sphere"] :is(.card,.now,.tbl,.bb,.gcard,.homebtn,.mode){-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3)}
 html[data-tm-look="sphere"] .card.dark p{color:#c9c5e0}
-html[data-tm-look="gradient"] :is(.home h1,.hd h2,.now h2){font-weight:760;letter-spacing:-.02em}
-html[data-tm-look="gradient"] .card.dark :is(p,.eyebrow){color:rgba(255,255,255,.9)}
-html[data-tm-look="gradient"] .card:hover{box-shadow:0 0 0 2px var(--accent),var(--sh)}
-html[data-tm-look="gradient"] .eyebrow{background:var(--tm-on);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
-html[data-tm-look="gradient"] .card.dark .eyebrow{background:none;color:rgba(255,255,255,.9)}
-html[data-tm-look="gradient"] .jump button.on{background:var(--tm-on)}
+html:is([data-tm-look="gradient"],[data-tm-ui]) :is(.home h1,.hd h2,.now h2){font-weight:760;letter-spacing:-.02em}
+html:is([data-tm-look="gradient"],[data-tm-ui]) .card.dark :is(p,.eyebrow){color:rgba(255,255,255,.9)}
+html:is([data-tm-look="gradient"],[data-tm-ui]) .card:hover{box-shadow:0 0 0 2px var(--accent),var(--sh)}
+html:is([data-tm-look="gradient"],[data-tm-ui]) .eyebrow{background:var(--tm-on);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
+html:is([data-tm-look="gradient"],[data-tm-ui]) .card.dark .eyebrow{background:none;color:rgba(255,255,255,.9)}
+html:is([data-tm-look="gradient"],[data-tm-ui]) .jump button.on{background:var(--tm-on)}
 /* chroma: flat paper, ink rules, square corners, serif headings, mono small labels */
 html[data-tm-look="chroma"] :is(.home h1,.card h2,.hd h2,.now h2,.bar .brand,.timer){font-family:var(--tm-serif);font-weight:700;letter-spacing:-.01em}
 html[data-tm-look="chroma"] :is(.eyebrow,.lab){font-family:var(--mono);font-weight:500;letter-spacing:.08em}
@@ -271,21 +271,56 @@ html[data-tm-look="chroma"] .fab button:not(.disc){background:var(--fg);box-shad
 html[data-tm-look="chroma"] .phone{border-radius:30px}
 /* the box a task is dropped into: a glass tray, a white tray with a colour-tinted hollow, an ink-ruled square */
 html[data-tm-look="sphere"] .box{background:rgba(255,255,255,.42);box-shadow:inset 8px 8px 18px rgba(86,74,150,.2),inset -8px -8px 16px rgba(255,255,255,.95),0 1px 0 rgba(255,255,255,.9)}
-html[data-tm-look="gradient"] .box{background:#fff;box-shadow:inset 7px 9px 20px rgba(138,108,255,.2),inset -7px -7px 16px rgba(255,123,202,.12),0 1px 0 #fff}
+/* the box is a well pressed into the page: darker and tinted at the bottom of the hollow, shade under the top-left rim, light on the
+   lower-right lip, a thin bright edge where the page folds in. It has to read as "in" on the moving gradient too (Hesse 2026-12-12). */
+html:is([data-tm-look="gradient"],[data-tm-ui]) .box{background:radial-gradient(120% 120% at 70% 78%,rgba(255,255,255,.55),rgba(214,204,240,.55) 60%,rgba(184,170,226,.6));
+ box-shadow:inset 10px 12px 18px rgba(62,38,130,.30),inset 3px 4px 5px rgba(62,38,130,.22),inset -9px -9px 16px rgba(255,255,255,.9),inset -2px -2px 3px rgba(255,255,255,.95),
+  0 0 0 1px rgba(255,255,255,.55),-1px -1px 0 1px rgba(90,60,170,.10),2px 3px 2px rgba(255,255,255,.85)}
 html[data-tm-look="chroma"] .box{background:transparent;box-shadow:inset 0 0 0 1.5px var(--fg)}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) .box.over{box-shadow:inset 0 0 0 3px var(--accent)}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) .box.over{box-shadow:inset 0 0 0 3px var(--accent)}
 /* chroma tokens carry a faint square of paper fibre with them: fade their edge so only the mark sits on the page's paper */
 html[data-tm-look="chroma"] :is(.pile img,.box img,.row img,img.ico){-webkit-mask-image:radial-gradient(circle,#000 50%,transparent 70%);mask-image:radial-gradient(circle,#000 50%,transparent 70%)}
 
 /* ===== lab look on the app pages: the page stays light and the slot stays the embossed tray (Hesse 2026-11-25, again 2026-12-09:
    the dark stage belongs to the device, not the app). Each blob is drawn live by the lab renderer straight onto the colour of the
    surface it sits on (liveGround in shapekit.js), so there is no dark tile and nothing cut out. ===== */
+/* ===== the app's own UI (Hesse 2026-12-10): the app pages carry html[data-tm-ui] = paper | night, set from the app home's
+   light/night switch (tm-app-mode). Paper is the gradient UI above whatever the blob look is; night is the same UI on black.
+   Blobs are still drawn live onto whatever surface they sit on (liveGround), so they follow these colours by themselves. ===== */
+html[data-tm-ui="night"]{color-scheme:dark;--page:#000;--surf:#0b0b0e;--card:#16161b;--white:#111115;--fg:#f2f3f5;--ink:#f2f3f5;--dim:#8b909b;--faint:#5d616b;--line:#26262e;--soft:#1d1c24;
+  --accent:#a48cff;--acc2:#ff7bca;--accent-soft:#2a2342;--grey:#3a3a45;
+  --sh:0 0 0 1px rgba(255,255,255,.07),0 16px 34px -22px rgba(138,108,255,.55);
+  --tm-bg:radial-gradient(60% 50% at 88% -6%,rgba(255,123,202,.16),transparent 70%),radial-gradient(50% 46% at 4% 4%,rgba(138,108,255,.16),transparent 70%),#000 fixed;
+  --tm-screen:radial-gradient(90% 34% at 86% 0%,rgba(255,123,202,.14),transparent 72%),radial-gradient(80% 34% at 8% 6%,rgba(138,108,255,.16),transparent 72%),#0a0a0d;
+  --tm-bezel:0 0 0 10px #16161b,0 0 0 11px rgba(138,108,255,.25),0 44px 80px -34px rgba(138,108,255,.5)}
+html[data-tm-ui="night"] body{color:var(--fg)}
+html[data-tm-ui="night"] .homebtn{color:var(--fg)}
+html[data-tm-ui="night"] .box{background:radial-gradient(120% 120% at 70% 78%,rgba(40,34,62,.9),rgba(12,10,20,.95));
+ box-shadow:inset 10px 12px 18px rgba(0,0,0,.8),inset 3px 4px 5px rgba(0,0,0,.6),inset -8px -8px 14px rgba(138,108,255,.16),inset -1px -1px 2px rgba(190,170,255,.25),
+  0 0 0 1px rgba(255,255,255,.06),1px 2px 1px rgba(255,255,255,.08)}
+html[data-tm-ui="night"] :is(.btn.ghost,.sw .reroll,.ico-wh){background:var(--card);color:var(--fg)}
+html[data-tm-ui="night"] .btn.ghost{box-shadow:inset 0 0 0 1.5px var(--line)}
+html[data-tm-ui="night"] :is(input,textarea,select){background:var(--card);color:var(--fg)}
+html[data-tm-ui="night"] .status .dots i{background:var(--fg)}
+html[data-tm-ui]{--sq:linear-gradient(90deg,#ffd6ea,#f7f5fa 50%,#d3f2f0)}
+html[data-tm-ui="night"]{--sq:linear-gradient(90deg,#3a1630,#141419 50%,#0f3332)}
+html[data-tm-ui="night"] .ag .sq:before,html[data-tm-ui="night"] .ag .sq:after{border-color:rgba(255,255,255,.16)}
 /* ===== end look ui ===== */
 
+.hhome{display:inline-grid;place-items:center;width:36px;padding:0;color:var(--fg)}
+/* on a phone the app is the whole screen: no frame, no bar (the home button sits in the list's own header) */
+@media (max-width:880px) and (pointer:coarse){
+ header.bar{display:none}
+ .stage{padding:0!important}
+ .frame{width:100%!important;height:100dvh!important}
+ .frame .phone{position:fixed;inset:0;width:100%;height:100dvh;transform:none!important;border-radius:0;box-shadow:none!important}
+ .phone .status{display:none}
+ .scr{padding-top:calc(10px + env(safe-area-inset-top))}
+}
 </style>
 </head>
 <body>
-<header class="bar"><div class="lead"><a class="homebtn" id="tm-home" href="/" aria-label="홈으로"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>홈</a><a class="brand" href="/planner">Task Matter</a></div><nav class="mode" aria-label="화면 선택"><a class="on" href="/tasks" aria-current="page">할 일</a><a href="/planner#app">하루 보내기</a></nav></header>
+<header class="bar"><div class="lead"><a class="homebtn" id="tm-home" href="/" aria-label="홈으로"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>홈</a><a class="brand" href="/planner">Task Matter</a></div><nav class="mode" aria-label="화면 선택"><a class="on" href="/tasks" aria-current="page">할 일</a><a href="/start">하루 보내기</a></nav></header>
 <script>/* home button: the lab's home (/) on the lab domain, the lab's address anywhere else */(()=>{const a=document.getElementById('tm-home');if(a&&!/task-matter-psi\.vercel\.app$/.test(location.hostname)&&!location.pathname.startsWith('/planner')&&!location.pathname.startsWith('/tasks'))a.href='https://task-matter-psi.vercel.app/'})()</script>
 <main class="stage"><div class="frame" id="frame"><div class="phone" id="phone"><div class="status"><span>9:41</span><span class="dots"><i></i><i></i></span></div><div class="scr" id="scr"></div></div></div></main>
 <!-- the lab's renderer (same file the lab loads): tokens are drawn with it, see the shape kit -->
@@ -654,6 +689,8 @@ function fallbackSVG(o){return 'data:image/svg+xml,'+encodeURIComponent(`<svg xm
    and big gets one of each. More blobs on screen than renderers: the rest take turns and hold their last picture in between.
    The framing is the lab's own, seen a little closer (LIVE_Z), since a 50px tile has no room for the lab's margins. */
 const LIVE={reg:new Map(),pool:[],snap:new Map(),raf:0,frame:0,turn:0,dead:false,img:new Map()};
+/* the phone app draws every live blob in the lab's 3D look, whatever look the lab page is set to (Hesse 2026-12-12: the flat
+   gradient blobs in the app read as the old version) */
 const LIVE_Z={lab:1.5,gradient:1.45},LIVE_MAX={S:6,B:2},LIVE_BIG=340;
 function liveMake(cls){try{const c=document.createElement('canvas'),p={L:null,cls,k:null,W:0,H:0,at:0,since:0,frame:-1,base:null};
     p.L=new window.MatterRenderer(c,{onError:e=>{console.warn('live renderer lost',e);const i=LIVE.pool.indexOf(p);if(i>=0)LIVE.pool.splice(i,1)}});
@@ -663,7 +700,6 @@ function liveMake(cls){try{const c=document.createElement('canvas'),p={L:null,cl
    renderer draws the blob straight onto the colour of whatever it sits on: the nearest background colour behind the canvas.
    Nothing is cut out afterwards. Other looks and dark surfaces keep the renderer's own ground. */
 function liveGround(c,ts){if(c._gt&&ts-c._gt<1200)return c._g;c._gt=ts||1;c._g=null;
-  if((window.TMLook?TMLook.get().look:'lab')!=='lab')return null;
   for(let el=c.parentElement;el;el=el.parentElement){const m=/rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[,/ ]+([\d.]+))?/.exec(getComputedStyle(el).backgroundColor||'');
     if(m&&(m[4]===undefined||+m[4]>.5)){c._g='#'+[m[1],m[2],m[3]].map(v=>Math.round(+v).toString(16).padStart(2,'0')).join('');break}}
   return c._g}
@@ -676,13 +712,15 @@ function liveOnly(p,sw,sh){const L=p.L;if(typeof L.renderCover!=='function')retu
   ox.globalCompositeOperation='copy';ox.drawImage(L.canvas,sx,sy,sw,sh,0,0,w,h);
   if(!L.renderCover())return null;
   mx.globalCompositeOperation='copy';mx.drawImage(L.canvas,sx,sy,sw,sh,0,0,w,h);const im=mx.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4)d[i+3]=d[i];
-  mx.putImageData(im,0,0);ox.globalCompositeOperation='destination-in';ox.drawImage(m,0,0);return o}
+  mx.putImageData(im,0,0);ox.globalCompositeOperation='destination-in';
+  /* the coverage comes without anti-aliasing: a soft edge of about one pixel keeps the outline from stepping */
+  ox.filter='blur('+Math.max(.5,w/320).toFixed(2)+'px)';ox.drawImage(m,0,0);ox.filter='none';return o}
 function liveSet(p,k,id){const e=LIVE.reg.get(id);if(!e)return false;const P=e.P||(e.P=window.TMBlob.of(e.o,e.kit,true));
-  p.L.setAxes(P.axes);p.L.setAppearance({...p.base,gradDots:null,lookJ:null,inner:null,burden:null,...P.appearance,coreRich:P.appearance.coreRich??null});p.L.setRotation(P.yaw,P.pitch,P.roll);
+  p.L.setAxes(P.axes);p.L.setAppearance({...p.base,gradDots:null,lookJ:null,inner:null,burden:null,...P.appearance,coreRich:P.appearance.coreRich??null,look:'lab'});p.L.setRotation(P.yaw,P.pitch,P.roll);
   p.k=k;p.g=undefined;p.own=P.appearance.background||'dark';p.ph=(parseInt(id.slice(1,5),36)||0)%997/97;return true}
 function liveTick(ts){LIVE.raf=requestAnimationFrame(liveTick);if(document.hidden)return;
   const cs=document.querySelectorAll('canvas.tml');if(!cs.length)return;LIVE.frame++;
-  const dpr=Math.min(window.devicePixelRatio||1,3),vis=[],want=new Set(),z=LIVE_Z[window.TMLook?TMLook.get().look:'lab']||1.3;
+  const dpr=Math.min(window.devicePixelRatio||1,3),vis=[],want=new Set(),z0=LIVE_Z.lab;
   for(const c of cs){const r=c.getBoundingClientRect();if(r.width<2||r.height<2)continue;const w=Math.round(r.width*dpr),h=Math.round(r.height*dpr),id=c.dataset.tml;
     if(c.width!==w||c.height!==h){c.width=w;c.height=h;c._tml=0}
     if(!c._tml){const s=LIVE.snap.get(id);if(s&&s!==c&&s.width>4){c.getContext('2d').drawImage(s,0,0,w,h);c._tml=1}}
@@ -696,7 +734,9 @@ function liveTick(ts){LIVE.raf=requestAnimationFrame(liveTick);if(document.hidde
       else{p=mine.filter(q=>!want.has(q.k)).sort((a,b)=>a.at-b.at)[0];
         if(!p){if(c._tml&&ts-LIVE.turn<700)continue;p=mine.sort((a,b)=>a.since-b.since)[0];LIVE.turn=ts}}
       if(!liveSet(p,k,id))continue;p.since=ts;costly=1}
-    const cw=c.width,ch=c.height,cap=cls==='B'?760:256,f=Math.min(1,cap/(Math.max(cw,ch)*z)),W=Math.max(8,Math.round(cw*z*f)),H=Math.max(8,Math.round(ch*z*f));
+    /* a canvas may ask for a wider view (data-z): a shape of several pieces then shows whole on a canvas larger than its slot */
+    const z=+c.dataset.z||z0;
+    const cw=c.width,ch=c.height,cap=cls==='B'?760:440,f=Math.min(1,cap/(Math.max(cw,ch)*z)),W=Math.max(8,Math.round(cw*z*f)),H=Math.max(8,Math.round(ch*z*f));
     {const g=liveGround(c,ts)||p.own;if(p.g!==g){p.L.setAppearance({background:g});p.g=g;p.frame=-1}}
     const sw=p.W/z,sh=p.H/z,x2=c.getContext('2d');
     if(p.frame!==LIVE.frame){if(p.W!==W||p.H!==H){p.L.setSize(W,H,1);p.W=W;p.H=H}p.L.setTime(ts/1000+p.ph);p.L.render();p.out=p.g===p.own?null:liveOnly(p,sw,sh);p.frame=LIVE.frame;p.at=ts}
@@ -711,7 +751,7 @@ function live(o,kit,size,opt){opt=opt||{};kit=kit||'gloss';const e2=s=>String(s=
   if(typeof window.MatterRenderer!=='function'||!window.TMBlob)return `<img class="${e2(opt.cls||'')}" draggable="false" alt="${e2(opt.alt)}" style="${wh}object-fit:contain;${opt.style||''}" src="${shapeURL(o,kit,256)}">`;
   const id=labSig(keyOf(o,kit)),had=LIVE.reg.get(id);LIVE.reg.delete(id);LIVE.reg.set(id,had||{o,kit,P:null});if(LIVE.reg.size>400)LIVE.reg.delete(LIVE.reg.keys().next().value);
   if(!LIVE.raf)LIVE.raf=requestAnimationFrame(liveTick);
-  return `<canvas class="tml${opt.cls?' '+e2(opt.cls):''}" data-tml="${id}" role="img" aria-label="${e2(opt.alt)}" width="4" height="4" style="${wh}${opt.style||''}"></canvas>`}
+  return `<canvas class="tml${opt.cls?' '+e2(opt.cls):''}" data-tml="${id}"${opt.z?` data-z="${+opt.z}"`:''} role="img" aria-label="${e2(opt.alt)}" width="4" height="4" style="${wh}${opt.style||''}"></canvas>`}
 
 return {SHAPES,SH,FAMS,PAL,MIND,KITS,CORES,SURFS,SURF_P,SEE,VIEW0,url:(o,kit,size)=>shapeURL(o,kit||'gloss',size),live,lab:(o,kit)=>window.TMBlob.of(o,kit),ok:()=>!!labRenderer()||(initKit(),!!renderer)};
 })();
@@ -862,8 +902,8 @@ const minChips=(cur,act)=>`<div class="chips">${[10,25,45,90].map(m=>`<button cl
 function acctLine(){return S.acct==='in'?`계정에 저장됨 · ${S.tasks.length}개`:S.acct==='out'?'로그인 전이라 이 브라우저에만 저장돼요 · 로그인하면 계정에 따로 저장돼요':'계정 확인 중…'}
 function sList(){const ax=axList(),closed=S.tasks.filter(t=>t.status&&t.status!=='open'),T=S.tasks.filter(t=>!closed.includes(t)),groups=ax.map(a=>({a,ts:T.filter(t=>t.axis===a.id)})),lost=T.filter(t=>!ax.some(a=>a.id===t.axis));
  for(const id of [...new Set(lost.map(t=>t.axis))])groups.push({a:{...axOf(id),ko:axOf(id).ko+' · 뺀 유형'},ts:lost.filter(t=>t.axis===id)});
- const row=t=>`<button class="row" data-act="open" data-v="${t.id}"><span class="tokw">${iconOf(t,42)}</span><div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="mt">${t.status&&t.status!=='open'?`${t.status==='done'?'끝냄':'버림'}${t.doneAt?' · '+new Date(t.doneAt).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'}):''}`:`${t.mins}분`}${t.starts?` · ${t.starts}번 시작`:''} · <span class="jev">${esc(jevText(t))}</span></div></div></button>`;
- return `<div class="hd"><div style="flex:1;min-width:0"><div class="sub">${acctLine()}</div><h2 style="margin-top:2px">할 일</h2></div><button class="hbtn" data-act="go" data-v="types">유형</button><button class="hbtn" data-act="go" data-v="dex">도감</button><button class="hbtn" data-act="go" data-v="kit">키트</button></div>
+ const row=t=>`<button class="row" data-act="open" data-v="${t.id}"><span class="tokw">${iconOf(t,42)}</span><div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="mt">${t.status&&t.status!=='open'?`${t.status==='done'?'끝냄':'버림'}${t.doneAt?' · '+new Date(t.doneAt).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'}):''}`:`${t.mins}분`}${t.starts?` · ${t.starts}번 시작`:''}</div></div></button>`;
+ return `<div class="hd"><a class="hbtn hhome" href="/start" aria-label="앱 홈"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><div style="flex:1;min-width:0"><div class="sub">${acctLine()}</div><h2 style="margin-top:2px">할 일</h2></div><button class="hbtn" data-act="go" data-v="types">유형</button></div>
  <div class="scroll" style="padding-bottom:100px">${labBox()}${T.length?groups.filter(g=>g.ts.length).map(g=>`<div class="grp"><span class="dot" style="background:${g.a.gone?'#B9BFCC':hexOfHue(g.a.h)}"></span>${esc(g.a.ko)}<b>${g.ts.length}</b></div><div class="rows">${g.ts.map(row).join('')}</div>`).join('')+(closed.length?`<div class="grp"><span class="dot" style="background:#B9BFCC"></span>끝낸 일 · 버린 일<b>${closed.length}</b></div><div class="rows" style="opacity:.62">${closed.map(row).join('')}</div>`:'')
   :`<div class="empty"><div class="big">+</div>아직 할 일이 없어요.<br>+ 를 누르면 랩에서 모양을 만들어요.<br>만든 모양은 여기로 들어와요.</div>`}</div>
  ${S.toast?`<div class="toast fix" role="status">${esc(S.toast)}</div>`:''}
