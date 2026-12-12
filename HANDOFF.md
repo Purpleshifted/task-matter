@@ -1,5 +1,13 @@
 # Task Matter — 인수인계 (2026-11-25)
 
+## 원형 파이 플레이어 인수인계 (2026-12-13)
+
+- **배포 진입점**은 Vercel의 `/play`입니다. 새 브라우저 프로필에서는 가운데를 눌러 독립 데모를 시작할 수 있습니다. 휴대폰에서 할 일을 보내려면 `/device`에서 연결 코드를 확인하고 `/play?k=코드`를 엽니다. 연결한 프로필은 코드를 기억합니다.
+- **렌더링 기준**은 Three.js r160 및 WebGL 1입니다. 원형 플레이어의 메인 도형은 물리 유리 재질, 애니메이션 밀도 텍스처 연기, WebGL 캔버스 직접 표시, 가변 픽셀 해상도를 기본으로 사용합니다. 진단용 URL 없이 이 설정이 적용됩니다.
+- **파이에서 확인한 범위**는 SwiftShader에서 도형과 애니메이션이 표시되고, 2D 복사 없이 표시되는 것까지입니다. Broadcom VC4 하드웨어 경로에서는 연기 셰이더와 후속 기본 셰이더가 실패했습니다. 셰이더 소스만으로 원인을 확정하지 못했습니다. 최신 가변 해상도 빌드는 노트북에서 검증했습니다. 파이에서는 LAN 접속 장애로 최신 빌드의 프레임 속도와 Vercel 배포본을 확인해야 합니다.
+- **다음 작업**은 Vercel Preview에서 새 프로필로 `/play` 시작과 연결 코드 흐름을 확인하고, 파이에서 시작 화면과 복잡한 과업의 프레임 시간 및 실제 픽셀 폭을 비교하는 것입니다. 데모의 긴 주소와 노트북의 사설 IP는 배포에 필요하지 않습니다.
+- [셰이더 작성 규칙, 최적화, 파이 실행 명령, 같은 Wi-Fi에서 로컬로 여는 절차](build/device/README.md)
+
 ADHD 플래너에서 **할 일 하나를 3D "덩어리" 하나로** 보여주는 기능. 할 일이 어떻게 느껴지는지(무게·끌림·긴장·급함·하나됨)를 형태·재질·색으로 옮긴다.
 이전 Claude 계정이 삭제되면서 예전 아티팩트 링크가 모두 사라졌다. 아래 저장소·배포·이 문서를 기준으로 이어서 작업한다.
 
@@ -48,7 +56,7 @@ ADHD 플래너에서 **할 일 하나를 3D "덩어리" 하나로** 보여주는
 | 과업 저장 | `/tasks` = `tasks.html` (UI v1 아티팩트 화면: 할 일 → 추천 3안 → 19도형 조정 → 저장 → 도감·키트). 소스는 project-files `task-matter-ui/adhd-demo/parts/`(tasks.src.html + phone.css + shapekit.js, `build.py`가 tasks.html을 만들고 데모 index.html의 도형 키트 블록도 갱신). 플래너 앱 모드(로그인)는 저장한 할 일로 더미를 만든다 |
 | 플래너 소스 | `demo-site` 브랜치에 데모 전체(index.html, api/affect.js, vercel.json). 다시 올릴 땐 세 파일을 함께 |
 | 저장소 | https://github.com/Purpleshifted/task-matter (main 푸시 = 실험실 프로덕션 배포, Vercel root: `task-matter-deploy`) |
-| 구조 | `index.html` 한 파일 (three.js r187 번들 + SDF 메싱 + 셰이더) / `planner-kit.js`(데모용) / `api/shape.js`(문장 → 형태값 LLM) / `api/tasks.js` / `api/classify.js`(형태 판별) / `api/records.js`·`api/kit.js`(DB) |
+| 구조 | `index.html` 및 `matter-core.js` (Three.js r160, WebGL 1, SDF 메싱과 셰이더) / `planner-kit.js`(데모용) / `api/shape.js`(문장 → 형태값 LLM) / `api/tasks.js` / `api/classify.js`(형태 판별) / `api/records.js`·`api/kit.js`(DB) |
 | LLM | Vercel AI Gateway, OIDC 인증(키 저장 없음). 기본 `anthropic/claude-haiku-5.5`, 크레딧 없을 때 무료 모델로 자동 대체 |
 | 계정 | Clerk(개발 키). clerk-js@6 + @clerk/ui@1 스크립트 방식. 실험실과 데모가 같은 계정 |
 | DB | Neon Postgres(싱가포르, ap-southeast-1). 환경변수 이름이 `TASK_MATTER_DATABASE_URL`(접두사 있음). 함수 지역도 `sin1`. 기존 Launch 요금제 설치를 같이 씀(사용량 과금) |

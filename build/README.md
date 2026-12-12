@@ -1,14 +1,14 @@
 # Task Matter — build sources
 
-`task-matter-deploy/index.html` is generated. Edit the parts here, rebuild, then copy.
+`task-matter-deploy/index.html`, `matter-core.js`, and the app and player HTML are generated. Edit the sources here and regenerate the affected outputs from the repository root.
 
 ```
-python3 build/parts/build.py build/base.html /tmp/out.html
-cp /tmp/out.html task-matter-deploy/index.html && cp /tmp/matter-core.js task-matter-deploy/matter-core.js
-git commit … && git push origin main      # main = production deploy (Vercel root: task-matter-deploy)
+python3 build/parts/build.py build/base.html task-matter-deploy/index.html
+python3 build/app/build.py
+python3 build/device/build.py
 ```
 
-The build is checked to reproduce the deployed page byte-for-byte (2026-11-25, commit after 8e58552).
+For the round player, see the [WebGL 1, deployment, and Raspberry Pi guide](device/README.md). Run `python3 build/device/preview.py` to serve the standalone player at `http://127.0.0.1:8000/play`.
 
 | File | What it holds |
 |---|---|
@@ -34,7 +34,7 @@ Playwright scripts written during development; they expect Chrome at `/usr/bin/g
 - `icon.py`, `recedit.py` — 아이콘화 renders and the record touch-up panel.
 - `see2.py`, `rough.py`, `burst.py`, `speck.py` — see-through, roughness, urchin spikes, speck culling before/after.
 - `stub/` — fake three.js / Clerk modules so the demo runs without network.
-- `webgl1.html` — smoke test for animated shapes with WebGL 2 blocked. Add `?no-half-float` to test without half-float textures and framebuffers.
+- `webgl1.html` — smoke test for animated shapes with WebGL 2 blocked. Add `?device` to test the device's smoke atlas and physical transmission, or `?no-half-float` to test without half-float textures and framebuffers.
 - `classify_layers.mjs` — two-layer `/api/classify` (shape + task layer, fallbacks, `?check=1`) against fake providers: `node build/tests/classify_layers.mjs`.
 - `*.mjs` — earlier API tests (`serve.mjs` is a local mock server).
 

@@ -31,11 +31,14 @@
   const result = document.getElementById('result');
   try {
     const canvas = document.getElementById('scene');
-    const live = new MatterRenderer(canvas);
+    const params = new URLSearchParams(location.search);
+    const deviceProfile = params.has('device');
+    const live = new MatterRenderer(canvas, { deviceProfile, antialias: !deviceProfile });
     const gl = live.renderer.getContext();
-    if (new URLSearchParams(location.search).get('compat') === '1' && !live.direct) {
+    if (!deviceProfile && params.get('compat') === '1' && !live.direct) {
       throw new Error('Compatibility renderer was not selected');
     }
+    if (deviceProfile && live.direct) throw new Error('Device should keep physical materials');
     live.quality = 24;
     live.setSize(160, 160, 1);
     live.setAxes({ angularity: .4, regularity: .7, twist: .4 });
@@ -55,6 +58,14 @@
       live.setRotation(.2, .1, .1);
       live.setTime(.1);
       live.render();
+      if (deviceProfile && core === 'smoke') {
+        const smoke = live.coreGroup.children.find(child => child.material.name === 'MatterSmokeAtlas');
+        if (!smoke?.material.isRawShaderMaterial ||
+            !smoke.material.uniforms.smokeAtlas?.value?.isDataTexture ||
+            !live.mesh.material.isMeshPhysicalMaterial || live.mesh.material.transmission <= 0) {
+          errors.push('Device smoke atlas or physical transmission was not used');
+        }
+      }
       const first = canvas.toDataURL();
       live.setTime(1.6);
       live.setRotation(.6, .3, .2);

@@ -203,7 +203,6 @@ body.play #scr{cursor:inherit}
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /* the seven rich insides: the lab renderer draws them only where this switch is on, so the lab and planner stay as they were */
@@ -435,11 +434,47 @@ function img(t,size){const o=iconOf(t),k=JSON.stringify(o)+'|'+size;if(IMG.has(k
 
 /* ---------- live blob: the one big blob in the middle is drawn every frame, so its inside sways and only the blob beats ---------- */
 const liveC=document.getElementById('live'),STILL=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function liveGraphicsStatus(message){
+ let status=document.getElementById('live-graphics-status');
+ if(!message){status?.remove();return}
+ if(!status){
+  status=document.createElement('output');status.id='live-graphics-status';
+  status.style.cssText='position:fixed;z-index:1000;top:42%;left:15%;width:70%;padding:10px;text-align:center;color:white;background:#202638;font:14px monospace;overflow-wrap:anywhere';
+  document.body.append(status);
+ }
+ status.textContent=message;
+}
+function monitorLiveRenderer(live){
+ const draw=live.render.bind(live);
+ let reportedFailure;
+ live.render=()=>{
+  if(!live.shaderFailure&&!live.lost)draw();
+  if(!live.shaderFailure)return;
+  liveOn=false;
+  if(reportedFailure===live.shaderFailure)return;
+  reportedFailure=live.shaderFailure;
+  const {shader,contextLost}=reportedFailure;
+  liveGraphicsStatus(contextLost?L('WebGL context lost','WebGL 컨텍스트 연결이 끊겼어요.')
+   :L('WebGL 1 shader failed','WebGL 1 셰이더 오류')+' · '+shader);
+ };
+}
 let LV=null,LV0=null,liveReq=null,liveKey='',livePx=0,liveOn=false,liveT=0;
-function liveR(){if(LV!==null)return LV;
- try{if(typeof window.MatterRenderer!=='function'||!SK.lab)return LV=false;/* when the browser takes the drawing surface away (its graphics process restarts) and gives it back, the live blob comes back too */
-  LV=LV0=new window.MatterRenderer(liveC,{onError:e=>{console.warn('live blob lost',e);LV=false;liveOn=false;render()},onRestored:()=>{if(!LV0)return;LV=LV0;liveKey='';liveOn=false;render()}});LV.quality=64;LV.setMotion(!STILL);/* the site-wide look (TMLook) draws its paper black on the lab screen, white (multiplied onto the ground) on the light ones */LV.lookPaper=TH.paper;return LV}
- catch(e){console.warn('live blob unavailable',e);return LV=false}}
+function liveR(){
+ if(LV!==null)return LV;
+ try{
+  if(typeof window.MatterRenderer!=='function'||!SK.lab)throw new Error('Three.js renderer unavailable');
+  LV=LV0=new window.MatterRenderer(liveC,{
+   antialias:false,deviceProfile:true,
+   onError:e=>{console.warn('live blob lost',e);if(!LV0?.shaderFailure)liveGraphicsStatus(e.message);LV=false;liveOn=false;render()},
+   onRestored:()=>{if(!LV0)return;liveGraphicsStatus('');LV=LV0;liveKey='';liveOn=false;render()},
+  });
+  monitorLiveRenderer(LV);
+  LV.quality=48;
+  LV.setMotion(!STILL);
+  LV.lookPaper=TH.paper;
+  return LV;
+ }catch(e){console.warn('live blob unavailable',e);liveGraphicsStatus(e.message);return LV=false}
+}
 /* asks for the live blob at (cx,cy); falls back to the still picture when the renderer is not there */
 const big=(t,cx,cy,sz,ex='',o=null)=>{if(liveR()){liveReq={t,cx,cy,sz,o};return ''}return t.morph?'':imStill(t,cx,cy,Math.min(sz,340),512,ex)};
 /* the start screen's blob is not any task yet: a clear round body that keeps changing shape (the renderer's appearance.morph) */
@@ -467,18 +502,40 @@ function liveFit(R,spin){const LV=R,geo=LV.mesh&&LV.mesh.geometry;if(geo&&spin)g
  return ed>.05&&ed<2&&(!f||ed>f.ext)?{cx:.5+(d.x0+d.x1)/4,cy:.5-(d.y0+d.y1)/4,ext:ed}:f}
 /* the gradient look draws a disc of a set size in the middle of its frame: fit by that, not by the shell's box */
 function lookFit(){try{const g=window.TMLook.get();if(LOOK==='gradient')return {cx:.5,cy:.5,ext:2*(.17+.17*(g.p.gradient.size??.5))}}catch(e){}return null}
-window.__tmLive=()=>LV?{fit:LV.fit,dbg:LV.fitDbg||null,z:LV.camera.position.z}:null;
-function liveSize(px){livePx=px;LV.setSize(px,px,1);LV.camera.position.z=LV.camZ||4.7}   /* a little closer than the lab's view: the blob is all this canvas shows */
+const LIVE_RENDER_SCALES=[1,.83,.67,.5];
+let liveScaleLevel=0,liveSlowFrames=0,liveFastFrames=0;
+window.__tmLive=()=>LV?{fit:LV.fit,dbg:LV.fitDbg||null,z:LV.camera.position.z,width:liveC.width,height:liveC.height,targetWidth:livePx,scaleLevel:liveScaleLevel,...LV.getDiagnostics()}:null;
+function liveSize(px){
+ livePx=px;
+ const scaled=Math.round(px*LIVE_RENDER_SCALES[liveScaleLevel]/16)*16;
+ const size=Math.min(px,Math.max(224,scaled));
+ if(LV.width!==size)LV.setSize(size,size,1);
+ LV.camera.position.z=LV.camZ||4.7;
+}
+function tuneLiveSize(frameMs){
+ if(!livePx||!frameMs)return;
+ liveSlowFrames=frameMs>=55?liveSlowFrames+1:0;
+ liveFastFrames=frameMs<=40?liveFastFrames+1:0;
+ const next=liveSlowFrames>=6?Math.min(liveScaleLevel+1,LIVE_RENDER_SCALES.length-1):
+  liveFastFrames>=90?Math.max(liveScaleLevel-1,0):liveScaleLevel;
+ if(next===liveScaleLevel)return;
+ liveScaleLevel=next;
+ liveSlowFrames=liveFastFrames=0;
+ liveSize(livePx);
+}
 function syncLive(){const q=liveReq;liveReq=null;if(!q||!LV){liveC.style.display='none';liveOn=false;numSync(null);return}
  const mo=!!q.t.morph,o=mo?MORPH:iconOf(q.t),lp=q.o&&q.o.lookP||null,wk=S.scr==='work'?WORK:S.scr==='lwork'?'a':'',k=JSON.stringify(o)+JSON.stringify(lp)+wk+(q.t.asPhone?'|'+q.t.kit:''),st=liveC.style;let dirty=false;liveWk=wk;
  try{if(!livePx)liveSize(384);
   if(k!==liveKey){liveKey=k;const P=mo?{axes:MORPH.axes,appearance:MORPH.appearance,yaw:.3,pitch:.12,roll:0}:q.t.asPhone&&window.TMBlob?TMBlob.of(o,q.t.kit||'gloss',true):SK.lab(o,'gloss');LV.setAxes(P.axes);LV.setAppearance({inner:null,morph:0,...P.appearance,background:'dark',shadow:false,lookP:lp,beat:wk==='d'?1:0,flow:wk==='a'?1:0,...(mo?{}:TH.live||{})});LV.setRotation(P.yaw,P.pitch,P.roll);LV.p0=P;
+   const {count=1,porosity=0,entanglement=0}=P.axes;
+   LV.quality=count>2||Math.max(porosity,entanglement)>.65?40:48;
+   liveSlowFrames=liveFastFrames=0;
    const w=LV.backgrounds&&LV.backgrounds.white;if(w&&w.isColor){const v=TH.bgv||0;LV.scene.background=w.clone().setRGB(v,v,v)}
    LV.camZ=0;LV.camera.position.z=4.7;LV.setMotion(false);LV.setTime(0);LV.render();LV.fit=(mo?null:lookFit())||liveFit(LV,wk==='a')||{cx:.5,cy:.52,ext:.5};LV.setMotion(!STILL);dirty=true}
   const f=LV.fit,D=LOOK==='gradient'&&!mo?q.sz/f.ext:Math.min(q.o&&q.o.max||(mo?1100:780),q.sz*.92/f.ext);st.display='block';st.left=(q.cx-f.cx*D)/8+'%';st.top=(q.cy-f.cy*D)/8+'%';st.width=st.height=D/8+'%';if(numSync({l:q.cx-f.cx*D,t:q.cy-f.cy*D,D,bx:q.cx,by:q.cy,br:q.sz/2}))dirty=true;
   const px=Math.max(192,Math.min(D>900?704:576,Math.round(liveC.getBoundingClientRect().width*Math.min(window.devicePixelRatio||1,2)/32)*32));if(px!==livePx){liveSize(px);dirty=true}
  }catch(e){console.warn('live blob',e);st.display='none';liveOn=false;numSync(null);return}
- if(STILL){if(dirty){LV.setTime(0);LV.render()}}else if(!liveOn){liveOn=true;requestAnimationFrame(liveLoop)}}
+ if(STILL){if(dirty){LV.setTime(0);LV.render()}}else if(!liveOn){liveT=0;liveSlowFrames=liveFastFrames=0;liveOn=true;requestAnimationFrame(liveLoop)}}
 let liveWk='';
 /* ---------- the number behind the blob ----------
    One drawing of the number (a mask, 1024 px for the 800-unit screen) feeds two places: the part of the screen outside the live canvas is
@@ -509,7 +566,10 @@ function numSync(R){const n=NUMREQ,inGl=!!(n&&R&&LV&&NX!=='a');let ch=false;
   else if(NUMP){LV.setBackdrop&&LV.setBackdrop(null);NUMP=false;ch=true}}catch(e){console.warn('number sheet',e);try{LV.setBackdrop(null)}catch(_){}NUMP=false}
  numPaint(numEl,seen,null,null);if(inGl&&NUMP){const c=numEl.getContext('2d');c.clearRect(R.l*1.28,R.t*1.28,R.D*1.28,R.D*1.28)}
  numEl.style.display='block';return ch}
-function liveLoop(ts){if(!liveOn||!LV)return;if(ts-liveT>=30&&!document.hidden&&S.scr==='lwork'&&LV.p0&&!(LV.appearance&&LV.appearance.morph)){liveT=ts;lwFrame(ts)}
+function liveLoop(ts){if(!liveOn||!LV)return;
+ if(document.hidden){liveT=0;liveSlowFrames=liveFastFrames=0;requestAnimationFrame(liveLoop);return}
+ if(liveT&&ts-liveT>=30)tuneLiveSize(ts-liveT);
+ if(ts-liveT>=30&&S.scr==='lwork'&&LV.p0&&!(LV.appearance&&LV.appearance.morph)){liveT=ts;lwFrame(ts)}
  else if(ts-liveT>=30&&!document.hidden){liveT=ts;if(LV.appearance&&LV.appearance.morph)LV.setRotation(.3+ts/11000,.12,0);else if(liveWk==='b'&&LV.p0)LV.setRotation(LV.p0.yaw+ts/4800,LV.p0.pitch,LV.p0.roll);
   if(!FX)liveC.style.transform=liveWk==='c'?`scale(${(1+.045*Math.sin(ts/1000*Math.PI*2/7)).toFixed(4)})`:'';LV.setTime(ts/1000);LV.render()}requestAnimationFrame(liveLoop)}
 
@@ -1020,7 +1080,7 @@ if(!SOLO){setInterval(linkSync,500);setInterval(nowFetch,4000);document.addEvent
    A link code ties the phone app, this page and the Pi together without an account: the phone app (which takes the code from
    /planner?link=CODE, or from this browser) writes its "now" record to /api/link, the player reads it every few seconds and writes
    its one answer back. The code lives in this browser ("tm-link"); /play?k=CODE uses and keeps the code in the address.
-   Plays by itself (the link's cfg.demo, set by the checkbox on /device, or ?demo=1): a tap on the home runs the next sample task with
+   Plays by itself with no link code, with the link's cfg.demo, or with ?demo=1. A tap runs the next sample task with
    the clock at 1 min = 1 s, so the whole loop (working, quickening, time up, the three answers) can be shown with no phone. */
 const PLAY=QS.get('play')==='1'||/^\/play\/?$/.test(location.pathname),LKRX=/^[a-z0-9]{8,24}$/,LKK='tm-link';
 if(PLAY)document.body.classList.add('play');
@@ -1029,12 +1089,13 @@ const lkLocal=()=>{try{const v=localStorage.getItem(LKK);return v&&LKRX.test(v)?
 let LK=LKRX.test(QS.get('k')||'')?QS.get('k'):lkLocal(),LCFG=null,LKSIG='',LKCHG=Date.now(),LKT=0,LKERR=false;
 if(LK&&QS.get('k')===LK){try{localStorage.setItem(LKK,LK)}catch(e){}}
 if(!LK&&!PLAY){LK=lkMake();try{localStorage.setItem(LKK,LK)}catch(e){}}
+const standalonePlayer=()=>PLAY&&!LK;
 async function lnkApi(method,body){if(!LK||location.protocol==='file:')return null;
  try{const r=await fetch(method==='GET'?'/api/link?k='+LK:'/api/link',{method,headers:{'content-type':'application/json'},body:body?JSON.stringify({k:LK,...body}):undefined,cache:'no-store'});LKERR=!r.ok;return r.ok?await r.json():null}catch(e){LKERR=true;return null}}
-const demoOn=()=>QS.get('demo')==='1'||!!(LCFG&&LCFG.demo);
+const demoOn=()=>standalonePlayer()||QS.get('demo')==='1'||!!(LCFG&&LCFG.demo);
 const demoSpeed=()=>Math.max(1,+QS.get('speed')||(LCFG&&+LCFG.speed)||60);
 /* asks the link every 3 s while something is going on, every 8 s when nothing has changed for five minutes */
-async function lnkFetch(){clearTimeout(LKT);if(LK&&document.visibilityState==='visible'){const j=await lnkApi('GET');
+async function lnkFetch(){clearTimeout(LKT);if(!LK)return;if(LK&&document.visibilityState==='visible'){const j=await lnkApi('GET');
   if(j){const now=j.now&&typeof j.now==='object'?j.now:null,cfg=j.cfg&&typeof j.cfg==='object'?j.cfg:null,sig=JSON.stringify([now,cfg]);
    if(sig!==LKSIG){LKSIG=sig;LKCHG=Date.now();const was=demoOn();NLNK=now;LCFG=cfg;
     if(cfg&&(cfg.lang==='en'||cfg.lang==='ko')&&cfg.lang!==LANG&&PLAY)setLang(cfg.lang);
@@ -1173,7 +1234,7 @@ async function acctTasks(){if(!ACCT.user)return;let tk=null;try{tk=await ACCT.cl
  paintAcct()}
 function acctChange(){const id=ACCT.clerk&&ACCT.clerk.user?ACCT.clerk.user.id:null,was=ACCT.user&&ACCT.user.id;ACCT.user=id?{id}:null;
  if(id!==was){ACCT.n=null;ACCT.err=false;if(id)acctTasks();else retask(guestTasks(),'guest')}paintAcct()}
-async function acctInit(){if(location.protocol==='file:')return;
+async function acctInit(){if(standalonePlayer()||location.protocol==='file:')return;
  try{const cfg=await (await fetch('/api/config')).json();if(!cfg.auth||!cfg.db||!cfg.clerkPublishableKey)return;
   const pk=cfg.clerkPublishableKey,host=atob(pk.split('_')[2]||'').replace(/\$$/,'');if(!/^[a-z0-9.-]+$/i.test(host))return;
   const load=(src,at={})=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.async=true;e.crossOrigin='anonymous';for(const[k,v]of Object.entries(at))e.setAttribute(k,v);e.onload=ok;e.onerror=no;document.head.appendChild(e)});

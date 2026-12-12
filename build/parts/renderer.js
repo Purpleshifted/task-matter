@@ -232,15 +232,69 @@ const TM_GLOW_V="varying vec3 vN;varying vec3 vV;void main(){vec4 mv=modelViewMa
 function tmGlowMat(hot,body,edge,gain,soft){return new Je({vertexShader:TM_GLOW_V,
   fragmentShader:"uniform vec3 hot;uniform vec3 body;uniform vec3 edge;uniform float gain;uniform float soft;uniform float face;varying vec3 vN;varying vec3 vV;void main(){float f=clamp(dot(normalize(vN),normalize(vV))*face,0.,1.),e=1.-f;vec3 c=mix(hot,body,smoothstep(0.,.5,e));c=mix(c,edge,smoothstep(.5,.95,e));if(soft>0.){c=(body*pow(f,soft)+hot*pow(f,soft*3.))*.6;}gl_FragColor=vec4(c*gain,1.);}",
   uniforms:{hot:{value:hot},body:{value:body},edge:{value:edge},gain:{value:gain},soft:{value:soft||0},face:{value:1}},blending:soft?2:1,depthWrite:!soft,side:0})}
-function tmSmokeMat(a,b){return new Je({vertexShader:"varying vec3 vO;varying vec3 vC;void main(){vO=position;vec3 x=modelMatrix[0].xyz,y=modelMatrix[1].xyz,z=modelMatrix[2].xyz;vec3 c=cameraPosition-modelMatrix[3].xyz;vec3 yz=cross(y,z);vC=vec3(dot(c,yz),dot(c,cross(z,x)),dot(c,cross(x,y)))/dot(x,yz);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-  fragmentShader:"precision highp float;uniform vec3 colA;uniform vec3 colB;uniform float uT;uniform float uC;uniform float uL;varying vec3 vO;varying vec3 vC;\n"+TM_NOISE+`
+// WebGL 1 has no 3D textures. Pack a small, static density field into 2D slices.
+// The shader moves through the field over time and still lights it through the glass.
+let tmSmokeAtlas;
+function tmGetSmokeAtlas(){
+  if(tmSmokeAtlas)return tmSmokeAtlas;
+  const size=24,columns=6,width=size*columns,height=size*4;
+  const pixels=new Uint8Array(width*height*4);
+  const fract=n=>n-Math.floor(n),mix=(a,b,w)=>a+(b-a)*w,fade=t=>t*t*(3-2*t);
+  const hash=(x,y,z)=>fract(Math.sin(127.1*x+311.7*y+74.7*z)*43758.5453);
+  function noise(x,y,z){
+    const a=Math.floor(x),b=Math.floor(y),c=Math.floor(z);
+    const u=fade(x-a),v=fade(y-b),w=fade(z-c);
+    const slice=k=>mix(mix(hash(a,b,k),hash(a+1,b,k),u),mix(hash(a,b+1,k),hash(a+1,b+1,k),u),v);
+    return mix(slice(c),slice(c+1),w);
+  }
+  for(let z=0;z<size;z++)for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const a=2*x/(size-1)-1,b=2*y/(size-1)-1,c=2*z/(size-1)-1;
+    const hue=noise(1.1*a+1.7,1.1*b,1.1*c);
+    const u=2*a+2.6*hue,v=2*b+2.6*noise(1.1*a+5.2,1.1*b,1.1*c),w=2*c+2.6*noise(1.1*a+9.1,1.1*b+9.1,1.1*c+9.1);
+    const density=.55*noise(u,v,w)+.28*noise(u*2.03,v*2.03,w*2.03)+.17*noise(u*4.1,v*4.1,w*4.1);
+    const i=4*((Math.floor(z/columns)*size+y)*width+(z%columns)*size+x);
+    pixels[i]=Math.round(255*density);pixels[i+1]=Math.round(255*hue);pixels[i+3]=255;
+  }
+  tmSmokeAtlas=new THREE.DataTexture(pixels,width,height);
+  tmSmokeAtlas.minFilter=tmSmokeAtlas.magFilter=THREE.LinearFilter;
+  tmSmokeAtlas.needsUpdate=true;
+  return tmSmokeAtlas;
+}
+const TM_SMOKE_ATLAS_GLSL=`
+uniform sampler2D smokeAtlas;
+vec2 smokeSlice(vec2 xy,float z){
+  vec2 origin=vec2(mod(z,6.),floor(z/6.))*24.;
+  return texture2D(smokeAtlas,(origin+xy+.5)/vec2(144.,96.)).rg;
+}
+float tmD(vec3 p,out float hue){
+  vec3 drift=vec3(sin(.31*uT),sin(.23*uT+p.z*2.),cos(.27*uT+p.x*2.))*.12;
+  vec3 xyz=clamp((p*.86+drift)*.5+.5,0.,1.)*23.;
+  float z=floor(xyz.z);
+  vec2 sampleValue=mix(smokeSlice(xyz.xy,z),smokeSlice(xyz.xy,min(z+1.,23.)),fract(xyz.z));
+  hue=sampleValue.g;
+  return smoothstep(.47+uC,.68+uC,sampleValue.r)*(1.-smoothstep(.72,.98,length(p)));
+}`;
+function tmSmokeMat(a,b,devicePrecision){const density=devicePrecision?TM_SMOKE_ATLAS_GLSL:TM_NOISE+`
 float tmD(vec3 p,out float hue){vec3 w=vec3(tmN(p*1.1+vec3(1.7,uT*.07,0.)),tmN(p*1.1+vec3(5.2,0.,uT*.05)),tmN(p*1.1+9.1));hue=w.x;vec3 q=p*2.0+w*2.6;
-  float n=.55*tmN(q)+.28*tmN(q*2.03)+.17*tmN(q*4.1);return smoothstep(.47+uC,.68+uC,n)*(1.-smoothstep(.72,.98,length(p)));}
-void main(){vec3 ro=vO,rd=normalize(vO-vC);float far=max(-2.*dot(ro,rd),0.),st=far/26.,T=1.;vec3 acc=vec3(0.);vec3 L=normalize(vec3(-.4,.8,.45));
+  float n=.55*tmN(q)+.28*tmN(q*2.03)+.17*tmN(q*4.1);return smoothstep(.47+uC,.68+uC,n)*(1.-smoothstep(.72,.98,length(p)));}`;
+  const options={name:devicePrecision?"MatterSmokeAtlas":"MatterSmoke",defines:{MATTER_SMOKE_STEPS:devicePrecision?14:26},
+  vertexShader:"varying vec3 vO;void main(){vO=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+  // ShaderMaterial supplies a matched precision declaration for both stages.
+  fragmentShader:"uniform vec3 colA;uniform vec3 colB;uniform float uT;uniform float uC;uniform float uL;uniform vec3 smokeCamera;varying vec3 vO;\n"+density+`
+void main(){vec3 ro=vO,rd=normalize(vO-smokeCamera);float far=max(-2.*dot(ro,rd),0.),st=far/float(MATTER_SMOKE_STEPS),T=1.;vec3 acc=vec3(0.);vec3 L=normalize(vec3(-.4,.8,.45));
   float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);vec3 p=ro+rd*st*j;
-  for(int i=0;i<26;i++){float h;float d=tmD(p,h);if(d>.01){float h2;float dl=tmD(p+L*.14,h2);float lit=.45+1.5*exp(-dl*3.2);vec3 c=mix(colA,colB,smoothstep(.4,.6,h))*lit;float a=1.-exp(-d*st*6.);acc+=T*a*c;T*=1.-a;if(T<.02)break;}p+=rd*st;}
+  for(int i=0;i<MATTER_SMOKE_STEPS;i++){float h;float d=tmD(p,h);if(d>.01){
+    float h2;float dl=tmD(p+L*.14,h2);float lit=.45+1.5*exp(-dl*3.2);
+    vec3 c=mix(colA,colB,smoothstep(.4,.6,h))*lit;float a=1.-exp(-d*st*6.);acc+=T*a*c;T*=1.-a;if(T<.02)break;}p+=rd*st;}
   gl_FragColor=vec4(acc*uL,1.-T);}`,
-  uniforms:{colA:{value:a},colB:{value:b},uT:{value:0},uC:{value:0},uL:{value:1}},blending:5,blendSrc:201,blendDst:205,blendEquation:100,depthWrite:!1,side:0})}
+  uniforms:{colA:{value:a},colB:{value:b},uT:{value:0},uC:{value:0},uL:{value:1},smokeCamera:{value:new G}},blending:5,blendSrc:201,blendDst:205,blendEquation:100,depthWrite:!1,side:0};
+  if(!devicePrecision)return new Je(options);
+  options.uniforms.smokeAtlas={value:tmGetSmokeAtlas()};
+  const precision=`precision ${devicePrecision} float;\n`;
+  options.vertexShader=precision+"attribute vec3 position;uniform mat4 projectionMatrix,modelViewMatrix;\n"+options.vertexShader;
+  options.fragmentShader=precision+options.fragmentShader;
+  return new THREE.RawShaderMaterial(options);
+}
 function tmMarbleMat(a,b){const m=new oi({roughness:.1,clearcoat:1,clearcoatRoughness:.03});m.onBeforeCompile=r=>{r.uniforms.mA={value:a};r.uniforms.mB={value:b};
     r.vertexShader="varying vec3 vMb;\n"+r.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvMb=position;");
     r.fragmentShader="varying vec3 vMb;uniform vec3 mA;uniform vec3 mB;\n"+TM_NOISE+"\n"+r.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
@@ -271,7 +325,7 @@ function tmMixPile(X){const key=[X.n,X.size,X.vary,X.gather,X.wall,X.ball,X.pear
       else{const g=1-.02*X.gather*(p.k===3?.3:1);p.x*=g;p.y*=g;p.z*=g;const L2=L*g;if(L2>lim){const m=lim/L2;p.x*=m;p.y*=m;p.z*=m}}}}
   if(TM_MIX_CACHE.size>24)TM_MIX_CACHE.delete(TM_MIX_CACHE.keys().next().value);TM_MIX_CACHE.set(key,P);return P}
 /* returns {tick(t,axes,pulse,inner)} after filling the group; A and B are the task's two colours */
-function tmBuildRich(group,kind,A,B,recipe){const add=(g,m,s,x,y,z)=>{const o=new ee(g,m);if(typeof s==="number")o.scale.setScalar(s);else o.scale.set(s[0],s[1],s[2]);o.position.set(x||0,y||0,z||0);group.add(o);return o},
+function tmBuildRich(group,kind,A,B,recipe,devicePrecision){const add=(g,m,s,x,y,z)=>{const o=new ee(g,m);if(typeof s==="number")o.scale.setScalar(s);else o.scale.set(s[0],s[1],s[2]);o.position.set(x||0,y||0,z||0);group.add(o);return o},
   W=new Ct(1,1,1),K=new Ct(0,0,0),mix=(c,d,t)=>c.clone().lerp(d,t),pearl=new Ct(.86,.82,.76),ball=tmBall();let tick=null;
   if(kind==="beads"){const base=[[.32,{color:A,roughness:.3,clearcoat:.35,clearcoatRoughness:.06,sheen:.1,sheenColor:A}],[.08,{color:mix(A,W,.5),roughness:.38,clearcoat:.2,sheen:.4,sheenColor:mix(A,W,.5)}],[.1,{color:mix(A,K,.45),roughness:.22,clearcoat:.6,clearcoatRoughness:.05}],
       [.2,{color:B,roughness:.1,clearcoat:.9,clearcoatRoughness:.04}],[.1,{color:pearl,roughness:.32,clearcoat:.3,sheen:.6,sheenColor:pearl}],[.13,{color:mix(A,W,.3),roughness:.06,metalness:.85,clearcoat:1}],[.04,{color:new Ct(.9,.9,.92),metalness:1,roughness:.05}]],rnd=tmRand(11);
@@ -285,7 +339,13 @@ function tmBuildRich(group,kind,A,B,recipe){const add=(g,m,s,x,y,z)=>{const o=ne
     tick=(t,ax,pulse)=>{const k=.8+.3*ax.pull+.7*ax.urgency*pulse;orbs.forEach((o,i)=>{o.material.uniforms.gain.value=(i===3?2.2:1.7)*k})}}
   else if(kind==="knot"){const sm=(c,ro)=>new oi({color:c,roughness:ro,clearcoat:.5,clearcoatRoughness:.15,sheen:.5,sheenColor:c});
     add(tmStrand("s1",13,9,.50,0,.062),sm(A,.25),1);add(tmStrand("s2",9,13,.37,1.3,.052),sm(mix(A,W,.3),.38),1);add(tmStrand("s3",7,5,.62,2.1,.034),sm(B,.14),1)}
-  else if(kind==="smoke"){const m=tmSmokeMat(A,B);add(ball,m,.92);const rnd=tmRand(7);for(let i=0;i<12;i++){const u=rnd()*2-1,w=rnd()*6.283,q=Math.sqrt(1-u*u),d=.2+.5*rnd();add(ball,new oi({color:W,roughness:.02,metalness:.9,clearcoat:1}),.014+.03*rnd(),q*Math.cos(w)*d,u*d,q*Math.sin(w)*d)}
+  else if(kind==="smoke"){const m=tmSmokeMat(A,B,devicePrecision),smoke=add(ball,m,.92);
+    smoke.onBeforeRender=(_renderer,_scene,camera)=>{
+      const eye=m.uniforms.smokeCamera.value.setFromMatrixPosition(camera.matrixWorld);
+      smoke.worldToLocal(eye);
+      m.uniformsNeedUpdate=true;
+    };
+    const rnd=tmRand(7);for(let i=0;i<12;i++){const u=rnd()*2-1,w=rnd()*6.283,q=Math.sqrt(1-u*u),d=.2+.5*rnd();add(ball,new oi({name:"MatterSmokeSpeck",color:W,roughness:.02,metalness:.9,clearcoat:1}),.014+.03*rnd(),q*Math.cos(w)*d,u*d,q*Math.sin(w)*d)}
     tick=(t,ax,pulse,iv)=>{m.uniforms.uT.value=t;m.uniforms.uC.value=iv?(.5-Math.min(1,Math.max(0,+iv.cohesion||0)))*.13:0}}
   else if(kind==="marble")add(ball,tmMarbleMat(A,B),.9);
   else if(kind==="frost")for(const[r,x,y,z,c]of[[.62,-.16,-.14,-.15,A],[.46,.30,.22,.25,B],[.32,-.30,.42,.44,new Ct(.24,.36,1)],[.22,.44,-.44,.2,A]])add(ball,tmGlowMat(mix(c,W,.35),c,c,1.5,2.2),r,x,y,z);
@@ -316,8 +376,27 @@ function tmBuildRich(group,kind,A,B,recipe){const add=(g,m,s,x,y,z)=>{const o=ne
   return{tick}}
 var TM_CORES=["none","glow","beads","knot","smoke","marble","frost","crystal","mix"],TM_BEADS=[[.2,.14,.06,"#ffd36b"],[-.21,.17,-.07,"#7fd6c9"],[.04,-.2,.19,"#f38db6"],[-.13,-.16,-.19,"#8ea8ff"],[.19,-.06,-.21,"#fff3e8"],[-.04,.3,.13,"#c59cff"],[.02,.02,-.02,"#ffb07a"]];
 var rl=class{constructor(t,e={}){this.canvas=t,this.options=e,this.axes={...Fa},this.appearance={material:"pearl",pattern:"gradient",background:"dark",palette:"material",core:"none",cut:!1,...$n},this.geometryKey="",this.lost=!1,this.time=0,this.motion=0,this.bottom=-1.05,this.footprint=2.1,this.ground=-1.25,
-this.renderer=window.TMCreateWebGLRenderer(THREE,{canvas:t,antialias:!0,alpha:!1,preserveDrawingBuffer:!0,powerPreference:"high-performance"}),this.renderer.setPixelRatio(1),this.renderer.outputColorSpace=Re,this.renderer.toneMapping=As,this.renderer.toneMappingExposure=1,this.renderer.localClippingEnabled=!0,
-this.direct=tmUseDirectRendering(this.renderer.getContext()),this.scene=new kn,this.backgrounds={dark:gh(!1),light:gh(!0),white:new Ct(8,8,8)},this.scene.background=this.backgrounds.dark,this.camera=new Ce(39,1,.1,30),this.camera.position.set(0,0,4.6),
+this.renderer=window.TMCreateWebGLRenderer(THREE,{canvas:t,antialias:e.antialias!==false,alpha:!1,preserveDrawingBuffer:!0,powerPreference:"high-performance"}),this.renderer.setPixelRatio(1),this.renderer.outputColorSpace=Re,this.renderer.toneMapping=As,this.renderer.toneMappingExposure=1,this.renderer.localClippingEnabled=!0;
+this.direct=!e.deviceProfile&&tmUseDirectRendering(this.renderer.getContext());
+if(e.deviceProfile){
+  this.renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
+    if(this.shaderFailure)return;
+    const vertexSource=gl.getShaderSource(vertex),fragmentSource=gl.getShaderSource(fragment);
+    const identify=source=>source?.match(/^#define SHADER_NAME[ \t]+([^\r\n]+)/m)?.[1];
+    const failure={
+      shader:identify(fragmentSource)||identify(vertexSource)||'(unknown)',
+      vertexCompiled:gl.getShaderParameter(vertex,gl.COMPILE_STATUS),
+      fragmentCompiled:gl.getShaderParameter(fragment,gl.COMPILE_STATUS),
+      program:gl.getProgramInfoLog(program)||'(empty)',
+      vertex:gl.getShaderInfoLog(vertex)||'(empty)',
+      fragment:gl.getShaderInfoLog(fragment)||'(empty)',
+      contextLost:gl.isContextLost(),
+    };
+    this.shaderFailure=failure;
+    console.error('Task Matter WebGL 1 shader failed',failure);
+  };
+}
+this.scene=new kn,this.backgrounds={dark:gh(!1),light:gh(!0),white:new Ct(8,8,8)},this.scene.background=this.backgrounds.dark,this.camera=new Ce(39,1,.1,30),this.camera.position.set(0,0,4.6),
 this.floater=new Sn,this.scene.add(this.floater),this.group=new Sn,this.floater.add(this.group),
 this.clipPlane=new en(new G(0,0,-1),50),
 this.shared={pattern:{value:1},colA:{value:new Ct},colB:{value:new Ct},colC:{value:new Ct},time:{value:0},pull:{value:.5},weight:{value:.3},tension:{value:.1},contrast:{value:.8},moodTint:{value:1},clear:{value:0},dispersion:{value:0},gel:{value:0},soak:{value:0},morph:{value:0},disp:{value:new G},dispB:{value:new G}},
@@ -330,12 +409,13 @@ this.buildSurface();
 this.shadowMaterial=new Je({vertexShader:"varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:"varying vec2 vUv;uniform float uOpacity;uniform vec3 uColor;uniform float uSoft;uniform float uGlow;uniform vec3 uGlowColor;void main(){float d=length(vUv-.5)*2.;float core=pow(1.-smoothstep(mix(.4,.05,uSoft),1.,d),1.4)*uOpacity;float pool=(1.-smoothstep(.15,1.,d))*uGlow;gl_FragColor=vec4(mix(uGlowColor,uColor,core/(core+pool+1e-4)),max(core,pool));}",uniforms:{uOpacity:{value:.5},uColor:{value:new Ct(0,0,0)},uSoft:{value:0},uGlow:{value:0},uGlowColor:{value:new Ct(.55,.48,.78)}},transparent:!0,depthWrite:!1,toneMapped:!1}),
 this.shadow=new ee(new ri(1,1),this.shadowMaterial),this.shadow.rotation.x=-Math.PI/2,this.shadow.renderOrder=-1,this.scene.add(this.shadow),
 this.targets={};for(let k of["source","mask","colorX","colorY","maskX","maskY","bigX","bigY"])this.targets[k]=new Ne(1,1,{type:TMByteType,depthBuffer:k==="source"||k==="mask"});this.sourceTarget=this.targets.source,this.passScene=new kn,this.passCamera=new li(-1,1,1,-1,0,1),this.maskMaterial=new Tr({color:16777215,side:Fe}),this.maskMaterial.clippingPlanes=[this.clipPlane],this.blurMaterial=new Je({vertexShader:pg,fragmentShader:TM_BLUR_FRAG,uniforms:{inputMap:{value:null},direction:{value:new Ot}},depthTest:!1,depthWrite:!1,toneMapped:!1}),this.finalMaterial=new Je({vertexShader:pg,fragmentShader:TM_FINAL_FRAG,uniforms:{sourceMap:{value:this.targets.source.texture},softMap:{value:this.targets.colorY.texture},maskMap:{value:this.targets.mask.texture},haloMap:{value:this.targets.maskY.texture},amount:{value:0},lightBackground:{value:0},tintA:{value:new Ct(.21,.65,1)},tintB:{value:new Ct(1,.22,.54)}},depthTest:!1,depthWrite:!1}),this.quad=new ee(new ri(2,2),this.finalMaterial),this.passScene.add(this.quad),this.lookMat=new Je({vertexShader:pg,fragmentShader:TM_LOOK_FRAG,uniforms:{srcMap:{value:null},midMap:{value:null},bigMap:{value:null},uMode:{value:0},uP:{value:[0,0,0,0]},uQ:{value:[0,0,0,0]},uPaper:{value:new Ct},uNight:{value:0},cA:{value:new Ct},cB:{value:new Ct},cC:{value:new Ct},uV:{value:[0,0,0,0]},uCoh:{value:0},uT:{value:0},uBeat:{value:0},uRes:{value:new Ot},uDisc:{value:new G(.5,.5,.3)},uAspect:{value:1},uMix:{value:0},uR:{value:[0,0,0,0]},uS:{value:[0,0,0,0]},uKind:{value:0},uG:{value:new Array(72).fill(0)},uH:{value:new Array(24).fill(0)},uJ:{value:[0,-1,0,0]}},depthTest:!1,depthWrite:!1}),
-this.onLost=a=>{a.preventDefault(),this.lost=!0,this.environmentTarget?.dispose(),this.environmentTarget=null,e.onError?.(new Error("WebGL context lost"))},this.onRestored=()=>{try{this.regenerateEnvironment(),this.lost=!1,this.geometryKey="",e.onRestored?.()}catch(a){this.lost=!0,e.onError?.(a)}},t.addEventListener("webglcontextlost",this.onLost),t.addEventListener("webglcontextrestored",this.onRestored)}
+this.finalMaterial.name="MatterComposite";
+this.onLost=a=>{a.preventDefault(),this.lost=!0,this.environmentTarget?.dispose(),this.environmentTarget=null,e.onError?.(new Error("WebGL context lost"))},this.onRestored=()=>{try{this.shaderFailure=null;this.regenerateEnvironment(),this.lost=!1,this.geometryKey="",e.onRestored?.()}catch(a){this.lost=!0,e.onError?.(a)}},t.addEventListener("webglcontextlost",this.onLost),t.addEventListener("webglcontextrestored",this.onRestored)}
 regenerateEnvironment(){this.environmentTarget?.dispose();
   this.environmentTarget=this.direct?null:window.TMRoomEnvironment(THREE,this.renderer,Da);
   this.scene.environment=this.environmentTarget?.texture||null;
 }
-makeMaterial(Mat,params,shell,k,under){let m=new Mat({color:16777215,side:Fe,...params}),sh=this.shared;m.clippingPlanes=[this.clipPlane];m.onBeforeCompile=r=>tmPatch(r,sh,shell,k,under);m.customProgramCacheKey=()=>shell?"matter-v6-shell":"matter-v6";return m}
+makeMaterial(Mat,params,shell,k,under){let m=new Mat({name:"MatterSurface",color:16777215,side:Fe,...params}),sh=this.shared;m.clippingPlanes=[this.clipPlane];m.onBeforeCompile=r=>tmPatch(r,sh,shell,k,under);m.customProgramCacheKey=()=>shell?"matter-v6-shell":"matter-v6";return m}
 palette(){let def=sl[this.appearance.material]||sl.pearl,hx=this.appearance.color;if(/^#[0-9a-f]{6}$/i.test(hx||"")){let h2=this.appearance.color2;if(/^#[0-9a-f]{6}$/i.test(h2||""))return[new Ct(hx),new Ct(h2),new Ct(hx).lerp(new Ct(h2),.5).offsetHSL(0,.05,0)];return[new Ct(hx),new Ct(hx).offsetHSL(.012,.02,.07),new Ct(hx).offsetHSL(-.012,0,-.08)]}return this.appearance.palette==="mood"?tmMoodPalette(this.axes):TM_PALETTES[this.appearance.palette]||def.palette}
 applyPalette(){let p=this.palette(),fu=this.fur.uniforms,fp=this.appearance.palette==="mood"?p:TM_PALETTES[this.appearance.palette]||zs;let cu=/^#[0-9a-f]{6}$/i.test(this.appearance.color||"");if(cu)fp=p;this.shared.moodTint.value=this.appearance.palette==="mood"||cu?0:1;this.shared.colA.value.set(p[0]),this.shared.colB.value.set(p[1]),this.shared.colC.value.set(p[2]),fu.furColorA.value.set(fp[0]),fu.furColorB.value.set(fp[1]),fu.furColorC.value.set(fp[2]);let m=this.mesh&&this.mesh.material;m&&m.transmission>0&&!(sl[this.appearance.material]||{}).transmission&&m.attenuationColor.copy(this.shared.colA.value).lerp(new Ct(1,1,1),.45)}
 applySee(){/* "비침 정도": how much light passes through the shell, so the core shows. Material default when unset. */
@@ -362,7 +442,8 @@ let gel=pi.clamp(+this.appearance.gel||0,0,1),film=pi.clamp(+this.appearance.fil
 if(this.appearance.core==="mix")m.ior=1.16;
 if(film>0||m.iridescence>0){if((m.iridescence>0)!==(film>0))m.needsUpdate=!0;m.iridescence=film;m.iridescenceIOR=1.32;m.iridescenceThicknessRange=[140,520]}}
 /* "표면 거칠기": one roughness for the shell; the clear coat follows so a rough setting really loses its gloss. */
-let rg=this.appearance.rough;if(typeof rg==="number"){m.roughness=pi.clamp(rg*(1-.5*tr),.02,1);if(m.clearcoat>0)m.clearcoatRoughness=pi.clamp(.04+rg*.9,0,1);m.sheenRoughness!==void 0&&(m.sheenRoughness=pi.clamp(.2+rg*.8,0,1))}else{m.clearcoatRoughness=d.clearcoatRoughness??m.clearcoatRoughness}}
+let rg=this.appearance.rough;if(typeof rg==="number"){m.roughness=pi.clamp(rg*(1-.5*tr),.02,1);if(m.clearcoat>0)m.clearcoatRoughness=pi.clamp(.04+rg*.9,0,1);m.sheenRoughness!==void 0&&(m.sheenRoughness=pi.clamp(.2+rg*.8,0,1))}else{m.clearcoatRoughness=d.clearcoatRoughness??m.clearcoatRoughness}
+}
 buildSurface(){let def=sl[this.appearance.material]||sl.pearl,{palette:p,shell:f,under:u,strands:st,dispersion,iridescenceThicknessMinimum:minFilm,iridescenceThicknessMaximum:maxFilm,...params}=def,old=[this.mesh.material,...this.shells.map(s=>s.material)];
 for(let s of this.shells)this.group.remove(s);this.shells=[];
 if(minFilm!=null&&maxFilm!=null)params.iridescenceThicknessRange=[minFilm,maxFilm];
@@ -370,7 +451,7 @@ this.mesh.material=this.direct?tmDirectSurface(this.shared):this.makeMaterial(oi
 if(f&&!this.direct)for(let k=1;k<=f.shells;k++){let m=new ee(this.mesh.geometry,this.makeMaterial(ai,{roughness:params.roughness,metalness:0},f,k/f.shells,1));m.renderOrder=k,this.shells.push(m),this.group.add(m)}
 for(let m of old)m&&m.dispose()}
 buildCore(){for(let c of[...this.coreGroup.children])this.coreGroup.remove(c),c.material.dispose();this.glow=null;this.rich=null;this.richGlow=null;this.richLit=null;this.litG=0;this.spreadK=1;this.spreadKey="1";let kind=this.appearance.core;
-if(kind!=="none"&&(this.appearance.coreRich||TM_CORES.indexOf(kind)>3)){let p=this.palette();this.rich=tmBuildRich(this.coreGroup,kind,new Ct(p[0]),new Ct(p[1]),this.appearance.mix);for(let c of this.coreGroup.children)c.userData.p0=c.position.clone();
+if(kind!=="none"&&(this.appearance.coreRich||TM_CORES.indexOf(kind)>3)){let p=this.palette();const precision=this.options.deviceProfile?this.renderer.capabilities.precision:null;this.rich=tmBuildRich(this.coreGroup,kind,new Ct(p[0]),new Ct(p[1]),this.appearance.mix,precision);for(let c of this.coreGroup.children)c.userData.p0=c.position.clone();
 /* the inner light (끌림), dark until appearance.inner asks for it: the pieces themselves can give off their colour, and behind solid piles sits a soft
    coloured light (drawn on the far side of a ball, so the pieces stand in front of it) */
 this.richLit=[];for(let c of this.coreGroup.children){let m=c.material;if(m.isMeshStandardMaterial){m.emissive.copy(m.userData.lit||m.color);m.emissiveIntensity=m.userData.e0||0;this.richLit.push(m)}else if(m.uniforms&&(m.uniforms.uL||(m.uniforms.gain&&kind!=="glow")))this.richLit.push(m),m.userData.g0=m.uniforms.gain?m.uniforms.gain.value:1}
@@ -518,7 +599,8 @@ if(!this.backdrop){let t=new gs(cv);t.colorSpace="srgb";this.backdrop=new ee(new
 let m=this.backdrop,c=this.camera,z=-2.4,d=c.position.z-z,h=2*d*Math.tan(c.fov*Math.PI/360)*1.004;if(m.material.map.image!==cv){m.material.map.image=cv}m.position.set(c.position.x,c.position.y,z);m.scale.set(h*(c.aspect||1),h,1);m.material.map.needsUpdate=!0;m.visible=!0;return!0}
 renderLab(){this.ensureGeometry();this.fur.mesh.visible&&this.fur.bindSurface(this.mesh.geometry);
 this.updatePose();
-let e=this.renderer,T=this.targets,amt=(this.appearance.blur||0)*this.tidyOf();e.setRenderTarget(T.source),e.render(this.scene,this.camera);
+let e=this.renderer,T=this.targets,amt=(this.appearance.blur||0)*this.tidyOf();
+e.setRenderTarget(T.source),e.render(this.scene,this.camera);
 if(amt>.005){let bg=this.scene.background,hide=[this.shadow,this.fur.mesh,this.coreGroup,...this.shells].filter(o=>o&&o.visible);hide.forEach(o=>o.visible=!1);this.scene.background=null,this.scene.overrideMaterial=this.maskMaterial;let cc=e.getClearColor(new Ct),ca=e.getClearAlpha();e.setClearColor(0,0),e.setRenderTarget(T.mask),e.render(this.scene,this.camera),e.setClearColor(cc,ca),this.scene.overrideMaterial=null,this.scene.background=bg,hide.forEach(o=>o.visible=!0);
 let r=.45+amt*1.35;this.blur(T.source.texture,T.colorX,r/T.colorX.width,0),this.blur(T.colorX.texture,T.colorY,0,r/T.colorY.height),this.blur(T.mask.texture,T.maskX,r/T.maskX.width,0),this.blur(T.maskX.texture,T.maskY,0,r/T.maskY.height)}
 let F=this.finalMaterial.uniforms;F.amount.value=amt,F.lightBackground.value=this.appearance.background!=="dark"?1:0,F.tintA.value.copy(this.shared.colA.value),F.tintB.value.copy(this.shared.colC.value);this.quad.material=this.finalMaterial,e.setRenderTarget(null),e.render(this.passScene,this.passCamera)}
@@ -533,5 +615,5 @@ this.scene.background=null;e.setClearColor(0,0);e.setRenderTarget(T.mask);e.rend
 this.coverMaterial||(this.coverMaterial=new Je({vertexShader:pg,fragmentShader:"precision highp float;varying vec2 vUv;uniform sampler2D inputMap;void main(){float a=clamp(texture2D(inputMap,vUv).a*8.,0.,1.);gl_FragColor=vec4(a,a,a,1.);}",uniforms:{inputMap:{value:null}},depthTest:!1,depthWrite:!1,toneMapped:!1}));
 this.coverMaterial.uniforms.inputMap.value=T.mask.texture;this.quad.material=this.coverMaterial;e.setRenderTarget(null);e.render(this.passScene,this.passCamera);return!0}
 shapeDescriptor(){let g=this.mesh.geometry;if(!g||!g.attributes.position||!g.attributes.position.count)return null;if(this.descKey!==this.geometryKey){this.desc=tmDescriptor(g);this.descKey=this.geometryKey}return this.desc}
-getDiagnostics(){return{engine:"Three.js",revision:THREE.REVISION,webgl2:false,direct:this.direct,material:this.appearance.material,core:this.appearance.core,palette:this.appearance.palette,shells:this.shells.length,physicalMaterial:this.mesh.material.isMeshPhysicalMaterial,vertices:this.mesh.geometry.attributes.position?.count||0,triangles:this.mesh.geometry.index?this.mesh.geometry.index.count/3:(this.mesh.geometry.attributes.position?.count||0)/3,geometryMs:Math.round(this.lastGeometryMs||0),axisCount:5,fur:this.fur.getDiagnostics(),lost:this.lost}}
+getDiagnostics(){return{engine:"Three.js",revision:THREE.REVISION,webgl2:this.renderer.capabilities.isWebGL2,direct:this.direct,material:this.appearance.material,core:this.appearance.core,palette:this.appearance.palette,shells:this.shells.length,physicalMaterial:this.mesh.material.isMeshPhysicalMaterial,vertices:this.mesh.geometry.attributes.position?.count||0,triangles:this.mesh.geometry.index?this.mesh.geometry.index.count/3:(this.mesh.geometry.attributes.position?.count||0)/3,geometryMs:Math.round(this.lastGeometryMs||0),axisCount:5,fur:this.fur.getDiagnostics(),lost:this.lost}}
 destroy(){this.canvas.removeEventListener("webglcontextlost",this.onLost),this.canvas.removeEventListener("webglcontextrestored",this.onRestored),this.mesh.geometry.dispose(),this.mesh.material.dispose();for(let s of this.shells)s.material.dispose();for(let c of this.coreGroup.children)c.material.dispose();this.fur.dispose(),this.shadow.geometry.dispose(),this.shadowMaterial.dispose(),this.environmentTarget?.dispose(),Object.values(this.backgrounds).forEach(t=>t.dispose&&t.dispose()),Object.values(this.targets).forEach(t=>t.dispose()),this.maskMaterial.dispose(),this.blurMaterial.dispose(),this.finalMaterial.dispose(),this.lookMat.dispose(),this.quad.geometry.dispose(),this.renderer.dispose()}};
