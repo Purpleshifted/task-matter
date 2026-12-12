@@ -5,6 +5,7 @@
   "description": "Task Matter — give a single action a felt, geometric form.",
   "dependencies": {
     "@neondatabase/serverless": "^1.0.0",
-    "@clerk/backend": "latest"
+    "@clerk/backend": "latest",
+    "@vercel/functions": "^4.0.0"
   }
 }

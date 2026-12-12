@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Task Matter</title>
-<script>/* the page's UI follows the look (see "look ui" in the CSS): set the attribute before the first paint; matter-core's TMLook keeps it in step afterwards */try{var q=new URLSearchParams(location.search).get('look'),v=JSON.parse(localStorage.getItem('tm-look-v2')||'null');var k=/^(lab|gradient)$/;document.documentElement.dataset.tmLook=k.test(q)?q:v&&k.test(v.look)?v.look:'lab'}catch(_){}</script>
+<script>/* the page's UI follows the look (see "look ui" in the CSS): set the attribute before the first paint; matter-core's TMLook keeps it in step afterwards */try{var q=new URLSearchParams(location.search).get('look'),v=JSON.parse(localStorage.getItem('tm-look-v2')||'null');var k=/^(lab|gradient)$/;document.documentElement.dataset.tmLook=k.test(q)?q:v&&k.test(v.look)?v.look:'lab'}catch(_){}try{/* the app's own UI: paper (light) or night, set on the app home */var md=new URLSearchParams(location.search).get('mode')||localStorage.getItem('tm-app-mode');document.documentElement.dataset.tmUi=md==='night'?'night':'paper'}catch(_){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
@@ -99,7 +99,7 @@ body.m-app .guide{display:none}body.m-app .wrap{grid-template-columns:auto}
 .ub{align-self:flex-end;max-width:80%;background:var(--fg);color:#fff;border-radius:18px 18px 6px 18px;padding:9px 14px;font-weight:600;font-size:14px}
 .gcard{align-self:stretch;background:var(--card);border-radius:var(--r-l);padding:12px;box-shadow:var(--sh)}
 .ag{position:relative}
-.ag .sq{position:relative;height:196px;border-radius:12px;background:linear-gradient(90deg,#F4DCD6,#F6F4F2 50%,#DCEDE1);cursor:crosshair;touch-action:none;overflow:hidden}
+.ag .sq{position:relative;height:196px;border-radius:12px;background:var(--sq,linear-gradient(90deg,#F4DCD6,#F6F4F2 50%,#DCEDE1));cursor:crosshair;touch-action:none;overflow:hidden}
 .ag .sq:before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px solid rgba(27,30,37,.18)}
 .ag .sq:after{content:"";position:absolute;top:50%;left:0;right:0;border-top:1px solid rgba(27,30,37,.18)}
 .ag .lb{position:absolute;font-size:11px;font-weight:600;color:var(--dim);z-index:1;pointer-events:none}
@@ -165,6 +165,8 @@ canvas.tml.only{border-radius:0;-webkit-mask-image:none;mask-image:none}
 .mid{flex:1;min-height:0;position:relative;display:grid;place-items:center}
 .pile{position:relative;height:150px;flex:none;margin:0 10px 22px}
 .pile button{position:absolute;padding:0;border:none;background:none;border-radius:50%;touch-action:none;cursor:grab;isolation:isolate}
+.pile button.fall{animation:pfall .55s cubic-bezier(.5,0,.75,1.2) var(--d,0ms) both}@keyframes pfall{from{transform:translateY(-170px)}70%{transform:translateY(4px) scale(1.04,.94)}to{transform:none}}
+@media (prefers-reduced-motion: reduce){.pile button.fall{animation:none}}
 .plegend{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;margin:0 16px 6px;font-size:11.5px;color:var(--dim,#6B7080)}
 .plegend span{display:inline-flex;align-items:center;gap:5px}.plegend i{width:8px;height:8px;border-radius:50%}
 .discbtn{position:absolute;right:20px;bottom:190px;width:52px;height:52px;border-radius:50%;border:none;background:var(--accent);display:grid;place-items:center;z-index:3;box-shadow:0 8px 18px -8px rgba(60,50,140,.7)}
@@ -218,6 +220,85 @@ canvas.tml.only{border-radius:0;-webkit-mask-image:none;mask-image:none}
 .vt span:last-child{margin-left:auto;font-weight:600;font-size:13px}
 .ico{width:16px;height:16px;display:inline-block;vertical-align:-3px}
 @media (prefers-reduced-motion: reduce){.hint,.box.hint:after,.run:before{animation:none}.hint{box-shadow:0 0 0 3px var(--hint)}.box.hint:after{box-shadow:0 0 0 3px var(--hint)}}
+/* the balance disc: one continuous colour field (each type's colour glows from its place), a soft lit area for the AI's limit
+   instead of a dashed line, and the limit's rim lights up while the dot presses on it (board A23) */
+.disc .dbase{fill:rgba(255,255,255,.5)}html[data-tm-ui="night"] .disc .dbase{fill:rgba(255,255,255,.06)}
+.disc .drim{fill:none;stroke:rgba(255,255,255,.8);stroke-width:1.5}html[data-tm-ui="night"] .disc .drim{stroke:rgba(255,255,255,.16)}
+.disc .bedge{opacity:.15;transition:opacity .25s}.disc .bedge.on{opacity:1}
+.wctl .tm{margin:14px auto 0;max-width:300px;text-align:left;background:var(--card);color:var(--fg);border-radius:18px;box-shadow:0 10px 24px -18px #8a6cffb3}
+.wctl .trk:before{background:var(--line)}
+/* on a phone the App is the whole screen: no frame, no bar (the home button sits in the screen's own top row) */
+@media (max-width:880px) and (pointer:coarse){
+ body.m-app header.bar,body.m-app .apphint{display:none}
+ body.m-app .wrap{display:block;padding:0}
+ body.m-app .frame{width:100%!important;height:100dvh!important;max-width:none}
+ body.m-app .phone{position:fixed;inset:0;width:100%;height:100dvh;transform:none!important;border-radius:0;box-shadow:none!important}
+ body.m-app .status{display:none}
+ body.m-app .view{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+ /* the example person's note stays on top of the full-screen app, short */
+ body.m-app.persona .pstrip{position:fixed;left:0;right:0;top:0;z-index:40;padding:calc(6px + env(safe-area-inset-top)) 14px 6px;font-size:11.5px;background:color-mix(in oklab,var(--card) 86%,transparent);backdrop-filter:blur(10px)}
+ body.m-app.persona .view{padding-top:calc(58px + env(safe-area-inset-top))}
+}
+/* ---- App: glass on a slowly drifting gradient (Hesse 2026-12-10, board A06/A07: bubbles and the mood field as glass,
+   the field a flowing gradient that splits along the axes where you tap and then stops) ---- */
+html[data-tm-ui] body.m-app .phone::before{content:"";position:absolute;inset:-25%;z-index:0;pointer-events:none;opacity:.5;filter:blur(46px);
+ background:radial-gradient(38% 30% at 25% 20%,#ff9fd4,transparent 70%),radial-gradient(40% 34% at 80% 35%,#a48cff,transparent 70%),radial-gradient(42% 36% at 40% 85%,#7fe0dc,transparent 70%);
+ animation:tmdrift 26s ease-in-out infinite alternate}
+html[data-tm-ui="night"] body.m-app .phone::before{opacity:.28}
+@keyframes tmdrift{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(6%,-4%) rotate(8deg)}100%{transform:translate(-5%,5%) rotate(-6deg)}}
+html[data-tm-ui] body.m-app .view,html[data-tm-ui] body.m-app .status{position:relative;z-index:1}
+html[data-tm-ui] :is(.bb,.gcard,.chips button){background:rgba(255,255,255,.46);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 12px 28px -22px rgba(138,108,255,.7)}
+html[data-tm-ui="night"] :is(.bb,.gcard,.chips button){background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 12px 28px -22px rgba(138,108,255,.6)}
+html[data-tm-ui] .chips button:active{background:linear-gradient(110deg,#ff7bca,#8a6cff 58%,#49cfd0);color:#fff}
+html[data-tm-ui] .ag .sq{background:none;overflow:hidden;isolation:isolate}
+.ag .sq .fx{position:absolute;inset:-30%;z-index:-1;background:linear-gradient(120deg,#ffc2e4,#d9ccff,#bdeee9,#ffd9b8,#ffc2e4);background-size:300% 300%;filter:blur(10px);animation:tmflow 14s linear infinite}
+html[data-tm-ui="night"] .ag .sq .fx{background-image:linear-gradient(120deg,#5a1f47,#2d2460,#0f4744,#4a2a1a,#5a1f47);opacity:.9}
+@keyframes tmflow{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+.ag .sq.set{cursor:default}
+.ag .sq.set .fx{inset:-24px;animation:tmsplit .9s cubic-bezier(.2,.7,.2,1) var(--sd,0s) both,tmbreath 6s ease-in-out var(--bd,.9s) infinite alternate;filter:blur(16px);background-size:auto;transform-origin:var(--gx) var(--gy);
+ background:conic-gradient(from 0deg at var(--gx) var(--gy),#ff9fd4 0 25%,#6fdcd5 0 50%,#9fb0ee 0 75%,#b29cff 0)}
+html[data-tm-ui="night"] .ag .sq.set .fx{background:conic-gradient(from 0deg at var(--gx) var(--gy),#8a2c66 0 25%,#16706b 0 50%,#34407a 0 75%,#4b3596 0)}
+@keyframes tmbreath{from{transform:scale(1);filter:blur(16px) hue-rotate(0deg)}to{transform:scale(1.07) rotate(4deg);filter:blur(20px) hue-rotate(22deg)}}
+@keyframes tmsplit{from{opacity:0;transform:scale(.4);transform-origin:var(--gx) var(--gy)}to{opacity:1;transform:none}}
+.ag .sq .pt{position:absolute;left:var(--gx);top:var(--gy);width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.45),0 4px 10px rgba(0,0,0,.2)}
+
+/* app: the box screen's pop-up, restyled only (the same controls as before): frosted glass instead of the dark card; the five
+   motivation buttons sit on one glass track with the gradient run (board A17); the running time is a glass bar whose gradient
+   shrinks as the time goes, with the number kept and the task's name above (A18) */
+html[data-tm-ui] body.m-app .pop{background:rgba(255,255,255,.55);color:var(--fg);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-radius:24px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),0 18px 40px -26px #8a6cff}
+html[data-tm-ui="night"] body.m-app .pop{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+html[data-tm-ui] body.m-app .pop:before{display:none}
+html[data-tm-ui] body.m-app .pop :is(.run,.run b,.timer,.q,.meta2){color:var(--fg)}html[data-tm-ui] body.m-app .pop .run:before{background:#8a6cff}
+html[data-tm-ui] body.m-app .pop.idle{font-size:13px;color:var(--dim);background:rgba(255,255,255,.4)}
+html[data-tm-ui] body.m-app .scale5{position:relative;gap:0;padding:4px;border-radius:999px;background:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.8),inset 0 2px 8px rgba(40,20,90,.08)}
+html[data-tm-ui] body.m-app .scale5:before{content:"";position:absolute;left:4px;right:4px;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:linear-gradient(90deg,#ff7bca,#8a6cff 58%,#49cfd0);opacity:.45}
+html[data-tm-ui] body.m-app .scale5 button{position:relative;background:transparent;color:transparent;height:38px;border-radius:999px}
+html[data-tm-ui] body.m-app .scale5 button:after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(40,20,90,.25);transition:transform .15s}
+html[data-tm-ui] body.m-app .scale5 button:nth-child(1):after{transform:scale(.7)}html[data-tm-ui] body.m-app .scale5 button:nth-child(2):after{transform:scale(.85)}html[data-tm-ui] body.m-app .scale5 button:nth-child(4):after{transform:scale(1.15)}html[data-tm-ui] body.m-app .scale5 button:nth-child(5):after{transform:scale(1.3)}
+html[data-tm-ui] body.m-app .scale5 button:active:after,html[data-tm-ui] body.m-app .scale5 button.on:after{background:linear-gradient(110deg,#ff7bca,#8a6cff);transform:scale(1.6)}
+html[data-tm-ui="night"] body.m-app .scale5{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+/* motivation: a plain 5-point Likert (1–5, anchors 전혀 … 아주), asked directly before the clock starts */
+html[data-tm-ui] body.m-app .pop .lq{font-size:14px;font-weight:600;margin:0 2px 10px;color:var(--fg)}
+html[data-tm-ui] body.m-app .scale5.lik{gap:6px;padding:0;background:none;box-shadow:none}
+html[data-tm-ui] body.m-app .scale5.lik:before{display:none}
+html[data-tm-ui] body.m-app .scale5.lik button{height:44px;border-radius:14px;color:var(--fg);font-size:16px;font-weight:650;background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.85),0 6px 14px -10px rgba(80,50,160,.5)}
+html[data-tm-ui] body.m-app .scale5.lik button:after{display:none}
+html[data-tm-ui] body.m-app .scale5.lik button:active,html[data-tm-ui] body.m-app .scale5.lik button.on{color:#fff;background:linear-gradient(120deg,#ff7bca,#8a6cff 70%,#49cfd0)}
+html[data-tm-ui="night"] body.m-app .scale5.lik button{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+html[data-tm-ui] body.m-app .pop .lanch{display:flex;justify-content:space-between;margin:6px 4px 0;font-size:11.5px;color:var(--dim)}
+html[data-tm-ui] body.m-app .pop .tm{background:rgba(255,255,255,.5);color:var(--fg);border-radius:18px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.8)}
+html[data-tm-ui="night"] body.m-app .pop .tm{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+html[data-tm-ui] body.m-app .pop .trk:before{background:rgba(138,108,255,.18)}
+html[data-tm-ui] body.m-app .pop .rng{background:linear-gradient(90deg,rgba(255,123,202,.55),rgba(138,108,255,.55));box-shadow:0 0 10px rgba(138,108,255,.45)}
+html[data-tm-ui] body.m-app .pop .gname{font-size:13.5px;font-weight:650;margin:0 2px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-tm-ui] body.m-app .pop .gtime{position:relative;height:52px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.8),inset 0 2px 8px rgba(40,20,90,.08)}
+html[data-tm-ui="night"] body.m-app .pop .gtime{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+html[data-tm-ui] body.m-app .pop .gtime i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(110deg,#ff7bca,#8a6cff 58%,#49cfd0);opacity:.7;transition:width 1s linear}
+html[data-tm-ui] body.m-app .pop .gtime .timer{position:relative;display:grid;place-items:center;height:100%;font-size:26px;color:var(--fg)}
+html[data-tm-ui] body.m-app .verdict button{background:rgba(255,255,255,.6);color:var(--fg);border-radius:999px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.8)}
+html[data-tm-ui] body.m-app .verdict button:first-child{background:linear-gradient(110deg,#ff7bca,#8a6cff 58%,#49cfd0);color:#fff}
+html[data-tm-ui="night"] body.m-app .verdict button:not(:first-child){background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
 /* ===== look ui: the app's own screens follow the chosen look. matter-core's TMLook (and the one-line script in the head, so the
    first paint is already right) sets html[data-tm-look]. In the "lab" look the page chrome stays as it was; only the places where a blob sits become the lab's
    dark stage (see "lab look" at the end), because the lab's blobs are lit 3D things that go flat on a pale ground.
@@ -231,7 +312,7 @@ html[data-tm-look="sphere"]{--page:#e8e5ef;--surf:#ece9f5;--card:rgba(255,255,25
   --tm-bg:radial-gradient(120% 90% at 50% 0%,#f7f5fc 0%,#e8e5ef 52%,#d9d5e8 100%) fixed;--tm-on:linear-gradient(135deg,#4a4470,#27243a);
   --tm-screen:radial-gradient(130% 60% at 50% 0%,#faf9fe 0%,#ece9f5 55%,#dedaee 100%);--tm-pill:999px;
   --tm-bezel:0 0 0 10px rgba(255,255,255,.6),0 0 0 11px rgba(120,110,190,.3),0 30px 60px -20px rgba(72,60,130,.5)}
-html[data-tm-look="gradient"]{--page:#f2f2f4;--surf:#f7f6f9;--card:#fff;--white:#fff;--fg:#1c1a24;--ink:#1c1a24;--dim:#716d7c;--faint:#a9a5b5;--line:#e8e6ee;--soft:#f3f1f7;
+html:is([data-tm-look="gradient"],[data-tm-ui]){--page:#f2f2f4;--surf:#f7f6f9;--card:#fff;--white:#fff;--fg:#1c1a24;--ink:#1c1a24;--dim:#716d7c;--faint:#a9a5b5;--line:#e8e6ee;--soft:#f3f1f7;
   --accent:#8a6cff;--acc2:#ff7bca;--accent-soft:#f1ecff;--grey:#c9c5d6;--r-s:16px;--r-m:26px;--r-l:28px;
   --sh:0 14px 34px -22px rgba(138,108,255,.6),0 8px 22px -18px rgba(255,123,202,.55);
   --tm-bg:radial-gradient(60% 50% at 88% -6%,rgba(255,123,202,.22),transparent 70%),radial-gradient(50% 46% at 4% 4%,rgba(138,108,255,.16),transparent 70%),#f2f2f4 fixed;
@@ -243,25 +324,25 @@ html[data-tm-look="chroma"]{--page:#f3f1ea;--surf:#f3f1ea;--card:#fbfaf5;--white
   --sh:0 0 0 1px rgba(42,36,48,.3);--tm-bg:#f3f1ea;--tm-on:#2a2430;--tm-screen:#f3f1ea;--tm-pill:3px;
   --tm-bezel:0 0 0 1.5px #2a2430,0 0 0 10px #f8f6ef,0 0 0 11.5px #2a2430;
   --tm-serif:"Noto Serif KR","Iowan Old Style","Palatino Linotype","Nanum Myeongjo","AppleMyungjo","Noto Serif CJK KR",serif}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]){background:var(--tm-bg);min-height:100%}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) body{background:transparent}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) :is(.homebtn,.mode,#tm-data){background:var(--card);color:var(--fg);box-shadow:var(--sh);border-radius:var(--tm-pill)}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) .mode a{border-radius:var(--tm-pill)}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) .mode a.on{background:var(--tm-on);color:#fff}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) .phone{background:var(--tm-screen);box-shadow:var(--tm-bezel)}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) .foot{background:transparent}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) input[type="range"]{accent-color:var(--accent)}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]){background:var(--tm-bg);min-height:100%}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) body{background:transparent}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) :is(.homebtn,.mode,#tm-data){background:var(--card);color:var(--fg);box-shadow:var(--sh);border-radius:var(--tm-pill)}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) .mode a{border-radius:var(--tm-pill)}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) .mode a.on{background:var(--tm-on);color:#fff}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) .phone{background:var(--tm-screen);box-shadow:var(--tm-bezel)}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) .foot{background:transparent}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) input[type="range"]{accent-color:var(--accent)}
 /* what is "on" or the one main action takes the look's own fill */
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"]) :is(.btn:not(.ghost):not(.vio),.ctl button.main,.card.dark,.ub,.ti button,.chip[aria-pressed="true"],.fab button:not(.disc)){background:var(--tm-on);color:#fff;border-color:transparent}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"]) :is(.btn,.chips button,.ctl button,.back){border-radius:var(--tm-pill)}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-ui]) :is(.btn:not(.ghost):not(.vio),.ctl button.main,.card.dark,.ub,.ti button,.chip[aria-pressed="true"],.fab button:not(.disc)){background:var(--tm-on);color:#fff;border-color:transparent}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-ui]) :is(.btn,.chips button,.ctl button,.back){border-radius:var(--tm-pill)}
 html[data-tm-look="sphere"] :is(.card,.now,.tbl,.bb,.gcard,.homebtn,.mode){-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3)}
 html[data-tm-look="sphere"] .card.dark p{color:#c9c5e0}
-html[data-tm-look="gradient"] :is(.home h1,.hd h2,.now h2){font-weight:760;letter-spacing:-.02em}
-html[data-tm-look="gradient"] .card.dark :is(p,.eyebrow){color:rgba(255,255,255,.9)}
-html[data-tm-look="gradient"] .card:hover{box-shadow:0 0 0 2px var(--accent),var(--sh)}
-html[data-tm-look="gradient"] .eyebrow{background:var(--tm-on);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
-html[data-tm-look="gradient"] .card.dark .eyebrow{background:none;color:rgba(255,255,255,.9)}
-html[data-tm-look="gradient"] .jump button.on{background:var(--tm-on)}
+html:is([data-tm-look="gradient"],[data-tm-ui]) :is(.home h1,.hd h2,.now h2){font-weight:760;letter-spacing:-.02em}
+html:is([data-tm-look="gradient"],[data-tm-ui]) .card.dark :is(p,.eyebrow){color:rgba(255,255,255,.9)}
+html:is([data-tm-look="gradient"],[data-tm-ui]) .card:hover{box-shadow:0 0 0 2px var(--accent),var(--sh)}
+html:is([data-tm-look="gradient"],[data-tm-ui]) .eyebrow{background:var(--tm-on);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
+html:is([data-tm-look="gradient"],[data-tm-ui]) .card.dark .eyebrow{background:none;color:rgba(255,255,255,.9)}
+html:is([data-tm-look="gradient"],[data-tm-ui]) .jump button.on{background:var(--tm-on)}
 /* chroma: flat paper, ink rules, square corners, serif headings, mono small labels */
 html[data-tm-look="chroma"] :is(.home h1,.card h2,.hd h2,.now h2,.bar .brand,.timer){font-family:var(--tm-serif);font-weight:700;letter-spacing:-.01em}
 html[data-tm-look="chroma"] :is(.eyebrow,.lab){font-family:var(--mono);font-weight:500;letter-spacing:.08em}
@@ -274,16 +355,54 @@ html[data-tm-look="chroma"] .fab button:not(.disc){background:var(--fg);box-shad
 html[data-tm-look="chroma"] .phone{border-radius:30px}
 /* the box a task is dropped into: a glass tray, a white tray with a colour-tinted hollow, an ink-ruled square */
 html[data-tm-look="sphere"] .box{background:rgba(255,255,255,.42);box-shadow:inset 8px 8px 18px rgba(86,74,150,.2),inset -8px -8px 16px rgba(255,255,255,.95),0 1px 0 rgba(255,255,255,.9)}
-html[data-tm-look="gradient"] .box{background:#fff;box-shadow:inset 7px 9px 20px rgba(138,108,255,.2),inset -7px -7px 16px rgba(255,123,202,.12),0 1px 0 #fff}
+/* the box is a well pressed into the page: darker and tinted at the bottom of the hollow, shade under the top-left rim, light on the
+   lower-right lip, a thin bright edge where the page folds in. It has to read as "in" on the moving gradient too (Hesse 2026-12-12). */
+html:is([data-tm-look="gradient"],[data-tm-ui]) .box{background:radial-gradient(120% 120% at 70% 78%,rgba(255,255,255,.55),rgba(214,204,240,.55) 60%,rgba(184,170,226,.6));
+ box-shadow:inset 10px 12px 18px rgba(62,38,130,.30),inset 3px 4px 5px rgba(62,38,130,.22),inset -9px -9px 16px rgba(255,255,255,.9),inset -2px -2px 3px rgba(255,255,255,.95),
+  0 0 0 1px rgba(255,255,255,.55),-1px -1px 0 1px rgba(90,60,170,.10),2px 3px 2px rgba(255,255,255,.85)}
 html[data-tm-look="chroma"] .box{background:transparent;box-shadow:inset 0 0 0 1.5px var(--fg)}
-html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"]) .box.over{box-shadow:inset 0 0 0 3px var(--accent)}
+html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) .box.over{box-shadow:inset 0 0 0 3px var(--accent)}
 /* chroma tokens carry a faint square of paper fibre with them: fade their edge so only the mark sits on the page's paper */
 html[data-tm-look="chroma"] :is(.pile img,.box img,.row img,img.ico){-webkit-mask-image:radial-gradient(circle,#000 50%,transparent 70%);mask-image:radial-gradient(circle,#000 50%,transparent 70%)}
 
 /* ===== lab look on the app pages: the page stays light and the slot stays the embossed tray (Hesse 2026-11-25, again 2026-12-09:
    the dark stage belongs to the device, not the app). Each blob is drawn live by the lab renderer straight onto the colour of the
    surface it sits on (liveGround in shapekit.js), so there is no dark tile and nothing cut out. ===== */
+/* ===== the app's own UI (Hesse 2026-12-10): the app pages carry html[data-tm-ui] = paper | night, set from the app home's
+   light/night switch (tm-app-mode). Paper is the gradient UI above whatever the blob look is; night is the same UI on black.
+   Blobs are still drawn live onto whatever surface they sit on (liveGround), so they follow these colours by themselves. ===== */
+html[data-tm-ui="night"]{color-scheme:dark;--page:#000;--surf:#0b0b0e;--card:#16161b;--white:#111115;--fg:#f2f3f5;--ink:#f2f3f5;--dim:#8b909b;--faint:#5d616b;--line:#26262e;--soft:#1d1c24;
+  --accent:#a48cff;--acc2:#ff7bca;--accent-soft:#2a2342;--grey:#3a3a45;
+  --sh:0 0 0 1px rgba(255,255,255,.07),0 16px 34px -22px rgba(138,108,255,.55);
+  --tm-bg:radial-gradient(60% 50% at 88% -6%,rgba(255,123,202,.16),transparent 70%),radial-gradient(50% 46% at 4% 4%,rgba(138,108,255,.16),transparent 70%),#000 fixed;
+  --tm-screen:radial-gradient(90% 34% at 86% 0%,rgba(255,123,202,.14),transparent 72%),radial-gradient(80% 34% at 8% 6%,rgba(138,108,255,.16),transparent 72%),#0a0a0d;
+  --tm-bezel:0 0 0 10px #16161b,0 0 0 11px rgba(138,108,255,.25),0 44px 80px -34px rgba(138,108,255,.5)}
+html[data-tm-ui="night"] body{color:var(--fg)}
+html[data-tm-ui="night"] .homebtn{color:var(--fg)}
+html[data-tm-ui="night"] .box{background:radial-gradient(120% 120% at 70% 78%,rgba(40,34,62,.9),rgba(12,10,20,.95));
+ box-shadow:inset 10px 12px 18px rgba(0,0,0,.8),inset 3px 4px 5px rgba(0,0,0,.6),inset -8px -8px 14px rgba(138,108,255,.16),inset -1px -1px 2px rgba(190,170,255,.25),
+  0 0 0 1px rgba(255,255,255,.06),1px 2px 1px rgba(255,255,255,.08)}
+html[data-tm-ui="night"] :is(.btn.ghost,.sw .reroll,.ico-wh){background:var(--card);color:var(--fg)}
+html[data-tm-ui="night"] .btn.ghost{box-shadow:inset 0 0 0 1.5px var(--line)}
+html[data-tm-ui="night"] :is(input,textarea,select){background:var(--card);color:var(--fg)}
+html[data-tm-ui="night"] .status .dots i{background:var(--fg)}
+html[data-tm-ui]{--sq:linear-gradient(90deg,#ffd6ea,#f7f5fa 50%,#d3f2f0)}
+html[data-tm-ui="night"]{--sq:linear-gradient(90deg,#3a1630,#141419 50%,#0f3332)}
+html[data-tm-ui="night"] .ag .sq:before,html[data-tm-ui="night"] .ag .sq:after{border-color:rgba(255,255,255,.16)}
 /* ===== end look ui ===== */
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -688,6 +807,8 @@ function fallbackSVG(o){return 'data:image/svg+xml,'+encodeURIComponent(`<svg xm
    and big gets one of each. More blobs on screen than renderers: the rest take turns and hold their last picture in between.
    The framing is the lab's own, seen a little closer (LIVE_Z), since a 50px tile has no room for the lab's margins. */
 const LIVE={reg:new Map(),pool:[],snap:new Map(),raf:0,frame:0,turn:0,dead:false,img:new Map()};
+/* the phone app draws every live blob in the lab's 3D look, whatever look the lab page is set to (Hesse 2026-12-12: the flat
+   gradient blobs in the app read as the old version) */
 const LIVE_Z={lab:1.5,gradient:1.45},LIVE_MAX={S:6,B:2},LIVE_BIG=340;
 function liveMake(cls){try{const c=document.createElement('canvas'),p={L:null,cls,k:null,W:0,H:0,at:0,since:0,frame:-1,base:null};
     p.L=new window.MatterRenderer(c,{onError:e=>{console.warn('live renderer lost',e);const i=LIVE.pool.indexOf(p);if(i>=0)LIVE.pool.splice(i,1)}});
@@ -697,7 +818,6 @@ function liveMake(cls){try{const c=document.createElement('canvas'),p={L:null,cl
    renderer draws the blob straight onto the colour of whatever it sits on: the nearest background colour behind the canvas.
    Nothing is cut out afterwards. Other looks and dark surfaces keep the renderer's own ground. */
 function liveGround(c,ts){if(c._gt&&ts-c._gt<1200)return c._g;c._gt=ts||1;c._g=null;
-  if((window.TMLook?TMLook.get().look:'lab')!=='lab')return null;
   for(let el=c.parentElement;el;el=el.parentElement){const m=/rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[,/ ]+([\d.]+))?/.exec(getComputedStyle(el).backgroundColor||'');
     if(m&&(m[4]===undefined||+m[4]>.5)){c._g='#'+[m[1],m[2],m[3]].map(v=>Math.round(+v).toString(16).padStart(2,'0')).join('');break}}
   return c._g}
@@ -710,13 +830,15 @@ function liveOnly(p,sw,sh){const L=p.L;if(typeof L.renderCover!=='function')retu
   ox.globalCompositeOperation='copy';ox.drawImage(L.canvas,sx,sy,sw,sh,0,0,w,h);
   if(!L.renderCover())return null;
   mx.globalCompositeOperation='copy';mx.drawImage(L.canvas,sx,sy,sw,sh,0,0,w,h);const im=mx.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4)d[i+3]=d[i];
-  mx.putImageData(im,0,0);ox.globalCompositeOperation='destination-in';ox.drawImage(m,0,0);return o}
+  mx.putImageData(im,0,0);ox.globalCompositeOperation='destination-in';
+  /* the coverage comes without anti-aliasing: a soft edge of about one pixel keeps the outline from stepping */
+  ox.filter='blur('+Math.max(.5,w/320).toFixed(2)+'px)';ox.drawImage(m,0,0);ox.filter='none';return o}
 function liveSet(p,k,id){const e=LIVE.reg.get(id);if(!e)return false;const P=e.P||(e.P=window.TMBlob.of(e.o,e.kit,true));
-  p.L.setAxes(P.axes);p.L.setAppearance({...p.base,gradDots:null,lookJ:null,inner:null,burden:null,...P.appearance,coreRich:P.appearance.coreRich??null});p.L.setRotation(P.yaw,P.pitch,P.roll);
+  p.L.setAxes(P.axes);p.L.setAppearance({...p.base,gradDots:null,lookJ:null,inner:null,burden:null,...P.appearance,coreRich:P.appearance.coreRich??null,look:'lab'});p.L.setRotation(P.yaw,P.pitch,P.roll);
   p.k=k;p.g=undefined;p.own=P.appearance.background||'dark';p.ph=(parseInt(id.slice(1,5),36)||0)%997/97;return true}
 function liveTick(ts){LIVE.raf=requestAnimationFrame(liveTick);if(document.hidden)return;
   const cs=document.querySelectorAll('canvas.tml');if(!cs.length)return;LIVE.frame++;
-  const dpr=Math.min(window.devicePixelRatio||1,3),vis=[],want=new Set(),z=LIVE_Z[window.TMLook?TMLook.get().look:'lab']||1.3;
+  const dpr=Math.min(window.devicePixelRatio||1,3),vis=[],want=new Set(),z0=LIVE_Z.lab;
   for(const c of cs){const r=c.getBoundingClientRect();if(r.width<2||r.height<2)continue;const w=Math.round(r.width*dpr),h=Math.round(r.height*dpr),id=c.dataset.tml;
     if(c.width!==w||c.height!==h){c.width=w;c.height=h;c._tml=0}
     if(!c._tml){const s=LIVE.snap.get(id);if(s&&s!==c&&s.width>4){c.getContext('2d').drawImage(s,0,0,w,h);c._tml=1}}
@@ -730,7 +852,9 @@ function liveTick(ts){LIVE.raf=requestAnimationFrame(liveTick);if(document.hidde
       else{p=mine.filter(q=>!want.has(q.k)).sort((a,b)=>a.at-b.at)[0];
         if(!p){if(c._tml&&ts-LIVE.turn<700)continue;p=mine.sort((a,b)=>a.since-b.since)[0];LIVE.turn=ts}}
       if(!liveSet(p,k,id))continue;p.since=ts;costly=1}
-    const cw=c.width,ch=c.height,cap=cls==='B'?760:256,f=Math.min(1,cap/(Math.max(cw,ch)*z)),W=Math.max(8,Math.round(cw*z*f)),H=Math.max(8,Math.round(ch*z*f));
+    /* a canvas may ask for a wider view (data-z): a shape of several pieces then shows whole on a canvas larger than its slot */
+    const z=+c.dataset.z||z0;
+    const cw=c.width,ch=c.height,cap=cls==='B'?760:440,f=Math.min(1,cap/(Math.max(cw,ch)*z)),W=Math.max(8,Math.round(cw*z*f)),H=Math.max(8,Math.round(ch*z*f));
     {const g=liveGround(c,ts)||p.own;if(p.g!==g){p.L.setAppearance({background:g});p.g=g;p.frame=-1}}
     const sw=p.W/z,sh=p.H/z,x2=c.getContext('2d');
     if(p.frame!==LIVE.frame){if(p.W!==W||p.H!==H){p.L.setSize(W,H,1);p.W=W;p.H=H}p.L.setTime(ts/1000+p.ph);p.L.render();p.out=p.g===p.own?null:liveOnly(p,sw,sh);p.frame=LIVE.frame;p.at=ts}
@@ -745,7 +869,7 @@ function live(o,kit,size,opt){opt=opt||{};kit=kit||'gloss';const e2=s=>String(s=
   if(typeof window.MatterRenderer!=='function'||!window.TMBlob)return `<img class="${e2(opt.cls||'')}" draggable="false" alt="${e2(opt.alt)}" style="${wh}object-fit:contain;${opt.style||''}" src="${shapeURL(o,kit,256)}">`;
   const id=labSig(keyOf(o,kit)),had=LIVE.reg.get(id);LIVE.reg.delete(id);LIVE.reg.set(id,had||{o,kit,P:null});if(LIVE.reg.size>400)LIVE.reg.delete(LIVE.reg.keys().next().value);
   if(!LIVE.raf)LIVE.raf=requestAnimationFrame(liveTick);
-  return `<canvas class="tml${opt.cls?' '+e2(opt.cls):''}" data-tml="${id}" role="img" aria-label="${e2(opt.alt)}" width="4" height="4" style="${wh}${opt.style||''}"></canvas>`}
+  return `<canvas class="tml${opt.cls?' '+e2(opt.cls):''}" data-tml="${id}"${opt.z?` data-z="${+opt.z}"`:''} role="img" aria-label="${e2(opt.alt)}" width="4" height="4" style="${wh}${opt.style||''}"></canvas>`}
 
 return {SHAPES,SH,FAMS,PAL,MIND,KITS,CORES,SURFS,SURF_P,SEE,VIEW0,url:(o,kit,size)=>shapeURL(o,kit||'gloss',size),live,lab:(o,kit)=>window.TMBlob.of(o,kit),ok:()=>!!labRenderer()||(initKit(),!!renderer)};
 })();
@@ -893,18 +1017,28 @@ const iwOf=a=>{const w=S.innerW?.[a],g=subsOf(a)||[];return w&&g.length&&g.every
 /* every other task is drawn as the new blob (matter-core TMBlob, same rules as the lab and the device): the axis gives the shell,
    the hue its colour, the burden the kind of inside, the minutes its size (sizeOf below); the look follows the site-wide setting */
 const SKSHAPE={ball:'peanut',cone:'cone',box:'box',sparkle:'sparkle'};
-const blobIcon=t=>{const A=axOf(t.axis),h=hueOf(t);return {shape:SKSHAPE[A.shape]||'blob',pa:.5,pb:.5,hex:hsl(h),hex2:hsl((h+40)%360),surf:'glass',burden:t.burden??.5,mins:t.min,mind:t.mind,inner:1}};
+const blobIcon=t=>{const B=window.TMBlob,h=hueOf(t),w=t.burden??.5,mn=t.min||25,time=mn<=10?.1:mn<=25?.3:mn<=45?.5:mn<=90?.7:.9,
+ prim=B.basePrim(t.axis)||'blob',mood={weight:w,pull:.5,tension:w*.6,urgency:.3,cohesion:.6,time},d=B.deformOf(mood,prim),hex=B.hslHex(h,62,66),hex2=B.hslHex(h-20,78,60),
+ mat=w<.2?'frost':w<.4?'pearl':w<.6?'ceramic':w<.8?'flock':'cobalt';
+ /* the same record the example person's tasks carry (matter-core PERSONA): the type's unit, put together by the shape rule, material = burden, no inside */
+ return {axis:t.axis,mins:t.min,hex,hex2,lab:{mood,axes:{angularity:.18,regularity:.9,entanglement:0,porosity:0,texture:.05},
+  geo:{prim,stretch:d.stretch,taper:d.taper,facet:d.facet,bulge:d.bulge,lean:d.lean,dent:0,bump:d.bump,pa:.5,pb:.5,count:d.count,arrange:d.arrange,fuse:d.fuse},
+  appearance:{material:mat,pattern:'gradient',palette:'own',color:hex,color2:hex2,background:'dark',core:'none',shadow:true,blur:0},axis:{kind:t.axis,base:prim,picked:true,kept:true,...d}}}};
 /* a shape the person made in the lab for this type of task (planner-kit.js): drawn live from the values the lab saved,
    on this page's own ground. Its saved picture is never pasted in (it carries the lab's dark ground as a square tile). */
 const kitIcon=r=>r&&r.final&&r.final.geo&&window.TMBlob?{lab:{mood:{...(r.final.mood||{})},axes:{...(r.final.axes||{})},geo:{...r.final.geo},appearance:{...(r.final.appearance||{})}}}:null;
 /* what is drawn for a task, as one record: the task's own icon, else the lab shape made for its type, else the new blob.
    tok() draws exactly this, and the round device is sent exactly this (see nowRec), so both screens show one shape. */
 const drawRec=t=>t.icon?{...t.icon,hex:t.icon.hex||(t.icon.lab?null:SK.PAL[SYNC.pal]?.[t.icon.col]||SK.PAL.vivid[0])}:kitIcon(window.TMKit?.rec?.(t))||(window.TMBlob?blobIcon(t):null);
+/* a token on a canvas wider than its slot (k times), seen from further back by as much: the blob keeps its size, and a shape of several
+   pieces (a stack, a chain, a row) is not cut at the canvas edge */
+const tokW=(t,size,k=1.5)=>{const d=drawRec(t),S2=Math.round(size*k),m=((S2-size)/2).toFixed(1);
+ return (d&&SK.live(d,SYNC.kit,S2,{alt:t.name,z:(1.5/k).toFixed(3),style:`margin:-${m}px;pointer-events:none`}))||tok(t,size)};
 const tok=(t,size)=>{const d=drawRec(t);return (d&&SK.live(d,SYNC.kit,size,{alt:t.name}))||`<img draggable="false" alt="${t.name}" style="width:${size}px;height:${size}px" src="${tokenURL(axOf(t.axis).shape,hsl(hueOf(t)),t.burden)}">`};
 document.addEventListener('tm-look',()=>{try{render()}catch(e){}});
 /* an axis on the disc: in App mode with own tasks, the shape most of its tasks have (in the axis hue); else the lab chunk or placeholder */
 function axIcon(a){const A=axOf(a);if(OWN()){const c={};TASKS.forEach(t=>{if(t.axis===a&&!shut(t))c[t.icon.shape]=(c[t.icon.shape]||0)+1});const s=Object.keys(c).sort((x,y)=>c[y]-c[x])[0];
-  if(s)return SK.url({shape:s,pa:.45,pb:.45,hex:hsl(A.h)},SYNC.kit)}return (i=>i&&SK.url(i,SYNC.kit))(kitIcon(window.TMKit?.rec?.({axis:a,name:''})))||(window.TMBlob&&SK.url({shape:SKSHAPE[A.shape]||'blob',pa:.45,pb:.45,hex:hsl(A.h),hex2:hsl((A.h+40)%360),surf:'glass',burden:.4,inner:1},SYNC.kit))||tokenURL(A.shape,hsl(A.h),.4)}
+  if(s)return SK.url({shape:s,pa:.45,pb:.45,hex:hsl(A.h)},SYNC.kit)}return (i=>i&&SK.url(i,SYNC.kit))(kitIcon(window.TMKit?.rec?.({axis:a,name:''})))||(window.TMBlob&&SK.url(TMBlob.axisBlob(a,TMBlob.hslHex(A.h,62,66)),SYNC.kit))||tokenURL(A.shape,hsl(A.h),.4)}
 const sizeOf=m=>(34+30*(1-Math.exp(-m/40)))*1.35;
 
 /* ---------- balance → pile mix ---------- */
@@ -989,7 +1123,11 @@ const IC={sun:'<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentC
 const topbar=(left,right)=>`<div class="tb">${left||'<span></span>'}${right||''}</div>`;
 const chip=t=>D()?`<span class="chip">${t}</span>`:'';   // explanatory words live in the demo only; the app shows numbers and shapes
 const ckDone=()=>S.skipped||(S.order&&S.ans.length>=6);
-function setGrid(g){S.grid=g;const[x,y]=g,p=phase();S.set=setFor(S.day,p);let o=shuffled(6,slotOf(S.day,p)*97+11);
+let GRIDT=0;
+/* the chosen mood field: it splits once when tapped, then keeps breathing; every later render picks the motion up where it is
+   (negative delays from the tap time) instead of starting it again */
+const gridClock=()=>{const e=GRIDT?(performance.now()-GRIDT)/1000:99;return `--sd:${(-e).toFixed(2)}s;--bd:${(.9-e).toFixed(2)}s`};
+function setGrid(g){S.grid=g;GRIDT=performance.now();const[x,y]=g,p=phase();S.set=setFor(S.day,p);let o=shuffled(6,slotOf(S.day,p)*97+11);
  const D_=KEYS.indexOf('d'),B_=KEYS.indexOf('b');
  if(x<.4)o=[D_,...o.filter(i=>i!==D_)];           // unpleasant: ask about the knot first, gently
  else if(y<.35)o=[B_,...o.filter(i=>i!==B_)];     // very activated: check the engine first
@@ -1076,7 +1214,7 @@ function readCard(r,n){return `<div class="aic rd"><h4>글에서 읽은 것 <sma
 
 function moodBubble(g){return `<span style="display:inline-flex;align-items:center;gap:6px"><svg width="18" height="18" viewBox="0 0 18 18"><rect x=".75" y=".75" width="16.5" height="16.5" rx="4" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="${2+g[0]*14}" cy="${2+g[1]*14}" r="2.6" fill="#fff"/></svg>${moodText(g)}</span>`}
 function vChat(){const p=phase(),bank=S.set,ev=S.eve;let h=topbar(`<span class="ic flat">${ev?IC.moon:IC.sun}</span>`,chip(`${S.day}일차 · ${ev?'저녁':'아침'}`))+`<div class="chat" id="chat">
- <div class="bb">${ev?'하루 수고했어요.':'좋은 아침이에요.'} 먼저, 지금 기분 자리를 한 번 눌러 줄래요?</div>${S.grid?'':`<div class="gcard"><div class="ag"><div class="sq" id="ag" data-h="grid"></div><span class="lb t">활성</span><span class="lb b">차분</span><span class="lb l">−</span><span class="lb r">+</span></div>${D()?'<div class="sub" style="margin-top:8px;font-size:12px">왼쪽은 불쾌, 오른쪽은 쾌. 한 번만 눌러요.</div>':''}</div>`}`;
+ <div class="bb">${ev?'하루 수고했어요.':'좋은 아침이에요.'} 먼저, 지금 기분 자리를 한 번 눌러 줄래요?</div>${`<div class="gcard${S.grid?' set':''}"><div class="ag"><div class="sq${S.grid?' set':''}" ${S.grid?`style="--gx:${(S.grid[0]*100).toFixed(1)}%;--gy:${(S.grid[1]*100).toFixed(1)}%;${gridClock()}"`:'id="ag" data-h="grid"'}><i class="fx"${S.grid?'':` style="animation-delay:-${(performance.now()/1000%14).toFixed(2)}s"`}></i>${S.grid?'<b class="pt"></b>':''}</div><span class="lb t">활성</span><span class="lb b">차분</span><span class="lb l">−</span><span class="lb r">+</span></div>${D()?'<div class="sub" style="margin-top:8px;font-size:12px">왼쪽은 불쾌, 오른쪽은 쾌. 한 번만 눌러요.</div>':''}</div>`}`;
  if(S.grid){h+=S.gridNote?noteHTML(S.gridNote):`<div class="ub">${moodBubble(S.grid)}</div>`;
   const n=S.ans.length,notesAt=i=>S.notes.filter(x=>x.after===i).map(x=>noteHTML(x)+`<div class="bb">${esc(x.res.reply||'기록해 둘게요.')}${x.after<6&&!S.skipped?' 이 질문은 아래에서 골라도 돼요.':''}</div>`).join('');
   for(let i=0;i<=Math.min(n,5);i++){if(S.skipped&&i>=n)break;const it=bank[S.order[i]],lead=i?(S.typed[i-1]?.res.reply||reaction(bank[S.order[i-1]],S.ans[i-1],i)):(S.gridNote?.res.reply||opener());
@@ -1104,36 +1242,65 @@ function bankCard(){const p=phase(),cur=S.set,ids=S.order.map(i=>cur[i].id),
  <div class="ids"><span>겹침</span><b>${same}개</b></div>
  <details><summary>내일 ${p==='pm'?'저녁':'아침'}엔 이렇게 물어요</summary><ol>${nxo.map(i=>nx[i]).map(x=>`<li><code>${x.id}</code> ${x.anchor?'★ ':''}${esc(x.q)}</li>`).join('')}</ol></details></div>`}
 function vToday(){if(S.box&&!TASKS.some(t=>t.id===S.box)){clearInterval(tick);S.box=null;S.moment=0}const cur=TASKS.find(t=>t.id===S.box);let pop='';
- if(!cur)pop=D()?`<div class="pop idle">아래 더미에서 하나를<br>상자로 끌어다 놓으면<br>바로 시작이에요.</div>`:'';
- else if(S.moment===1)pop=`<div class="pop"><div class="run"><b class="clk">${fmt(left())}</b>${D()?'남음 · 벌써 시작했어요':''}</div>${S.stage>=2?slider(cur):''}${D()?'<div class="q">동기는 어느 정도?</div>':''}<div class="scale5" data-h="motiv">${[1,2,3,4,5].map(i=>`<button data-a="motiv" data-v="${i}" class="${S.motiv===i?'on':''}">${i}</button>`).join('')}</div></div>`;
- else if(S.moment===2)pop=`<div class="pop"><div class="timer clk">${fmt(left())}</div>${D()?`<div class="meta2">${S.mins??cur.min}분 중 · ${esc(cur.name)}<br>동기 ${S.motiv||'-'} / 5 · 끝나면 상자를 눌러요</div>`:''}</div>`;
+ if(!cur)pop=D()?`<div class="pop idle">아래 더미에서 하나를<br>상자로 끌어다 놓으면<br>바로 시작이에요.</div>`:(MODE==='app'&&boxHint()?`<div class="pop idle">시작할 일을 드래그해서 넣으세요</div>`:'');
+ else if(S.moment===1)pop=MODE==='app'?`<div class="pop"><div class="gname">${esc(cur.name)}</div><div class="q lq">지금 이 일, 얼마나 하고 싶어요?</div>${S.stage>=2?slider(cur):''}<div class="scale5 lik" data-h="motiv">${[1,2,3,4,5].map(i=>`<button data-a="motiv" data-v="${i}" class="${S.motiv===i?'on':''}">${i}</button>`).join('')}</div><div class="lanch"><span>전혀</span><span>아주</span></div></div>`
+  :`<div class="pop"><div class="run"><b class="clk">${fmt(left())}</b>${D()?'· 동기를 고르면 시작해요':''}</div>${S.stage>=2?slider(cur):''}${D()?'<div class="q">동기는 어느 정도?</div>':''}<div class="scale5" data-h="motiv">${[1,2,3,4,5].map(i=>`<button data-a="motiv" data-v="${i}" class="${S.motiv===i?'on':''}">${i}</button>`).join('')}</div></div>`;
+ else if(S.moment===2)pop=`<div class="pop">${MODE==='app'?`<div class="gname">${esc(cur.name)}</div><div class="gtime"><i id="gtf" style="width:${leftPct()}%"></i><div class="timer clk">${fmt(left())}</div></div>`:`<div class="timer clk">${fmt(left())}</div>`}${D()?`<div class="meta2">${S.mins??cur.min}분 중 · ${esc(cur.name)}<br>동기 ${S.motiv||'-'} / 5 · 끝나면 상자를 눌러요</div>`:''}</div>`;
  else pop=`<div class="pop"><div class="verdict" data-h="verdict"><button data-a="verdict" data-v="Done">Done</button><button data-a="verdict" data-v="Doing">Doing</button><button data-a="verdict" data-v="Discarded">Discarded</button></div></div>`;
- return `${topbar(`<span class="ic flat">${IC.sun}</span>`,MODE==='app'?(S.box?'':`<button class="ic" data-a="eve" aria-label="하루 마무리">${IC.moon}</button>`):chip(`${S.day}일차 · 단계 ${S.stage}`))}
- <div class="top">${S.discOpen?'':`<button class="box ${cur?'full':''}" data-a="clock" data-h="box" aria-label="상자">${cur?tok(cur,84):''}</button>${pop}`}</div>
+ return `${topbar(MODE==='app'?`<a class="ic" href="/start" aria-label="앱 홈">${HOME_IC}</a>`:`<span class="ic flat">${IC.sun}</span>`,MODE==='app'?(S.box?'':`<button class="ic" data-a="eve" aria-label="하루 마무리">${IC.moon}</button>`):chip(`${S.day}일차 · 단계 ${S.stage}`))}
+ <div class="top">${S.discOpen?'':`<button class="box ${cur?'full':''}" data-a="clock" data-h="box" aria-label="상자">${cur?tokW(cur,84,1.25):''}</button>${pop}`}</div>
  <div class="mid">${S.discOpen?disc():''}</div>
  ${S.stage>=3?`<button class="discbtn ${S.stage>=4?'dark':''}" data-a="disc" data-h="discbtn" aria-label="균형 원판"><span></span></button>`:''}
  ${pileHTML()}${S.toast?`<div class="toast">${S.toast[0]}<small>${S.toast[1]}</small></div>`:''}`}
-function slider(cur){const MIN=5,MAX=120,pc=x=>(x-MIN)/(MAX-MIN)*100,free=S.stage>=4,lo=free?MIN:Math.round(cur.min*.7/5)*5,hi=free?MAX:Math.round(cur.min*1.3/5)*5,v=S.mins??cur.min;
+/* the hint under the empty box: the first three times only, and never again once a task has gone in */
+let BOXH=-1;function boxHint(){try{if(BOXH<0){BOXH=+localStorage.getItem('tm-box-hint')||0;if(BOXH<3)localStorage.setItem('tm-box-hint',BOXH+1)}}catch(_){BOXH=9}return BOXH<3}
+const HOME_IC='<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+/* share of the planned time still left, for the shrinking glass bar */
+const leftPct=()=>{const t=TASKS.find(x=>x.id===S.box);if(!t)return 0;const tot=(S.mins??t.min)*60;return tot?Math.max(0,Math.min(100,left()/tot*100)).toFixed(2):0};
+setInterval(()=>{const g=document.getElementById('gtf');if(g)g.style.width=leftPct()+'%'},1000);
+function slider(cur){const MIN=5,MAX=120,pc=x=>Math.min(100,Math.max(0,(x-MIN)/(MAX-MIN)*100)),free=S.stage>=4,lo=free?MIN:Math.min(MAX-5,Math.max(MIN,Math.round(cur.min*.7/5)*5)),hi=free?MAX:Math.max(lo+5,Math.min(MAX,Math.round(cur.min*1.3/5)*5)),v=S.mins??cur.min;
  return `<div class="tm" data-h="time"><b class="tmv">${v}</b>${D()?`<small class="tml">${free?'자유':`AI 범위 ${lo}–${hi}분`}</small>`:''}<div class="trk" id="trk" data-lo="${lo}" data-hi="${hi}" role="slider" aria-label="작업 시간" aria-valuemin="${lo}" aria-valuemax="${hi}" aria-valuenow="${v}">${free?'':`<i class="rng" style="left:${pc(lo)}%;width:${pc(hi)-pc(lo)}%"></i>`}<span class="th" style="left:${pc(v)}%"></span></div></div>`}
-function pileHTML(){let x=0,y=0,row=0;const W=360;
+/* the pile: a real heap (Hesse 2026-12-10 "덩어리 3d 로 쌓이는 거 왜 이럼"). Each piece is a round body the size of its blob,
+   dropped one after another into a shallow bowl as wide as the screen; they roll and come to rest on each other (a short 2D
+   simulation, worked out once per set of pieces, so a render never moves them). Same buttons as before: tap or drag one into
+   the box. New pieces fall in. */
+const HEAP={key:'',pos:null};
+function heapOf(P,W,H){const key=W+'|'+P.map(t=>t.id+':'+t.min).join(',');if(HEAP.key===key)return HEAP.pos;
+ const hs=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return ((h>>>0)%1000)/1000},B=[];
+ const BW=Math.min(W,250),L0=(W-BW)/2,floor=(x,r)=>{const u=(x-W/2)/(BW/2);return H-r-u*u*46};
+ P.forEach((t,k)=>{const s=sizeOf(t.min),r=s*.34;B.push({s,r,x:W/2+(hs(t.id)-.5)*BW*.4,y:-r-k*8,px:0,py:0,on:false});const b=B[B.length-1];b.px=b.x;b.py=b.y;
+  for(let f=0;f<140;f++){for(const c of B){const vx=(c.x-c.px)*.96,vy=(c.y-c.py)*.96+.45;c.px=c.x;c.py=c.y;c.x+=vx;c.y+=vy}
+   for(let it=0;it<3;it++){for(let a=0;a<B.length;a++)for(let q=a+1;q<B.length;q++){const A=B[a],Q=B[q],dx=Q.x-A.x,dy=Q.y-A.y,d=Math.hypot(dx,dy)||1,m=A.r+Q.r;if(d<m){const o=(m-d)/2,ux=dx/d,uy=dy/d;A.x-=ux*o;A.y-=uy*o;Q.x+=ux*o;Q.y+=uy*o}}
+    for(const c of B){const fy=floor(c.x,c.r);if(c.y>fy){c.y=fy;c.px=c.x-(c.x-c.px)*.6}if(c.x<L0+c.r)c.x=L0+c.r;if(c.x>L0+BW-c.r)c.x=L0+BW-c.r}}}});
+ HEAP.key=key;HEAP.pos=B.map(b=>({x:b.x,y:b.y,s:b.s}));HEAP.fresh=true;return HEAP.pos}
+function pileHTML(){const W=Math.min(390,innerWidth||390)-20,H=150;
  const P=pile(),lg=OWN()&&P.length?`<div class="plegend">${S.axes.filter(a=>P.some(t=>t.axis===a)).map(a=>`<span><i style="background:${hsl(axOf(a).h)}"></i>${esc(axName(a))} ${P.filter(t=>t.axis===a).length}</span>`).join('')}</div>`:'';
- return `${lg}<div class="pile">${P.map((t,i)=>{const s=sizeOf(t.min);if(x+s>W){row++;x=18+row*10;y+=s*.58}const own=!!t.icon,an=own?' · '+axName(t.axis):'',h=`<button data-a="box" data-v="${t.id}" data-h="pile-${t.axis}" aria-label="${esc(t.name+an)}" title="${esc(t.name+an)}" style="left:${x}px;bottom:${y}px;z-index:${10-row}">${tok(t,s)}</button>`;x+=s*.82;return h}).join('')}</div>`}
+ const pos=heapOf(P,W,H),drop=HEAP.fresh;HEAP.fresh=false;
+ return `${lg}<div class="pile">${P.map((t,i)=>{const q=pos[i],s=q.s;const own=!!t.icon,an=own?' · '+axName(t.axis):'';
+  return `<button class="${drop?'fall':''}" data-a="box" data-v="${t.id}" data-h="pile-${t.axis}" aria-label="${esc(t.name+an)}" title="${esc(t.name+an)}" style="left:${(q.x-s/2).toFixed(1)}px;bottom:${(H-q.y-s/2).toFixed(1)}px;z-index:${10+Math.round(q.y/4)};--d:${i*90}ms;width:${s}px;height:${s}px">${tokW(t,s)}</button>`}).join('')}</div>`}
 const C=150,RAD=112;
 const baseAng=(i,n)=>-Math.PI/2+i/n*Math.PI*2,ptAt=a=>[C+Math.cos(a)*RAD,C+Math.sin(a)*RAD];
 function axPos(i,n){return ptAt(baseAng(i,n))}
 function oPos(a,i,n){return ptAt(S.ang?.[a]??baseAng(i,n))}   // outer axis, possibly moved by the user (stage 4+)
 function iPos(id,i,n=3){return ptAt(S.iang?.[id]??baseAng(i,n))}  // project inside an axis (stage 5)
 function aiPoint(){const ax=S.axes;let x=0,y=0;ax.forEach((a,i)=>{const[p,q]=oPos(a,i,ax.length),w=aiW()[a]??1/ax.length;x+=w*(p-C);y+=w*(q-C)});return[C+x*.9,C+y*.9]}
-const knob=(d,from)=>`<line x1="${from[0]}" y1="${from[1]}" x2="${d[0]}" y2="${d[1]}" stroke="#1B1E25" stroke-width="2"/><circle cx="${from[0]}" cy="${from[1]}" r="4" fill="#fff" stroke="#1B1E25"/><circle cx="${d[0]}" cy="${d[1]}" r="11" fill="#fff" stroke="#1B1E25" stroke-width="2"/><circle cx="${d[0]}" cy="${d[1]}" r="6" fill="#1B1E25"/>`;
+const knob=(d,from)=>`<line x1="${from[0]}" y1="${from[1]}" x2="${d[0]}" y2="${d[1]}" stroke="#8a6cff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/><circle cx="${from[0]}" cy="${from[1]}" r="4" fill="#fff" stroke="#8a6cff" stroke-opacity=".6"/><circle cx="${d[0]}" cy="${d[1]}" r="11" fill="#fff" stroke="#8a6cff" stroke-width="2"/><circle cx="${d[0]}" cy="${d[1]}" r="6" fill="#8a6cff"/>`;
 function disc(){
  if(S.inner){const A=axOf(S.inner),subs=subsOf(S.inner)||[],iw=iwOf(S.inner),d=S.innerDot?.[S.inner]||[C,C];
   return `<div class="disc" data-h="inner"><button class="crumb" data-a="crumb">‹${D()||S.stage>=4?' '+esc(axName(S.inner)):''}</button><svg width="300" height="300" id="dsvg" data-kind="inner" data-axis="${S.inner}"><circle cx="${C}" cy="${C}" r="${RAD}" fill="hsl(${A.h} 70% 96%)" stroke="hsl(${A.h} 60% 55%)" stroke-width="2"/>
   ${subs.map((p,i)=>{const[x,y]=iPos(p.id,i,subs.length);return `<image href="${p.shape&&OWN()?SK.url({shape:p.shape,pa:.45,pb:.45,hex:hsl(p.h)},SYNC.kit):tokenURL(A.shape,hsl(p.h),.4)}" x="${x-16}" y="${y-16}" width="32" height="32" data-pj="${p.id}" style="cursor:${S.stage>=5?'grab':'default'}"/><text x="${x}" y="${y+(y<C?-22:32)}" text-anchor="middle" font-size="12" font-weight="600" fill="#1B1E25" pointer-events="none">${D()||S.stage>=4?esc(p.ko)+' ':''}${Math.round(iw[p.id]*100)}%</text>`}).join('')}${knob(d,[C,C])}</svg></div>`}
  const ax=S.axes,n=ax.length,ap=aiPoint(),d=S.dot||ap,w=weights();
- return `<div class="disc" data-h="disc"><svg width="300" height="300" id="dsvg" data-kind="outer"><circle cx="${C}" cy="${C}" r="${RAD}" fill="#F4F5F8" stroke="${S.stage===3?'#5B4FA8':'#C9CDD8'}" stroke-width="2"/>
- ${S.stage===3?`<circle cx="${ap[0]}" cy="${ap[1]}" r="46" fill="#ECE9F8" stroke="#B5ACE6" stroke-dasharray="4 4"/>`:''}
- ${ax.map((a,i)=>{const[p,q]=oPos(a,i,n),A=axOf(a);return `${OWN()?`<circle cx="${p}" cy="${q}" r="20" fill="hsl(${A.h} 70% 94%)" stroke="${hsl(A.h)}" stroke-width="2" pointer-events="none"/>`:''}<image href="${axIcon(a)}" x="${p-17}" y="${q-17}" width="34" height="34" data-ax="${a}" style="cursor:${S.stage>=4?'grab':'pointer'}"/><text x="${p}" y="${q+(q<C?-24:32)}" text-anchor="middle" font-size="12" font-weight="600" fill="#1B1E25" pointer-events="none">${D()||S.stage>=4?esc(axName(a))+' ':''}${Math.round((w[a]||0)*100)}%</text>`}).join('')}${knob(d,ap)}</svg>
- ${S.stage>=4?`<div class="axbtns">${D()&&S.stage===4&&!ax.includes('classes')?`<button class="addaxis" data-a="addaxis" data-h="addaxis" aria-label="축 추가">+ 축 추가</button>`:''}<button class="addaxis alt" data-a="axedit" data-h="axedit" aria-label="축 편집">${D()?'축 편집':'✎'}</button></div>`:''}
+ return `<div class="disc" data-h="disc"><svg width="300" height="300" id="dsvg" data-kind="outer"><defs><clipPath id="dclip"><circle cx="${C}" cy="${C}" r="${RAD}"/></clipPath>
+ ${ax.map((a,i)=>`<radialGradient id="axg${i}"><stop offset="0" stop-color="${hsl(axOf(a).h)}" stop-opacity=".5"/><stop offset="1" stop-color="${hsl(axOf(a).h)}" stop-opacity="0"/></radialGradient>`).join('')}
+ <radialGradient id="bnd"><stop offset="0" stop-color="#ffffff" stop-opacity=".8"/><stop offset=".72" stop-color="#ffffff" stop-opacity=".4"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+ <linearGradient id="bge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7bca"/><stop offset=".6" stop-color="#8a6cff"/><stop offset="1" stop-color="#49cfd0"/></linearGradient>
+ <filter id="glw" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5"/></filter></defs>
+ <circle cx="${C}" cy="${C}" r="${RAD}" class="dbase" fill="#F4F5F8"/>
+ <g clip-path="url(#dclip)" pointer-events="none">${ax.map((a,i)=>{const[p,q]=oPos(a,i,n);return `<circle cx="${p}" cy="${q}" r="${RAD*1.25}" fill="url(#axg${i})"/>`}).join('')}
+ ${S.stage===3?`<circle cx="${ap[0]}" cy="${ap[1]}" r="60" fill="url(#bnd)"/><circle cx="${ap[0]}" cy="${ap[1]}" r="46" class="bedge${EDGE?' on':''}" fill="none" stroke="url(#bge)" stroke-width="5" filter="url(#glw)"/>`:''}</g>
+ <circle cx="${C}" cy="${C}" r="${RAD}" class="drim" fill="none" stroke="#C9CDD8" stroke-width="1.5" pointer-events="none"/>
+ ${ax.map((a,i)=>{const[p,q]=oPos(a,i,n),A=axOf(a);return `${OWN()?`<circle cx="${p}" cy="${q}" r="20" fill="hsl(${A.h} 70% 94%)" stroke="${hsl(A.h)}" stroke-width="2" pointer-events="none"/>`:''}<image href="${axIcon(a)}" x="${p-17}" y="${q-17}" width="34" height="34" data-ax="${a}" style="cursor:${S.stage>=4?'grab':'pointer'}"/><text x="${p}" y="${q+(q<C?-24:32)}" text-anchor="middle" font-size="12" font-weight="600" fill="#1B1E25" pointer-events="none">${D()||S.stage>=4?esc(axName(a)):''}</text>`}).join('')}${knob(d,ap)}</svg>
+ ${S.stage>=4?`<div class="axbtns">${D()&&S.stage===4&&!ax.includes('classes')?`<button class="addaxis" data-a="addaxis" data-h="addaxis" aria-label="축 추가">+</button>`:''}<button class="addaxis alt" data-a="axedit" data-h="axedit" aria-label="축 편집">✎</button></div>`:''}
  ${S.stage>=4&&D()?`<p class="sub" style="text-align:center;margin:6px 0 0">축을 끌면 축 사이 거리가 바뀌어요${S.stage>=5?'. 두 번 누르면 안쪽 원판':''}</p>`:''}</div>`}
 function vEvening(){const done=Object.entries(S.verdicts),d=D(),am=d?'아침':IC.sun,pm=d?'저녁':IC.moon;
  return `${topbar(`<span class="ic flat">${IC.moon}</span>`,chip(`${S.day}일차 · 오늘, 나란히 보기`))}<div class="eve">
@@ -1208,7 +1375,8 @@ function restart(silent){clearInterval(tick);S=fresh();cur=0;if(!silent)render()
 /* ---------- actions ---------- */
 let tick=0;
 // Snap = start: the clock runs the moment the task lands in the box; motivation is asked beside the running clock.
-function snap(id){S.box=id;S.moment=1;S.motiv=0;S.mins=null;startClock()}
+function snap(id){BOXH=9;try{localStorage.setItem('tm-box-hint',9)}catch(_){}S.box=id;S.moment=1;S.motiv=0;S.mins=null;S.el=0;S.t0=0;clearInterval(tick)}
+/* the clock starts once the motivation is picked (Hesse 2026-12-12): the guess is made before the work, then time runs */
 function left(){const t=TASKS.find(x=>x.id===S.box);return t?Math.max(0,(S.mins??t.min)*60-(S.el||0)):0}
 /* the clock keeps to the wall time since the start (S.t0), so it does not fall behind while this page sleeps; the round device counts from the same moment */
 function startClock(){S.el=0;S.t0=Date.now();runClock()}
@@ -1266,8 +1434,9 @@ function delAxis(a){if(TYPED()){TMTypes.remove(a);typesToAxes();return}
  if(S.inner===a)S.inner=false;rebal()}
 function renameAxis(a,v){if(TYPED()){v=String(v||'').trim();if(!v&&TMTypes.BUILT[a])v=TMTypes.BUILT[a].ko;if(v)TMTypes.rename(a,v);typesToAxes();return}
  v=String(v||'').trim().slice(0,12);const m={...S.names};if(!v||v===axOf(a).ko)delete m[a];else m[a]=v;S.names=m}
+let EDGE=false;   // the dot is pressing on the limit the AI set (stage 3): the limit glows
 function dragTo(x,y){const ax=S.axes,n=ax.length;let px=x,py=y;const dx=px-C,dy=py-C,r=Math.hypot(dx,dy);if(r>RAD-6){px=C+dx/r*(RAD-6);py=C+dy/r*(RAD-6)}
- if(S.stage===3){const ap=aiPoint(),ex=px-ap[0],ey=py-ap[1],er=Math.hypot(ex,ey);if(er>46){px=ap[0]+ex/er*46;py=ap[1]+ey/er*46}}
+ EDGE=false;if(S.stage===3){const ap=aiPoint(),ex=px-ap[0],ey=py-ap[1],er=Math.hypot(ex,ey);if(er>46){px=ap[0]+ex/er*46;py=ap[1]+ey/er*46;EDGE=true}}
  S.dot=[px,py];const w={};ax.forEach((a,i)=>{const[p,q]=oPos(a,i,n);w[a]=Math.pow(Math.max(.02,1-Math.hypot(px-p,py-q)/(RAD*2)),3)});const s=Object.values(w).reduce((a,b)=>a+b,0);for(const k in w)w[k]/=s;S.bal=w;S.dragged=true}
 function openInner(a='project'){S.inner=a;S.innerW={...S.innerW,[a]:iwOf(a)};S.innerDot={...S.innerDot,[a]:S.innerDot?.[a]||[C,C]}}
 function innerTo(x,y){const a=S.inner||'project',subs=subsOf(a)||[],dx=x-C,dy=y-C,r=Math.hypot(dx,dy);if(r>RAD-6){x=C+dx/r*(RAD-6);y=C+dy/r*(RAD-6)}S.innerDot={...S.innerDot,[a]:[x,y]};const w={};subs.forEach((p,i)=>{const[u,v]=iPos(p.id,i,subs.length);w[p.id]=Math.pow(Math.max(.02,1-Math.hypot(x-u,y-v)/(RAD*2)),3)});const t=Object.values(w).reduce((m,n)=>m+n,0);for(const k in w)w[k]/=t;S.innerW={...S.innerW,[a]:w};S.innerDragged=true}
@@ -1285,7 +1454,7 @@ function bind(){const tf=document.getElementById('ti');if(tf)tf.addEventListener
   sv.addEventListener('pointerdown',e=>{const ds=e.target.dataset||{};if(ds.ax||ds.pj){axisDown(e,sv,at,ds.ax,ds.pj);return}down=true;try{sv.setPointerCapture(e.pointerId)}catch(_){}move(e)});
   sv.addEventListener('pointermove',e=>{if(down)move(e)});
   // re-render only after a dot drag: re-rendering on every pointerup replaced the axis icons between the two taps, so double-tap never fired
-  sv.addEventListener('pointerup',()=>{if(down){down=false;notePref();render()}})}}
+  sv.addEventListener('pointerup',()=>{if(down){down=false;EDGE=false;notePref();render()}})}}
 /* axis icons: drag to change spacing (stage 4+, projects at 5); double-tap the project axis to open its inner disc (stage 5) */
 let lastTap={k:null,t:0};
 function axisDown(e,sv,at,ax,pj){const key=ax||pj,now=performance.now();
@@ -1333,7 +1502,7 @@ document.getElementById('view').addEventListener('click',ev=>{if(suppressClick)r
  case'skipck':S.skipped=true;break;
  case'start':startDay();break;
  case'box':if(S.discOpen||S.box)return;snap(v);break;
- case'motiv':S.motiv=+v;S.moment=2;break;
+ case'motiv':S.motiv=+v;S.moment=2;startClock();break;
  case'clock':if(S.moment===1||S.moment===2)endClock();else return;break;
  case'verdict':verdict(v);break;
  case'days':if(S.stage>=5)toEvening();else passDays();break;
@@ -1388,16 +1557,25 @@ const NOWK='tm-now',ANSK='tm-now-ans',NAPI=PAPI.replace(/planner$/,'now');let no
 const rawId=t=>t.icon?.id||t.id;
 function nowRec(){if(MODE==='home')return null;const cur=S.box?TASKS.find(t=>t.id===S.box):null;
  return {v:2,day:dayKey(),mode:MODE,scr:S.screen,kit:SYNC.kit,
-  task:cur?{id:rawId(cur),name:cur.name,axis:cur.axis,min:cur.min,burden:cur.burden??null,draw:drawRec(cur),t0:S.t0||0,mins:S.mins??cur.min,state:S.moment>=3?'ask':'run'}:null}}
+  task:cur&&S.moment>=2?{id:rawId(cur),name:cur.name,axis:cur.axis,min:cur.min,burden:cur.burden??null,draw:drawRec(cur),t0:S.t0||0,mins:S.mins??cur.min,state:S.moment>=3?'ask':'run'}:null}}
 async function napi(method,body){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}if(!tk)return null;
  try{const r=await fetch(NAPI,{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}
-function pubNow(){const r=nowRec();if(!r)return;const sig=JSON.stringify(r);if(sig===nowSig)return;nowSig=sig;r.at=Date.now();
+/* A device elsewhere can also follow this app by a link code (the round player on the Raspberry Pi, /play?k=CODE), signed in or not,
+   the example person included: /planner?link=CODE (the QR on /device) keeps the code in this browser ("tm-link"), and the same
+   record and answer then also travel through /api/link. */
+const LKRX=/^[a-z0-9]{8,24}$/;{const q=new URLSearchParams(location.search).get('link');if(q&&LKRX.test(q))try{localStorage.setItem('tm-link',q)}catch(_){}}
+const lnkKey=()=>{try{const v=localStorage.getItem('tm-link');return v&&LKRX.test(v)?v:null}catch(_){return null}};
+async function lapi(method,body){const k=lnkKey();if(!k)return null;
+ try{const r=await fetch(method==='GET'?NAPI.replace(/now$/,'link')+'?k='+k:NAPI.replace(/now$/,'link'),{method,headers:{'content-type':'application/json'},body:body?JSON.stringify({k,...body}):undefined,cache:'no-store'});return r.ok?await r.json():null}catch(_){return null}}
+function pubNow(){const r=nowRec();if(!r)return;const sig=JSON.stringify(r)+'|'+(lnkKey()||'');if(sig===nowSig)return;nowSig=sig;r.at=Date.now();
  try{localStorage.setItem(NOWK,JSON.stringify(r))}catch(_){}
- clearTimeout(nowT);nowT=setTimeout(()=>{if(SYNC.on&&!PERSONA)napi('POST',{now:r})},250);
- /* while a task is in the box, ask the account every few seconds whether the device has answered */
- clearInterval(ansT);if(r.task&&SYNC.on&&!PERSONA)ansT=setInterval(async()=>{if(document.visibilityState!=='visible')return;const j=await napi('GET');if(j&&j.ans)takeAns(j.ans,true)},4000)}
+ clearTimeout(nowT);nowT=setTimeout(()=>{if(SYNC.on&&!PERSONA)napi('POST',{now:r});if(lnkKey())lapi('POST',{now:r})},250);
+ /* while a task is in the box, ask the account (and the link) every few seconds whether the device has answered */
+ clearInterval(ansT);if(r.task&&((SYNC.on&&!PERSONA)||lnkKey()))ansT=setInterval(async()=>{if(document.visibilityState!=='visible')return;
+  if(SYNC.on&&!PERSONA){const j=await napi('GET');if(j&&j.ans)takeAns(j.ans,true)}
+  if(lnkKey()){const j=await lapi('GET');if(j&&j.ans)takeAns(j.ans,'link')}},3000)}
 function takeAns(a,cloud){const cur=S.box?TASKS.find(t=>t.id===S.box):null;if(!a||typeof a!=='object'||!cur||a.id!==rawId(cur)||a.t0!==S.t0)return;const k=a.id+'|'+a.t0+'|'+a.at;if(k===ansSeen)return;ansSeen=k;
- try{localStorage.removeItem(ANSK)}catch(_){}if(cloud)napi('POST',{ans:null});
+ try{localStorage.removeItem(ANSK)}catch(_){}if(cloud===true)napi('POST',{ans:null});else if(cloud==='link')lapi('POST',{ans:null});
  if(a.v==='Done')verdict('Done');else if(a.v==='Stop')verdict('Doing');
  else if(a.v==='More'){S.mins=Math.max(S.mins??cur.min,Math.min(600,Math.round(+a.mins)||0));if(S.moment===3){S.moment=2;runClock()}}else return;
  render()}
