@@ -377,7 +377,9 @@ function liveOnly(p,sw,sh){const L=p.L;if(typeof L.renderCover!=='function')retu
   ox.globalCompositeOperation='copy';ox.drawImage(L.canvas,sx,sy,sw,sh,0,0,w,h);
   if(!L.renderCover())return null;
   mx.globalCompositeOperation='copy';mx.drawImage(L.canvas,sx,sy,sw,sh,0,0,w,h);const im=mx.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4)d[i+3]=d[i];
-  mx.putImageData(im,0,0);ox.globalCompositeOperation='destination-in';ox.drawImage(m,0,0);return o}
+  mx.putImageData(im,0,0);ox.globalCompositeOperation='destination-in';
+  /* the coverage comes without anti-aliasing: a soft edge of about one pixel keeps the outline from stepping */
+  ox.filter='blur('+Math.max(.5,w/320).toFixed(2)+'px)';ox.drawImage(m,0,0);ox.filter='none';return o}
 function liveSet(p,k,id){const e=LIVE.reg.get(id);if(!e)return false;const P=e.P||(e.P=window.TMBlob.of(e.o,e.kit,true));
   p.L.setAxes(P.axes);p.L.setAppearance({...p.base,gradDots:null,lookJ:null,inner:null,burden:null,...P.appearance,coreRich:P.appearance.coreRich??null,look:'lab'});p.L.setRotation(P.yaw,P.pitch,P.roll);
   p.k=k;p.g=undefined;p.own=P.appearance.background||'dark';p.ph=(parseInt(id.slice(1,5),36)||0)%997/97;return true}
@@ -399,7 +401,7 @@ function liveTick(ts){LIVE.raf=requestAnimationFrame(liveTick);if(document.hidde
       if(!liveSet(p,k,id))continue;p.since=ts;costly=1}
     /* a canvas may ask for a wider view (data-z): a shape of several pieces then shows whole on a canvas larger than its slot */
     const z=+c.dataset.z||z0;
-    const cw=c.width,ch=c.height,cap=cls==='B'?760:256,f=Math.min(1,cap/(Math.max(cw,ch)*z)),W=Math.max(8,Math.round(cw*z*f)),H=Math.max(8,Math.round(ch*z*f));
+    const cw=c.width,ch=c.height,cap=cls==='B'?760:440,f=Math.min(1,cap/(Math.max(cw,ch)*z)),W=Math.max(8,Math.round(cw*z*f)),H=Math.max(8,Math.round(ch*z*f));
     {const g=liveGround(c,ts)||p.own;if(p.g!==g){p.L.setAppearance({background:g});p.g=g;p.frame=-1}}
     const sw=p.W/z,sh=p.H/z,x2=c.getContext('2d');
     if(p.frame!==LIVE.frame){if(p.W!==W||p.H!==H){p.L.setSize(W,H,1);p.W=W;p.H=H}p.L.setTime(ts/1000+p.ph);p.L.render();p.out=p.g===p.own?null:liveOnly(p,sw,sh);p.frame=LIVE.frame;p.at=ts}

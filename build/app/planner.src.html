@@ -278,6 +278,15 @@ html[data-tm-ui] body.m-app .scale5 button:after{content:"";position:absolute;le
 html[data-tm-ui] body.m-app .scale5 button:nth-child(1):after{transform:scale(.7)}html[data-tm-ui] body.m-app .scale5 button:nth-child(2):after{transform:scale(.85)}html[data-tm-ui] body.m-app .scale5 button:nth-child(4):after{transform:scale(1.15)}html[data-tm-ui] body.m-app .scale5 button:nth-child(5):after{transform:scale(1.3)}
 html[data-tm-ui] body.m-app .scale5 button:active:after,html[data-tm-ui] body.m-app .scale5 button.on:after{background:linear-gradient(110deg,#ff7bca,#8a6cff);transform:scale(1.6)}
 html[data-tm-ui="night"] body.m-app .scale5{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+/* motivation: a plain 5-point Likert (1–5, anchors 전혀 … 아주), asked directly before the clock starts */
+html[data-tm-ui] body.m-app .pop .lq{font-size:14px;font-weight:600;margin:0 2px 10px;color:var(--fg)}
+html[data-tm-ui] body.m-app .scale5.lik{gap:6px;padding:0;background:none;box-shadow:none}
+html[data-tm-ui] body.m-app .scale5.lik:before{display:none}
+html[data-tm-ui] body.m-app .scale5.lik button{height:44px;border-radius:14px;color:var(--fg);font-size:16px;font-weight:650;background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.85),0 6px 14px -10px rgba(80,50,160,.5)}
+html[data-tm-ui] body.m-app .scale5.lik button:after{display:none}
+html[data-tm-ui] body.m-app .scale5.lik button:active,html[data-tm-ui] body.m-app .scale5.lik button.on{color:#fff;background:linear-gradient(120deg,#ff7bca,#8a6cff 70%,#49cfd0)}
+html[data-tm-ui="night"] body.m-app .scale5.lik button{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+html[data-tm-ui] body.m-app .pop .lanch{display:flex;justify-content:space-between;margin:6px 4px 0;font-size:11.5px;color:var(--dim)}
 html[data-tm-ui] body.m-app .pop .tm{background:rgba(255,255,255,.5);color:var(--fg);border-radius:18px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.8)}
 html[data-tm-ui="night"] body.m-app .pop .tm{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
 html[data-tm-ui] body.m-app .pop .trk:before{background:rgba(138,108,255,.18)}
@@ -346,7 +355,11 @@ html[data-tm-look="chroma"] .fab button:not(.disc){background:var(--fg);box-shad
 html[data-tm-look="chroma"] .phone{border-radius:30px}
 /* the box a task is dropped into: a glass tray, a white tray with a colour-tinted hollow, an ink-ruled square */
 html[data-tm-look="sphere"] .box{background:rgba(255,255,255,.42);box-shadow:inset 8px 8px 18px rgba(86,74,150,.2),inset -8px -8px 16px rgba(255,255,255,.95),0 1px 0 rgba(255,255,255,.9)}
-html:is([data-tm-look="gradient"],[data-tm-ui]) .box{background:#fff;box-shadow:inset 7px 9px 20px rgba(138,108,255,.2),inset -7px -7px 16px rgba(255,123,202,.12),0 1px 0 #fff}
+/* the box is a well pressed into the page: darker and tinted at the bottom of the hollow, shade under the top-left rim, light on the
+   lower-right lip, a thin bright edge where the page folds in. It has to read as "in" on the moving gradient too (Hesse 2026-12-12). */
+html:is([data-tm-look="gradient"],[data-tm-ui]) .box{background:radial-gradient(120% 120% at 70% 78%,rgba(255,255,255,.55),rgba(214,204,240,.55) 60%,rgba(184,170,226,.6));
+ box-shadow:inset 10px 12px 18px rgba(62,38,130,.30),inset 3px 4px 5px rgba(62,38,130,.22),inset -9px -9px 16px rgba(255,255,255,.9),inset -2px -2px 3px rgba(255,255,255,.95),
+  0 0 0 1px rgba(255,255,255,.55),-1px -1px 0 1px rgba(90,60,170,.10),2px 3px 2px rgba(255,255,255,.85)}
 html[data-tm-look="chroma"] .box{background:transparent;box-shadow:inset 0 0 0 1.5px var(--fg)}
 html:is([data-tm-look="sphere"],[data-tm-look="gradient"],[data-tm-look="chroma"],[data-tm-ui]) .box.over{box-shadow:inset 0 0 0 3px var(--accent)}
 /* chroma tokens carry a faint square of paper fibre with them: fade their edge so only the mark sits on the page's paper */
@@ -366,7 +379,9 @@ html[data-tm-ui="night"]{color-scheme:dark;--page:#000;--surf:#0b0b0e;--card:#16
   --tm-bezel:0 0 0 10px #16161b,0 0 0 11px rgba(138,108,255,.25),0 44px 80px -34px rgba(138,108,255,.5)}
 html[data-tm-ui="night"] body{color:var(--fg)}
 html[data-tm-ui="night"] .homebtn{color:var(--fg)}
-html[data-tm-ui="night"] .box{background:#121217;box-shadow:inset 7px 9px 20px rgba(0,0,0,.7),inset -6px -6px 14px rgba(138,108,255,.12),0 1px 0 rgba(255,255,255,.05)}
+html[data-tm-ui="night"] .box{background:radial-gradient(120% 120% at 70% 78%,rgba(40,34,62,.9),rgba(12,10,20,.95));
+ box-shadow:inset 10px 12px 18px rgba(0,0,0,.8),inset 3px 4px 5px rgba(0,0,0,.6),inset -8px -8px 14px rgba(138,108,255,.16),inset -1px -1px 2px rgba(190,170,255,.25),
+  0 0 0 1px rgba(255,255,255,.06),1px 2px 1px rgba(255,255,255,.08)}
 html[data-tm-ui="night"] :is(.btn.ghost,.sw .reroll,.ico-wh){background:var(--card);color:var(--fg)}
 html[data-tm-ui="night"] .btn.ghost{box-shadow:inset 0 0 0 1.5px var(--line)}
 html[data-tm-ui="night"] :is(input,textarea,select){background:var(--card);color:var(--fg)}
@@ -375,6 +390,9 @@ html[data-tm-ui]{--sq:linear-gradient(90deg,#ffd6ea,#f7f5fa 50%,#d3f2f0)}
 html[data-tm-ui="night"]{--sq:linear-gradient(90deg,#3a1630,#141419 50%,#0f3332)}
 html[data-tm-ui="night"] .ag .sq:before,html[data-tm-ui="night"] .ag .sq:after{border-color:rgba(255,255,255,.16)}
 /* ===== end look ui ===== */
+
+
+
 
 
 
@@ -811,7 +829,9 @@ function liveOnly(p,sw,sh){const L=p.L;if(typeof L.renderCover!=='function')retu
   ox.globalCompositeOperation='copy';ox.drawImage(L.canvas,sx,sy,sw,sh,0,0,w,h);
   if(!L.renderCover())return null;
   mx.globalCompositeOperation='copy';mx.drawImage(L.canvas,sx,sy,sw,sh,0,0,w,h);const im=mx.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4)d[i+3]=d[i];
-  mx.putImageData(im,0,0);ox.globalCompositeOperation='destination-in';ox.drawImage(m,0,0);return o}
+  mx.putImageData(im,0,0);ox.globalCompositeOperation='destination-in';
+  /* the coverage comes without anti-aliasing: a soft edge of about one pixel keeps the outline from stepping */
+  ox.filter='blur('+Math.max(.5,w/320).toFixed(2)+'px)';ox.drawImage(m,0,0);ox.filter='none';return o}
 function liveSet(p,k,id){const e=LIVE.reg.get(id);if(!e)return false;const P=e.P||(e.P=window.TMBlob.of(e.o,e.kit,true));
   p.L.setAxes(P.axes);p.L.setAppearance({...p.base,gradDots:null,lookJ:null,inner:null,burden:null,...P.appearance,coreRich:P.appearance.coreRich??null,look:'lab'});p.L.setRotation(P.yaw,P.pitch,P.roll);
   p.k=k;p.g=undefined;p.own=P.appearance.background||'dark';p.ph=(parseInt(id.slice(1,5),36)||0)%997/97;return true}
@@ -833,7 +853,7 @@ function liveTick(ts){LIVE.raf=requestAnimationFrame(liveTick);if(document.hidde
       if(!liveSet(p,k,id))continue;p.since=ts;costly=1}
     /* a canvas may ask for a wider view (data-z): a shape of several pieces then shows whole on a canvas larger than its slot */
     const z=+c.dataset.z||z0;
-    const cw=c.width,ch=c.height,cap=cls==='B'?760:256,f=Math.min(1,cap/(Math.max(cw,ch)*z)),W=Math.max(8,Math.round(cw*z*f)),H=Math.max(8,Math.round(ch*z*f));
+    const cw=c.width,ch=c.height,cap=cls==='B'?760:440,f=Math.min(1,cap/(Math.max(cw,ch)*z)),W=Math.max(8,Math.round(cw*z*f)),H=Math.max(8,Math.round(ch*z*f));
     {const g=liveGround(c,ts)||p.own;if(p.g!==g){p.L.setAppearance({background:g});p.g=g;p.frame=-1}}
     const sw=p.W/z,sh=p.H/z,x2=c.getContext('2d');
     if(p.frame!==LIVE.frame){if(p.W!==W||p.H!==H){p.L.setSize(W,H,1);p.W=W;p.H=H}p.L.setTime(ts/1000+p.ph);p.L.render();p.out=p.g===p.own?null:liveOnly(p,sw,sh);p.frame=LIVE.frame;p.at=ts}
@@ -1222,11 +1242,12 @@ function bankCard(){const p=phase(),cur=S.set,ids=S.order.map(i=>cur[i].id),
  <details><summary>내일 ${p==='pm'?'저녁':'아침'}엔 이렇게 물어요</summary><ol>${nxo.map(i=>nx[i]).map(x=>`<li><code>${x.id}</code> ${x.anchor?'★ ':''}${esc(x.q)}</li>`).join('')}</ol></details></div>`}
 function vToday(){if(S.box&&!TASKS.some(t=>t.id===S.box)){clearInterval(tick);S.box=null;S.moment=0}const cur=TASKS.find(t=>t.id===S.box);let pop='';
  if(!cur)pop=D()?`<div class="pop idle">아래 더미에서 하나를<br>상자로 끌어다 놓으면<br>바로 시작이에요.</div>`:(MODE==='app'&&boxHint()?`<div class="pop idle">시작할 일을 드래그해서 넣으세요</div>`:'');
- else if(S.moment===1)pop=`<div class="pop"><div class="run"><b class="clk">${fmt(left())}</b>${D()?'남음 · 벌써 시작했어요':''}</div>${S.stage>=2?slider(cur):''}${D()?'<div class="q">동기는 어느 정도?</div>':''}<div class="scale5" data-h="motiv">${[1,2,3,4,5].map(i=>`<button data-a="motiv" data-v="${i}" class="${S.motiv===i?'on':''}">${i}</button>`).join('')}</div></div>`;
+ else if(S.moment===1)pop=MODE==='app'?`<div class="pop"><div class="gname">${esc(cur.name)}</div><div class="q lq">지금 이 일, 얼마나 하고 싶어요?</div>${S.stage>=2?slider(cur):''}<div class="scale5 lik" data-h="motiv">${[1,2,3,4,5].map(i=>`<button data-a="motiv" data-v="${i}" class="${S.motiv===i?'on':''}">${i}</button>`).join('')}</div><div class="lanch"><span>전혀</span><span>아주</span></div></div>`
+  :`<div class="pop"><div class="run"><b class="clk">${fmt(left())}</b>${D()?'· 동기를 고르면 시작해요':''}</div>${S.stage>=2?slider(cur):''}${D()?'<div class="q">동기는 어느 정도?</div>':''}<div class="scale5" data-h="motiv">${[1,2,3,4,5].map(i=>`<button data-a="motiv" data-v="${i}" class="${S.motiv===i?'on':''}">${i}</button>`).join('')}</div></div>`;
  else if(S.moment===2)pop=`<div class="pop">${MODE==='app'?`<div class="gname">${esc(cur.name)}</div><div class="gtime"><i id="gtf" style="width:${leftPct()}%"></i><div class="timer clk">${fmt(left())}</div></div>`:`<div class="timer clk">${fmt(left())}</div>`}${D()?`<div class="meta2">${S.mins??cur.min}분 중 · ${esc(cur.name)}<br>동기 ${S.motiv||'-'} / 5 · 끝나면 상자를 눌러요</div>`:''}</div>`;
  else pop=`<div class="pop"><div class="verdict" data-h="verdict"><button data-a="verdict" data-v="Done">Done</button><button data-a="verdict" data-v="Doing">Doing</button><button data-a="verdict" data-v="Discarded">Discarded</button></div></div>`;
  return `${topbar(MODE==='app'?`<a class="ic" href="/start" aria-label="앱 홈">${HOME_IC}</a>`:`<span class="ic flat">${IC.sun}</span>`,MODE==='app'?(S.box?'':`<button class="ic" data-a="eve" aria-label="하루 마무리">${IC.moon}</button>`):chip(`${S.day}일차 · 단계 ${S.stage}`))}
- <div class="top">${S.discOpen?'':`<button class="box ${cur?'full':''}" data-a="clock" data-h="box" aria-label="상자">${cur?tok(cur,84):''}</button>${pop}`}</div>
+ <div class="top">${S.discOpen?'':`<button class="box ${cur?'full':''}" data-a="clock" data-h="box" aria-label="상자">${cur?tokW(cur,84,1.25):''}</button>${pop}`}</div>
  <div class="mid">${S.discOpen?disc():''}</div>
  ${S.stage>=3?`<button class="discbtn ${S.stage>=4?'dark':''}" data-a="disc" data-h="discbtn" aria-label="균형 원판"><span></span></button>`:''}
  ${pileHTML()}${S.toast?`<div class="toast">${S.toast[0]}<small>${S.toast[1]}</small></div>`:''}`}
@@ -1353,7 +1374,8 @@ function restart(silent){clearInterval(tick);S=fresh();cur=0;if(!silent)render()
 /* ---------- actions ---------- */
 let tick=0;
 // Snap = start: the clock runs the moment the task lands in the box; motivation is asked beside the running clock.
-function snap(id){BOXH=9;try{localStorage.setItem('tm-box-hint',9)}catch(_){}S.box=id;S.moment=1;S.motiv=0;S.mins=null;startClock()}
+function snap(id){BOXH=9;try{localStorage.setItem('tm-box-hint',9)}catch(_){}S.box=id;S.moment=1;S.motiv=0;S.mins=null;S.el=0;S.t0=0;clearInterval(tick)}
+/* the clock starts once the motivation is picked (Hesse 2026-12-12): the guess is made before the work, then time runs */
 function left(){const t=TASKS.find(x=>x.id===S.box);return t?Math.max(0,(S.mins??t.min)*60-(S.el||0)):0}
 /* the clock keeps to the wall time since the start (S.t0), so it does not fall behind while this page sleeps; the round device counts from the same moment */
 function startClock(){S.el=0;S.t0=Date.now();runClock()}
@@ -1479,7 +1501,7 @@ document.getElementById('view').addEventListener('click',ev=>{if(suppressClick)r
  case'skipck':S.skipped=true;break;
  case'start':startDay();break;
  case'box':if(S.discOpen||S.box)return;snap(v);break;
- case'motiv':S.motiv=+v;S.moment=2;break;
+ case'motiv':S.motiv=+v;S.moment=2;startClock();break;
  case'clock':if(S.moment===1||S.moment===2)endClock();else return;break;
  case'verdict':verdict(v);break;
  case'days':if(S.stage>=5)toEvening();else passDays();break;
@@ -1534,7 +1556,7 @@ const NOWK='tm-now',ANSK='tm-now-ans',NAPI=PAPI.replace(/planner$/,'now');let no
 const rawId=t=>t.icon?.id||t.id;
 function nowRec(){if(MODE==='home')return null;const cur=S.box?TASKS.find(t=>t.id===S.box):null;
  return {v:2,day:dayKey(),mode:MODE,scr:S.screen,kit:SYNC.kit,
-  task:cur?{id:rawId(cur),name:cur.name,axis:cur.axis,min:cur.min,burden:cur.burden??null,draw:drawRec(cur),t0:S.t0||0,mins:S.mins??cur.min,state:S.moment>=3?'ask':'run'}:null}}
+  task:cur&&S.moment>=2?{id:rawId(cur),name:cur.name,axis:cur.axis,min:cur.min,burden:cur.burden??null,draw:drawRec(cur),t0:S.t0||0,mins:S.mins??cur.min,state:S.moment>=3?'ask':'run'}:null}}
 async function napi(method,body){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}if(!tk)return null;
  try{const r=await fetch(NAPI,{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}
 function pubNow(){const r=nowRec();if(!r)return;const sig=JSON.stringify(r);if(sig===nowSig)return;nowSig=sig;r.at=Date.now();
