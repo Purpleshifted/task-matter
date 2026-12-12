@@ -256,9 +256,10 @@ html[data-tm-ui] .ag .sq{background:none;overflow:hidden;isolation:isolate}
 html[data-tm-ui="night"] .ag .sq .fx{background-image:linear-gradient(120deg,#5a1f47,#2d2460,#0f4744,#4a2a1a,#5a1f47);opacity:.9}
 @keyframes tmflow{0%{background-position:0% 50%}100%{background-position:300% 50%}}
 .ag .sq.set{cursor:default}
-.ag .sq.set .fx{inset:-24px;animation:tmsplit .9s cubic-bezier(.2,.7,.2,1) both;filter:blur(16px);background-size:auto;
+.ag .sq.set .fx{inset:-24px;animation:tmsplit .9s cubic-bezier(.2,.7,.2,1) var(--sd,0s) both,tmbreath 6s ease-in-out var(--bd,.9s) infinite alternate;filter:blur(16px);background-size:auto;transform-origin:var(--gx) var(--gy);
  background:conic-gradient(from 0deg at var(--gx) var(--gy),#ff9fd4 0 25%,#6fdcd5 0 50%,#9fb0ee 0 75%,#b29cff 0)}
 html[data-tm-ui="night"] .ag .sq.set .fx{background:conic-gradient(from 0deg at var(--gx) var(--gy),#8a2c66 0 25%,#16706b 0 50%,#34407a 0 75%,#4b3596 0)}
+@keyframes tmbreath{from{transform:scale(1);filter:blur(16px) hue-rotate(0deg)}to{transform:scale(1.07) rotate(4deg);filter:blur(20px) hue-rotate(22deg)}}
 @keyframes tmsplit{from{opacity:0;transform:scale(.4);transform-origin:var(--gx) var(--gy)}to{opacity:1;transform:none}}
 .ag .sq .pt{position:absolute;left:var(--gx);top:var(--gy);width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.45),0 4px 10px rgba(0,0,0,.2)}
 
@@ -374,6 +375,10 @@ html[data-tm-ui]{--sq:linear-gradient(90deg,#ffd6ea,#f7f5fa 50%,#d3f2f0)}
 html[data-tm-ui="night"]{--sq:linear-gradient(90deg,#3a1630,#141419 50%,#0f3332)}
 html[data-tm-ui="night"] .ag .sq:before,html[data-tm-ui="night"] .ag .sq:after{border-color:rgba(255,255,255,.16)}
 /* ===== end look ui ===== */
+
+
+
+
 
 
 
@@ -783,6 +788,8 @@ function fallbackSVG(o){return 'data:image/svg+xml,'+encodeURIComponent(`<svg xm
    and big gets one of each. More blobs on screen than renderers: the rest take turns and hold their last picture in between.
    The framing is the lab's own, seen a little closer (LIVE_Z), since a 50px tile has no room for the lab's margins. */
 const LIVE={reg:new Map(),pool:[],snap:new Map(),raf:0,frame:0,turn:0,dead:false,img:new Map()};
+/* the phone app draws every live blob in the lab's 3D look, whatever look the lab page is set to (Hesse 2026-12-12: the flat
+   gradient blobs in the app read as the old version) */
 const LIVE_Z={lab:1.5,gradient:1.45},LIVE_MAX={S:6,B:2},LIVE_BIG=340;
 function liveMake(cls){try{const c=document.createElement('canvas'),p={L:null,cls,k:null,W:0,H:0,at:0,since:0,frame:-1,base:null};
     p.L=new window.MatterRenderer(c,{onError:e=>{console.warn('live renderer lost',e);const i=LIVE.pool.indexOf(p);if(i>=0)LIVE.pool.splice(i,1)}});
@@ -792,7 +799,6 @@ function liveMake(cls){try{const c=document.createElement('canvas'),p={L:null,cl
    renderer draws the blob straight onto the colour of whatever it sits on: the nearest background colour behind the canvas.
    Nothing is cut out afterwards. Other looks and dark surfaces keep the renderer's own ground. */
 function liveGround(c,ts){if(c._gt&&ts-c._gt<1200)return c._g;c._gt=ts||1;c._g=null;
-  if((window.TMLook?TMLook.get().look:'lab')!=='lab')return null;
   for(let el=c.parentElement;el;el=el.parentElement){const m=/rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[,/ ]+([\d.]+))?/.exec(getComputedStyle(el).backgroundColor||'');
     if(m&&(m[4]===undefined||+m[4]>.5)){c._g='#'+[m[1],m[2],m[3]].map(v=>Math.round(+v).toString(16).padStart(2,'0')).join('');break}}
   return c._g}
@@ -807,11 +813,11 @@ function liveOnly(p,sw,sh){const L=p.L;if(typeof L.renderCover!=='function')retu
   mx.globalCompositeOperation='copy';mx.drawImage(L.canvas,sx,sy,sw,sh,0,0,w,h);const im=mx.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4)d[i+3]=d[i];
   mx.putImageData(im,0,0);ox.globalCompositeOperation='destination-in';ox.drawImage(m,0,0);return o}
 function liveSet(p,k,id){const e=LIVE.reg.get(id);if(!e)return false;const P=e.P||(e.P=window.TMBlob.of(e.o,e.kit,true));
-  p.L.setAxes(P.axes);p.L.setAppearance({...p.base,gradDots:null,lookJ:null,inner:null,burden:null,...P.appearance,coreRich:P.appearance.coreRich??null});p.L.setRotation(P.yaw,P.pitch,P.roll);
+  p.L.setAxes(P.axes);p.L.setAppearance({...p.base,gradDots:null,lookJ:null,inner:null,burden:null,...P.appearance,coreRich:P.appearance.coreRich??null,look:'lab'});p.L.setRotation(P.yaw,P.pitch,P.roll);
   p.k=k;p.g=undefined;p.own=P.appearance.background||'dark';p.ph=(parseInt(id.slice(1,5),36)||0)%997/97;return true}
 function liveTick(ts){LIVE.raf=requestAnimationFrame(liveTick);if(document.hidden)return;
   const cs=document.querySelectorAll('canvas.tml');if(!cs.length)return;LIVE.frame++;
-  const dpr=Math.min(window.devicePixelRatio||1,3),vis=[],want=new Set(),z=LIVE_Z[window.TMLook?TMLook.get().look:'lab']||1.3;
+  const dpr=Math.min(window.devicePixelRatio||1,3),vis=[],want=new Set(),z0=LIVE_Z.lab;
   for(const c of cs){const r=c.getBoundingClientRect();if(r.width<2||r.height<2)continue;const w=Math.round(r.width*dpr),h=Math.round(r.height*dpr),id=c.dataset.tml;
     if(c.width!==w||c.height!==h){c.width=w;c.height=h;c._tml=0}
     if(!c._tml){const s=LIVE.snap.get(id);if(s&&s!==c&&s.width>4){c.getContext('2d').drawImage(s,0,0,w,h);c._tml=1}}
@@ -825,6 +831,8 @@ function liveTick(ts){LIVE.raf=requestAnimationFrame(liveTick);if(document.hidde
       else{p=mine.filter(q=>!want.has(q.k)).sort((a,b)=>a.at-b.at)[0];
         if(!p){if(c._tml&&ts-LIVE.turn<700)continue;p=mine.sort((a,b)=>a.since-b.since)[0];LIVE.turn=ts}}
       if(!liveSet(p,k,id))continue;p.since=ts;costly=1}
+    /* a canvas may ask for a wider view (data-z): a shape of several pieces then shows whole on a canvas larger than its slot */
+    const z=+c.dataset.z||z0;
     const cw=c.width,ch=c.height,cap=cls==='B'?760:256,f=Math.min(1,cap/(Math.max(cw,ch)*z)),W=Math.max(8,Math.round(cw*z*f)),H=Math.max(8,Math.round(ch*z*f));
     {const g=liveGround(c,ts)||p.own;if(p.g!==g){p.L.setAppearance({background:g});p.g=g;p.frame=-1}}
     const sw=p.W/z,sh=p.H/z,x2=c.getContext('2d');
@@ -840,7 +848,7 @@ function live(o,kit,size,opt){opt=opt||{};kit=kit||'gloss';const e2=s=>String(s=
   if(typeof window.MatterRenderer!=='function'||!window.TMBlob)return `<img class="${e2(opt.cls||'')}" draggable="false" alt="${e2(opt.alt)}" style="${wh}object-fit:contain;${opt.style||''}" src="${shapeURL(o,kit,256)}">`;
   const id=labSig(keyOf(o,kit)),had=LIVE.reg.get(id);LIVE.reg.delete(id);LIVE.reg.set(id,had||{o,kit,P:null});if(LIVE.reg.size>400)LIVE.reg.delete(LIVE.reg.keys().next().value);
   if(!LIVE.raf)LIVE.raf=requestAnimationFrame(liveTick);
-  return `<canvas class="tml${opt.cls?' '+e2(opt.cls):''}" data-tml="${id}" role="img" aria-label="${e2(opt.alt)}" width="4" height="4" style="${wh}${opt.style||''}"></canvas>`}
+  return `<canvas class="tml${opt.cls?' '+e2(opt.cls):''}" data-tml="${id}"${opt.z?` data-z="${+opt.z}"`:''} role="img" aria-label="${e2(opt.alt)}" width="4" height="4" style="${wh}${opt.style||''}"></canvas>`}
 
 return {SHAPES,SH,FAMS,PAL,MIND,KITS,CORES,SURFS,SURF_P,SEE,VIEW0,url:(o,kit,size)=>shapeURL(o,kit||'gloss',size),live,lab:(o,kit)=>window.TMBlob.of(o,kit),ok:()=>!!labRenderer()||(initKit(),!!renderer)};
 })();
@@ -988,18 +996,28 @@ const iwOf=a=>{const w=S.innerW?.[a],g=subsOf(a)||[];return w&&g.length&&g.every
 /* every other task is drawn as the new blob (matter-core TMBlob, same rules as the lab and the device): the axis gives the shell,
    the hue its colour, the burden the kind of inside, the minutes its size (sizeOf below); the look follows the site-wide setting */
 const SKSHAPE={ball:'peanut',cone:'cone',box:'box',sparkle:'sparkle'};
-const blobIcon=t=>{const A=axOf(t.axis),h=hueOf(t);return {shape:SKSHAPE[A.shape]||'blob',pa:.5,pb:.5,hex:hsl(h),hex2:hsl((h+40)%360),surf:'glass',burden:t.burden??.5,mins:t.min,mind:t.mind,inner:1}};
+const blobIcon=t=>{const B=window.TMBlob,h=hueOf(t),w=t.burden??.5,mn=t.min||25,time=mn<=10?.1:mn<=25?.3:mn<=45?.5:mn<=90?.7:.9,
+ prim=B.basePrim(t.axis)||'blob',mood={weight:w,pull:.5,tension:w*.6,urgency:.3,cohesion:.6,time},d=B.deformOf(mood,prim),hex=B.hslHex(h,62,66),hex2=B.hslHex(h-20,78,60),
+ mat=w<.2?'frost':w<.4?'pearl':w<.6?'ceramic':w<.8?'flock':'cobalt';
+ /* the same record the example person's tasks carry (matter-core PERSONA): the type's unit, put together by the shape rule, material = burden, no inside */
+ return {axis:t.axis,mins:t.min,hex,hex2,lab:{mood,axes:{angularity:.18,regularity:.9,entanglement:0,porosity:0,texture:.05},
+  geo:{prim,stretch:d.stretch,taper:d.taper,facet:d.facet,bulge:d.bulge,lean:d.lean,dent:0,bump:d.bump,pa:.5,pb:.5,count:d.count,arrange:d.arrange,fuse:d.fuse},
+  appearance:{material:mat,pattern:'gradient',palette:'own',color:hex,color2:hex2,background:'dark',core:'none',shadow:true,blur:0},axis:{kind:t.axis,base:prim,picked:true,kept:true,...d}}}};
 /* a shape the person made in the lab for this type of task (planner-kit.js): drawn live from the values the lab saved,
    on this page's own ground. Its saved picture is never pasted in (it carries the lab's dark ground as a square tile). */
 const kitIcon=r=>r&&r.final&&r.final.geo&&window.TMBlob?{lab:{mood:{...(r.final.mood||{})},axes:{...(r.final.axes||{})},geo:{...r.final.geo},appearance:{...(r.final.appearance||{})}}}:null;
 /* what is drawn for a task, as one record: the task's own icon, else the lab shape made for its type, else the new blob.
    tok() draws exactly this, and the round device is sent exactly this (see nowRec), so both screens show one shape. */
 const drawRec=t=>t.icon?{...t.icon,hex:t.icon.hex||(t.icon.lab?null:SK.PAL[SYNC.pal]?.[t.icon.col]||SK.PAL.vivid[0])}:kitIcon(window.TMKit?.rec?.(t))||(window.TMBlob?blobIcon(t):null);
+/* a token on a canvas wider than its slot (k times), seen from further back by as much: the blob keeps its size, and a shape of several
+   pieces (a stack, a chain, a row) is not cut at the canvas edge */
+const tokW=(t,size,k=1.5)=>{const d=drawRec(t),S2=Math.round(size*k),m=((S2-size)/2).toFixed(1);
+ return (d&&SK.live(d,SYNC.kit,S2,{alt:t.name,z:(1.5/k).toFixed(3),style:`margin:-${m}px;pointer-events:none`}))||tok(t,size)};
 const tok=(t,size)=>{const d=drawRec(t);return (d&&SK.live(d,SYNC.kit,size,{alt:t.name}))||`<img draggable="false" alt="${t.name}" style="width:${size}px;height:${size}px" src="${tokenURL(axOf(t.axis).shape,hsl(hueOf(t)),t.burden)}">`};
 document.addEventListener('tm-look',()=>{try{render()}catch(e){}});
 /* an axis on the disc: in App mode with own tasks, the shape most of its tasks have (in the axis hue); else the lab chunk or placeholder */
 function axIcon(a){const A=axOf(a);if(OWN()){const c={};TASKS.forEach(t=>{if(t.axis===a&&!shut(t))c[t.icon.shape]=(c[t.icon.shape]||0)+1});const s=Object.keys(c).sort((x,y)=>c[y]-c[x])[0];
-  if(s)return SK.url({shape:s,pa:.45,pb:.45,hex:hsl(A.h)},SYNC.kit)}return (i=>i&&SK.url(i,SYNC.kit))(kitIcon(window.TMKit?.rec?.({axis:a,name:''})))||(window.TMBlob&&SK.url({shape:SKSHAPE[A.shape]||'blob',pa:.45,pb:.45,hex:hsl(A.h),hex2:hsl((A.h+40)%360),surf:'glass',burden:.4,inner:1},SYNC.kit))||tokenURL(A.shape,hsl(A.h),.4)}
+  if(s)return SK.url({shape:s,pa:.45,pb:.45,hex:hsl(A.h)},SYNC.kit)}return (i=>i&&SK.url(i,SYNC.kit))(kitIcon(window.TMKit?.rec?.({axis:a,name:''})))||(window.TMBlob&&SK.url(TMBlob.axisBlob(a,TMBlob.hslHex(A.h,62,66)),SYNC.kit))||tokenURL(A.shape,hsl(A.h),.4)}
 const sizeOf=m=>(34+30*(1-Math.exp(-m/40)))*1.35;
 
 /* ---------- balance → pile mix ---------- */
@@ -1084,7 +1102,11 @@ const IC={sun:'<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentC
 const topbar=(left,right)=>`<div class="tb">${left||'<span></span>'}${right||''}</div>`;
 const chip=t=>D()?`<span class="chip">${t}</span>`:'';   // explanatory words live in the demo only; the app shows numbers and shapes
 const ckDone=()=>S.skipped||(S.order&&S.ans.length>=6);
-function setGrid(g){S.grid=g;const[x,y]=g,p=phase();S.set=setFor(S.day,p);let o=shuffled(6,slotOf(S.day,p)*97+11);
+let GRIDT=0;
+/* the chosen mood field: it splits once when tapped, then keeps breathing; every later render picks the motion up where it is
+   (negative delays from the tap time) instead of starting it again */
+const gridClock=()=>{const e=GRIDT?(performance.now()-GRIDT)/1000:99;return `--sd:${(-e).toFixed(2)}s;--bd:${(.9-e).toFixed(2)}s`};
+function setGrid(g){S.grid=g;GRIDT=performance.now();const[x,y]=g,p=phase();S.set=setFor(S.day,p);let o=shuffled(6,slotOf(S.day,p)*97+11);
  const D_=KEYS.indexOf('d'),B_=KEYS.indexOf('b');
  if(x<.4)o=[D_,...o.filter(i=>i!==D_)];           // unpleasant: ask about the knot first, gently
  else if(y<.35)o=[B_,...o.filter(i=>i!==B_)];     // very activated: check the engine first
@@ -1171,7 +1193,7 @@ function readCard(r,n){return `<div class="aic rd"><h4>글에서 읽은 것 <sma
 
 function moodBubble(g){return `<span style="display:inline-flex;align-items:center;gap:6px"><svg width="18" height="18" viewBox="0 0 18 18"><rect x=".75" y=".75" width="16.5" height="16.5" rx="4" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="${2+g[0]*14}" cy="${2+g[1]*14}" r="2.6" fill="#fff"/></svg>${moodText(g)}</span>`}
 function vChat(){const p=phase(),bank=S.set,ev=S.eve;let h=topbar(`<span class="ic flat">${ev?IC.moon:IC.sun}</span>`,chip(`${S.day}일차 · ${ev?'저녁':'아침'}`))+`<div class="chat" id="chat">
- <div class="bb">${ev?'하루 수고했어요.':'좋은 아침이에요.'} 먼저, 지금 기분 자리를 한 번 눌러 줄래요?</div>${`<div class="gcard${S.grid?' set':''}"><div class="ag"><div class="sq${S.grid?' set':''}" ${S.grid?`style="--gx:${(S.grid[0]*100).toFixed(1)}%;--gy:${(S.grid[1]*100).toFixed(1)}%"`:'id="ag" data-h="grid"'}><i class="fx"></i>${S.grid?'<b class="pt"></b>':''}</div><span class="lb t">활성</span><span class="lb b">차분</span><span class="lb l">−</span><span class="lb r">+</span></div>${D()?'<div class="sub" style="margin-top:8px;font-size:12px">왼쪽은 불쾌, 오른쪽은 쾌. 한 번만 눌러요.</div>':''}</div>`}`;
+ <div class="bb">${ev?'하루 수고했어요.':'좋은 아침이에요.'} 먼저, 지금 기분 자리를 한 번 눌러 줄래요?</div>${`<div class="gcard${S.grid?' set':''}"><div class="ag"><div class="sq${S.grid?' set':''}" ${S.grid?`style="--gx:${(S.grid[0]*100).toFixed(1)}%;--gy:${(S.grid[1]*100).toFixed(1)}%;${gridClock()}"`:'id="ag" data-h="grid"'}><i class="fx"${S.grid?'':` style="animation-delay:-${(performance.now()/1000%14).toFixed(2)}s"`}></i>${S.grid?'<b class="pt"></b>':''}</div><span class="lb t">활성</span><span class="lb b">차분</span><span class="lb l">−</span><span class="lb r">+</span></div>${D()?'<div class="sub" style="margin-top:8px;font-size:12px">왼쪽은 불쾌, 오른쪽은 쾌. 한 번만 눌러요.</div>':''}</div>`}`;
  if(S.grid){h+=S.gridNote?noteHTML(S.gridNote):`<div class="ub">${moodBubble(S.grid)}</div>`;
   const n=S.ans.length,notesAt=i=>S.notes.filter(x=>x.after===i).map(x=>noteHTML(x)+`<div class="bb">${esc(x.res.reply||'기록해 둘게요.')}${x.after<6&&!S.skipped?' 이 질문은 아래에서 골라도 돼요.':''}</div>`).join('');
   for(let i=0;i<=Math.min(n,5);i++){if(S.skipped&&i>=n)break;const it=bank[S.order[i]],lead=i?(S.typed[i-1]?.res.reply||reaction(bank[S.order[i-1]],S.ans[i-1],i)):(S.gridNote?.res.reply||opener());
@@ -1233,7 +1255,7 @@ function pileHTML(){const W=Math.min(390,innerWidth||390)-20,H=150;
  const P=pile(),lg=OWN()&&P.length?`<div class="plegend">${S.axes.filter(a=>P.some(t=>t.axis===a)).map(a=>`<span><i style="background:${hsl(axOf(a).h)}"></i>${esc(axName(a))} ${P.filter(t=>t.axis===a).length}</span>`).join('')}</div>`:'';
  const pos=heapOf(P,W,H),drop=HEAP.fresh;HEAP.fresh=false;
  return `${lg}<div class="pile">${P.map((t,i)=>{const q=pos[i],s=q.s;const own=!!t.icon,an=own?' · '+axName(t.axis):'';
-  return `<button class="${drop?'fall':''}" data-a="box" data-v="${t.id}" data-h="pile-${t.axis}" aria-label="${esc(t.name+an)}" title="${esc(t.name+an)}" style="left:${(q.x-s/2).toFixed(1)}px;bottom:${(H-q.y-s/2).toFixed(1)}px;z-index:${10+Math.round(q.y/4)};--d:${i*90}ms">${tok(t,s)}</button>`}).join('')}</div>`}
+  return `<button class="${drop?'fall':''}" data-a="box" data-v="${t.id}" data-h="pile-${t.axis}" aria-label="${esc(t.name+an)}" title="${esc(t.name+an)}" style="left:${(q.x-s/2).toFixed(1)}px;bottom:${(H-q.y-s/2).toFixed(1)}px;z-index:${10+Math.round(q.y/4)};--d:${i*90}ms;width:${s}px;height:${s}px">${tokW(t,s)}</button>`}).join('')}</div>`}
 const C=150,RAD=112;
 const baseAng=(i,n)=>-Math.PI/2+i/n*Math.PI*2,ptAt=a=>[C+Math.cos(a)*RAD,C+Math.sin(a)*RAD];
 function axPos(i,n){return ptAt(baseAng(i,n))}
