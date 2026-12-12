@@ -420,6 +420,7 @@ html[data-tm-ui="night"] .ag .sq:before,html[data-tm-ui="night"] .ag .sq:after{b
 
 
 
+
 </style>
 </head>
 <body class="m-home">
@@ -1559,13 +1560,22 @@ function nowRec(){if(MODE==='home')return null;const cur=S.box?TASKS.find(t=>t.i
   task:cur&&S.moment>=2?{id:rawId(cur),name:cur.name,axis:cur.axis,min:cur.min,burden:cur.burden??null,draw:drawRec(cur),t0:S.t0||0,mins:S.mins??cur.min,state:S.moment>=3?'ask':'run'}:null}}
 async function napi(method,body){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}if(!tk)return null;
  try{const r=await fetch(NAPI,{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}
-function pubNow(){const r=nowRec();if(!r)return;const sig=JSON.stringify(r);if(sig===nowSig)return;nowSig=sig;r.at=Date.now();
+/* A device elsewhere can also follow this app by a link code (the round player on the Raspberry Pi, /play?k=CODE), signed in or not,
+   the example person included: /planner?link=CODE (the QR on /device) keeps the code in this browser ("tm-link"), and the same
+   record and answer then also travel through /api/link. */
+const LKRX=/^[a-z0-9]{8,24}$/;{const q=new URLSearchParams(location.search).get('link');if(q&&LKRX.test(q))try{localStorage.setItem('tm-link',q)}catch(_){}}
+const lnkKey=()=>{try{const v=localStorage.getItem('tm-link');return v&&LKRX.test(v)?v:null}catch(_){return null}};
+async function lapi(method,body){const k=lnkKey();if(!k)return null;
+ try{const r=await fetch(method==='GET'?NAPI.replace(/now$/,'link')+'?k='+k:NAPI.replace(/now$/,'link'),{method,headers:{'content-type':'application/json'},body:body?JSON.stringify({k,...body}):undefined,cache:'no-store'});return r.ok?await r.json():null}catch(_){return null}}
+function pubNow(){const r=nowRec();if(!r)return;const sig=JSON.stringify(r)+'|'+(lnkKey()||'');if(sig===nowSig)return;nowSig=sig;r.at=Date.now();
  try{localStorage.setItem(NOWK,JSON.stringify(r))}catch(_){}
- clearTimeout(nowT);nowT=setTimeout(()=>{if(SYNC.on&&!PERSONA)napi('POST',{now:r})},250);
- /* while a task is in the box, ask the account every few seconds whether the device has answered */
- clearInterval(ansT);if(r.task&&SYNC.on&&!PERSONA)ansT=setInterval(async()=>{if(document.visibilityState!=='visible')return;const j=await napi('GET');if(j&&j.ans)takeAns(j.ans,true)},4000)}
+ clearTimeout(nowT);nowT=setTimeout(()=>{if(SYNC.on&&!PERSONA)napi('POST',{now:r});if(lnkKey())lapi('POST',{now:r})},250);
+ /* while a task is in the box, ask the account (and the link) every few seconds whether the device has answered */
+ clearInterval(ansT);if(r.task&&((SYNC.on&&!PERSONA)||lnkKey()))ansT=setInterval(async()=>{if(document.visibilityState!=='visible')return;
+  if(SYNC.on&&!PERSONA){const j=await napi('GET');if(j&&j.ans)takeAns(j.ans,true)}
+  if(lnkKey()){const j=await lapi('GET');if(j&&j.ans)takeAns(j.ans,'link')}},3000)}
 function takeAns(a,cloud){const cur=S.box?TASKS.find(t=>t.id===S.box):null;if(!a||typeof a!=='object'||!cur||a.id!==rawId(cur)||a.t0!==S.t0)return;const k=a.id+'|'+a.t0+'|'+a.at;if(k===ansSeen)return;ansSeen=k;
- try{localStorage.removeItem(ANSK)}catch(_){}if(cloud)napi('POST',{ans:null});
+ try{localStorage.removeItem(ANSK)}catch(_){}if(cloud===true)napi('POST',{ans:null});else if(cloud==='link')lapi('POST',{ans:null});
  if(a.v==='Done')verdict('Done');else if(a.v==='Stop')verdict('Doing');
  else if(a.v==='More'){S.mins=Math.max(S.mins??cur.min,Math.min(600,Math.round(+a.mins)||0));if(S.moment===3){S.moment=2;runClock()}}else return;
  render()}
