@@ -1169,7 +1169,7 @@ function paintAcct(){const box=document.getElementById('acctbox');if(!box)return
 function retask(own,src){if(setTasks(own,src)&&!DRAG&&!FX)render()}
 async function acctTasks(){if(!ACCT.user)return;let tk=null;try{tk=await ACCT.clerk.session.getToken()}catch(_){}
  try{if(!tk)throw 0;const r=await fetch('/api/planner?tasks=1',{headers:{Authorization:'Bearer '+tk}});if(!r.ok)throw 0;const j=await r.json();if(!ACCT.user)return;
-  ACCT.err=false;ACCT.n=(j.tasks||[]).length;if(j.prefs&&j.prefs.shapes)axSet(j.prefs.shapes);if(j.prefs&&j.prefs.types&&window.TMTypes){try{TMTypes.merge(j.prefs.types)}catch(_){}typesSync()}retask(openOwn(j.tasks),'account')}catch(_){ACCT.err=true}
+  ACCT.err=false;ACCT.n=(j.tasks||[]).length;if(j.prefs&&j.prefs.shapes)axSet(j.prefs.shapes);if(j.prefs&&j.prefs.map&&window.TMBlob&&TMBlob.mergeMap)TMBlob.mergeMap(j.prefs.map);if(j.prefs&&j.prefs.types&&window.TMTypes){try{TMTypes.merge(j.prefs.types)}catch(_){}typesSync()}retask(openOwn(j.tasks),'account')}catch(_){ACCT.err=true}
  paintAcct()}
 function acctChange(){const id=ACCT.clerk&&ACCT.clerk.user?ACCT.clerk.user.id:null,was=ACCT.user&&ACCT.user.id;ACCT.user=id?{id}:null;
  if(id!==was){ACCT.n=null;ACCT.err=false;if(id)acctTasks();else retask(guestTasks(),'guest')}paintAcct()}

@@ -423,6 +423,7 @@ html[data-tm-ui="night"] .ag .sq:before,html[data-tm-ui="night"] .ag .sq:after{b
 
 
 
+
 </style>
 </head>
 <body class="m-home">
@@ -777,7 +778,7 @@ if(window.TMLook)TMLook.on(()=>{cache.clear();document.dispatchEvent(new Event('
 /* a type's base shape was picked or changed (here, in another tab, or read from the account): every blob of that type is drawn again */
 document.addEventListener('tm-axes',()=>{cache.clear();document.dispatchEvent(new Event('tm-look'))});
 const f2=v=>v==null||v===''?'-':(+v).toFixed(2);
-function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch),f2(o.roll),['w','a','t','u','o'].map(k=>o.mind?.[k]??'-').join(''),o.lab?labSig(o.lab):'',window.TMBlob&&TMBlob.lock&&((o.base||TMBlob.basePrim(o.axis||(o.lab&&o.lab.axis&&o.lab.axis.kind))||'')+':'+(o.lab?'':o.mins??''))||'',o.burden??'',o.inner?1:'',window.TMLook?TMLook.sig():'lab'].join('|')}
+function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch),f2(o.roll),['w','a','t','u','o'].map(k=>o.mind?.[k]??'-').join(''),o.lab?labSig(o.lab):'',window.TMBlob&&TMBlob.lock&&((o.base||TMBlob.basePrim(o.axis||(o.lab&&o.lab.axis&&o.lab.axis.kind))||'')+':'+(o.lab?'':o.mins??'')+':'+(TMBlob.mapSig?TMBlob.mapSig():''))||'',o.burden??'',o.inner?1:'',window.TMLook?TMLook.sig():'lab'].join('|')}
 const labSig=l=>{const t=JSON.stringify(l);let h=7;for(let i=0;i<t.length;i++)h=h*31+t.charCodeAt(i)|0;return 'L'+(h>>>0).toString(36)}
 function shapeURL(o,kit,size){size=size>300?512:R;
   const k=keyOf(o,kit)+'|'+size; if(cache.has(k)){const u=cache.get(k);cache.delete(k);cache.set(k,u);return u}
@@ -1030,7 +1031,7 @@ const blobIcon=t=>{const B=window.TMBlob,h=hueOf(t),w=t.burden??.5,mn=t.min||25,
   appearance:{material:mat,pattern:'gradient',palette:'own',color:hex,color2:hex2,background:'dark',core:'none',shadow:true,blur:0},axis:{kind:t.axis,base:prim,picked:true,kept:true,...d}}}};
 /* a shape the person made in the lab for this type of task (planner-kit.js): drawn live from the values the lab saved,
    on this page's own ground. Its saved picture is never pasted in (it carries the lab's dark ground as a square tile). */
-const kitIcon=r=>r&&r.final&&r.final.geo&&window.TMBlob?{lab:{mood:{...(r.final.mood||{})},axes:{...(r.final.axes||{})},geo:{...r.final.geo},appearance:{...(r.final.appearance||{})}}}:null;
+const kitIcon=r=>r&&r.final&&r.final.geo&&window.TMBlob?{lab:{mood:{...(r.final.mood||{})},axes:{...(r.final.axes||{})},geo:{...r.final.geo},appearance:{...(r.final.appearance||{})},...(r.shape&&r.shape.v?{shape:{own:[...(r.shape.own||[])],v:{...r.shape.v}}}:{})}}:null;
 /* what is drawn for a task, as one record: the task's own icon, else the lab shape made for its type, else the new blob.
    tok() draws exactly this, and the round device is sent exactly this (see nowRec), so both screens show one shape. */
 const drawRec=t=>t.icon?{...t.icon,hex:t.icon.hex||(t.icon.lab?null:SK.PAL[SYNC.pal]?.[t.icon.col]||SK.PAL.vivid[0])}:kitIcon(window.TMKit?.rec?.(t))||(window.TMBlob?blobIcon(t):null);
@@ -1616,6 +1617,7 @@ async function onAccount(){if(PERSONA)return;/* the example person stands in who
     its own axes in it seeds the list once */
  if(window.TMTypes){TMTypes.pusher=prefs=>{if(SYNC.on&&SYNC.uid===id)papi('POST',{prefs})};if(!j.prefs?.types)TMTypes.fromPlan(j.state);TMTypes.merge(j.prefs?.types)}
  if(window.TMBlob&&TMBlob.setPicks&&j.prefs?.shapes)TMBlob.setPicks(j.prefs.shapes);
+ if(window.TMBlob&&TMBlob.mergeMap)TMBlob.mergeMap(j.prefs?.map);
  if(MODE==='app'){if(SYNC.saved)S=revive(SYNC.saved);else saveNow();render()}}
 /* "내 데이터": export the account's planner records as JSON, then delete either the typed sentences or everything.
    Works in both modes while signed in; lab shapes and kits are not touched here. */

@@ -32,10 +32,31 @@ export function cleanAxis(a) {
   if (Number.isFinite(d.arrange)) o.arrange = Math.max(0, Math.min(6, Math.round(d.arrange)));
   return o;
 }
+/* the shape layer of a record, kept apart from its feelings (mood): { own: [factor ids the person set by hand], v: { factor: value } }.
+   Factors not in own follow the person's table (prefs.map) from the feelings wherever the record is drawn. */
+const FACTORS = { count: [1, 6], arrange: [0, 6], fuse: [0, 1], stretch: [0, 1], bulge: [0, 1], lean: [0, 1], bump: [0, 1], size: [.5, 1.5] };
+const FEELS = ['weight', 'time', 'urgency', 'pull', 'tension', 'cohesion'];
+export function cleanShape(s) {
+  if (!isObj(s)) return null; const v = {};
+  for (const [k, [a, b]] of Object.entries(FACTORS)) if (isObj(s.v) && Number.isFinite(s.v[k])) v[k] = Math.max(a, Math.min(b, Math.round(s.v[k] * 1e3) / 1e3));
+  const own = Array.isArray(s.own) ? [...new Set(s.own.filter(k => typeof k === 'string' && k in FACTORS && k in v))] : [];
+  return Object.keys(v).length ? { own, v } : null;
+}
+/* the person's table from feelings to shape factors: { at, rows: { factor: { from: feeling | null, in: [a, b], out: [a, b] } } } */
+export function cleanMap(m) {
+  if (!isObj(m) || !isObj(m.rows)) return null; const rows = {};
+  const pair = (p, a, b) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) ? p.map(n => Math.max(a, Math.min(b, Math.round(n * 1e3) / 1e3))) : null;
+  for (const [k, [a, b]] of Object.entries(FACTORS)) {
+    const r = m.rows[k]; if (k === 'arrange' || !isObj(r)) continue;
+    const inn = pair(r.in, 0, 1), out = pair(r.out, a, b); if (!inn || !out) continue;
+    rows[k] = { from: FEELS.includes(r.from) ? r.from : null, in: inn, out };
+  }
+  return Object.keys(rows).length ? { at: Number.isFinite(m.at) ? Math.floor(m.at) : Date.now(), rows } : null;
+}
 export function cleanLab(l) {
   if (!isObj(l) || !isObj(l.geo) || typeof l.geo.prim !== 'string' || !/^[a-z]{2,16}$/.test(l.geo.prim)) return null;
-  const axis = cleanAxis(l.axis);
-  return { mood: cleanGroup(l.mood, false), axes: cleanGroup(l.axes, false), geo: cleanGroup(l.geo, true), appearance: cleanGroup(l.appearance, true), ...(axis ? { axis } : {}) };
+  const axis = cleanAxis(l.axis), shape = cleanShape(l.shape);
+  return { mood: cleanGroup(l.mood, false), axes: cleanGroup(l.axes, false), geo: cleanGroup(l.geo, true), appearance: cleanGroup(l.appearance, true), ...(axis ? { axis } : {}), ...(shape ? { shape } : {}) };
 }
 
 const LAB_NEAR = { blob: 'cluster', pebble: 'capsule', pillar: 'capsule', crystal: 'gem', star: 'sparkle', disc: 'stack' };
@@ -43,7 +64,7 @@ const step5 = v => Math.max(0, Math.min(4, Math.round((Number.isFinite(v) ? v : 
 const unit = v => Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : .5;
 export function labPatch(r) {
   const f = r.final, g = f.geo || {}, m = f.mood || {}, ap = f.appearance || {};
-  const lab = cleanLab({ ...f, axis: r.axis }); if (!lab) return null;
+  const lab = cleanLab({ ...f, axis: r.axis, shape: r.shape }); if (!lab) return null;
   const shape = SHAPE_IDS.includes(g.prim) ? g.prim : SHAPE_IDS.includes(r.family?.choice) ? r.family.choice : (LAB_NEAR[g.prim] || 'peanut');
   return {
     mins: Number.isFinite(m.time) ? [10, 25, 45, 90, 180][Math.min(4, Math.max(0, Math.floor(m.time * 5)))] : 25, shape, pa: unit(g.pa), pb: unit(g.pb),

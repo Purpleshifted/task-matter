@@ -4,7 +4,7 @@
 // (name, type, progress stay); a record with no task yet gets one. So what is made in the lab shows on /tasks, /planner and
 // /device without opening /tasks in the same browser first. Signed out, the lab keeps everything in the browser as before.
 import { sql, plannerSchema, userIdFrom, sameOrigin, fail } from './_lib/store.js';
-import { isObj, cleanAxis, labPatch, labTask, placeOf } from './_lib/lab.js';
+import { isObj, cleanAxis, cleanShape, labPatch, labTask, placeOf } from './_lib/lab.js';
 
 const MAX_RECORDS = 500, MAX_TASKS = 550, MAX_THUMB = 40000, MAX_JSON = 20000;
 // the task type: one of the three axes, or an older kind that is now a group inside one (TMTypes ids, see _lib/lab.js cleanTypes);
@@ -16,8 +16,8 @@ export function clean(r) {
   if (!isObj(r) || typeof r.task !== 'string' || !r.task.trim() || !okJson(r.final) || !isObj(r.final.geo) || typeof r.id !== 'string' || !ID.test(r.id)) return null;
   const axis = cleanAxis(r.axis);
   const touched = isObj(r.touched) ? Object.fromEntries(Object.entries(r.touched).filter(([k, v]) => /^[a-z]{1,16}$/.test(k) && typeof v === 'boolean').slice(0, 12)) : null;
-  const sub = typeof r.sub === 'string' && KIND.test(r.sub) ? r.sub : null;
-  const extra = { ...(axis ? { axis } : {}), ...(touched ? { touched } : {}), ...(sub ? { sub } : {}) };
+  const shape = cleanShape(r.shape), sub = typeof r.sub === 'string' && KIND.test(r.sub) ? r.sub : null;
+  const extra = { ...(axis ? { axis } : {}), ...(touched ? { touched } : {}), ...(shape ? { shape } : {}), ...(sub ? { sub } : {}) };
   return {
     id: r.id, kind: typeof r.kind === 'string' && KIND.test(r.kind) ? r.kind : null, task: r.task.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80), at: Number.isFinite(r.at) ? Math.floor(r.at) : Date.now(),
     base: okJson(r.base) ? r.base : null, final: r.final, family: okJson(r.family) ? r.family : null,
@@ -49,7 +49,7 @@ export default async function handler(req, res) {
         await q`INSERT INTO tm_records (user_id, id, kind, task, at, base, final, family, thumb, extra, updated_at)
           VALUES (${user}, ${r.id}, ${r.kind}, ${r.task}, ${r.at}, ${r.base ? JSON.stringify(r.base) : null}::jsonb, ${JSON.stringify(r.final)}::jsonb, ${r.family ? JSON.stringify(r.family) : null}::jsonb, ${r.thumb}, ${r.extra ? JSON.stringify(r.extra) : null}::jsonb, now())
           ON CONFLICT (user_id, id) DO UPDATE SET kind = COALESCE(EXCLUDED.kind, tm_records.kind), task = EXCLUDED.task, at = EXCLUDED.at, base = EXCLUDED.base, final = EXCLUDED.final, family = EXCLUDED.family, thumb = COALESCE(EXCLUDED.thumb, tm_records.thumb), extra = EXCLUDED.extra, updated_at = now()`;
-        const rec = { ...r, axis: r.extra?.axis, sub: r.extra?.sub }, patch = labPatch(rec); if (!patch) continue;
+        const rec = { ...r, axis: r.extra?.axis, shape: r.extra?.shape, sub: r.extra?.sub }, patch = labPatch(rec); if (!patch) continue;
         // the task made from this record: new shape, everything else as it was (filed under a group in the lab: that group too)
         const proj = rec.sub ? placeOf(r.kind, rec.sub, plan?.types).proj : null;
         const hit = await q`UPDATE tm_tasks SET data = (data - 'twist' - 'yaw' - 'pitch' - 'roll' - 'hex' - 'hex2') || ${JSON.stringify(proj ? { ...patch, proj } : patch)}::jsonb, updated_at = now()

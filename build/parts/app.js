@@ -68,6 +68,8 @@
   /* which of the asked values the person set by hand since the last guess; saved with the record, because a value left as guessed
      is weaker evidence of what they think than one they corrected */
   let TOUCH={},GUESSED=false,KIND_SET=false;
+  /* OWN: the shape factors the person set by hand on this task (the shape layer's own values); the others follow the table */
+  let OWN={};
   /* App look by default: every new suggestion starts at 아이콘화 .85 (base shape + material + colour, no holes, grain or melt).
      The raw look stays one slide away (아이콘화 → 0). */
   const APP_ICON=.85;
@@ -218,10 +220,11 @@
     state.yaw=Number.isFinite(data.yaw)?data.yaw%(Math.PI*2):.28;
     state.pitch=Number.isFinite(data.pitch)?clamp(data.pitch,-1.35,1.35):-.12;
     state.roll=Number.isFinite(data.roll)?clamp(data.roll,-.8,.8):0;
+    OWN=Object.fromEntries((Array.isArray(data.own)?data.own:[]).filter(k=>typeof k==='string').map(k=>[k,true]));
     state.preset=null;
   }
   function restore(){if(IS_QA)return;for(const key of [STORAGE_KEY,...LEGACY_KEYS]){try{const saved=JSON.parse(localStorage.getItem(key));if(saved){applyConfiguration(saved);return;}}catch{/* An unreadable save must never block the controls; try the next one. */}}}
-  function serialise(){return {version:5,task:state.task,kind:SAVE_KIND,...(SAVE_SUB?{sub:SAVE_SUB}:{}),mood:{...state.mood},geo:{...state.geo},axes:{...state.axes},appearance:{...state.appearance},motion:state.motion,yaw:state.yaw,pitch:state.pitch,roll:state.roll||0};}
+  function serialise(){return {version:5,task:state.task,kind:SAVE_KIND,...(SAVE_SUB?{sub:SAVE_SUB}:{}),mood:{...state.mood},geo:{...state.geo},axes:{...state.axes},appearance:{...state.appearance},own:Object.keys(OWN).filter(k=>OWN[k]),motion:state.motion,yaw:state.yaw,pitch:state.pitch,roll:state.roll||0};}
   function persist(){if(IS_QA)return;clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(serialise()));}catch{$('save-status').textContent='설정 내보내기로 보관하세요';}},200);}
   function toast(message,ms=3300){clearTimeout(toastTimer);$('toast').textContent=message;$('toast').hidden=false;toastTimer=setTimeout(()=>{$('toast').hidden=true;},ms);}
   const changed=()=>{if(STEP===2||STEP===4||STEP===5)setStep(3);state.preset=null;syncPresets();invalidate();persist();scheduleLibrary();};
@@ -250,7 +253,7 @@
   function createMoodControls(){
     paintKindChips();
     createAxisShapes();
-    const add=(box,def)=>anchorSlider(box,def,'mood',v=>{state.mood[def.key]=clamp(v,0,1);if(ASKED.includes(def.key)){TOUCH[def.key]=true;applyAxisShape(def.key);syncGeo();paintGuess();}else if(def.key==='tension'||def.key==='cohesion'){applyAxisShape(def.key);syncGeo();}syncAnchorSlider(def,'mood',state.mood[def.key]);syncMoodCaption();changed();});
+    const add=(box,def)=>anchorSlider(box,def,'mood',v=>{state.mood[def.key]=clamp(v,0,1);if(ASKED.includes(def.key)){TOUCH[def.key]=true;applyAxisShape(def.key);syncGeo();paintGuess();}else{applyAxisShape(def.key);syncGeo();}syncAnchorSlider(def,'mood',state.mood[def.key]);syncMoodCaption();changed();});
     for(const k of ASKED)add($('mood'),moodDef(k));for(const k of['tension','cohesion'])add($('mood-more'),moodDef(k));
   }
   function moodWords(){
@@ -291,7 +294,7 @@
     document.querySelectorAll('.prim-option').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.prim===state.geo.prim)));
     document.querySelectorAll('.fold-option').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.fold)===state.geo.fold)));
     $('geo-flip').setAttribute('aria-pressed',String(state.geo.flip));
-    for(const def of GEO_SLIDERS)syncAnchorSlider(def,'geo',state.geo[def.key]);paintRecEdit();
+    for(const def of GEO_SLIDERS)syncAnchorSlider(def,'geo',state.geo[def.key]);paintRecEdit();paintShapeLayer();
     syncAppearance();
   }
   /* Research-informed starting point (see RESEARCH). Only moves geometry + shape axes; the person keeps the final say. */
@@ -613,7 +616,7 @@
     const p=personalise(base,text),f=p.form;
     {/* type: the model's guess (keywords without it), unless the person's own close records agree on another */
       let k=KINDS[base.kind]?base.kind:guessKind(text);const sc={};let W=0;for(const x of p.neighbours){if(x.s<.4)continue;const w=x.s*x.s*(x.r.touched&&x.r.touched.kind===false?.4:1);sc[kindOf(x.r)]=(sc[kindOf(x.r)]||0)+w;W+=w;}
-      const top=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0];if(top&&top[1]/W>=.5&&kindList().some(x=>x.id===top[0]))k=top[0];SAVE_KIND=k;KIND_SET=true;TOUCH={};GUESSED=true;}
+      const top=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0];if(top&&top[1]/W>=.5&&kindList().some(x=>x.id===top[0]))k=top[0];SAVE_KIND=k;KIND_SET=true;TOUCH={};OWN={};GUESSED=true;}
     state.mood=cleanMood(f.mood);state.axes=cleanAxes(f.axes);state.geo=cleanGeo(f.geo);state.geo.icon=Math.max(state.geo.icon||0,APP_ICON);if(state.geo.prim==='ring')state.geo.fold=0;
     try{state.appearance=cleanAppearance(f.appearance);}catch{state.appearance=cleanAppearance({...state.appearance,...f.appearance,palette:state.appearance.palette});}
     {const nb=p.neighbours.find(x=>x.s>=.55&&x.r.final&&x.r.final.appearance&&Array.isArray(x.r.final.appearance.gradDots));
@@ -685,14 +688,56 @@
   const axisPrim=k=>axisPicked(k)?AX_PICK[k]:AX_DEFAULT[k]||(window.TMBlob?TMBlob.basePrim(k):null)||'blob';
   /* 2026-12-10 mapping (all soft, no cut faces): 부담감 → squashed · 기대 → puffed up (looked forward to) or pinched at the waist (disliked)
      · 듀 임박 → leans forward · 걸릴 것 같음 → size · 긴장 → soft bumps. Same numbers as TMBlob.deformOf. */
-  function deformOf(m){return window.TMBlob&&TMBlob.deformOf?TMBlob.deformOf(m,axisPrim(SAVE_KIND)):{stretch:.5,taper:.5,facet:0,bulge:.5,lean:0,bump:0,count:1,arrange:0,fuse:.5,size:1};}
-  /* which: 'all' = take the type's base shape and bend it afresh; 're' = bend what is there again by the rule; a value's key = only that value's bend follows */
-  function applyAxisShape(which){const d=deformOf(state.mood),g=state.geo;
+  /* The shape layer (state.geo count/arrange/fuse/stretch/bulge/lean/bump + appearance.size) is its own set of values. It is filled
+     from the feelings (state.mood) through the person's table (TMBlob.map); a factor the person moved by hand (OWN) stays as set. */
+  const sfGet=id=>id==='size'?(state.appearance.size??1):state.geo[id];
+  const sfSet=(id,v)=>{if(id==='size')state.appearance.size=v;else state.geo[id]=v;};
+  function shapeLayer(){const v={};if(window.TMBlob&&TMBlob.FACT)for(const f of TMBlob.FACT){const x=sfGet(f.id);if(Number.isFinite(x))v[f.id]=x;}if(Number.isFinite(state.geo.arrange))v.arrange=state.geo.arrange;return {own:Object.keys(OWN).filter(k=>OWN[k]&&k in v),v};}
+  function deformOf(m,S){return window.TMBlob&&TMBlob.shapeOf?TMBlob.shapeOf(m,axisPrim(SAVE_KIND),S===undefined?shapeLayer():S):{stretch:.5,taper:.5,facet:0,bulge:.5,lean:0,bump:0,count:1,arrange:0,fuse:.5,size:1};}
+  /* which: 'all' = take the type's unit afresh; anything else = fill the shape layer again from the feelings through the table */
+  function applyAxisShape(which){const S=shapeLayer(),g=state.geo;
     if(which==='all'){state.geo={...BASE_GEO,prim:axisPrim(SAVE_KIND),icon:g.icon};state.axes=cleanAxes({...state.axes,angularity:.18,regularity:.9,entanglement:0,porosity:0,texture:.05});}
-    const G=state.geo,A=which==='all'||which==='re';G.taper=.5;G.facet=0;if(A||which==='weight')G.stretch=d.stretch;if(A||which==='pull')G.bulge=d.bulge;if(A||which==='urgency')G.lean=d.lean;if(A||which==='tension')G.bump=d.bump;if(A||which==='time'){state.appearance.size=d.size;G.count=d.count;G.arrange=d.arrange;}if(A||which==='cohesion')G.fuse=d.fuse;}
+    const d=deformOf(state.mood,S),G=state.geo;G.taper=.5;G.facet=0;G.stretch=d.stretch;G.bulge=d.bulge;G.lean=d.lean;G.bump=d.bump;G.count=d.count;G.arrange=d.arrange;G.fuse=d.fuse;state.appearance.size=d.size;paintShapeLayer();}
   /* a record is its type and its values: wherever it is drawn (stage, card, device) the type's unit is bent by the same rule */
   const ruled=()=>!IS_QA&&!flatLook();
   function axisRecord(){const base=axisPrim(SAVE_KIND);return {kind:SAVE_KIND,base,picked:axisPicked(SAVE_KIND),kept:state.geo.prim===base,deform:deformOf(state.mood)};}
+  /* ---------- the shape layer's own controls, and the table from feelings to shape factors ---------- */
+  const SF_ARR=[[0,'뭉침','Cluster'],[1,'줄','Row'],[2,'쌓임','Stack'],[3,'둥글게','Circle'],[4,'큰 것과 작은 것','One big, rest small'],[5,'사슬','Chain'],[6,'줄어드는 탑','Shrinking stack']];
+  const sfPos=(f,v)=>f.int?Math.round(v-f.min):Math.round((v-f.min)/(f.max-f.min)*100),sfVal=(f,t)=>f.int?f.min+t:Math.round((f.min+(f.max-f.min)*t/100)*1e3)/1e3,sfPct=(f,t)=>(f.int?t/(f.max-f.min)*100:t)+'%';
+  let mapCardTimer=null;
+  function createShapeLayer(){const rows=$('sf-rows');if(!rows||!window.TMBlob||!TMBlob.FACT)return;const FA=TMBlob.FACT,FE=TMBlob.FEEL;
+    rows.innerHTML=FA.map(f=>`<div class="sf-row" data-f="${f.id}"><div class="sf-top"><label for="sf-${f.id}"></label><button type="button" class="sf-src" data-f="${f.id}"></button><output for="sf-${f.id}"></output></div><input class="axis-range" id="sf-${f.id}" type="range" min="0" max="${f.int?f.max-f.min:100}" step="1"><div class="axis-ends"><span></span><span></span></div></div>`).join('');
+    $('sf-arr').innerHTML=`<div class="sf-top"><span class="sf-name"></span><button type="button" class="sf-src" data-f="arrange"></button></div><div class="sf-chips" role="radiogroup">`+SF_ARR.map(a=>`<button type="button" role="radio" data-a="${a[0]}"></button>`).join('')+`</div>`;
+    rows.addEventListener('input',e=>{const f=FA.find(x=>'sf-'+x.id===e.target.id);if(!f)return;sfSet(f.id,sfVal(f,Number(e.target.value)));OWN[f.id]=true;paintShapeLayer();changed();});
+    $('shape-layer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+      if(b.classList.contains('sf-src')){if(!OWN[b.dataset.f])return;delete OWN[b.dataset.f];applyAxisShape('re');syncGeo();changed();}
+      else if(b.dataset.a!=null){state.geo.arrange=Number(b.dataset.a);OWN.arrange=true;paintShapeLayer();changed();}});
+    $('map-rows').innerHTML=FA.map(f=>`<div class="map-row" data-f="${f.id}"><div class="map-head"><b></b><span aria-hidden="true">←</span><select id="map-from-${f.id}">${FE.map(x=>`<option value="${x.id}"></option>`).join('')}<option value="none"></option></select></div>`+
+      [0,1].map(e=>`<label class="map-end"><span></span><input class="axis-range" type="range" data-e="${e}" min="0" max="${f.int?f.max-f.min:100}" step="1"><output></output></label>`).join('')+`</div>`).join('');
+    const onMap=e=>{const row=e.target.closest('.map-row'),f=row&&FA.find(x=>x.id===row.dataset.f);if(!f)return;const m=TMBlob.map();
+      if(e.target.tagName==='SELECT')m[f.id].from=e.target.value==='none'?null:e.target.value;else if(e.target.dataset.e!=null)m[f.id].out[Number(e.target.dataset.e)]=sfVal(f,Number(e.target.value));else return;
+      TMBlob.setMap(m);changed();};
+    $('map-rows').addEventListener('input',onMap);$('map-rows').addEventListener('change',e=>{if(e.target.tagName==='SELECT')onMap(e);});
+    $('map-reset').addEventListener('click',()=>{TMBlob.setMap(null);changed();});
+    /* the table changed (here, in another tab, or from the account): the shape layer is filled again and the cards follow */
+    document.addEventListener('tm-map',()=>{if(ruled()){applyAxisShape('re');syncGeo();invalidate();}else paintShapeLayer();clearTimeout(mapCardTimer);mapCardTimer=setTimeout(backfillChips,1500);});
+    if(window.TMLang)TMLang.on(()=>paintShapeLayer());
+    paintShapeLayer();}
+  function paintShapeLayer(){const rows=$('sf-rows');if(!rows||!rows.firstChild||!window.TMBlob||!TMBlob.FACT)return;const map=TMBlob.map(),FE=TMBlob.FEEL,fn=id=>{const F=FE.find(x=>x.id===id);return F?T(F.ko,F.en):'';};
+    const src=(b,own,from)=>{b.dataset.own=own?'1':'0';b.textContent=own?T('직접 정함 · 되돌리기 ↺','Set by hand · undo ↺'):from;b.title=own?T('누르면 다시 느낌을 따라가요','Press to follow the feelings again'):'';};
+    for(const f of TMBlob.FACT){const row=rows.querySelector(`[data-f="${f.id}"]`),v=sfGet(f.id)??f.nu,inp=$('sf-'+f.id),t=sfPos(f,Math.max(f.min,Math.min(f.max,v))),r=map[f.id];
+      row.querySelector('label').textContent=T(f.ko,f.en);inp.value=t;inp.style.setProperty('--value',sfPct(f,t));row.querySelector('output').textContent=f.int?String(Math.round(v)):String(t);
+      const ends=row.querySelectorAll('.axis-ends span');ends[0].textContent=T(f.lo,f.elo);ends[1].textContent=T(f.hi,f.ehi);
+      src(row.querySelector('.sf-src'),!!OWN[f.id],r.from?'← '+fn(r.from):T('느낌과 안 이어짐','not tied to a feeling'));
+      const mr=$('map-rows').querySelector(`[data-f="${f.id}"]`);mr.querySelector('b').textContent=T(f.ko,f.en);const sel=mr.querySelector('select');
+      sel.querySelectorAll('option').forEach(o=>{o.textContent=o.value==='none'?T('안 움직임','nothing'):fn(o.value);});sel.value=r.from||'none';sel.setAttribute('aria-label',T(f.ko+'를 움직이는 느낌','Feeling that drives '+f.en));
+      mr.querySelectorAll('.map-end').forEach((L,e)=>{L.hidden=!r.from;const i=L.querySelector('input'),tt=sfPos(f,r.out[e]);L.querySelector('span').textContent=r.from?fn(r.from)+(e?T(' 높을 때',' high'):T(' 낮을 때',' low')):'';i.value=tt;i.style.setProperty('--value',sfPct(f,tt));L.querySelector('output').textContent=f.int?String(Math.round(r.out[e])):String(tt);});}
+    const u=AX_SHAPES.find(x=>x[0]===state.geo.prim);$('sf-unit').textContent=T('단위 도형 · '+(u?u[1]:state.geo.prim)+' ('+kname(SAVE_KIND)+' 유형의 도형, 위 유형에서 바꿔요)','Unit: '+(u?u[2]:state.geo.prim)+' (the '+kname(SAVE_KIND)+' type\'s shape; change it under Type above)');
+    const arr=$('sf-arr');arr.querySelector('.sf-name').textContent=T('조합 방식','Arrangement');src(arr.querySelector('.sf-src'),!!OWN.arrange,'← '+T('단위 도형','the unit'));
+    arr.querySelectorAll('[data-a]').forEach(b=>{const a=SF_ARR[Number(b.dataset.a)];b.textContent=T(a[1],a[2]);b.setAttribute('aria-checked',String(Number(b.dataset.a)===(state.geo.arrange|0)));});
+    const by={};for(const f of TMBlob.FACT){const r=map[f.id];if(r.from)(by[r.from]=by[r.from]||[]).push(T(f.ko,f.en));}
+    $('map-sum').textContent=FE.filter(x=>by[x.id]).map(x=>T(x.ko,x.en)+' → '+by[x.id].join(', ')).join(' · ');}
+
   const AX_THUMB={};
   function paintAxisShapes(){const box=$('axis-shapes');if(!box)return;const cur=axisPrim(SAVE_KIND);box.dataset.guess=axisPicked(SAVE_KIND)?'0':'1';
     $('axis-shape-of').textContent=T(kname(SAVE_KIND)+'의 기본 도형',kname(SAVE_KIND)+': base shape');
@@ -1213,11 +1258,12 @@
       if(ACCOUNT.auth&&ACCOUNT.user){const m=document.createElement('span');m.className='account-mount';box.appendChild(m);try{ACCOUNT.clerk.mountUserButton(m);}catch{}}
       else if(ACCOUNT.auth){const b=document.createElement('button');b.type='button';b.className='button secondary';b.id='account-in';b.textContent=T('로그인','Sign in');b.addEventListener('click',()=>ACCOUNT.clerk.openSignIn({}));box.appendChild(b);}}
     if(st)st.textContent=signedIn()?(ACCOUNT.busy?T('계정과 맞추는 중…','Syncing with your account…'):T('계정에 저장 · 앱과 기기에서도 보여요','Saved to your account · shows in the app and on the device')):ACCOUNT.auth?T('이 브라우저에만 저장 · 로그인하면 계정에 저장','Saved only in this browser · sign in to save to your account'):T('이 브라우저에 자동 저장','Saved in this browser automatically');}
-  const cloudRec=r=>({id:r.id,task:r.task,kind:r.kind,...(r.sub?{sub:r.sub}:{}),at:r.at,base:r.base,final:r.final,family:r.family,axis:r.axis,touched:r.touched,thumb:r.thumb});
+  const cloudRec=r=>({id:r.id,task:r.task,kind:r.kind,...(r.sub?{sub:r.sub}:{}),at:r.at,base:r.base,final:r.final,family:r.family,axis:r.axis,shape:r.shape,touched:r.touched,thumb:r.thumb});
   async function pushRecord(r){if(!signedIn())return false;try{await acct('/api/records','POST',{record:cloudRec(r)});return true;}catch(e){toast(T('계정에 저장하지 못했어요(이 브라우저에는 남아 있어요): ','Could not save to your account (it is still in this browser): ')+e.message);return false;}}
   /* going back to the app waits for the account (a few seconds at most), so the task is there when /tasks opens */
   const pushed=r=>Promise.race([pushRecord(r),new Promise(z=>setTimeout(z,4000))]);
   async function dropRecord(id){if(!signedIn())return;try{await acct('/api/records?id='+encodeURIComponent(id),'DELETE');}catch{}}
+  {let mapPushTimer=null;if(window.TMBlob)TMBlob.mapPusher=prefs=>{clearTimeout(mapPushTimer);mapPushTimer=setTimeout(()=>{if(signedIn()&&prefs&&prefs.map)acct('/api/planner','POST',{prefs:{map:prefs.map}}).catch(()=>{});},900);};}
   if(window.TMTypes)TMTypes.pusher=prefs=>{if(signedIn()&&prefs&&prefs.types)acct('/api/planner','POST',{prefs:{types:prefs.types}}).catch(()=>{});};
   function pushPicks(){if(!signedIn())return;acct('/api/planner','POST',{prefs:{shapes:Object.fromEntries(Object.entries(AX_PICK).filter(([k])=>axisPicked(k)))}}).catch(()=>{});}
   async function pullAccount(){if(!signedIn())return;ACCOUNT.busy++;paintAccount();
@@ -1232,6 +1278,8 @@
       if(mine)pushPicks();
       /* the person's task types: the newer list wins (TMTypes.merge sends this browser's up when it is the newer) */
       if(window.TMTypes)TMTypes.merge(pf?.prefs?.types);
+      /* the table from feelings to shape factors: the newer one stands; this browser's goes up when it is the newer */
+      if(window.TMBlob&&TMBlob.mergeMap){const mine=TMBlob.mapState(),theirs=pf?.prefs?.map;if(!TMBlob.mergeMap(theirs)&&mine.at>((theirs&&theirs.at)||0))acct('/api/planner','POST',{prefs:{map:mine}}).catch(()=>{});}
     }catch(e){toast(T('계정 기록을 불러오지 못했어요: ','Could not load your account records: ')+e.message);}
     finally{ACCOUNT.busy--;paintAccount();}}
   /* ---- the example person (TMBlob.persona in task-blob.js) ----
@@ -1289,13 +1337,13 @@
   function closeSave(){const d=$('save-dialog');d.close?d.close():d.removeAttribute('open');}
   function confirmSave(){
     const text=state.task.trim()||'이름 없는 과업',done=[];let sent=null;
-    if($('save-record').checked){const rec={id:(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,''),task:text,kind:SAVE_KIND,...(SAVE_SUB?{sub:SAVE_SUB}:{}),at:Date.now(),base:JSON.parse(JSON.stringify(baseFor(text))),final:snapshot(),axis:axisRecord(),...(gradSummary()?{grad:gradSummary()}:{}),touched:Object.fromEntries(TOUCH_KEYS.map(k=>[k,!!TOUCH[k]||!(GUESSED&&AUTO.base&&AUTO.base.task===text)])),thumb:grabThumb(128),family:(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:null;})()};
-      const i=RECORDS.findIndex(r=>r.task===text);if(i>=0){rec.id=RECORDS[i].id;RECORDS.splice(i,1);}RECORDS.unshift(rec);sent=pushed(rec);makeChip(rec.final,rec.kind).then(c=>{if(c){rec.chip=c;rec.chipOf=cardKey(rec);saveRecords();renderRecords();}}).catch(()=>{});if(RECORDS.length>REC_MAX)RECORDS.length=REC_MAX;if(saveRecords())done.push('내 기록');renderRecords();}
+    if($('save-record').checked){const rec={id:(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,''),task:text,kind:SAVE_KIND,...(SAVE_SUB?{sub:SAVE_SUB}:{}),at:Date.now(),base:JSON.parse(JSON.stringify(baseFor(text))),final:snapshot(),axis:axisRecord(),...(ruled()?{shape:shapeLayer()}:{}),...(gradSummary()?{grad:gradSummary()}:{}),touched:Object.fromEntries(TOUCH_KEYS.map(k=>[k,!!TOUCH[k]||!(GUESSED&&AUTO.base&&AUTO.base.task===text)])),thumb:grabThumb(128),family:(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:null;})()};
+      const i=RECORDS.findIndex(r=>r.task===text);if(i>=0){rec.id=RECORDS[i].id;RECORDS.splice(i,1);}RECORDS.unshift(rec);sent=pushed(rec);makeChip(rec.final,rec.kind,rec.shape).then(c=>{if(c){rec.chip=c;rec.chipOf=cardKey(rec);saveRecords();renderRecords();}}).catch(()=>{});if(RECORDS.length>REC_MAX)RECORDS.length=REC_MAX;if(saveRecords())done.push('내 기록');renderRecords();}
     if($('save-image').checked){exportPNG();done.push('이미지');}
     if($('save-json').checked){downloadBlob(new Blob([JSON.stringify({...serialise(),base:baseFor(text),savedAt:new Date().toISOString()},null,2)],{type:'application/json'}),filename()+'.json');done.push('데이터 파일');}
     closeSave();if(done.length){setStep(5);toast('저장했어요: '+done.join(' · ')+'.'+(done.includes('내 기록')?' 기록 '+RECORDS.length+'개 — 다음 제안부터 이 취향을 따라가요.':''),4200);}if(done.includes('내 기록'))Promise.resolve(sent).then(backToApp);
   }
-  function openRecord(r){try{AUTO.undo=snapshot();{const p=placeOfRec(r);SAVE_KIND=p.axis;SAVE_SUB=p.sub;}KIND_SET=true;TOUCH={...(r.touched||Object.fromEntries(TOUCH_KEYS.map(k=>[k,true])))};GUESSED=true;state.mood=cleanMood(r.final.mood);state.axes=cleanAxes(r.final.axes);state.geo=cleanGeo(r.final.geo);state.appearance=cleanAppearance(r.final.appearance);if(ruled())applyAxisShape('re');state.task=r.task;AUTO.last=r.task;AUTO.base={task:r.task,form:r.base};state.preset=null;syncUI();invalidate();persist();setStep(3);setAutoStatus('기록 ‘'+r.task+'’을 불러왔어요.',true);openRecEdit(r);}catch(e){toast('이 기록을 불러오지 못했어요.');}}
+  function openRecord(r){try{AUTO.undo=snapshot();{const p=placeOfRec(r);SAVE_KIND=p.axis;SAVE_SUB=p.sub;}KIND_SET=true;TOUCH={...(r.touched||Object.fromEntries(TOUCH_KEYS.map(k=>[k,true])))};OWN=Object.fromEntries(((r.shape&&r.shape.own)||[]).map(k=>[k,true]));GUESSED=true;state.mood=cleanMood(r.final.mood);state.axes=cleanAxes(r.final.axes);state.geo=cleanGeo(r.final.geo);state.appearance=cleanAppearance(r.final.appearance);if(ruled())applyAxisShape('re');state.task=r.task;AUTO.last=r.task;AUTO.base={task:r.task,form:r.base};state.preset=null;syncUI();invalidate();persist();setStep(3);setAutoStatus('기록 ‘'+r.task+'’을 불러왔어요.',true);openRecEdit(r);}catch(e){toast('이 기록을 불러오지 못했어요.');}}
   /* Opened from the app (/tasks → /lab?from=app): shape making lives here only, so the app sends the person over to make or
      fix a shape and gets them back once the record is saved. Which record or which words to open with comes through
      sessionStorage, not the address. Without ?from=app nothing here runs and the lab behaves as before. */
@@ -1348,10 +1396,10 @@
      - no contact shadow (removed 2026-11-27: the app shows tokens without anything under them). */
   /* kind: the record's own type. The card is drawn on THAT type's unit, by the same rule as the stage; before 2026-12-10 it was drawn on
      whichever type happened to be selected on the stage, and never again, so a card could show a box where the stage showed a flower. */
-  async function makeChip(f,kind){if(!f||!renderer||renderFailed)return'';
-    const keep=snapshot(),keepKind=SAVE_KIND,q=renderer.quality,yaw=state.yaw,pitch=state.pitch,roll=state.roll;previewing=true;state.roll=0;makeChip.fam=null;
+  async function makeChip(f,kind,shape){if(!f||!renderer||renderFailed)return'';
+    const keep=snapshot(),keepKind=SAVE_KIND,keepOwn=OWN,q=renderer.quality,yaw=state.yaw,pitch=state.pitch,roll=state.roll;previewing=true;state.roll=0;makeChip.fam=null;
     try{
-      if(kind)SAVE_KIND=kind;
+      if(kind)SAVE_KIND=kind;OWN=Object.fromEntries(((shape&&shape.own)||[]).map(k=>[k,true]));
       applyPatch({mood:f.mood,axes:f.axes,geo:{...BASE_GEO,...f.geo,icon:Math.max(f.geo?.icon||0,.85)},appearance:{...f.appearance,background:'white',shadow:false,blur:0,core:'none'}});if(ruled())applyAxisShape('re');
       state.yaw=-.5;state.pitch=.38;renderer.quality=84;renderNow();try{makeChip.fam=nameShape();}catch{}
       const R=renderer,gl=R.renderer,src=$('matter'),W=src.width,H=src.height,S=Math.min(W,H),ox=(W-S)/2,oy=(H-S)/2,N=Math.min(512,S);
@@ -1369,10 +1417,10 @@
       x.imageSmoothingQuality='high';x.drawImage(full,T/2-cx*s,T/2-cy*s-T*.02,N*s,N*s);
       let url=c.toDataURL('image/webp',.9);if(!url.startsWith('data:image/webp'))url=c.toDataURL('image/png');return url;
     }catch{return'';}
-    finally{SAVE_KIND=keepKind;state.mood=keep.mood;state.axes=keep.axes;state.geo=keep.geo;state.appearance=keep.appearance;state.yaw=yaw;state.pitch=pitch;state.roll=roll;renderer.quality=q;renderNow();previewing=false;await new Promise(r=>setTimeout(r,0));}}
+    finally{SAVE_KIND=keepKind;OWN=keepOwn;state.mood=keep.mood;state.axes=keep.axes;state.geo=keep.geo;state.appearance=keep.appearance;state.yaw=yaw;state.pitch=pitch;state.roll=roll;renderer.quality=q;renderNow();previewing=false;paintShapeLayer();await new Promise(r=>setTimeout(r,0));}}
   /* what a record's card was drawn with: redraw when the rule, the record's type or that type's unit changes */
-  const cardKey=r=>'u2|'+kindOf(r)+'|'+axisPrim(kindOf(r));
-  async function drawCard(r){const c=await makeChip(r.final,kindOf(r));if(!c)return false;r.chip=c;r.chipOf=cardKey(r);const f=makeChip.fam;if(f&&ruled())r.family={name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source};return true;}
+  const cardKey=r=>'u3|'+kindOf(r)+'|'+axisPrim(kindOf(r))+'|'+(window.TMBlob&&TMBlob.mapSig?TMBlob.mapSig():'')+'|'+((r.shape&&r.shape.own)||[]).join(',');
+  async function drawCard(r){const c=await makeChip(r.final,kindOf(r),r.shape);if(!c)return false;r.chip=c;r.chipOf=cardKey(r);const f=makeChip.fam;if(f&&ruled())r.family={name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source};return true;}
   let chipJob=null;
   function backfillChips(){if(chipJob||!renderer||renderFailed)return chipJob;chipJob=(async()=>{let n=0;
     /* chips drawn before the current pipeline (v3: app look at 아이콘화 .85 by default) are redrawn once per record and browser.
@@ -1393,7 +1441,7 @@
     document.querySelectorAll('.record').forEach(li=>li.classList.toggle('editing',li.dataset.id===r.id));requestAnimationFrame(()=>$('rec-edit').scrollIntoView({block:'start',behavior:REDUCED_MOTION?'auto':'smooth'}));}
   function closeRecEdit(){REC_EDIT=null;$('rec-edit').hidden=true;document.querySelectorAll('.record.editing').forEach(li=>li.classList.remove('editing'));}
   async function applyRecEdit(){const r=RECORDS.find(x=>x.id===REC_EDIT);if(!r)return closeRecEdit();
-    renderNow();r.final=snapshot();r.kind=SAVE_KIND;r.axis=axisRecord();r.touched=Object.fromEntries(TOUCH_KEYS.map(k=>[k,!!TOUCH[k]]));r.thumb=grabThumb(128);r.at=Date.now();r.family=(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:r.family;})();
+    renderNow();r.final=snapshot();r.kind=SAVE_KIND;r.axis=axisRecord();if(ruled())r.shape=shapeLayer();r.touched=Object.fromEntries(TOUCH_KEYS.map(k=>[k,!!TOUCH[k]]));r.thumb=grabThumb(128);r.at=Date.now();r.family=(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:r.family;})();
     await drawCard(r);saveRecords();renderRecords();openRecEdit(r);toast('기록 ‘'+r.task+'’을 다듬은 모습으로 바꿨어요. 플래너에도 이 모습으로 보여요.',3600);await pushed(r);backToApp();}
   function createFlow(){
     loadRecords();renderRecords();setStep(1);setTimeout(backfillChips,1800);
@@ -1467,7 +1515,7 @@
   }
   $('task-name').addEventListener('input',event=>{state.task=event.target.value;state.preset=null;$('object-name').textContent=state.task.trim()||'이름 없는 과업';syncPresets();persist();});
   $('task-name').addEventListener('input',()=>checkFamily());
-  $('reset-all').addEventListener('click',()=>{state.axes={...BASE};state.mood={...BASE_MOOD};state.geo={...BASE_GEO};state.appearance={...DEFAULT_APPEARANCE};state.yaw=.28;state.pitch=-.12;state.roll=0;state.preset=null;syncUI();invalidate();persist();toast('마음, 기하 요소, 5개 축, 겉과 속, 시점을 처음 상태로 되돌렸어요.');});
+  $('reset-all').addEventListener('click',()=>{OWN={};state.axes={...BASE};state.mood={...BASE_MOOD};state.geo={...BASE_GEO};state.appearance={...DEFAULT_APPEARANCE};state.yaw=.28;state.pitch=-.12;state.roll=0;state.preset=null;syncUI();invalidate();persist();toast('마음, 기하 요소, 5개 축, 겉과 속, 시점을 처음 상태로 되돌렸어요.');});
   $('reset-view').addEventListener('click',()=>{state.yaw=.28;state.pitch=-.12;state.roll=0;invalidate();persist();});
   $('toggle-motion').addEventListener('click',()=>{state.motion=!state.motion;syncMotion();persist();});
   $('toggle-cut').addEventListener('click',()=>{state.appearance.cut=!state.appearance.cut;syncAppearance();invalidate();persist();});
@@ -1481,7 +1529,7 @@
     try{if(file.size>100000)throw new Error('설정 파일은 100KB 이하여야 합니다.');const data=JSON.parse(await file.text());applyConfiguration(data);syncUI();invalidate();persist();toast('과업의 마음과 형태, 재질을 불러왔어요.');}
     catch(error){toast('불러오기 실패: '+error.message);}finally{event.target.value='';}
   });
-  restore();createLookControls();createMoodControls();createGeoControls();createControls();createPresets();createAppearanceControls();createColourControls();createLibrary();createAutoShape();createFlow();createExplain();initAccount();setupOrbit();initRenderer();syncUI();openFromApp();
+  restore();createLookControls();createMoodControls();createGeoControls();createShapeLayer();createControls();createPresets();createAppearanceControls();createColourControls();createLibrary();createAutoShape();createFlow();createExplain();initAccount();setupOrbit();initRenderer();try{if(ruled())applyAxisShape('re');}catch{}syncUI();openFromApp();
   new ResizeObserver(resize).observe($('canvas-shell'));
   window.addEventListener('beforeunload',()=>{if(IS_QA)return;try{localStorage.setItem(STORAGE_KEY,JSON.stringify(serialise()));}catch{}});
   window.TaskMatter={getState:serialise,

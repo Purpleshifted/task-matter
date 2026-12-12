@@ -36,7 +36,7 @@
       <div class="final-save"><button type="button" class="button primary" id="final-save">최종 저장</button><span class="record-count" id="record-count"></span></div>
 
       <section class="mood-section" aria-labelledby="mood-heading">
-        <div class="controls-heading"><h2 id="mood-heading">이 일은 어떤 일인가요</h2><span>내가 느끼는 대로 · 정답 없음</span></div>
+        <div class="controls-heading"><h2 id="mood-heading"><span class="layer-tag lab-only">레이어 1</span>이 일은 어떤 일인가요</h2><span>느낌 · 내가 느끼는 대로</span></div>
         <p class="section-lede">할 일을 적으면 추측한 값이 먼저 채워져요. 맞으면 그대로 두고, 다르면 고치세요.</p>
         <div class="assess-kind"><span class="assess-label">유형</span><div class="save-kinds" id="assess-kinds" role="radiogroup" aria-label="유형"></div></div>
         <div class="axis-shape lab-only"><div class="axis-shape-head"><span class="assess-label" id="axis-shape-of">기본 도형</span><small>유형마다 내 도형을 하나 골라 두면, 아래 값들이 그 도형을 변형해요.</small></div><div class="axis-shapes" id="axis-shapes" role="radiogroup" aria-labelledby="axis-shape-of"></div></div>
@@ -47,6 +47,21 @@
       </section>
       <!-- a look's own controls come after the task and its five values, so the task box stays at the top in every look -->
       <div class="look-panel" id="look-panel" hidden><h3 id="look-panel-h"></h3><p id="look-panel-p"></p><div class="look-sliders" id="look-sliders"></div></div>
+
+      <!-- lab look, typed task: the shape layer (what the renderer is given) is kept apart from the feelings above; the table between them is the person's own -->
+      <details class="map-layer lab-only" id="map-layer">
+        <summary><span class="layer-tag">매핑</span><b>느낌 → 모양 팩터</b><small id="map-sum"></small></summary>
+        <p class="section-lede">모양 팩터마다 어떤 느낌이 움직이는지, 그 느낌이 낮을 때와 높을 때 값이 얼마인지 정해요. 이 표는 내 것으로 저장되고, 랩·앱·기기가 같은 표로 그려요.</p>
+        <div id="map-rows"></div>
+        <button type="button" class="text-button" id="map-reset">기본 표로 되돌리기</button>
+      </details>
+      <section class="shape-layer lab-only" id="shape-layer" aria-labelledby="shape-layer-h">
+        <div class="controls-heading"><h2 id="shape-layer-h"><span class="layer-tag">레이어 2</span>모양 팩터</h2><span>느낌과 따로 저장</span></div>
+        <p class="section-lede">위의 느낌이 매핑 표를 거쳐 이 값들이 돼요. 여기서 직접 움직인 값은 느낌을 따라가지 않고 내가 정한 대로 남아요.</p>
+        <p class="prim-locked" id="sf-unit"></p>
+        <div class="sf-arr" id="sf-arr"></div>
+        <div id="sf-rows"></div>
+      </section>
 
       <section class="geo-section" aria-labelledby="geo-heading">
         <div class="controls-heading"><h2 id="geo-heading">기하 요소</h2><span>바탕 형태 · 대칭 · 변형</span></div>
