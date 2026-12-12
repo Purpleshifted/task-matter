@@ -3,139 +3,191 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#000000">
-<title>Task Matter · 시작</title>
+<meta name="theme-color" content="#f2f2f4">
+<title>Task Matter · 오늘</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
 <style>
-/* App start screen, lab look (prototype). The blob never settles: it keeps turning into another shape until you ask for the
-   next task, then it settles into that task's own shape. Drawn live by the lab renderer (matter-core.js). */
-:root{--bg:#000;--ink:#f2f3f5;--mute:#8b909b;--line:#ffffff2e}
+/* The app's home (Hesse 2026-12-10): laid out like the round device's home (big time behind the not-yet-a-task blob),
+   and nothing else: no pile (Hesse 13:13 KST) and no box (14:49). A tap on the blob opens the day screen (/planner#app), where a
+   task from the pile goes into the embossed box (the original flow, restyled). Dressed in the gradient look's UI: paper, white pills, and a bloom whose colours come from
+   the blob in the middle, so the page and the blob always agree. Light first; night is the same page on black.
+   Every blob is drawn live by the lab renderer (matter-core.js). The renderer's canvas is opaque, so its ground is the
+   page's own ground and a blend lets the page through (multiply on paper, lighten on black): nothing is cut out. */
+:root{--bg:#f2f2f4;--ink:#1c1a24;--mute:#716d7c;--pill:#fff;--line:#0000000f;--bl:multiply;--clock:.5;--grain:.08;--c1:#8FA2E8;--c2:#E0457B;--c3:#49cfd0}
+html[data-mode="night"]{--bg:#000;--ink:#f2f3f5;--mute:#8b909b;--pill:#ffffff14;--line:#ffffff1f;--bl:lighten;--clock:.42;--grain:0}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-.app{position:relative;max-width:460px;min-height:100%;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
-header{display:flex;justify-content:space-between;align-items:baseline}
-header b{font-size:15px;font-weight:600;letter-spacing:-.01em}
-header span{font-size:13px;color:var(--mute)}
-.chip{text-decoration:none;align-self:flex-start;margin-top:14px;display:inline-flex;gap:8px;align-items:center;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:none;color:#c9ccd3;font:600 13px Pretendard,system-ui,sans-serif;cursor:pointer}
-.chip i{width:8px;height:8px;border-radius:50%;background:#d9ff6a}
-.stage{position:relative;width:100%;aspect-ratio:1;margin:8px auto 0;max-width:420px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.stage::before{content:"";position:absolute;inset:6%;border-radius:50%;background:radial-gradient(closest-side,#ffffff12,#0000)}
-.stage canvas{position:absolute;inset:0;width:100%;height:100%;transition:none;-webkit-mask:radial-gradient(closest-side,#000 84%,#0000);mask:radial-gradient(closest-side,#000 84%,#0000)}
-.stage .floor{position:absolute;left:24%;right:24%;bottom:8%;height:7%;border-radius:50%;background:radial-gradient(closest-side,#ffffff1c,#0000)}
-.under{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding-top:6px}
-.k{font-size:13px;color:var(--mute)}
-.t{font-size:28px;font-weight:300;letter-spacing:-.02em;line-height:1.2;min-height:34px}
-.btns{display:flex;gap:10px;margin-top:16px}
-.btn{min-width:150px;height:46px;padding:0 22px;border-radius:999px;border:1px solid #ffffff66;background:none;color:#fff;font:600 15px Pretendard,system-ui,sans-serif;cursor:pointer}
-.btn.solid{background:#f2f3f5;color:#0b0b0d;border-color:#f2f3f5}
-.btn.ghost{border-color:var(--line);color:#c9ccd3;min-width:0}
-
-
-
-.note{font-size:11.5px;color:#5d616b;margin-top:14px;text-align:center}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased;transition:background .5s}
+body{overflow-x:hidden;background:transparent;-webkit-user-select:none;user-select:none}
+/* the bloom: the blob's own colours, large and soft, behind everything */
+.bloom{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+.bloom i{position:absolute;border-radius:50%;filter:blur(70px);transition:background 1.6s ease,opacity 1s;opacity:.55}
+html[data-mode="night"] .bloom i{opacity:.32}
+.bloom .a{width:70vmax;height:70vmax;left:50%;top:34%;transform:translate(-62%,-50%);background:var(--c1)}
+.bloom .b{width:58vmax;height:58vmax;left:50%;top:42%;transform:translate(-20%,-40%);background:var(--c2)}
+.bloom .c{width:44vmax;height:44vmax;left:50%;top:88%;transform:translate(-50%,-50%);background:var(--c3);opacity:.35}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:3;opacity:var(--grain);mix-blend-mode:multiply;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+.app{position:relative;max-width:460px;min-height:100%;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 20px max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+header .d{font-size:14px;font-weight:600}
+header .d span{color:var(--mute);font-weight:400;margin-left:6px}
+.tools{display:flex;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:999px;border:0;background:var(--pill);color:var(--ink);font:600 13px Pretendard,system-ui,sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 10px 24px -18px #8a6cffb3}
+html[data-mode="night"] .pill{box-shadow:inset 0 0 0 1px var(--line)}
+.pill.ic{width:34px;padding:0;justify-content:center}
+.pill.ic svg{display:block}
+/* today's state: a small swatch of the check-in's own colour field, no words */
+.mood{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--pill);box-shadow:0 10px 24px -18px #8a6cffb3}
+.mood i{width:22px;height:22px;border-radius:50%;background:conic-gradient(from 200deg,#ff7bca,#8a6cff,#49cfd0,#ffd6ea,#ff7bca);filter:blur(1.5px)}
+html[data-mode="night"] .mood{box-shadow:inset 0 0 0 1px var(--line)}
+/* how long the task takes: an arc round the blob (a full circle is two hours) */
+.ring{position:absolute;left:50%;top:50%;width:min(82vw,360px);aspect-ratio:1;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none;overflow:visible}
+.ring circle{fill:none;stroke-width:1.6}.ring .rt{stroke:var(--line)}
+.ring .rv{stroke:url(#rg);stroke-width:3;stroke-linecap:round;transition:stroke-dasharray 1.2s ease}
+/* the box: the same pressed-in (embossed) box the day screen starts tasks in, empty here; tap it to go there */
+.tray{display:block;position:relative;width:112px;height:112px;border-radius:28px;margin:auto auto max(46px,9vh);flex:none;background:#fff;
+ box-shadow:inset 7px 9px 20px rgba(138,108,255,.2),inset -7px -7px 16px rgba(255,123,202,.12),0 1px 0 #fff;-webkit-tap-highlight-color:transparent;transition:transform .2s}
+.tray i{position:absolute;inset:26px;border-radius:50%;background:radial-gradient(circle,var(--c1),transparent 70%);opacity:.18;filter:blur(8px)}
+.tray:active{transform:scale(.96)}
+html[data-mode="night"] .tray{background:#121217;box-shadow:inset 7px 9px 20px rgba(0,0,0,.7),inset -6px -6px 14px rgba(138,108,255,.12),0 1px 0 rgba(255,255,255,.05)}
+html[data-mode="night"] .tray i{opacity:.3}
+.island{display:none}
+.app{min-height:100svh}
+/* the centre: big time lying behind the blob */
+.mid{position:relative;height:min(80vw,370px);margin-top:4px}
+.clock{position:absolute;left:50%;top:50%;transform:translate(-50%,-54%);font-size:min(30vw,138px);font-weight:200;letter-spacing:-.06em;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums;
+ background:linear-gradient(100deg,var(--c1),var(--c2) 60%,var(--c3));-webkit-background-clip:text;background-clip:text;color:transparent;opacity:var(--clock);transition:opacity .6s;user-select:none}
+/* the blend sits on the holder (a transformed box is its own group), so the two cross-fading canvases blend as one */
+/* a soft clearing behind the blob, so its own colours stay true over the bloom and the time sinks back near it */
+.halo{position:absolute;left:50%;top:50%;width:min(84vw,380px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
+ background:radial-gradient(closest-side,#fffffff2 0,#ffffffc8 48%,#ffffff00 100%)}
+html[data-mode="night"] .halo{background:radial-gradient(closest-side,#000000e6 0,#000000a8 50%,#0000 100%)}
+.blob{position:absolute;left:50%;top:50%;width:min(76vw,340px);aspect-ratio:1;transform:translate(-50%,-50%);cursor:pointer;-webkit-tap-highlight-color:transparent;mix-blend-mode:var(--bl)}
+.blob canvas{position:absolute;inset:0;width:100%;height:100%}
+.under{text-align:center;margin-top:-6px}
+.k{font-size:13px;color:var(--mute);min-height:20px}
+.t{font-size:15px;font-weight:500;letter-spacing:-.01em;line-height:1.3;min-height:20px;text-wrap:balance;color:var(--mute);opacity:0;transition:opacity .8s}
+.t.on{opacity:1}/* the name shows only while a task comes to the middle, then it is the blob that says which one */
+.go{display:inline-grid;place-items:center;margin-top:10px;width:64px;height:64px;padding:0;border-radius:50%;border:0;color:#fff;font:700 15px Pretendard,system-ui,sans-serif;text-decoration:none;cursor:pointer;
+ background:linear-gradient(110deg,#ff7bca,#8a6cff 58%,#49cfd0);box-shadow:0 18px 34px -20px #8a6cff}
+.go[aria-disabled="true"]{opacity:0;pointer-events:none}.go{transition:opacity .6s}
+/* today's pile, heaped at the bottom; tap one to bring it to the middle */
+.pile{position:relative;flex:1;min-height:150px;max-height:230px;margin-top:14px}
+/* a narrow bowl, so the pieces heap instead of lining up */
+.pile .bowl{position:absolute;left:0;right:0;margin:0 auto;bottom:0;top:22px;width:min(100%,230px)}/* no transform: it would make the bowl its own blend group */
+.pile .floor{pointer-events:none;position:absolute;left:0;right:0;margin:0 auto;width:min(100%,250px);bottom:-1px;height:54px;border-bottom:1px solid var(--line);border-radius:0 0 50% 50%/0 0 100% 100%}/* the bowl the pieces heap in */
+.pile .lab{position:absolute;left:0;top:0;font-size:12px;color:var(--mute)}
+.sp{position:absolute;left:0;top:0;cursor:pointer;-webkit-tap-highlight-color:transparent;mix-blend-mode:var(--bl)}
+.sp canvas{display:block;width:100%;height:100%}
+.shd{position:absolute;left:0;top:0;height:18px;opacity:0;border-radius:50%;pointer-events:none;transition:opacity .25s;
+ background:radial-gradient(closest-side,#1c1a2459,#1c1a2422 55%,#1c1a2400);mix-blend-mode:multiply;filter:blur(2px)}
+html[data-mode="night"] .shd{background:radial-gradient(closest-side,color-mix(in oklab,var(--g),#000 20%) 0,#0000 100%);mix-blend-mode:lighten;filter:blur(6px);height:22px}
+.note{font-size:11.5px;color:var(--mute);text-align:center;margin:12px 0 0;opacity:.8}
+.note .ex{color:inherit;text-decoration:underline;text-underline-offset:3px}
 [hidden]{display:none!important}
-@media (prefers-reduced-motion: reduce){.stage canvas{transition:none}}
+/* while undecided the clearing behind the blob steps back, so the clear body shows against the colour */
+.halo{transition:opacity 1.2s}.mid.und .halo{opacity:.18}html[data-mode="night"] .mid.und .halo{opacity:.7}
+.sp{touch-action:none}.sp.held{z-index:5}
+/* the only sentence on the home, and only the first few times */
+.hint{font-size:12.5px;color:var(--mute);text-align:center;margin:10px 0 0;opacity:0;transition:opacity 1s}.hint.on{opacity:1}
+/* On a real phone the page is the screen. Anywhere else (a desktop, a wide window) the same screen sits in a phone,
+   as the planner and /tasks do. The phone is transformed, so the bloom (fixed) and the blends stay inside it. */
+@media (pointer:fine),(min-width:881px){
+ html,html body{background:#e6e6ec}html[data-mode="night"],html[data-mode="night"] body{background:#0c0c0f}
+ body{display:grid;place-items:center;min-height:100vh;overflow:hidden}
+ .dev{position:relative;width:390px;height:844px;flex:none;border-radius:52px;overflow:hidden;background:var(--bg);transform:scale(var(--s,1));
+  box-shadow:0 0 0 10px #15171c,0 0 0 11px #2a2d35,0 40px 80px -30px rgba(20,24,40,.5)}
+ .dev .app{height:100%;min-height:0;overflow:hidden auto;padding-top:56px;scrollbar-width:none}
+ .island{display:block;position:absolute;top:11px;left:50%;width:118px;height:34px;margin-left:-59px;border-radius:20px;background:#000;z-index:5}
+ .bloom .a{width:560px;height:560px}.bloom .b{width:470px;height:470px}.bloom .c{width:340px;height:340px}
+ .mid{height:360px}.ring{width:350px}.halo{width:370px}.blob{width:330px}.clock{font-size:128px}
+}
 </style>
+<script>try{var m=new URLSearchParams(location.search).get('mode')||localStorage.getItem('tm-app-mode');document.documentElement.dataset.mode=m==='night'?'night':'light'}catch(_){}</script>
 </head>
 <body>
+<div class="dev" id="dev"><div class="bloom" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i></div>
 <main class="app">
-  <header><b>Task Matter</b><span id="date"></span></header>
-  <a class="chip" href="/planner#app"><i></i>오늘 상태 아직 · 30초</a>
-  <div class="stage" id="stage" role="button" tabindex="0" aria-label="다음 할 일 보기">
-    <div class="floor"></div>
-    <canvas id="c0" width="512" height="512"></canvas>
-    <canvas id="c1" width="512" height="512"></canvas>
-  </div>
-  <div class="under">
-    <div id="idle">
-      <div class="k">오늘은 무엇이 될까</div>
-      <div class="t" id="sum">할 일 6 · 3시간 5분</div>
-      <div class="btns"><button class="btn solid" id="go" type="button">다음 할 일 보기</button></div>
-    </div>
-    <div id="done" hidden>
-      <div class="k" id="dk">다음 · 90분</div>
-      <div class="t" id="dt">논문 3장 초안</div>
-      <div class="btns"><a class="btn solid" href="/planner#app" style="display:grid;place-items:center;text-decoration:none">상자에 넣기</a><button class="btn ghost" id="again" type="button">다시 섞기</button></div>
+  <div class="island" aria-hidden="true"></div>
+  <header><a class="mood" href="/planner#app" aria-label="오늘 상태 남기기" title="오늘 상태"><i></i></a><span id="date" hidden></span>
+    <div class="tools"><a class="pill ic" href="/planner?persona=1#app" aria-label="예시 사람 서윤의 하루" title="예시: 서윤"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg></a><a class="pill ic" href="/tasks" aria-label="할 일" title="할 일"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="7" r="1.4" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="5" cy="17" r="1.4" fill="currentColor" stroke="none"/><path d="M9.5 7H20M9.5 12H20M9.5 17H16"/></svg></a><button class="pill ic" id="mode" type="button" aria-label="밝게 / 어둡게"></button></div></header>
+  <div class="mid">
+    <div class="clock" id="clock" aria-hidden="true">09:12</div>
+    <div class="halo" aria-hidden="true"></div>
+    <svg class="ring" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--c1)"/><stop offset=".6" stop-color="var(--c2)"/><stop offset="1" stop-color="var(--c3)"/></linearGradient></defs>
+      <circle cx="100" cy="100" r="92" class="rt"/><circle cx="100" cy="100" r="92" class="rv" id="rv" pathLength="100" stroke-dasharray="0 100"/></svg>
+    <div class="blob" id="blob" role="button" tabindex="0" aria-label="하루 보내기">
+      <canvas id="c0" width="512" height="512"></canvas><canvas id="c1" width="512" height="512"></canvas>
     </div>
   </div>
-  <p class="note" id="note">예시 할 일이에요 · 할 일을 만들면 여기에 오늘 것이 나와요</p>
-</main>
+</main></div>
 <script src="/matter-core.js"></script>
 <script>
 (()=>{
-const $=id=>document.getElementById(id);
-const d=new Date();$('date').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}`;
+const $=id=>document.getElementById(id),root=document.documentElement;
+/* the phone (desktop only) shrinks to fit the window */
+const FR=matchMedia('(pointer:fine),(min-width:881px)');
+const fitDev=()=>{$('dev').style.setProperty('--s',FR.matches?Math.min(1,(innerHeight-48)/844,(innerWidth-48)/390).toFixed(3):'1')};fitDev();addEventListener('resize',fitDev);
 const STILL=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const night=()=>root.dataset.mode==='night';
+/* ---------- date, clock ---------- */
+const tick=()=>{const d=new Date();$('date').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}`;$('clock').textContent=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+tick();setInterval(tick,15000);
+/* ---------- colours: the bloom and the clock take the middle blob's own colours ---------- */
+const hex=c=>{c=(c||'#888888').replace('#','');return [0,2,4].map(i=>parseInt(c.slice(i,i+2),16))},toHex=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
+const lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t*t*(3-2*t),mixC=(a,b,t)=>toHex(hex(a).map((v,i)=>lerp(v,hex(b)[i],t)));
+function tint(t){const a=t.hex||'#8FA2E8',b=t.hex2&&t.hex2!==t.hex?t.hex2:mixC(a,'#8a6cff',.55);root.style.setProperty('--c1',a);root.style.setProperty('--c2',b);root.style.setProperty('--c3',mixC(a,'#49cfd0',.6))}
+/* ---------- the renderer's ground matches the page's ground; the blend lets the page through. The lab tone-maps last,
+   so plain white comes out grey: the paper ground is set far above 1 so it lands on white after the tone curve. ---------- */
+function ground(R){if(!R.scene)return;const v=night()?0:24,bg=R.scene.background;if(bg&&bg.isColor)bg.setRGB(v,v,v);else if(R.backgrounds&&R.backgrounds.white)R.scene.background=R.backgrounds.white.clone().setRGB(v,v,v)}
+/* on paper a clear glass body vanishes into the white; there it carries its colours inside (soaked), the same blob otherwise */
+function look(ap){return {...ap,...(ap.morph&&!night()?{soak:.75,gel:.35}:{}),morph:ap.morph?1:0,look:'lab',background:night()?'dark':'white',shadow:false}}
 
-/* shapes the blob passes through: the app's own shape kit names, colours and surfaces */
-/* soft families only: no gem, cone, sparkle, burst or twistbar, so the morph never passes through sharp faces or points (Hesse) */
-const SHAPES=['capsule','arch','ring','coil','knot','peanut','cluster','ribbed','box','stack','flower','blob','pebble','pillar','link'];
+/* ---------- middle: two renderers cross-fade; a not-yet-task blob morphs (soft shapes only), then settles ---------- */
+const SOFT=['capsule','arch','ring','coil','knot','peanut','cluster','ribbed','box','stack','flower','blob','pebble','pillar','link'];
 const PAL=['#3D5BD9','#2BB3E0','#2FC49E','#F08A24','#E0457B','#8A5CF0','#B9CE2E','#E5533D','#F2C230','#8FA2E8','#EE9FBB','#93DDC6'];
-const SURF=['plastic','pearl','cobalt','chrome','glass','jelly','velvet','flock','ceramic','obsidian','frost'];
-/* the example next task: what the blob settles into */
-/* the app's own tasks on this browser (the ones /tasks keeps, lab-made shapes included); the example only when there are none */
-const MINE=(()=>{try{const g=JSON.parse(localStorage.getItem('tm-guest-tasks')||'null');return (g&&Array.isArray(g.tasks)?g.tasks:[]).filter(t=>t&&t.name&&t.shape&&(!t.status||t.status==='open'))}catch(_){return []}})();
-const KIT=(()=>{try{return JSON.parse(localStorage.getItem('tm-guest-tasks')||'null').kit||'gloss'}catch(_){return 'gloss'}})();
-const NEXT=MINE.length?{name:MINE[0].name,mins:Math.max(5,+MINE[0].mins||25),o:MINE[0]}:{name:'논문 3장 초안',mins:90,o:{shape:'peanut',pa:.55,pb:.6,hex:'#3D5BD9',hex2:'#8A5CF0',surf:'pearl',mind:{w:3,a:2,t:3,u:3,o:2}}};
-const shapeOf=o=>TMBlob.of?TMBlob.of(o,KIT):TMBlob.fromTask(o,KIT);
-const hm=m=>{const h=Math.floor(m/60),r=Math.round(m%60);return h?(r?`${h}시간 ${r}분`:`${h}시간`):`${r}분`};
-if(MINE.length){const tot=MINE.reduce((a,t)=>a+Math.max(5,+t.mins||25),0);$('sum').textContent=`할 일 ${MINE.length} · ${hm(tot)}`;$('note').textContent='이 브라우저에 있는 오늘 할 일이에요'}
-
+const SURF=['plastic','pearl','cobalt','glass','jelly','velvet','ceramic','frost'];
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
 const CONT=['angularity','regularity','weight','pull','tension','urgency','cohesion','twist','bend','taper','stretch','facet','pa','pb'];
 let lastShape='';
-function randomTarget(){let s;do s=pick(SHAPES);while(s===lastShape);lastShape=s;
-  const h=pick(PAL),two=Math.random()<.55;
-  const P=TMBlob.fromTask({shape:s,pa:rnd(.2,.8),pb:s==='box'?rnd(.8,1):rnd(.2,.8),hex:h,hex2:two?pick(PAL):'',surf:pick(SURF),twist:Math.random()<.3?rnd(0,.7):0,
-    bend:Math.random()<.3?rnd(0,.6):0,mind:{w:rnd(0,4),a:rnd(0,4),t:rnd(0,1.2),u:rnd(0,4),o:rnd(1.5,4)}},'gloss');
-  /* keep every edge rounded: low angularity and tension, no facets */
-  P.axes.angularity=Math.min(P.axes.angularity,.2);P.axes.tension=Math.min(P.axes.tension,.3);P.axes.facet=0;return P}
-
-/* two renderers on two stacked canvases: a new shape family fades in on one while the other fades out, both still moving */
+function soft(P){P.axes.angularity=Math.min(P.axes.angularity,.2);P.axes.tension=Math.min(P.axes.tension,.3);P.axes.facet=0;return P}
+function randomTarget(){let s;do s=pick(SOFT);while(s===lastShape);lastShape=s;const h=pick(PAL);
+  return soft(TMBlob.fromTask({shape:s,pa:rnd(.2,.8),pb:s==='box'?rnd(.8,1):rnd(.2,.8),hex:h,hex2:Math.random()<.55?pick(PAL):'',surf:pick(SURF),mind:{w:rnd(0,4),a:rnd(0,4),t:rnd(0,1.2),u:rnd(0,4),o:rnd(1.5,4)}},'gloss'))}
 const L=[0,1].map(i=>{const cv=$('c'+i);let R=null;
-  try{R=new MatterRenderer(cv,{onError:e=>console.warn('renderer lost',e)});R.quality=24;R.setSize(512,512,1);R.camera.position.z=4.45;R.setMotion(!STILL)}catch(e){console.warn(e)}
-  return {cv,R,P:null}});
-if(!L[0].R){$('stage').innerHTML='<div style="position:absolute;inset:22%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#8FA2E8,#3D5BD9)"></div>';return}
-const lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t*t*(3-2*t);
-const hex=c=>{c=(c||'#888888').replace('#','');return [0,2,4].map(i=>parseInt(c.slice(i,i+2),16))},toHex=a=>'#'+a.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
-const mixC=(a,b,t)=>toHex(hex(a).map((v,i)=>lerp(v,hex(b)[i],t)));
-function paint(Lr,ax,ap,yaw,pitch,roll){const R=Lr.R;R.setAxes(ax);R.setAppearance({...ap,look:'lab',background:'dark',shadow:false});
-  const bg=R.scene&&R.scene.background;if(bg&&bg.isColor)bg.setRGB(0,0,0);R.setRotation(yaw,pitch,roll)}
-
-let cur=randomTarget(),from=null,to=null,seg0=0,SEG=3400,FADE=1300,front=0,mode='morph',lastGeo=0,yaw=0;
+  try{R=new MatterRenderer(cv,{onError:e=>console.warn('renderer lost',e)});R.quality=24;R.setSize(512,512,1);R.camera.position.z=4.6;R.setMotion(!STILL)}catch(e){console.warn(e)}
+  return {cv,R}});
+if(!L[0].R){$('blob').innerHTML='<div style="position:absolute;inset:22%;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--c1),var(--c2))"></div>'}
+function paint(Lr,ax,ap,yaw,pitch,roll){const R=Lr.R;R.setAxes(ax);R.setAppearance(look(ap));ground(R);R.setRotation(yaw,pitch,roll)}
 function blend(t){const ax={...to.axes};for(const k of CONT){const a=from.axes[k],b=to.axes[k];if(typeof a==='number'&&typeof b==='number')ax[k]=lerp(a,b,t)}
   const ap={...to.appearance,color:mixC(from.appearance.color,to.appearance.color,t),color2:to.appearance.color2?mixC(from.appearance.color2||from.appearance.color,to.appearance.color2,t):''};return {ax,ap}}
-function startSeg(target,now,dur){from=cur;to=target;seg0=now;SEG=dur;
-  /* the back canvas takes the new family at the shape we are at now, then both move to the target while it fades in */
-  const back=L[1-front];back.P=to;const {ax}=blend(0);paint(back,{...ax,prim:to.axes.prim},to.appearance,to.yaw+yaw,to.pitch,to.roll);
-  back.R.setTime(now/1000);back.R.render();back.fading=true;front=1-front}
-// first frame
-paint(L[0],cur.axes,cur.appearance,cur.yaw,cur.pitch,cur.roll);L[0].R.setTime(0);L[0].R.render();L[1].cv.style.opacity=0;
-from=cur;to=cur;
-
-function frame(ts){const now=ts;
-  if(mode!=='rest'&&now-seg0>=SEG){cur=to;if(mode==='morph')startSeg(randomTarget(),now,3400);else if(mode==='settle'){mode='rest';rest()}}
-  const t=ease(Math.min(1,(now-seg0)/SEG)),f=Math.min(1,(now-seg0)/FADE),F=L[front],B=L[1-front];
-  yaw+=STILL?0:.0016;
-  if(mode!=='rest'&&now-lastGeo>55){lastGeo=now;const {ax,ap}=blend(t);
+let cur=null,from=null,to=null,seg0=0,SEG=3000,FADE=1100,front=0,mode='morph',lastGeo=0,yaw=0,CUR=null;
+function startSeg(target,now,dur){from=cur;to=target;seg0=now;SEG=dur;const back=L[1-front],{ax}=blend(0);
+  paint(back,{...ax,prim:to.axes.prim},to.appearance,to.yaw+yaw,to.pitch,to.roll);back.R.setTime(now/1000);back.R.render();front=1-front}
+function frame(now){if(L[0].R){
+  if(mode==='settle'&&now-seg0>=SEG){cur=to;mode='rest';rest()}
+  const t=ease(Math.min(1,(now-seg0)/SEG)),f=Math.min(1,(now-seg0)/FADE),F=L[front],B=L[1-front];yaw+=STILL?0:.0014;
+  if(mode==='settle'&&now-lastGeo>55){lastGeo=now;const {ax,ap}=blend(t);
     paint(F,ax,ap,lerp(from.yaw,to.yaw,t)+yaw,lerp(from.pitch,to.pitch,t),lerp(from.roll,to.roll,t));
     if(f<1)paint(B,{...ax,prim:from.axes.prim},{...ap,material:from.appearance.material,core:from.appearance.core},lerp(from.yaw,to.yaw,t)+yaw,from.pitch,from.roll)}
-  F.cv.style.opacity=f;B.cv.style.opacity=1-f;
-  const bl=Math.sin(Math.PI*f)*5;F.cv.style.filter=B.cv.style.filter=bl>.2?`blur(${bl.toFixed(1)}px)`:'';
-  F.cv.style.transform=`scale(${lerp(.94,1,ease(f))})`;B.cv.style.transform=`scale(${lerp(1,.94,ease(f))})`;
-  F.R.setTime(now/1000);F.R.render();if(f<1){B.R.setTime(now/1000);B.R.render()}
-  if(mode==='rest'&&!STILL){/* settled: keep the lab's own slow sway, no more shape changes */}
+  F.cv.style.opacity=f;B.cv.style.opacity=1-f;const bl=Math.sin(Math.PI*f)*5;F.cv.style.filter=B.cv.style.filter=bl>.2?`blur(${bl.toFixed(1)}px)`:'';
+  F.R.setTime(now/1000);F.R.render();if(f<1){B.R.setTime(now/1000);B.R.render()}}
   requestAnimationFrame(frame)}
-function rest(){const F=L[front];F.R.quality=64;const P=to;paint(F,P.axes,P.appearance,P.yaw+yaw,P.pitch,P.roll);F.R.render();
-  $('dk').textContent=`다음 · ${NEXT.mins}분`;$('dt').textContent=NEXT.name;$('idle').hidden=true;$('done').hidden=false}
-function settle(){if(mode!=='morph')return;mode='settle';startSeg(shapeOf(NEXT.o),performance.now(),2200)}
-function again(){L.forEach(l=>l.R.quality=24);$('done').hidden=true;$('idle').hidden=false;mode='morph';startSeg(randomTarget(),performance.now(),3400)}
-$('go').onclick=settle;$('again').onclick=again;
-$('stage').onclick=()=>mode==='morph'?settle():mode==='rest'?again():0;
-$('stage').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('stage').click()}};
-if(STILL){SEG=6000}
-startSeg(randomTarget(),performance.now(),3400);
-requestAnimationFrame(frame);
+function rest(){const F=L[front];F.R.quality=64;paint(F,to.axes,to.appearance,to.yaw+yaw,to.pitch,to.roll);F.R.render()}
+/* not a task yet: the very blob the round device shows on its home (same renderer, its own morph: a clear round body that keeps
+   changing between soft outlines), until a piece is lifted out of the pile into the middle */
+const MORPH={axes:{prim:0,angularity:0,regularity:1,entanglement:0,porosity:0,texture:0,weight:0,cohesion:.5,pull:.6,tension:0,urgency:.25,fold:0,flip:0,twist:0,bend:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:0},
+ appearance:{look:'lab',material:'glass',pattern:'gradient',palette:'material',color:'#9d8cff',color2:'#ff9ecb',core:'smoke',see:null,gel:0,soak:0,film:0,mix:null,morph:1},yaw:.3,pitch:.12,roll:0};
+if(L[0].R){cur=MORPH;from=to=cur;L[0].R.quality=48;paint(L[0],cur.axes,cur.appearance,cur.yaw,cur.pitch,cur.roll);L[0].R.setTime(0);L[0].R.render();L[1].cv.style.opacity=0;L[0].cv.style.opacity=1;seg0=performance.now();SEG=1;FADE=1;requestAnimationFrame(frame)}
+tint({hex:'#9d8cff',hex2:'#ff9ecb'});document.querySelector('.mid').classList.add('und');
+$('blob').onclick=()=>{location.href='/planner#app'};
+$('blob').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('blob').click()}};
+
+/* ---------- light / night ---------- */
+const MI={light:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
+ night:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'};
+const setIcon=()=>{$('mode').innerHTML=MI[night()?'night':'light'];document.querySelector('meta[name=theme-color]').content=night()?'#000000':'#f2f2f4'};setIcon();
+$('mode').onclick=()=>{root.dataset.mode=night()?'light':'night';try{localStorage.setItem('tm-app-mode',root.dataset.mode)}catch(_){}setIcon();
+  if(L[0].R){L.forEach(l=>{ground(l.R)});if(mode==='rest')rest()}};
 })();
 </script>
 </body>
