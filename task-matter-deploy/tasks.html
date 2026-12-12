@@ -657,7 +657,7 @@ if(window.TMLook)TMLook.on(()=>{cache.clear();document.dispatchEvent(new Event('
 /* a type's base shape was picked or changed (here, in another tab, or read from the account): every blob of that type is drawn again */
 document.addEventListener('tm-axes',()=>{cache.clear();document.dispatchEvent(new Event('tm-look'))});
 const f2=v=>v==null||v===''?'-':(+v).toFixed(2);
-function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch),f2(o.roll),['w','a','t','u','o'].map(k=>o.mind?.[k]??'-').join(''),o.lab?labSig(o.lab):'',window.TMBlob&&TMBlob.lock&&((o.base||TMBlob.basePrim(o.axis||(o.lab&&o.lab.axis&&o.lab.axis.kind))||'')+':'+(o.lab?'':o.mins??''))||'',o.burden??'',o.inner?1:'',window.TMLook?TMLook.sig():'lab'].join('|')}
+function keyOf(o,kit){return [kit,o.shape,f2(o.pa),f2(o.pb),f2(o.bend||0),f2(o.twist),f2(o.taper||0),o.tflip?1:0,f2(o.ratio??.5),f2(o.facet||0),f2(o.trans||0),f2(o.rough),o.hex,o.hex2||'',o.core||'',o.surf||'',f2(o.grow),f2(o.yaw),f2(o.pitch),f2(o.roll),['w','a','t','u','o'].map(k=>o.mind?.[k]??'-').join(''),o.lab?labSig(o.lab):'',window.TMBlob&&TMBlob.lock&&((o.base||TMBlob.basePrim(o.axis||(o.lab&&o.lab.axis&&o.lab.axis.kind))||'')+':'+(o.lab?'':o.mins??'')+':'+(TMBlob.mapSig?TMBlob.mapSig():''))||'',o.burden??'',o.inner?1:'',window.TMLook?TMLook.sig():'lab'].join('|')}
 const labSig=l=>{const t=JSON.stringify(l);let h=7;for(let i=0;i<t.length;i++)h=h*31+t.charCodeAt(i)|0;return 'L'+(h>>>0).toString(36)}
 function shapeURL(o,kit,size){size=size>300?512:R;
   const k=keyOf(o,kit)+'|'+size; if(cache.has(k)){const u=cache.get(k);cache.delete(k);cache.set(k,u);return u}
@@ -1074,7 +1074,7 @@ function syncLabs(){if(S.acct!=='in'&&S.acct!=='out')return;const ch=[],skip=lab
 const pendingLabs=()=>(S.labs||[]).filter(r=>!S.tasks.some(t=>t.from===r.id));
 function fromLab(r){const f=r.final,g=f.geo,m=f.mood||{},ap=f.appearance||{},q=v=>Math.max(0,Math.min(4,Math.round((Number.isFinite(v)?v:.5)*4)));
  const ax=axList(),axis=ax.some(a=>a.id===r.kind)?r.kind:ax[0].id,shape=SH[g.prim]?g.prim:SH[r.family?.choice]?r.family.choice:(LAB_NEAR[g.prim]||'peanut');
- const hx=/^#[0-9a-fA-F]{6}$/,lab={mood:{...m},axes:{...(f.axes||{})},geo:{...g},appearance:{...ap},...(r.axis&&r.axis.base?{axis:{kind:r.axis.kind,base:r.axis.base,picked:!!r.axis.picked,kept:r.axis.kept!==false,...(r.axis.deform||{})}}:{})};
+ const hx=/^#[0-9a-fA-F]{6}$/,lab={mood:{...m},axes:{...(f.axes||{})},geo:{...g},appearance:{...ap},...(r.axis&&r.axis.base?{axis:{kind:r.axis.kind,base:r.axis.base,picked:!!r.axis.picked,kept:r.axis.kept!==false,...(r.axis.deform||{})}}:{}),...(r.shape&&r.shape.v?{shape:{own:[...(r.shape.own||[])],v:{...r.shape.v}}}:{})};
  return {id:('L'+r.id).slice(0,40),at:Date.now(),name:r.task.trim().slice(0,80),axis,mins:Number.isFinite(m.time)?[10,25,45,90,180][Math.min(4,Math.floor(m.time*5))]:25,shape,pa:Number.isFinite(g.pa)?g.pa:.5,pb:Number.isFinite(g.pb)?g.pb:.5,bend:0,taper:0,tflip:false,ratio:.5,facet:0,trans:0,rough:null,core:'none',
   surf:SURFS.some(x=>x.id===ap.material)?ap.material:'none',grow:.5,...(hx.test(ap.color||'')?{hex:ap.color.toLowerCase()}:{}),...(hx.test(ap.color2||'')?{hex2:ap.color2.toLowerCase()}:{}),
   col:axCol(axis),mind:{w:q(m.weight),a:q(m.pull),t:q(m.tension),u:q(m.urgency),o:q(m.cohesion)},fix:{bend:0},status:'open',lab,from:r.id}}
@@ -1083,7 +1083,7 @@ let uid;
 async function onAccount(){const id=window.Clerk?.user?.id||null;if(id===uid)return;uid=id;
  if(!id){S.acct='out';S.plan=guestPlan();loadGuest();draw();loadLabs();return}
  const j=await api('GET');if(uid!==id)return;if(!j){S.acct='out';loadGuest();draw();return}
- S.acct='in';S.plan=j.state||null;S.kit=j.prefs?.kit||S.kit;S.pal=j.prefs?.pal||S.pal;if(window.TMBlob&&TMBlob.setPicks&&j.prefs?.shapes)TMBlob.setPicks(j.prefs.shapes);
+ S.acct='in';S.plan=j.state||null;S.kit=j.prefs?.kit||S.kit;S.pal=j.prefs?.pal||S.pal;if(window.TMBlob&&TMBlob.setPicks&&j.prefs?.shapes)TMBlob.setPicks(j.prefs.shapes);if(window.TMBlob&&TMBlob.mergeMap)TMBlob.mergeMap(j.prefs?.map);
  if(window.TMTypes){if(!j.prefs?.types)TMTypes.fromPlan(j.state);TMTypes.merge(j.prefs?.types)}
  S.tasks=(j.tasks||[]).map(t=>({...t})).sort((a,b)=>b.at-a.at);
  if(S.draft&&!axList().some(a=>a.id===S.draft.axis))S.draft.axis=axList()[0].id;draw();loadLabs()}

@@ -11,7 +11,7 @@
 //   (the person's own task types: names, colours, which are dropped) from the lab and the app
 // Every query is scoped to the Clerk user id. Reachable from this site (/planner) and from the planner's own domain.
 import { sql, plannerSchema, userIdFrom, sameOrigin, fail, demoCors, DEMO_ORIGINS } from './_lib/store.js';
-import { isObj, SHAPE_IDS, SURFS, HEX, BASE_SHAPES, cleanLab, cleanTypes } from './_lib/lab.js';
+import { isObj, SHAPE_IDS, SURFS, HEX, BASE_SHAPES, cleanLab, cleanTypes, cleanMap } from './_lib/lab.js';
 
 const MAX_STATE = 80000, MAX_DATA = 20000, MAX_LIST = 120, MAX_TEXTS = 20, MAX_TEXT = 600;
 const size = v => JSON.stringify(v).length;
@@ -54,6 +54,8 @@ function cleanPrefs(p) {
   if (isObj(p.shapes)) o.shapes = Object.fromEntries(Object.entries(p.shapes).filter(([k, v]) => /^[A-Za-z][A-Za-z0-9_-]{0,30}$/.test(k) && BASE_SHAPES.includes(v)).slice(0, 16));
   // the person's own task types (lab and app edit the same list): { at, list: [{ id, name?, h, off? }] }, the whole list each time
   const ty = cleanTypes(p.types); if (ty) o.types = ty;
+  // the person's table from a task's feelings to its shape factors (lab edits it; lab, app and device draw by it)
+  const mp = cleanMap(p.map); if (mp) o.map = mp;
   return Object.keys(o).length ? o : null;
 }
 
