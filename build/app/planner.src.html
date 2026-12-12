@@ -188,7 +188,7 @@ canvas.tml.only{border-radius:0;-webkit-mask-image:none;mask-image:none}
 .sheet .dbtns{display:grid;gap:8px;margin-top:4px}.sheet .btn.ol{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px #555B69}
 .sheet .btn.danger{background:#E5533D;color:#fff}.sheet .btn.ol.danger{background:transparent;color:#FF9C8C;box-shadow:inset 0 0 0 1.5px #7A3A31}.sheet .btn:disabled{opacity:.5}.sheet .warn{color:#F4BE8A;margin:0 0 8px}
 .addaxis{display:block;margin:4px auto 0;background:var(--accent);color:#fff;border:none;border-radius:999px;height:36px;padding:0 16px;font-weight:600;min-width:44px}
-.scrim{position:absolute;inset:0;background:rgba(20,22,30,.35);display:flex;align-items:flex-end;z-index:20}
+.scrim{position:absolute;inset:0;background:rgba(20,22,30,.35);display:flex;align-items:flex-end;z-index:60}
 .sheet{background:var(--fg);color:#fff;width:100%;border-radius:28px 28px 0 0;padding:20px 20px 28px}
 .sheet h3{margin:0 0 4px;font-size:17px}
 .sheet p{margin:0 0 12px;font-size:12.5px;color:#B8BCC8;line-height:1.5}
@@ -891,11 +891,13 @@ const PROJS=SUBS.project;
 /* App mode with the person's own tasks: inner groups are the shapes they gave this axis's tasks on /tasks (top 3, the rest as 기타),
    hues split inside the axis band. Demo keeps the sample projects. */
 const OWN=()=>!!TASKS[0]?.icon;
-function subsOf(a){if(!OWN())return SUBS[a]||null;const c={};TASKS.forEach(t=>{if(t.axis===a&&!shut(t))c[t.icon.shape]=(c[t.icon.shape]||0)+1});
+const GROUPS=()=>MODE==='app'&&!!window.TMTypes&&!!TMTypes.subs;
+function subsOf(a){if(GROUPS()){const L=TMTypes.subs(a).map(g=>({id:g.id,ko:g.name,h:g.h}));return L.length?L:null}
+ if(!OWN())return SUBS[a]||null;const c={};TASKS.forEach(t=>{if(t.axis===a&&!shut(t))c[t.icon.shape]=(c[t.icon.shape]||0)+1});
  let ids=Object.keys(c).sort((x,y)=>c[y]-c[x]);if(ids.length<2)return null;const h=axOf(a).h,etc=ids.length>4;if(etc)ids=ids.slice(0,3);
  const g=ids.map(s=>({id:'sh_'+s,ko:SK.SH[s]?.ko||s,shape:s}));if(etc)g.push({id:'sh_etc',ko:'기타',shape:'peanut'});
  return g.map((x,i)=>({...x,h:h+(i-(g.length-1)/2)*24}))}
-const groupOf=t=>{const g=subsOf(t.axis);return g?(g.find(x=>x.id==='sh_'+t.icon?.shape)||g.find(x=>x.id==='sh_etc'))?.id:null};
+const groupOf=t=>{if(GROUPS())return t.proj&&TMTypes.sub(t.proj)?.axis===t.axis?t.proj:null;const g=subsOf(t.axis);return g?(g.find(x=>x.id==='sh_'+t.icon?.shape)||g.find(x=>x.id==='sh_etc'))?.id:null};
 const subOf=id=>S.axes.flatMap(a=>(OWN()&&subsOf(a))||[]).find(x=>x.id===id)||Object.values(SUBS).flat().find(x=>x.id===id);
 const TASKS=[
  {id:'a1',name:'논문 3장 초안',axis:'project',proj:'thesis',min:90,burden:.88},
@@ -1010,7 +1012,7 @@ function tokenURL(shape,hex,b){const k=shape+hex+matOf(b);if(cache.has(k))return
  else{const g=geom(shape),m=material(b,hex),me=new THREE.Mesh(g,m);me.rotation.set(shape==='sparkle'?-.25:0,-.4,0);scene.add(me);ren.render(scene,cam);u=ren.domElement.toDataURL('image/png');scene.remove(me);g.dispose();m.dispose()}
  cache.set(k,u);return u}
 const hsl=h=>{const c=new THREE.Color();c.setHSL((((h%360)+360)%360)/360,.72,.5);return '#'+c.getHexString()};
-const hueOf=t=>S.stage>=5&&t.proj?subOf(t.proj).h:axOf(t.axis).h;
+const hueOf=t=>S.stage>=5&&t.proj?(subOf(t.proj)?.h??axOf(t.axis).h):axOf(t.axis).h;
 const eqW=a=>{const g=subsOf(a)||[];return Object.fromEntries(g.map(x=>[x.id,1/g.length]))};
 const iwOf=a=>{const w=S.innerW?.[a],g=subsOf(a)||[];return w&&g.length&&g.every(x=>x.id in w)?w:eqW(a)};
 /* Task Matter lab hook: the person's own chunk for this task when planner-kit.js has one (see that file), else the placeholder. */
@@ -1105,7 +1107,7 @@ function pile(){const w=weights(),ax=S.axes.filter(a=>TASKS.some(t=>t.axis===a&&
  if(OWN()){const bc=balanceCtx(),pools=ax.map(a=>openOf(a).map(t=>[taskScore(t,bc),t]).sort((x,y)=>y[0]-x[0]).map(x=>x[1]));
   const c=alloc(ax.map(a=>w[a]||0),pools.map(q=>q.length),N,5),order=ax.map((_,i)=>i).sort((x,y)=>(w[ax[y]]||0)-(w[ax[x]]||0));
   for(const i of order){const a=ax[i],g=S.stage>=5&&subsOf(a);let pick=pools[i].slice(0,c[i]);
-   if(g&&c[i]){const iw=iwOf(a),gp=g.map(x=>pools[i].filter(t=>groupOf(t)===x.id)),gc=alloc(g.map(x=>iw[x.id]||0),gp.map(q=>q.length),c[i],c[i]);pick=gp.map((q,j)=>[iw[g[j].id]||0,q.slice(0,gc[j])]).sort((x,y)=>y[0]-x[0]).flatMap(x=>x[1])}
+   if(g&&c[i]){const iw=iwOf(a),gp=g.map(x=>pools[i].filter(t=>groupOf(t)===x.id)),gc=alloc(g.map(x=>iw[x.id]||0),gp.map(q=>q.length),c[i],c[i]);pick=gp.map((q,j)=>[iw[g[j].id]||0,q.slice(0,gc[j])]).sort((x,y)=>y[0]-x[0]).flatMap(x=>x[1]);if(pick.length<c[i])pick=[...pick,...pools[i].filter(t=>!pick.includes(t)).slice(0,c[i]-pick.length)]}
    out.push(...pick)}
   return out}
  else ax.forEach((a,i)=>{let pool=TASKS.filter(t=>t.axis===a&&!S.verdicts[t.id]&&t.id!==S.box);if(!pool.length)pool=TASKS.filter(t=>t.axis===a);
@@ -1290,7 +1292,7 @@ const knob=(d,from)=>`<line x1="${from[0]}" y1="${from[1]}" x2="${d[0]}" y2="${d
 function disc(){
  if(S.inner){const A=axOf(S.inner),subs=subsOf(S.inner)||[],iw=iwOf(S.inner),d=S.innerDot?.[S.inner]||[C,C];
   return `<div class="disc" data-h="inner"><button class="crumb" data-a="crumb">‹${D()||S.stage>=4?' '+esc(axName(S.inner)):''}</button><svg width="300" height="300" id="dsvg" data-kind="inner" data-axis="${S.inner}"><circle cx="${C}" cy="${C}" r="${RAD}" fill="hsl(${A.h} 70% 96%)" stroke="hsl(${A.h} 60% 55%)" stroke-width="2"/>
-  ${subs.map((p,i)=>{const[x,y]=iPos(p.id,i,subs.length);return `<image href="${p.shape&&OWN()?SK.url({shape:p.shape,pa:.45,pb:.45,hex:hsl(p.h)},SYNC.kit):tokenURL(A.shape,hsl(p.h),.4)}" x="${x-16}" y="${y-16}" width="32" height="32" data-pj="${p.id}" style="cursor:${S.stage>=5?'grab':'default'}"/><text x="${x}" y="${y+(y<C?-22:32)}" text-anchor="middle" font-size="12" font-weight="600" fill="#1B1E25" pointer-events="none">${D()||S.stage>=4?esc(p.ko)+' ':''}${Math.round(iw[p.id]*100)}%</text>`}).join('')}${knob(d,[C,C])}</svg></div>`}
+  ${subs.map((p,i)=>{const[x,y]=iPos(p.id,i,subs.length);return `<image href="${p.shape&&OWN()?SK.url({shape:p.shape,pa:.45,pb:.45,hex:hsl(p.h)},SYNC.kit):tokenURL(A.shape,hsl(p.h),.4)}" x="${x-16}" y="${y-16}" width="32" height="32" data-pj="${p.id}" style="cursor:${S.stage>=5?'grab':'default'}"/><text x="${x}" y="${y+(y<C?-22:32)}" text-anchor="middle" font-size="12" font-weight="600" fill="#1B1E25" pointer-events="none">${D()||S.stage>=4?esc(p.ko)+' ':''}${Math.round(iw[p.id]*100)}%</text>`}).join('')}${subs.length>1?knob(d,[C,C]):''}</svg>${GROUPS()?`<div class="axbtns"><button class="addaxis alt" data-a="gredit" data-h="gredit" aria-label="${esc(axName(S.inner))} 묶음 편집">✎</button></div>`:''}</div>`}
  const ax=S.axes,n=ax.length,ap=aiPoint(),d=S.dot||ap,w=weights();
  return `<div class="disc" data-h="disc"><svg width="300" height="300" id="dsvg" data-kind="outer"><defs><clipPath id="dclip"><circle cx="${C}" cy="${C}" r="${RAD}"/></clipPath>
  ${ax.map((a,i)=>`<radialGradient id="axg${i}"><stop offset="0" stop-color="${hsl(axOf(a).h)}" stop-opacity=".5"/><stop offset="1" stop-color="${hsl(axOf(a).h)}" stop-opacity="0"/></radialGradient>`).join('')}
@@ -1313,10 +1315,15 @@ function vEvening(){const done=Object.entries(S.verdicts),d=D(),am=d?'아침':IC
  <div style="margin-top:auto;padding-top:6px">${S.closed&&!d?`<button class="btn" data-a="nextday" aria-label="다음 날 아침">${IC.sun}</button>`:`<button class="btn" data-a="close" data-h="close" aria-label="하루 닫기">${d?(S.closed?'닫았어요':'하루 닫기'):'✓'}</button>`}</div></div>`}
 function axSheet(){const ax=S.axes,w=weights(),d=D();
  return `<div class="scrim"><div class="sheet axs" data-h="axes"><h3>${d?'축 편집':'축'}</h3>${d?'<p>이름을 바꾸고, 지우고, 새로 만들어요. 새 축에는 아직 할 일이 없어서 더미에 안 나와요.</p>':''}
- ${ax.map(a=>{const A=axOf(a);return `<div class="axr"><img alt="" src="${axIcon(a)}"><input data-axname="${a}" value="${esc(axName(a))}" maxlength="12" aria-label="축 이름"><span>${Math.round((w[a]||0)*100)}%</span><button data-a="axdel" data-v="${a}" aria-label="${esc(axName(a))} 축 지우기" ${ax.length<=MINAX?'disabled':''}>×</button></div>`}).join('')}
- ${ax.length<MAXAX?`<form id="axadd" class="axr add"><span class="pl">+</span><input name="n" maxlength="12" placeholder="${d?'새 축 이름':'+'}" aria-label="새 축 이름" autocomplete="off"><button type="submit" aria-label="축 추가">↵</button></form>`:''}
+ ${ax.map(a=>{const A=axOf(a);return `<div class="axr"><img alt="" src="${axIcon(a)}"><input data-axname="${a}" value="${esc(axName(a))}" maxlength="12" aria-label="축 이름"><span>${Math.round((w[a]||0)*100)}%</span>${TYPED()?'':`<button data-a="axdel" data-v="${a}" aria-label="${esc(axName(a))} 축 지우기" ${ax.length<=MINAX?'disabled':''}>×</button>`}</div>`}).join('')}
+ ${!TYPED()&&ax.length<MAXAX?`<form id="axadd" class="axr add"><span class="pl">+</span><input name="n" maxlength="12" placeholder="${d?'새 축 이름':'+'}" aria-label="새 축 이름" autocomplete="off"><button type="submit" aria-label="축 추가">↵</button></form>`:''}
  <button class="btn" data-a="sheetx">${d?'닫기':'✓'}</button></div></div>`}
-function sheetView(){if(S.sheet==='axes')return axSheet();if(S.sheet!=='record')return '';const t=TASKS.find(x=>x.id===S.lastTask);if(!t)return '';const m=S.lastMins??t.min;
+function grSheet(){const a=S.inner,A=axOf(a),L=GROUPS()?TMTypes.subs(a):[],d=D();
+ return `<div class="scrim"><div class="sheet axs" data-h="groups"><h3>${esc(axName(a))}</h3>
+ ${L.map(g=>`<div class="axr"><span class="pl" style="color:${hsl(g.h)}">●</span><input data-grname="${g.id}" value="${esc(g.name)}" maxlength="12" aria-label="묶음 이름"><span></span><button data-a="grdel" data-v="${g.id}" aria-label="${esc(g.name)} 빼기">×</button></div>`).join('')}
+ ${L.length<TMTypes.SUBMAX?`<form id="gradd" class="axr add"><span class="pl">+</span><input name="n" maxlength="12" placeholder="${d?'비슷한 일 묶음':'+'}" aria-label="새 묶음 이름" autocomplete="off"><button type="submit" aria-label="묶음 추가">↵</button></form>`:''}
+ <button class="btn" data-a="sheetx">${d?'닫기':'✓'}</button></div></div>`}
+function sheetView(){if(S.sheet==='axes')return axSheet();if(S.sheet==='groups'&&S.inner&&GROUPS())return grSheet();if(S.sheet!=='record')return '';const t=TASKS.find(x=>x.id===S.lastTask);if(!t)return '';const m=S.lastMins??t.min;
  return `<div class="scrim"><div class="sheet" data-h="record"><h3>AI가 조용히 기록했어요</h3><p>원래는 사용자에게 안 보이는 부분이에요. 데모라서 열어 봤어요.</p>
  <div class="rec"><div>동기<b>${S.lastMotiv||'-'} / 5</b></div><div>결과<b>${S.verdicts[t.id]}</b></div><div>쓴 시간<b>${Math.round(m*.9)} / ${m}분</b></div><div>아침 기분<b>${S.amMood}</b></div></div>
  <p style="margin-bottom:4px">예측이 맞나요? (동기 → 결과, 예상 → 실제 시간)</p>
@@ -1417,7 +1424,7 @@ function typesToAxes(){if(!TYPED())return false;const L=TMTypes.list();if(L.leng
   if(S.ang){const g={};ids.forEach(a=>{if(S.ang[a]!=null)g[a]=S.ang[a]});S.ang=Object.keys(g).length===ids.length?g:null}
   if(S.inner&&!ids.includes(S.inner))S.inner=false}
  S.axes=ids;S.custom=custom;S.names=names;if(moved)rebal();return true}
-if(window.TMTypes)document.addEventListener('tm-types',()=>{if(!TYPED())return;const f=document.activeElement;if(typesToAxes()&&!dragging&&!(f&&/^(INPUT|TEXTAREA)$/.test(f.tagName)&&!f.dataset.axname))render()});
+if(window.TMTypes)document.addEventListener('tm-types',()=>{if(!TYPED())return;const f=document.activeElement;if((typesToAxes()||GROUPS())&&!dragging&&!(f&&/^(INPUT|TEXTAREA)$/.test(f.tagName)&&!f.dataset.axname))render()});
 else addEventListener('load',()=>{if(window.TMTypes)document.addEventListener('tm-types',()=>{if(TYPED()&&typesToAxes()&&!dragging)render()})});
 function newAxis(name){if(TYPED()){const id=TMTypes.add(name);if(id)typesToAxes();return !!id}
  name=String(name||'').trim().slice(0,12);if(!name||S.axes.length>=MAXAX)return false;
@@ -1440,7 +1447,7 @@ let EDGE=false;   // the dot is pressing on the limit the AI set (stage 3): the 
 function dragTo(x,y){const ax=S.axes,n=ax.length;let px=x,py=y;const dx=px-C,dy=py-C,r=Math.hypot(dx,dy);if(r>RAD-6){px=C+dx/r*(RAD-6);py=C+dy/r*(RAD-6)}
  EDGE=false;if(S.stage===3){const ap=aiPoint(),ex=px-ap[0],ey=py-ap[1],er=Math.hypot(ex,ey);if(er>46){px=ap[0]+ex/er*46;py=ap[1]+ey/er*46;EDGE=true}}
  S.dot=[px,py];const w={};ax.forEach((a,i)=>{const[p,q]=oPos(a,i,n);w[a]=Math.pow(Math.max(.02,1-Math.hypot(px-p,py-q)/(RAD*2)),3)});const s=Object.values(w).reduce((a,b)=>a+b,0);for(const k in w)w[k]/=s;S.bal=w;S.dragged=true}
-function openInner(a='project'){S.inner=a;S.innerW={...S.innerW,[a]:iwOf(a)};S.innerDot={...S.innerDot,[a]:S.innerDot?.[a]||[C,C]}}
+function openInner(a='project'){S.inner=a;if(subsOf(a))S.innerW={...S.innerW,[a]:iwOf(a)};S.innerDot={...S.innerDot,[a]:S.innerDot?.[a]||[C,C]}}
 function innerTo(x,y){const a=S.inner||'project',subs=subsOf(a)||[],dx=x-C,dy=y-C,r=Math.hypot(dx,dy);if(r>RAD-6){x=C+dx/r*(RAD-6);y=C+dy/r*(RAD-6)}S.innerDot={...S.innerDot,[a]:[x,y]};const w={};subs.forEach((p,i)=>{const[u,v]=iPos(p.id,i,subs.length);w[p.id]=Math.pow(Math.max(.02,1-Math.hypot(x-u,y-v)/(RAD*2)),3)});const t=Object.values(w).reduce((m,n)=>m+n,0);for(const k in w)w[k]/=t;S.innerW={...S.innerW,[a]:w};S.innerDragged=true}
 function toEvening(){clearInterval(tick);S.box=null;S.moment=0;S.discOpen=false;S.inner=false;S.eve=true;S.grid=null;S.order=null;S.set=null;S.ans=[];S.typed={};S.notes=[];S.txt=[];S.gridNote=null;S.draft=null;S.pending=false;S.skipped=false;S.screen='pm';S.sheet=null;S.toast=null}
 function answer(i){S.ans.push(i)}
@@ -1449,6 +1456,8 @@ function bind(){const tf=document.getElementById('ti');if(tf)tf.addEventListener
  const ag=document.getElementById('ag');if(ag)ag.addEventListener('pointerdown',e=>{const r=ag.getBoundingClientRect();setGrid([Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]);render()});
  const tk=document.getElementById('trk');if(tk)bindSlider(tk);
  document.querySelectorAll('[data-axname]').forEach(i=>i.addEventListener('change',()=>{renameAxis(i.dataset.axname,i.value);render()}));
+ const gf=document.getElementById('gradd');if(gf)gf.addEventListener('submit',e=>{e.preventDefault();if(TMTypes.addSub(S.inner,gf.n.value)){render();setTimeout(()=>document.querySelector('#gradd input')?.focus(),0)}else gf.n.select()});
+ document.querySelectorAll('[data-grname]').forEach(i=>i.addEventListener('change',()=>{if(!TMTypes.renameSub(i.dataset.grname,i.value))i.value=TMTypes.sub(i.dataset.grname)?.name||'';render()}));
  const af=document.getElementById('axadd');if(af)af.addEventListener('submit',e=>{e.preventDefault();if(newAxis(af.n.value))render();else af.n.select()});
  document.querySelectorAll('.pile button').forEach(b=>b.addEventListener('pointerdown',e=>dragStart(e,b)))
  const sv=document.getElementById('dsvg');if(sv){let down=false;const at=e=>{const r=sv.getBoundingClientRect(),s=r.width/300;return[(e.clientX-r.left)/s,(e.clientY-r.top)/s]};
@@ -1460,7 +1469,7 @@ function bind(){const tf=document.getElementById('ti');if(tf)tf.addEventListener
 /* axis icons: drag to change spacing (stage 4+, projects at 5); double-tap the project axis to open its inner disc (stage 5) */
 let lastTap={k:null,t:0};
 function axisDown(e,sv,at,ax,pj){const key=ax||pj,now=performance.now();
- if(ax&&S.stage>=5&&subsOf(ax)&&lastTap.k===key&&now-lastTap.t<450){lastTap={k:null,t:0};openInner(ax);render();return}
+ if(ax&&(GROUPS()||S.stage>=5&&subsOf(ax))&&lastTap.k===key&&now-lastTap.t<450){lastTap={k:null,t:0};openInner(ax);render();return}
  lastTap={k:key,t:now};
  if(ax?S.stage<4:S.stage<5)return;
  const sx=e.clientX,sy=e.clientY;let moved=false;try{sv.setPointerCapture(e.pointerId)}catch(_){}
@@ -1514,6 +1523,8 @@ document.getElementById('view').addEventListener('click',ev=>{if(suppressClick)r
  case'nextday':{const k={stage:S.stage,day:S.day+1,axes:S.axes,ai:S.ai,bal:S.bal,dot:S.dot,innerW:S.innerW,innerDot:S.innerDot,ang:S.ang,iang:S.iang,accHist:S.accHist,records:S.records,custom:S.custom,names:S.names,log:S.log,pref:S.pref,streak:S.streak};if(OWN()){k.bal=null;k.dot=null}/* each App day starts from the 기준점 plus balance debt */S=Object.assign(fresh(),k);break}
  case'addaxis':addAxis();break;
  case'axedit':S.sheet='axes';break;
+ case'gredit':S.sheet='groups';break;
+ case'grdel':TMTypes.removeSub(v);break;
  case'axdel':delAxis(v);break;
  case'sheetx':S.sheet=null;break;
  case'dx-export':exportData();break;
@@ -1538,7 +1549,7 @@ const SYNC={on:false,keepText:false,saved:null,uid:null,hold:false,tasks:[],kit:
    of those; otherwise, and always in Demo, the sample tasks */
 function guestTasks(){try{const g=JSON.parse(localStorage.getItem('tm-guest-tasks')||'null');if(!g||!Array.isArray(g.tasks))return [];
  if(g.kit)SYNC.kit=g.kit;if(g.pal)SYNC.pal=g.pal;return g.tasks.filter(t=>t&&t.id&&t.name&&t.shape)}catch(_){return []}}
-const asPlanner=t=>({id:'m_'+t.id,name:t.name,axis:t.axis,min:t.mins,burden:(t.mind?.w??2)/4,icon:t});
+const asPlanner=t=>({id:'m_'+t.id,name:t.name,...(()=>{if(!window.TMTypes||!TMTypes.place)return {axis:t.axis};const p=TMTypes.place(t.axis,t.proj);return {axis:p.axis,...(p.sub?{proj:p.sub}:{})}})(),min:t.mins,burden:(t.mind?.w??2)/4,icon:t});
 /* /planner?persona=1#app: the example person (TMBlob.persona in matter-core) stands in as if it were this person's
    account (signed in or not; an account is left alone), with its tasks and the nine days it lived (check-ins, starts, the stage reached). Nothing is saved anywhere; a reload
    starts the same morning again. For showing the app with a history behind it. */
