@@ -33,6 +33,9 @@
     const canvas = document.getElementById('scene');
     const live = new MatterRenderer(canvas);
     const gl = live.renderer.getContext();
+    if (new URLSearchParams(location.search).get('compat') === '1' && !live.direct) {
+      throw new Error('Compatibility renderer was not selected');
+    }
     live.quality = 24;
     live.setSize(160, 160, 1);
     live.setAxes({ angularity: .4, regularity: .7, twist: .4 });

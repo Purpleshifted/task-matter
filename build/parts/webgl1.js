@@ -42,6 +42,13 @@ window.TMCreateWebGLRenderer = function createWebGLRenderer(engine, options = {}
   return new engine.WebGLRenderer({ ...settings, canvas, context });
 };
 
+function tmUseDirectRendering(gl) {
+  const query = new URLSearchParams(location.search);
+  if (query.get('compat') === '1') return true;
+  const debug = gl.getExtension('WEBGL_debug_renderer_info');
+  return !!debug && /\bVC4\b/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
+}
+
 window.TMRoomEnvironment = function createRoomEnvironment(engine, renderer, RoomEnvironment) {
   const gl = renderer.getContext();
   if (!gl.getExtension('EXT_color_buffer_half_float') ||
