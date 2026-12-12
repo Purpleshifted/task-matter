@@ -45,7 +45,7 @@ TMLang=(()=>{const W=typeof window!=="undefined"?window:null,K="tm-lang";let fns
 TM_LOOK_FRAG=`precision highp float;varying vec2 vUv;
 uniform sampler2D srcMap;uniform sampler2D midMap;uniform sampler2D bigMap;
 uniform float uMode;uniform vec4 uP;uniform vec4 uQ;uniform vec3 uPaper;uniform float uNight;uniform vec3 cA;uniform vec3 cB;uniform vec3 cC;
-uniform float uMix;uniform float uG[72];uniform float uH[24];uniform vec4 uJ;uniform vec4 uR;uniform vec4 uS;uniform float uKind;uniform vec4 uV;uniform float uCoh;uniform float uT;uniform float uBeat;uniform vec2 uRes;uniform vec3 uDisc;uniform float uAspect;
+uniform float uMix;uniform vec4 uG[18];uniform vec4 uH[6];uniform vec4 uJ;uniform vec4 uR;uniform vec4 uS;uniform float uKind;uniform vec4 uV;uniform float uCoh;uniform float uT;uniform float uBeat;uniform vec2 uRes;uniform vec3 uDisc;uniform float uAspect;
 float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n2(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
@@ -108,9 +108,9 @@ if(uMode<1.5){
   p+=(vec2(h2(gl_FragCoord.xy+vec2(3.1,7.7)),h2(gl_FragCoord.yx*1.31+vec2(17.7,1.9)))-.5)*uP.w;
   vec2 qv[6];float dd[6];vec2 pw=p;float fq=mix(.5,2.4,uP.y),fa=uP.x/(.6+.55*fq),fo=uR.x*9.7+uT*.05;
   for(int i=0;i<6;i++){float fi=float(i);if(uP.x>.001){vec2 x=pw*fq+vec2(fo+fi*3.7,fi*1.9-fo);pw+=fa*(i==0?.45:1.)*(vec2(n2(x)+.35*n2(x*2.03+7.1),n2(x+vec2(31.7,11.3))+.35*n2(x*2.03+vec2(4.3,23.9)))-.675);}
-    vec2 q=pw-vec2(uG[i*12],uG[i*12+1]);q.x/=max(uG[i*12+10],.2);qv[i]=q;dd[i]=uJ.w>.001&&uG[i*12+7]>.002?gDot(q,uG[i*12+2],fi):9.;}
-  for(int i=0;i<6;i++){vec4 a=vec4(uG[i*12],uG[i*12+1],uG[i*12+2],uG[i*12+3]),b=vec4(uG[i*12+4],uG[i*12+5],uG[i*12+6],uG[i*12+7]),c=vec4(uG[i*12+8],uG[i*12+9],uG[i*12+10],uG[i*12+11]);
-    if(b.w<.002)continue;vec2 q=qv[i];vec4 e=vec4(uH[i*4],uH[i*4+1],uH[i*4+2],uH[i*4+3]);float tg=clamp(.5+dot(q,uJ.xy)/(2.*max(a.z,1e-3)),0.,1.)*uJ.z;
+    vec2 q=pw-vec2(uG[i*3+0].x,uG[i*3+0].y);q.x/=max(uG[i*3+2].z,.2);qv[i]=q;dd[i]=uJ.w>.001&&uG[i*3+1].w>.002?gDot(q,uG[i*3+0].z,fi):9.;}
+  for(int i=0;i<6;i++){vec4 a=uG[i*3],b=uG[i*3+1],c=uG[i*3+2];
+    if(b.w<.002)continue;vec2 q=qv[i];vec4 e=uH[i];float tg=clamp(.5+dot(q,uJ.xy)/(2.*max(a.z,1e-3)),0.,1.)*uJ.z;
     vec2 dv=c.xy;float dl=length(dv),cov,sd=float(i),nk=0.,fd=1.;
     /* the neck: a dot swells only where the pixel is outside its neighbour, and in the neck its colour gives way to the neighbour's half way across */
     if(uJ.w>.001){float k=uJ.w*.6;for(int j=0;j<6;j++){if(j==i||dd[j]>8.)continue;float h=max(k-abs(dd[i]-dd[j]),0.)/k;nk=max(nk,h*h*k*.25*smoothstep(-.03,.1,dd[j]));if(j<i)fd*=smoothstep(-k*.5,k*.5,dd[j]-dd[i]);}fd=mix(1.,fd,smoothstep(0.,.05,dd[i]));}

@@ -1,0 +1,67 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Task Matter WebGL 1 smoke test</title>
+<pre id="result">Pending</pre>
+<canvas id="scene"></canvas>
+<script>
+  const errors = [];
+  const originalError = console.error;
+  console.error = (...args) => {
+    errors.push(args.map(String).join(' '));
+    originalError(...args);
+  };
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  const extensions = WebGLRenderingContext.prototype.getExtension;
+  if (new URLSearchParams(location.search).has('no-half-float')) {
+    WebGLRenderingContext.prototype.getExtension = function (name) {
+      if (name.toLowerCase().includes('half_float')) return null;
+      return extensions.call(this, name);
+    };
+  }
+  HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+    if (kind === 'webgl2') {
+      errors.push('WebGL 2 requested');
+      return null;
+    }
+    return getContext.call(this, kind, ...args);
+  };
+</script>
+<script src="../../task-matter-deploy/matter-core.js"></script>
+<script>
+  const result = document.getElementById('result');
+  try {
+    const canvas = document.getElementById('scene');
+    const live = new MatterRenderer(canvas);
+    const gl = live.renderer.getContext();
+    live.quality = 24;
+    live.setSize(160, 160, 1);
+    live.setAxes({ angularity: .4, regularity: .7, twist: .4 });
+    live.setMotion(true);
+    const cases = [
+      ['lab', 'glass', 'smoke'],
+      ['lab', 'fur', 'beads'],
+      ['sphere', 'glass', 'crystal'],
+      ['gradient', 'pearl', 'none'],
+      ['chroma', 'glass', 'none'],
+      ['lab', 'glass', 'mix'],
+      ['lab', 'glass', 'none'],
+    ];
+    for (const [look, material, core] of cases) {
+      live.setAppearance({ look, material, core, morph: core === 'none' ? 1 : 0,
+        color: '#f26894', color2: '#53aaff' });
+      live.setRotation(.2, .1, .1);
+      live.setTime(.1);
+      live.render();
+      const first = canvas.toDataURL();
+      live.setTime(1.6);
+      live.setRotation(.6, .3, .2);
+      live.render();
+      if (first === canvas.toDataURL()) errors.push(look + '/' + material + ' did not update');
+      const glError = gl.getError();
+      if (glError !== gl.NO_ERROR) errors.push(look + '/' + material + ' GL error ' + glError);
+    }
+    result.textContent = errors.length ? JSON.stringify(errors) : 'PASS';
+  } catch (error) {
+    result.textContent = JSON.stringify([String(error.stack), ...errors]);
+  }
+</script>

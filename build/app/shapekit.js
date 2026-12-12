@@ -126,18 +126,16 @@ const GLASS_FRAG=`#ifdef USE_TRANSMISSION
 #endif`;
 const VIEW0 = {yaw:-.35,pitch:0,roll:0};
 const R = 256;
-let renderer=null, scene, cam, envTex, speckle, keyL, WEBP=false, kitTried=false;
+let renderer=null, scene, cam, speckle, keyL, WEBP=false, kitTried=false;
 /* the three.js kit renderer below is only the fallback now (no /matter-core.js, or the lab renderer failed): made on first need */
 function initKit(){if(kitTried)return;kitTried=true;
 try{
-  renderer = new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+  renderer = window.TMCreateWebGLRenderer(THREE,{antialias:true,alpha:true,preserveDrawingBuffer:true});
   renderer.setPixelRatio(1); renderer.setSize(R,R);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
   scene = new THREE.Scene();
-  const pm = new THREE.PMREMGenerator(renderer);
-  envTex = pm.fromScene(new RoomEnvironment(),0.04).texture;
-  scene.environment = envTex;
+  scene.environment = window.TMRoomEnvironment(THREE,renderer,RoomEnvironment)?.texture||null;
   const key = new THREE.DirectionalLight(0xffffff,1.6); key.position.set(1.2,5,2); scene.add(key); keyL=key;
   const fill = new THREE.DirectionalLight(0xdfe6ff,.5); fill.position.set(-3,1.5,-2); scene.add(fill);
   /* no ground shadow: tokens sit on cards and piles as they are (the kit rule: 그림자 없음) */
@@ -163,7 +161,7 @@ function surfMaterial(surf,hex){const P=SURF_P[surf];if(!P)return null;const col
   const {dark,under,sheenTint,sheenColor,...q}=P;const m=new THREE.MeshPhysicalMaterial({...q,color:col});
   if(dark)m.color.multiplyScalar(dark);if(under)m.color.multiplyScalar(under);
   if(sheenColor)m.sheenColor.set(sheenColor);else if(q.sheen)m.sheenColor.copy(col).lerp(new THREE.Color('#ffffff'),sheenTint??.5);
-  if(q.transmission){m.attenuationColor.copy(col).lerp(new THREE.Color('#ffffff'),.4);m.attenuationDistance=Math.max(1.4,q.attenuationDistance||1.4);m.color.lerp(new THREE.Color('#ffffff'),.25);
+  if(q.transmission){m.side=THREE.FrontSide;m.attenuationColor.copy(col).lerp(new THREE.Color('#ffffff'),.4);m.attenuationDistance=Math.max(1.4,q.attenuationDistance||1.4);m.color.lerp(new THREE.Color('#ffffff'),.25);
     /* as in the lab: on a see-through icon the refracted view is mostly empty (dark), so the shell's own lit colour is added back there;
        brighter things inside (the 속) still show through */
     m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <transmission_fragment>',GLASS_FRAG)};
@@ -271,10 +269,10 @@ const labDirect=o=>window.TMBlob.fromLab(o);
 const TOK_EXP=.7;
 let labRead=null;
 function readLinear(L,N){const gl=L.renderer,ctx=gl.getContext(),T=L.sourceTarget,fb=gl.properties.get(T).__webglFramebuffer;
-  if(!fb||!ctx.getExtension('EXT_color_buffer_float'))return null;
-  const buf=(labRead&&labRead.length===N*N*4)?labRead:(labRead=new Float32Array(N*N*4));
-  ctx.bindFramebuffer(ctx.FRAMEBUFFER,fb);ctx.readPixels(0,0,N,N,ctx.RGBA,ctx.FLOAT,buf);const err=ctx.getError();ctx.bindFramebuffer(ctx.FRAMEBUFFER,null);
-  return err?null:buf.slice()}
+  if(!fb)return null;
+  const buf=(labRead&&labRead.length===N*N*4)?labRead:(labRead=new Uint8Array(N*N*4));
+  ctx.bindFramebuffer(ctx.FRAMEBUFFER,fb);ctx.readPixels(0,0,N,N,ctx.RGBA,ctx.UNSIGNED_BYTE,buf);const err=ctx.getError();ctx.bindFramebuffer(ctx.FRAMEBUFFER,null);
+  return err?null:Float32Array.from(buf,v=>v/255)}
 const fitACES=v=>(v*(v+.0245786)-.000090537)/(v*(.983729*v+.432951)+.238081),toS=c=>c<=0?0:c>=1?255:255*(c<=.0031308?12.92*c:1.055*Math.pow(c,1/2.4)-.055);
 function labLinear(L,N,gx,out){const bg=L.scene.background;labWhite=labWhite||bg.clone().setRGB(1,1,1);labBlack=labBlack||bg.clone().setRGB(0,0,0);
   L.scene.background=labWhite;L.render();const A=readLinear(L,N);L.scene.background=labBlack;L.render();const B=A&&readLinear(L,N);L.scene.background=bg;

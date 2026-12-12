@@ -2,9 +2,9 @@
 import pathlib, sys
 
 HERE = pathlib.Path(__file__).parent
-src = pathlib.Path(sys.argv[1]).read_text().replace('\r\n', '\n')
+src = pathlib.Path(sys.argv[1]).read_text(encoding='utf-8')
 out = pathlib.Path(sys.argv[2])
-read = lambda n: (HERE / n).read_text()
+read = lambda n: (HERE / n).read_text(encoding='utf-8')
 
 
 def swap(s, old, new):
@@ -65,17 +65,20 @@ a = s.index("  <script>(() => {\n  'use strict';"); b = s.index('</script>', a) 
 s = s[:a] + '  <script>\n' + read('app.js') + '\n</script>' + s[b:]
 s = swap(s, '<meta name="description" content="다섯 가지 형태와 표면의 축을 조절해, 해야 할 일에 나만의 형태를 입혀 보세요.">',
          '<meta name="description" content="마음의 무게와 기하 요소, 다섯 가지 형태 축, 겉과 속의 재질로 하나의 행동에 형태를 입혀 보세요.">')
-out.write_text(s)
-print('wrote', out, len(s))
 s = swap(s, 'e.arrange=i.arrange|0;let n=ag(e)', 'e.arrange=i.arrange|0;tmIconAxes(e);let n=ag(e)')
 s = swap(s, 'for(let I=0;I<s;I++)c[N+I]=n(I*o-Jn,y,A)}}let l=[]', 'for(let I=0;I<s;I++)c[N+I]=n(I*o-Jn,y,A)}}if(e.icon>.01)tmBlurGrid(c,s,e.icon);let l=[]')
 
-# 5. The renderer is one shared file: matter-core.js = the first script (three.js r187, mesher, SDF, materials, MatterRenderer).
+# 5. Keep the original mesher and room scene, and bind their engine names to WebGL 1-capable Three.js.
 #    The lab loads it with <script src>, and /tasks + /planner draw their tokens with the same window.MatterRenderer.
 a = s.index('<script>(()=>{/**\n * @license'); b = s.index('</script>', a) + len('</script>')
 core = s[a + len('<script>'):b - len('</script>')]
 assert core.rstrip().endswith('window.MatterRenderer=rl;})();'), core[-80:]
+vendor = HERE.parent / 'vendor'
+license_text = (vendor / 'three-LICENSE').read_text(encoding='utf-8')
+engine = (vendor / 'three-r160.min.js').read_text(encoding='utf-8')
+core = (f'/*!\n{license_text}\n*/\n' + engine + '\n(()=>{\n' + read('webgl1.js')
+        + core[core.index('var Da=class extends kn'):])
 s = s[:a] + '<script src="/matter-core.js"></script>' + s[b:]
-(out.parent / 'matter-core.js').write_text(core)
-out.write_text(s)
+(out.parent / 'matter-core.js').write_text(core, encoding='utf-8', newline='\n')
+out.write_text(s, encoding='utf-8', newline='\n')
 print('wrote', out, len(s), 'and matter-core.js', len(core))

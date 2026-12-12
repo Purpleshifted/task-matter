@@ -1,0 +1,57 @@
+// Engine bindings used by the original room scene, mesher and material code.
+const {
+  Scene: kn, BoxGeometry: Hn, MeshStandardMaterial: ai, BackSide: be,
+  PointLight: bs, Mesh: ee, InstancedMesh: ps, Object3D: Se,
+  MeshLambertMaterial: vs, BufferGeometry: ke, Float32BufferAttribute: he,
+  MeshPhysicalMaterial: oi, Color: Ct, Vector3: G, Vector2: Ot,
+  InstancedBufferGeometry: zi, InstancedBufferAttribute: An,
+  CanvasTexture: gs, ShaderMaterial: Je, MeshBasicMaterial: Tr,
+  PerspectiveCamera: Ce, Group: Sn, Plane: en, DirectionalLight: ci,
+  AmbientLight: Es, PlaneGeometry: ri, WebGLRenderTarget: Ne,
+  OrthographicCamera: li, MathUtils: pi,
+  UnsignedByteType: TMByteType, ACESFilmicToneMapping: As,
+  SRGBColorSpace: Re, DoubleSide: Fe,
+} = THREE;
+
+// r160 supports WebGL 1, but its transmission sampling uses GLSL ES 3
+// texture functions. Sample the same refraction buffer with ordinary taps.
+function installTransmissionSampling(engine) {
+  const chunks = engine.ShaderChunk;
+  const source = chunks.transmission_pars_fragment;
+  const start = source.indexOf('float w0(');
+  if (start < 0) return;
+  const end = source.indexOf('vec3 getVolumeTransmissionRay(', start);
+  chunks.transmission_pars_fragment = source.slice(0, start) + `
+    vec4 textureBicubic(sampler2D refractionMap, vec2 uv, float lod) {
+      float radius = clamp(exp2(lod) - 1.0, 0.0, 32.0);
+      vec2 offset = vec2(radius) / max(transmissionSamplerSize, vec2(1.0));
+      return 0.4 * texture2D(refractionMap, uv)
+        + 0.15 * (texture2D(refractionMap, uv + vec2(offset.x, 0.0))
+          + texture2D(refractionMap, uv - vec2(offset.x, 0.0))
+          + texture2D(refractionMap, uv + vec2(0.0, offset.y))
+          + texture2D(refractionMap, uv - vec2(0.0, offset.y)));
+    }
+  ` + source.slice(end).replace('isinf( attenuationDistance )', 'attenuationDistance > 1.0e19');
+}
+
+window.TMCreateWebGLRenderer = function createWebGLRenderer(engine, options = {}) {
+  const { canvas = document.createElement('canvas'), ...settings } = options;
+  const context = canvas.getContext('webgl', settings);
+  if (!context) throw new Error('WebGL 1 context unavailable');
+  installTransmissionSampling(engine);
+  return new engine.WebGLRenderer({ ...settings, canvas, context });
+};
+
+window.TMRoomEnvironment = function createRoomEnvironment(engine, renderer, RoomEnvironment) {
+  const gl = renderer.getContext();
+  if (!gl.getExtension('EXT_color_buffer_half_float') ||
+      !gl.getExtension('OES_texture_half_float_linear')) return null;
+  const room = new RoomEnvironment();
+  const pmrem = new engine.PMREMGenerator(renderer);
+  try {
+    return pmrem.fromScene(room, .04);
+  } finally {
+    room.dispose();
+    pmrem.dispose();
+  }
+};
