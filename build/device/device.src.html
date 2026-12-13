@@ -137,8 +137,9 @@ body.play #scr{cursor:inherit}
 <aside>
 <h1 data-ko="원형 기기 프로토타입">Round device prototype</h1>
 <div class="pres" id="pres">
-<button class="btn pri" id="presbtn" data-ko="프리젠터블 ↗">Presentable ↗</button>
+<div class="row"><button class="btn pri" id="presbtn" data-ko="프리젠터블 ↗">Presentable ↗</button> <button class="btn" id="pibtn" data-ko="라즈베리파이 화면 ↗">Raspberry Pi view ↗</button></div>
 <p class="note" data-ko="원형 화면만 새 창에 꽉 차게 띄워요(F 키: 전체 화면). 라즈베리파이에서도 같은 화면이 떠요.">Opens only the round screen, filling a new window (F key: full screen). The Raspberry Pi shows the same screen.</p>
+<p class="note" data-ko="라즈베리파이 화면: 파이가 그리는 그대로 띄워요. 파이 GPU는 WebGL 1만 돼서 가벼운 렌더러로 그려요(털, 유리 굴절, 블러 룩 없음). 파이에서는 이걸 알아서 골라요.">Raspberry Pi view: the player as the Pi draws it. The Pi's GPU has only WebGL 1, so it uses a lighter renderer (no fur, glass refraction or blur look). On the Pi this is picked by itself.</p>
 <label class="tg"><input type="checkbox" id="lkdemo"> <span data-ko="혼자 재생 (홈을 누르면 예시 일이 1분 = 1초로 흘러가요)">Plays by itself (tap the home: a sample task runs, 1 min = 1 s)</span></label>
 <h2 data-ko="라즈베리파이로 보내기">Send to the Raspberry Pi</h2>
 <p class="note"><span data-ko="연결 코드">Link code</span> <code id="lkcode"></code> <button class="mini" id="lknew" data-ko="새 코드">New code</button></p>
@@ -197,8 +198,12 @@ body.play #scr{cursor:inherit}
 </aside>
 </div>
 
-<!-- the lab's renderer (same file the lab and planner load) -->
-<script defer src="/matter-core.js"></script>
+<!-- the lab's renderer (same file the lab and planner load). The Raspberry Pi's GPU (VC4) has only WebGL 1, which matter-core.js
+     cannot use, so where WebGL 2 is missing (or with ?pi=1) the page loads the Pi build of the same renderer (build/pi, from 박진's
+     jinpark branch). ?pi=0 always takes the full one. window.TM_PI tells the rest of the page which one came. -->
+<script>(()=>{const q=new URLSearchParams(location.search).get('pi');let pi=q==='1';
+ if(q!=='0'&&!pi){try{const g=document.createElement('canvas').getContext('webgl2');pi=!g;g&&g.getExtension('WEBGL_lose_context')?.loseContext()}catch(e){pi=true}}
+ window.TM_PI=pi;document.write(`<script defer src="/matter-core${pi?'-pi':''}.js"><\/script>`)})()</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -1063,7 +1068,10 @@ function paintPres(){if(PLAY)return;const $=id=>document.getElementById(id);if(!
   :!n?L('No phone on this code yet. Open the phone app from the QR (or in this browser) and it joins.','아직 이 코드에 붙은 폰이 없어요. QR로(또는 이 브라우저에서) 폰 앱을 열면 붙어요.')
   :t?L(`Phone on this code: "${t.name}" in progress.`,`이 코드의 폰: "${t.name}" 하는 중.`):L('Phone on this code: open, nothing in progress.','이 코드의 폰: 열려 있고 하는 중인 일 없음.')}
 if(!PLAY){
- document.getElementById('presbtn').addEventListener('click',()=>{const u=`/play?k=${LK}`,w=Math.min(screen.availWidth,screen.availHeight,900);window.open(u,'tm-play',`popup,width=${w},height=${w}`)||(location.href=u)});
+ const playOpen=q=>{const u=`/play?${q}k=${LK}`,w=Math.min(screen.availWidth,screen.availHeight,900);window.open(u,'tm-play',`popup,width=${w},height=${w}`)||(location.href=u)};
+ document.getElementById('presbtn').addEventListener('click',()=>playOpen(''));
+ /* the Pi build, forced into its VC4 path (compat=1), so this computer shows what the round panel shows */
+ document.getElementById('pibtn').addEventListener('click',()=>playOpen('pi=1&compat=1&'));
  document.getElementById('lknew').addEventListener('click',()=>{LK=lkMake();try{localStorage.setItem(LKK,LK)}catch(e){}NLNK=null;LCFG=null;LKSIG='';lnkApi('POST',{cfg:{demo:document.getElementById('lkdemo').checked,lang:LANG}});lkQR();paintPres();linkSync()});
  document.getElementById('lkdemo').addEventListener('change',e=>{LCFG={...(LCFG||{}),demo:e.target.checked};if(!e.target.checked)NDEMO=null;lnkApi('POST',{cfg:{demo:e.target.checked,lang:LANG}});paintPres();LKEY='~';linkSync();render()});
  document.getElementById('pres').addEventListener('click',e=>{const b=e.target.closest('button[data-copy]');if(!b)return;const t=document.getElementById(b.dataset.copy).textContent;navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>{const o=b.textContent;b.textContent=L('Copied','복사됨');setTimeout(()=>b.textContent=o,1400)}).catch(()=>{})});

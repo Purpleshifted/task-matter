@@ -1,0 +1,97 @@
+[
+ {
+  "file": "look.js",
+  "old": "uniform float uMix;uniform float uG[72];uniform float uH[24];uniform vec4 uJ;uniform vec4 uR;uniform vec4 uS;uniform float uKind;uniform vec4 uV;uniform float uCoh;uniform float uT;uniform float uBeat;uniform vec2 uRes;uniform vec3 uDisc;uniform float uAspect;",
+  "new": "uniform float uMix;uniform vec4 uG[18];uniform vec4 uH[6];uniform vec4 uJ;uniform vec4 uR;uniform vec4 uS;uniform float uKind;uniform vec4 uV;uniform float uCoh;uniform float uT;uniform float uBeat;uniform vec2 uRes;uniform vec3 uDisc;uniform float uAspect;"
+ },
+ {
+  "file": "look.js",
+  "old": "    vec2 q=pw-vec2(uG[i*12],uG[i*12+1]);q.x/=max(uG[i*12+10],.2);qv[i]=q;dd[i]=uJ.w>.001&&uG[i*12+7]>.002?gDot(q,uG[i*12+2],fi):9.;}\n  for(int i=0;i<6;i++){vec4 a=vec4(uG[i*12],uG[i*12+1],uG[i*12+2],uG[i*12+3]),b=vec4(uG[i*12+4],uG[i*12+5],uG[i*12+6],uG[i*12+7]),c=vec4(uG[i*12+8],uG[i*12+9],uG[i*12+10],uG[i*12+11]);\n    if(b.w<.002)continue;vec2 q=qv[i];vec4 e=vec4(uH[i*4],uH[i*4+1],uH[i*4+2],uH[i*4+3]);float tg=clamp(.5+dot(q,uJ.xy)/(2.*max(a.z,1e-3)),0.,1.)*uJ.z;",
+  "new": "    vec2 q=pw-vec2(uG[i*3+0].x,uG[i*3+0].y);q.x/=max(uG[i*3+2].z,.2);qv[i]=q;dd[i]=uJ.w>.001&&uG[i*3+1].w>.002?gDot(q,uG[i*3+0].z,fi):9.;}\n  for(int i=0;i<6;i++){vec4 a=uG[i*3],b=uG[i*3+1],c=uG[i*3+2];\n    if(b.w<.002)continue;vec2 q=qv[i];vec4 e=uH[i];float tg=clamp(.5+dot(q,uJ.xy)/(2.*max(a.z,1e-3)),0.,1.)*uJ.z;"
+ },
+ {
+  "file": "renderer.js",
+  "old": "\tvec3 n = transformNormalByInverseViewMatrix( normal, viewMatrix );",
+  "new": "\tvec3 n = inverseTransformDirection( normal, viewMatrix );"
+ },
+ {
+  "file": "renderer.js",
+  "old": "\t\tn, v, material.roughness, material.diffuseContribution, material.specularColorBlended, material.specularF90,\n\t\tpos, modelMatrix, viewMatrix, projectionMatrix, material.dispersion, material.ior, material.thickness,",
+  "new": "\t\tn, v, material.roughness, material.diffuseColor, material.specularColor, material.specularF90,\n\t\tpos, modelMatrix, viewMatrix, projectionMatrix, material.ior, material.thickness,"
+ },
+ {
+  "file": "renderer.js",
+  "old": "\t\tmaterial.attenuationColor, material.attenuationDistance );\n\tfloat tmBehind = dot( transmitted.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );",
+  "new": "\t\tmaterial.attenuationColor, material.attenuationDistance );\n\tif ( uDispersion > 0.0 ) {\n\t\tfloat spread = ( material.ior - 1.0 ) * 0.025 * uDispersion;\n\t\ttransmitted.r = getIBLVolumeRefraction(\n\t\t\tn, v, material.roughness, material.diffuseColor, material.specularColor, material.specularF90,\n\t\t\tpos, modelMatrix, viewMatrix, projectionMatrix, material.ior - spread, material.thickness,\n\t\t\tmaterial.attenuationColor, material.attenuationDistance ).r;\n\t\ttransmitted.b = getIBLVolumeRefraction(\n\t\t\tn, v, material.roughness, material.diffuseColor, material.specularColor, material.specularF90,\n\t\t\tpos, modelMatrix, viewMatrix, projectionMatrix, material.ior + spread, material.thickness,\n\t\t\tmaterial.attenuationColor, material.attenuationDistance ).b;\n\t}\n\tfloat tmBehind = dot( transmitted.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );"
+ },
+ {
+  "file": "renderer.js",
+  "old": "vec3 mN=normalize(cross(tmMp(normalize(mD+mA*.02))-mP,tmMp(normalize(mD+mB*.02))-mP));objectNormal=dot(mN,mD)<0.?-mN:mN;}`;\nfunction tmPatch(r,sh,shell,k,under){",
+  "new": "vec3 mN=normalize(cross(tmMp(normalize(mD+mA*.02))-mP,tmMp(normalize(mD+mB*.02))-mP));objectNormal=dot(mN,mD)<0.?-mN:mN;}`;\n// The VC4 can draw an animated mesh without the physical-material postprocessing pipeline.\nfunction tmDirectSurface(shared) {\n  return new Je({\n    uniforms:{uTime:shared.time,uMorph:shared.morph,colA:shared.colA,colB:shared.colB,\n      colC:shared.colC,pattern:shared.pattern,glass:{value:0},rough:{value:.4}},\n    vertexShader:`uniform float uTime;uniform float uMorph;\n      varying vec3 tmPos;varying vec3 tmNormal;varying vec3 tmView;\n      ${TM_MORPH.split('/* appearance.disp:')[0]}\n      void main(){\n        tmPos=position;\n        vec3 shape=position;\n        if(uMorph>.5)shape*=tmMr(normalize(position));\n        vec4 view=modelViewMatrix*vec4(shape,1.);\n        tmNormal=normalMatrix*normal;tmView=-view.xyz;\n        gl_Position=projectionMatrix*view;\n      }`,\n    fragmentShader:`varying vec3 tmPos;varying vec3 tmNormal;varying vec3 tmView;\n      uniform vec3 colA,colB,colC;uniform float pattern,glass,rough;\n      void main(){\n        vec3 n=normalize(tmNormal),v=normalize(tmView),l=normalize(vec3(.4,.7,1.));\n        float w=.5+.5*sin(tmPos.y*2.7+tmPos.x*1.7);\n        float p=.5+.5*sin(tmPos.z*2.4-tmPos.y*1.8);\n        if(pattern>2.5)w=step(.5,fract(tmPos.y*3.4+.18*sin(tmPos.x*2.3)));\n        vec3 c=pattern<.5?colA:mix(mix(colA,colB,w),colC,p*.42);\n        float edge=pow(1.-clamp(dot(n,v),0.,1.),2.5);\n        float spot=pow(max(dot(n,normalize(l+v)),0.),mix(52.,7.,rough));\n        vec3 lit=c*(.42+.58*max(dot(n,l),0.))+vec3(spot*(.42-.25*rough))+mix(c,vec3(.85,.91,1.),.65)*edge*.52;\n        gl_FragColor=vec4(lit,mix(1.,clamp(.32+edge*.55+spot*.3,0.,1.),glass));\n        #include <colorspace_fragment>\n      }`,\n  });\n}\nfunction tmPatch(r,sh,shell,k,under){"
+ },
+ {
+  "file": "renderer.js",
+  "old": "Object.assign(r.uniforms,{matterPattern:sh.pattern,matterColorA:sh.colA,matterColorB:sh.colB,matterColorC:sh.colC,uTime:sh.time,uPull:sh.pull,uWeight:sh.weight,uTension:sh.tension,uContrast:sh.contrast,uMoodTint:sh.moodTint,uUnder:{value:under},uClear:sh.clear,uGel:sh.gel,uSoak:sh.soak,uMorph:sh.morph,uDisp:sh.disp,uDispB:sh.dispB});",
+  "new": "Object.assign(r.uniforms,{matterPattern:sh.pattern,matterColorA:sh.colA,matterColorB:sh.colB,matterColorC:sh.colC,uTime:sh.time,uPull:sh.pull,uWeight:sh.weight,uTension:sh.tension,uContrast:sh.contrast,uMoodTint:sh.moodTint,uUnder:{value:under},uClear:sh.clear,uDispersion:sh.dispersion,uGel:sh.gel,uSoak:sh.soak,uMorph:sh.morph,uDisp:sh.disp,uDispB:sh.dispB});"
+ },
+ {
+  "file": "renderer.js",
+  "old": "fh=\"varying vec3 vMatterPosition;uniform float matterPattern;uniform vec3 matterColorA;uniform vec3 matterColorB;uniform vec3 matterColorC;uniform float uPull;uniform float uWeight;uniform float uUnder;uniform float uContrast;uniform float uMoodTint;uniform float uClear;uniform float uGel;uniform float uSoak;\\n\"+TM_NOISE+\"\\n\",",
+  "new": "fh=\"varying vec3 vMatterPosition;uniform float matterPattern;uniform vec3 matterColorA;uniform vec3 matterColorB;uniform vec3 matterColorC;uniform float uPull;uniform float uWeight;uniform float uUnder;uniform float uContrast;uniform float uMoodTint;uniform float uClear;uniform float uDispersion;uniform float uGel;uniform float uSoak;\\n\"+TM_NOISE+\"\\n\","
+ },
+ {
+  "file": "renderer.js",
+  "old": "function tmSmokeMat(a,b){return new Je({vertexShader:\"varying vec3 vO;varying vec3 vC;void main(){vO=position;vC=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}\",",
+  "new": "function tmSmokeMat(a,b){return new Je({vertexShader:\"varying vec3 vO;varying vec3 vC;void main(){vO=position;vec3 x=modelMatrix[0].xyz,y=modelMatrix[1].xyz,z=modelMatrix[2].xyz;vec3 c=cameraPosition-modelMatrix[3].xyz;vec3 yz=cross(y,z);vC=vec3(dot(c,yz),dot(c,cross(z,x)),dot(c,cross(x,y)))/dot(x,yz);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}\","
+ },
+ {
+  "file": "renderer.js",
+  "old": "this.renderer=new Ia({canvas:t,antialias:!0,alpha:!1,preserveDrawingBuffer:!0,powerPreference:\"high-performance\"}),this.renderer.setPixelRatio(1),this.renderer.outputColorSpace=Re,this.renderer.toneMapping=As,this.renderer.toneMappingExposure=1,this.renderer.localClippingEnabled=!0,\nthis.scene=new kn,this.backgrounds={dark:gh(!1),light:gh(!0),white:new Ct(8,8,8)},this.scene.background=this.backgrounds.dark,this.camera=new Ce(39,1,.1,30),this.camera.position.set(0,0,4.6),",
+  "new": "this.renderer=window.TMCreateWebGLRenderer(THREE,{canvas:t,antialias:!0,alpha:!1,preserveDrawingBuffer:!0,powerPreference:\"high-performance\"}),this.renderer.setPixelRatio(1),this.renderer.outputColorSpace=Re,this.renderer.toneMapping=As,this.renderer.toneMappingExposure=1,this.renderer.localClippingEnabled=!0,\nthis.direct=tmUseDirectRendering(this.renderer.getContext()),this.scene=new kn,this.backgrounds={dark:gh(!1),light:gh(!0),white:new Ct(8,8,8)},this.scene.background=this.backgrounds.dark,this.camera=new Ce(39,1,.1,30),this.camera.position.set(0,0,4.6),"
+ },
+ {
+  "file": "renderer.js",
+  "old": "this.shared={pattern:{value:1},colA:{value:new Ct},colB:{value:new Ct},colC:{value:new Ct},time:{value:0},pull:{value:.5},weight:{value:.3},tension:{value:.1},contrast:{value:.8},moodTint:{value:1},clear:{value:0},gel:{value:0},soak:{value:0},morph:{value:0},disp:{value:new G},dispB:{value:new G}},",
+  "new": "this.shared={pattern:{value:1},colA:{value:new Ct},colB:{value:new Ct},colC:{value:new Ct},time:{value:0},pull:{value:.5},weight:{value:.3},tension:{value:.1},contrast:{value:.8},moodTint:{value:1},clear:{value:0},dispersion:{value:0},gel:{value:0},soak:{value:0},morph:{value:0},disp:{value:new G},dispB:{value:new G}},"
+ },
+ {
+  "file": "renderer.js",
+  "old": "this.targets={};for(let k of[\"source\",\"mask\",\"colorX\",\"colorY\",\"maskX\",\"maskY\",\"bigX\",\"bigY\"])this.targets[k]=new Ne(1,1,{type:Ve,depthBuffer:k===\"source\"||k===\"mask\",samples:k===\"source\"||k===\"mask\"?4:0});this.sourceTarget=this.targets.source,this.passScene=new kn,this.passCamera=new li(-1,1,1,-1,0,1),this.maskMaterial=new Tr({color:16777215,side:Fe}),this.maskMaterial.clippingPlanes=[this.clipPlane],this.blurMaterial=new Je({vertexShader:pg,fragmentShader:TM_BLUR_FRAG,uniforms:{inputMap:{value:null},direction:{value:new Ot}},depthTest:!1,depthWrite:!1,toneMapped:!1}),this.finalMaterial=new Je({vertexShader:pg,fragmentShader:TM_FINAL_FRAG,uniforms:{sourceMap:{value:this.targets.source.texture},softMap:{value:this.targets.colorY.texture},maskMap:{value:this.targets.mask.texture},haloMap:{value:this.targets.maskY.texture},amount:{value:0},lightBackground:{value:0},tintA:{value:new Ct(.21,.65,1)},tintB:{value:new Ct(1,.22,.54)}},depthTest:!1,depthWrite:!1}),this.quad=new ee(new ri(2,2),this.finalMaterial),this.passScene.add(this.quad),this.lookMat=new Je({vertexShader:pg,fragmentShader:TM_LOOK_FRAG,uniforms:{srcMap:{value:null},midMap:{value:null},bigMap:{value:null},uMode:{value:0},uP:{value:[0,0,0,0]},uQ:{value:[0,0,0,0]},uPaper:{value:new Ct},uNight:{value:0},cA:{value:new Ct},cB:{value:new Ct},cC:{value:new Ct},uV:{value:[0,0,0,0]},uCoh:{value:0},uT:{value:0},uBeat:{value:0},uRes:{value:new Ot},uDisc:{value:new G(.5,.5,.3)},uAspect:{value:1},uMix:{value:0},uR:{value:[0,0,0,0]},uS:{value:[0,0,0,0]},uKind:{value:0},uG:{value:new Array(72).fill(0)},uH:{value:new Array(24).fill(0)},uJ:{value:[0,-1,0,0]}},depthTest:!1,depthWrite:!1}),",
+  "new": "this.targets={};for(let k of[\"source\",\"mask\",\"colorX\",\"colorY\",\"maskX\",\"maskY\",\"bigX\",\"bigY\"])this.targets[k]=new Ne(1,1,{type:TMByteType,depthBuffer:k===\"source\"||k===\"mask\"});this.sourceTarget=this.targets.source,this.passScene=new kn,this.passCamera=new li(-1,1,1,-1,0,1),this.maskMaterial=new Tr({color:16777215,side:Fe}),this.maskMaterial.clippingPlanes=[this.clipPlane],this.blurMaterial=new Je({vertexShader:pg,fragmentShader:TM_BLUR_FRAG,uniforms:{inputMap:{value:null},direction:{value:new Ot}},depthTest:!1,depthWrite:!1,toneMapped:!1}),this.finalMaterial=new Je({vertexShader:pg,fragmentShader:TM_FINAL_FRAG,uniforms:{sourceMap:{value:this.targets.source.texture},softMap:{value:this.targets.colorY.texture},maskMap:{value:this.targets.mask.texture},haloMap:{value:this.targets.maskY.texture},amount:{value:0},lightBackground:{value:0},tintA:{value:new Ct(.21,.65,1)},tintB:{value:new Ct(1,.22,.54)}},depthTest:!1,depthWrite:!1}),this.quad=new ee(new ri(2,2),this.finalMaterial),this.passScene.add(this.quad),this.lookMat=new Je({vertexShader:pg,fragmentShader:TM_LOOK_FRAG,uniforms:{srcMap:{value:null},midMap:{value:null},bigMap:{value:null},uMode:{value:0},uP:{value:[0,0,0,0]},uQ:{value:[0,0,0,0]},uPaper:{value:new Ct},uNight:{value:0},cA:{value:new Ct},cB:{value:new Ct},cC:{value:new Ct},uV:{value:[0,0,0,0]},uCoh:{value:0},uT:{value:0},uBeat:{value:0},uRes:{value:new Ot},uDisc:{value:new G(.5,.5,.3)},uAspect:{value:1},uMix:{value:0},uR:{value:[0,0,0,0]},uS:{value:[0,0,0,0]},uKind:{value:0},uG:{value:new Array(72).fill(0)},uH:{value:new Array(24).fill(0)},uJ:{value:[0,-1,0,0]}},depthTest:!1,depthWrite:!1}),"
+ },
+ {
+  "file": "renderer.js",
+  "old": "regenerateEnvironment(){this.environmentTarget?.dispose();let t=new Da,e=new Yi(this.renderer);this.environmentTarget=e.fromScene(t,.04),this.scene.environment=this.environmentTarget.texture,t.dispose(),e.dispose()}",
+  "new": "regenerateEnvironment(){this.environmentTarget?.dispose();\n  this.environmentTarget=this.direct?null:window.TMRoomEnvironment(THREE,this.renderer,Da);\n  this.scene.environment=this.environmentTarget?.texture||null;\n}"
+ },
+ {
+  "file": "renderer.js",
+  "old": "let m=this.mesh.material,d=sl[this.appearance.material]||sl.pearl,tr=typeof this.appearance.see===\"number\"?this.appearance.see:this.rich&&d.transmission?1:d.transmission||0;if(!m||!m.isMeshPhysicalMaterial)return;\nm.transmission=tr;m.metalness=(d.metalness||0)*(1-tr);m.roughness=(d.roughness??.5)*(d.transmission?1:1-.65*tr);if(tr>0){m.thickness=d.thickness??.9;m.ior=d.ior??1.42;if(!d.transmission){m.attenuationColor.copy(this.shared.colA.value).lerp(new Ct(1,1,1),.45);m.attenuationDistance=2.4+3*(1-tr)}}",
+  "new": "let m=this.mesh.material,d=sl[this.appearance.material]||sl.pearl,tr=typeof this.appearance.see===\"number\"?this.appearance.see:this.rich&&d.transmission?1:d.transmission||0;if(this.direct){\n  m.uniforms.glass.value=tr;\n  m.uniforms.rough.value=this.appearance.rough??d.roughness??.4;\n  m.transparent=tr>0;\n  m.depthWrite=!m.transparent;\n  return;\n}\nif(!m||!m.isMeshPhysicalMaterial)return;\n// In r160 a double-sided transmission pass can sample its active framebuffer on WebGL 1.\nm.transmission=tr;m.side=tr>0?THREE.FrontSide:Fe;this.shared.dispersion.value=d.dispersion||0;m.metalness=(d.metalness||0)*(1-tr);m.roughness=(d.roughness??.5)*(d.transmission?1:1-.65*tr);if(tr>0){m.thickness=d.thickness??.9;m.ior=d.ior??1.42;if(!d.transmission){m.attenuationColor.copy(this.shared.colA.value).lerp(new Ct(1,1,1),.45);m.attenuationDistance=2.4+3*(1-tr)}}"
+ },
+ {
+  "file": "renderer.js",
+  "old": "buildSurface(){let def=sl[this.appearance.material]||sl.pearl,{palette:p,shell:f,under:u,strands:st,...params}=def,old=[this.mesh.material,...this.shells.map(s=>s.material)];",
+  "new": "buildSurface(){let def=sl[this.appearance.material]||sl.pearl,{palette:p,shell:f,under:u,strands:st,dispersion,iridescenceThicknessMinimum:minFilm,iridescenceThicknessMaximum:maxFilm,...params}=def,old=[this.mesh.material,...this.shells.map(s=>s.material)];"
+ },
+ {
+  "file": "renderer.js",
+  "old": "this.mesh.material=this.makeMaterial(oi,params,f,0,u??1);\nif(f)for(let k=1;k<=f.shells;k++){let m=new ee(this.mesh.geometry,this.makeMaterial(ai,{roughness:params.roughness,metalness:0},f,k/f.shells,1));m.renderOrder=k,this.shells.push(m),this.group.add(m)}",
+  "new": "if(minFilm!=null&&maxFilm!=null)params.iridescenceThicknessRange=[minFilm,maxFilm];\nthis.mesh.material=this.direct?tmDirectSurface(this.shared):this.makeMaterial(oi,params,f,0,u??1);\nif(f&&!this.direct)for(let k=1;k<=f.shells;k++){let m=new ee(this.mesh.geometry,this.makeMaterial(ai,{roughness:params.roughness,metalness:0},f,k/f.shells,1));m.renderOrder=k,this.shells.push(m),this.group.add(m)}"
+ },
+ {
+  "file": "renderer.js",
+  "old": "render(){if(this.lost)return;let n=this.lookName(),ask=this.appearance.coreRichAsk,want=ask==null?typeof window!==\"undefined\"&&!!window.TM_RICH_CORES||n!==\"lab\":!!ask;",
+  "new": "render(){if(this.lost)return;\nif(this.direct){\n  this.ensureGeometry();\n  this.updatePose();\n  this.fur.mesh.visible=false;\n  this.renderer.setRenderTarget(null);\n  this.renderer.render(this.scene,this.camera);\n  return;\n}\nlet n=this.lookName(),ask=this.appearance.coreRichAsk,want=ask==null?typeof window!==\"undefined\"&&!!window.TM_RICH_CORES||n!==\"lab\":!!ask;"
+ },
+ {
+  "file": "renderer.js",
+  "old": "ensureGeometry(){let Q=this.quality||54,key=TM_GEO.map(r=>(+this.axes[r]).toFixed(3)).join(\"|\")+\"|\"+Q;",
+  "new": "ensureGeometry(){let Q=this.direct?Math.min(this.quality||36,36):this.quality||54,key=TM_GEO.map(r=>(+this.axes[r]).toFixed(3)).join(\"|\")+\"|\"+Q;"
+ },
+ {
+  "file": "renderer.js",
+  "old": "getDiagnostics(){return{engine:\"Three.js\",revision:\"187\",webgl2:!0,material:this.appearance.material,core:this.appearance.core,palette:this.appearance.palette,shells:this.shells.length,physicalMaterial:this.mesh.material.isMeshPhysicalMaterial,vertices:this.mesh.geometry.attributes.position?.count||0,triangles:this.mesh.geometry.index?this.mesh.geometry.index.count/3:(this.mesh.geometry.attributes.position?.count||0)/3,geometryMs:Math.round(this.lastGeometryMs||0),axisCount:5,fur:this.fur.getDiagnostics(),lost:this.lost}}",
+  "new": "getDiagnostics(){return{engine:\"Three.js\",revision:THREE.REVISION,webgl2:false,direct:this.direct,material:this.appearance.material,core:this.appearance.core,palette:this.appearance.palette,shells:this.shells.length,physicalMaterial:this.mesh.material.isMeshPhysicalMaterial,vertices:this.mesh.geometry.attributes.position?.count||0,triangles:this.mesh.geometry.index?this.mesh.geometry.index.count/3:(this.mesh.geometry.attributes.position?.count||0)/3,geometryMs:Math.round(this.lastGeometryMs||0),axisCount:5,fur:this.fur.getDiagnostics(),lost:this.lost}}"
+ }
+]
