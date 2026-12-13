@@ -204,7 +204,7 @@ body.play #scr{cursor:inherit}
 <script>(()=>{const q=new URLSearchParams(location.search).get('pi');let pi=q==='1';
  if(q!=='0'&&!pi){try{const g=document.createElement('canvas').getContext('webgl2');pi=!g;g&&g.getExtension('WEBGL_lose_context')?.loseContext()}catch(e){pi=true}}
  window.TM_PI=pi;document.write(`<script defer src="/matter-core${pi?'-pi':''}.js"><\/script>`)})()</script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"/vendor/three-r160/build/three.module.js","three/addons/":"/vendor/three-r160/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -1503,10 +1503,16 @@ const demoSpeed=()=>Math.max(1,+QS.get('speed')||(LCFG&&+LCFG.speed)||60);
 /* asks the link every 3 s while something is going on, every 8 s when nothing has changed for five minutes */
 async function lnkFetch(){clearTimeout(LKT);if(LK&&document.visibilityState==='visible'){const j=await lnkApi('GET');
   if(j){const now=j.now&&typeof j.now==='object'?j.now:null,cfg=j.cfg&&typeof j.cfg==='object'?j.cfg:null,sig=JSON.stringify([now,cfg]);
-   if(sig!==LKSIG){LKSIG=sig;LKCHG=Date.now();const was=demoOn();NLNK=now;LCFG=cfg;
+   if(sig!==LKSIG){LKSIG=sig;LKCHG=Date.now();const was=demoOn();NLNK=now;LCFG=cfg;takePrefs(now);
     if(cfg&&(cfg.lang==='en'||cfg.lang==='ko')&&cfg.lang!==LANG&&PLAY)setLang(cfg.lang);
     if(was!==demoOn()){if(!demoOn())NDEMO=null;LKEY='~';}linkSync();paintPres()}}}
  LKT=setTimeout(lnkFetch,lwRec()||Date.now()-LKCHG<3e5?3000:8000)}
+/* the phone's base shapes and feelings → shape table come with its record: taken here so the task is bent as on the phone
+   (setPicks / setMap fire 'tm-axes' when something changed, and the live blob is redrawn) */
+function takePrefs(n,i=0){const p=n&&n.prefs;if(!p||typeof p!=='object')return;if(!window.TMBlob){if(i<40)setTimeout(()=>takePrefs(n,i+1),250);return}
+ try{if(p.shapes&&TMBlob.setPicks)TMBlob.setPicks(p.shapes);
+  /* the table is copied as the phone has it (also back to the default), not merged by age: this screen follows that phone */
+  const m=p.map;if(m&&m.rows&&TMBlob.setMap&&JSON.stringify(TMBlob.map())!==JSON.stringify(m.rows))TMBlob.setMap(+m.at>0?m.rows:null,true)}catch(e){}}
 function demoStart(){if(!demoOn()||lwRec()||!TASKS.length)return;const i=(S.demoI=((S.demoI|0)+1)%TASKS.length),t=TASKS[i];
  NDEMO={v:2,day:dKey(),mode:'demo',at:Date.now(),task:{id:'demo-'+t.id,tid:t.id,demo:1,x:demoSpeed(),name:nm(t),axis:t.axis,min:t.min,t0:Date.now(),mins:t.min,state:'run'}};
  log('demo.start',nm(t));wake();linkSync();render()}
@@ -1521,7 +1527,7 @@ const lkHost=()=>location.origin;
 const lkPhone=()=>`${lkHost()}/planner?link=${LK}#app`;
 let QRLIB=null;
 async function lkQR(){const el=document.getElementById('lkqr');if(!el||!LK)return;
- try{if(!QRLIB)QRLIB=await new Promise((ok,no)=>{if(window.qrcode)return ok(window.qrcode);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';s.onload=()=>ok(window.qrcode);s.onerror=no;document.head.appendChild(s)});
+ try{if(!QRLIB)QRLIB=await new Promise((ok,no)=>{if(window.qrcode)return ok(window.qrcode);const s=document.createElement('script');s.src='/vendor/qrcode.js';s.onload=()=>ok(window.qrcode);s.onerror=no;document.head.appendChild(s)});
   const q=QRLIB(0,'M');q.addData(lkPhone());q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});el.title=lkPhone()}catch(e){el.innerHTML=''}}
 function paintPres(){if(PLAY)return;const $=id=>document.getElementById(id);if(!$('pres'))return;
  $('lkcode').textContent=LK||'';$('lkcmd').textContent=`curl -fsSL ${lkHost()}/pi | bash -s -- ${LK}`;$('lkset').textContent=`tm-kiosk --set ${LK}`;
