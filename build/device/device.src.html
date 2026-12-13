@@ -137,8 +137,9 @@ body.play #scr{cursor:inherit}
 <aside>
 <h1 data-ko="원형 기기 프로토타입">Round device prototype</h1>
 <div class="pres" id="pres">
-<button class="btn pri" id="presbtn" data-ko="프리젠터블 ↗">Presentable ↗</button>
+<div class="row"><button class="btn pri" id="presbtn" data-ko="프리젠터블 ↗">Presentable ↗</button> <button class="btn" id="pibtn" data-ko="라즈베리파이 화면 ↗">Raspberry Pi view ↗</button> <button class="btn" id="expobtn" data-ko="전시 모드 ↗">Exhibition mode ↗</button></div>
 <p class="note" data-ko="원형 화면만 새 창에 꽉 차게 띄워요(F 키: 전체 화면). 라즈베리파이에서도 같은 화면이 떠요.">Opens only the round screen, filling a new window (F key: full screen). The Raspberry Pi shows the same screen.</p>
+<p class="note" data-ko="라즈베리파이 화면: WebGL 1 경량 모드로 열어요. 속 표현을 단순화하고 털, 유리 굴절, 블러 효과는 생략해요.">Raspberry Pi view opens the lightweight WebGL 1 mode with simplified interiors and no fur, refraction or blur.</p>
 <label class="tg"><input type="checkbox" id="lkdemo"> <span data-ko="혼자 재생 (홈을 누르면 예시 일이 1분 = 1초로 흘러가요)">Plays by itself (tap the home: a sample task runs, 1 min = 1 s)</span></label>
 <h2 data-ko="라즈베리파이로 보내기">Send to the Raspberry Pi</h2>
 <p class="note"><span data-ko="연결 코드">Link code</span> <code id="lkcode"></code> <button class="mini" id="lknew" data-ko="새 코드">New code</button></p>
@@ -197,9 +198,9 @@ body.play #scr{cursor:inherit}
 </aside>
 </div>
 
-<!-- the lab's renderer (same file the lab and planner load) -->
+<!-- Both player modes share the WebGL 1 engine. -->
 <script defer src="/matter-core.js"></script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"/vendor/three-r160/build/three.module.js","three/addons/":"/vendor/three-r160/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -433,6 +434,7 @@ function img(t,size){const o=iconOf(t),k=JSON.stringify(o)+'|'+size;if(IMG.has(k
  IMG.set(k,u);return u}
 
 /* ---------- live blob: the one big blob in the middle is drawn every frame, so its inside sways and only the blob beats ---------- */
+const litePlayer=new URLSearchParams(location.search).get('pi')==='1';
 const liveC=document.getElementById('live'),STILL=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function liveGraphicsStatus(message){
  let status=document.getElementById('live-graphics-status');
@@ -465,11 +467,13 @@ function liveR(){
   if(typeof window.MatterRenderer!=='function'||!SK.lab)throw new Error('Three.js renderer unavailable');
   LV=LV0=new window.MatterRenderer(liveC,{
    antialias:false,deviceProfile:true,
+   lightweight:litePlayer,
    onError:e=>{console.warn('live blob lost',e);if(!LV0?.shaderFailure)liveGraphicsStatus(e.message);LV=false;liveOn=false;render()},
    onRestored:()=>{if(!LV0)return;liveGraphicsStatus('');LV=LV0;liveKey='';liveOn=false;render()},
   });
   monitorLiveRenderer(LV);
   LV.quality=48;
+  if(LV.direct)liveScaleLevel=2;
   LV.setMotion(!STILL);
   LV.lookPaper=TH.paper;
   return LV;
@@ -502,21 +506,37 @@ function liveFit(R,spin){const LV=R,geo=LV.mesh&&LV.mesh.geometry;if(geo&&spin)g
  return ed>.05&&ed<2&&(!f||ed>f.ext)?{cx:.5+(d.x0+d.x1)/4,cy:.5-(d.y0+d.y1)/4,ext:ed}:f}
 /* the gradient look draws a disc of a set size in the middle of its frame: fit by that, not by the shell's box */
 function lookFit(){try{const g=window.TMLook.get();if(LOOK==='gradient')return {cx:.5,cy:.5,ext:2*(.17+.17*(g.p.gradient.size??.5))}}catch(e){}return null}
-const LIVE_RENDER_SCALES=[1,.83,.67,.5];
+const LIVE_RENDER_SCALES=[1,.83,.67,.5,.375,.3];
+const showStats=new URLSearchParams(location.search).has('stats');
+let statsBox,frameCount=0,elapsed=0;
+function recordFrame(ms){
+ if(!showStats)return;
+ elapsed+=ms;frameCount++;
+ if(elapsed<1000)return;
+ if(!statsBox){
+  statsBox=document.createElement('output');
+  statsBox.style.cssText='position:fixed;top:18%;left:50%;transform:translateX(-50%);background:#111d;color:white;font:14px monospace;padding:5px 9px;border-radius:8px;pointer-events:none;z-index:99999;white-space:nowrap';
+  document.body.append(statsBox);
+ }
+ statsBox.textContent=(LV.direct?'Lite':'Full')+' · '+(1000*frameCount/elapsed).toFixed(1)+' fps · '+liveC.width+'px';
+ frameCount=elapsed=0;
+}
 let liveScaleLevel=0,liveSlowFrames=0,liveFastFrames=0;
 window.__tmLive=()=>LV?{fit:LV.fit,dbg:LV.fitDbg||null,z:LV.camera.position.z,width:liveC.width,height:liveC.height,targetWidth:livePx,scaleLevel:liveScaleLevel,...LV.getDiagnostics()}:null;
 function liveSize(px){
  livePx=px;
  const scaled=Math.round(px*LIVE_RENDER_SCALES[liveScaleLevel]/16)*16;
- const size=Math.min(px,Math.max(224,scaled));
+ const size=Math.min(px,Math.max(192,scaled));
  if(LV.width!==size)LV.setSize(size,size,1);
  LV.camera.position.z=LV.camZ||4.7;
 }
 function tuneLiveSize(frameMs){
  if(!livePx||!frameMs)return;
- liveSlowFrames=frameMs>=55?liveSlowFrames+1:0;
+ recordFrame(frameMs);
+ // A single timely frame should not hide sustained stalls on a busy CPU.
+ liveSlowFrames=Math.max(0,liveSlowFrames+(frameMs>=80?2:frameMs>=48?1:-1));
  liveFastFrames=frameMs<=40?liveFastFrames+1:0;
- const next=liveSlowFrames>=6?Math.min(liveScaleLevel+1,LIVE_RENDER_SCALES.length-1):
+ const next=liveSlowFrames>=6&&liveC.width>192?Math.min(liveScaleLevel+1,LIVE_RENDER_SCALES.length-1):
   liveFastFrames>=90?Math.max(liveScaleLevel-1,0):liveScaleLevel;
  if(next===liveScaleLevel)return;
  liveScaleLevel=next;
@@ -528,7 +548,7 @@ function syncLive(){const q=liveReq;liveReq=null;if(!q||!LV){liveC.style.display
  try{if(!livePx)liveSize(384);
   if(k!==liveKey){liveKey=k;const P=mo?{axes:MORPH.axes,appearance:MORPH.appearance,yaw:.3,pitch:.12,roll:0}:q.t.asPhone&&window.TMBlob?TMBlob.of(o,q.t.kit||'gloss',true):SK.lab(o,'gloss');LV.setAxes(P.axes);LV.setAppearance({inner:null,morph:0,...P.appearance,background:'dark',shadow:false,lookP:lp,beat:wk==='d'?1:0,flow:wk==='a'?1:0,...(mo?{}:TH.live||{})});LV.setRotation(P.yaw,P.pitch,P.roll);LV.p0=P;
    const {count=1,porosity=0,entanglement=0}=P.axes;
-   LV.quality=count>2||Math.max(porosity,entanglement)>.65?40:48;
+   LV.quality=LV.direct?28:count>2||Math.max(porosity,entanglement)>.65?40:48;
    liveSlowFrames=liveFastFrames=0;
    const w=LV.backgrounds&&LV.backgrounds.white;if(w&&w.isColor){const v=TH.bgv||0;LV.scene.background=w.clone().setRGB(v,v,v)}
    LV.camZ=0;LV.camera.position.z=4.7;LV.setMotion(false);LV.setTime(0);LV.render();LV.fit=(mo?null:lookFit())||liveFit(LV,wk==='a')||{cx:.5,cy:.52,ext:.5};LV.setMotion(!STILL);dirty=true}
@@ -567,7 +587,7 @@ function numSync(R){const n=NUMREQ,inGl=!!(n&&R&&LV&&NX!=='a');let ch=false;
  numPaint(numEl,seen,null,null);if(inGl&&NUMP){const c=numEl.getContext('2d');c.clearRect(R.l*1.28,R.t*1.28,R.D*1.28,R.D*1.28)}
  numEl.style.display='block';return ch}
 function liveLoop(ts){if(!liveOn||!LV)return;
- if(document.hidden){liveT=0;liveSlowFrames=liveFastFrames=0;requestAnimationFrame(liveLoop);return}
+ if(document.hidden){frameCount=elapsed=0;liveT=0;liveSlowFrames=liveFastFrames=0;requestAnimationFrame(liveLoop);return}
  if(liveT&&ts-liveT>=30)tuneLiveSize(ts-liveT);
  if(ts-liveT>=30&&S.scr==='lwork'&&LV.p0&&!(LV.appearance&&LV.appearance.morph)){liveT=ts;lwFrame(ts)}
  else if(ts-liveT>=30&&!document.hidden){liveT=ts;if(LV.appearance&&LV.appearance.morph)LV.setRotation(.3+ts/11000,.12,0);else if(liveWk==='b'&&LV.p0)LV.setRotation(LV.p0.yaw+ts/4800,LV.p0.pitch,LV.p0.roll);
@@ -595,14 +615,14 @@ const imStill=(t,cx,cy,sz,size=256,ex='')=>{const u=img(t,size);return u?`<image
    Nothing on this page is a stored picture of a blob. im() asks for a blob at a place; each distinct blob gets its own lab renderer (a pool, the oldest unused one
    is given up), and every asked place is a small canvas that copies that renderer's frame, blended over the screen like the big one. Blobs here do not beat
    (no task is in progress): the shell floats and the inside sways. Places are held by soft springs, so the heap drops in, and closes the gap when one is lifted out. */
-const sprs=document.getElementById('sprs'),FREEZE=STILL||QS.get('still')==='1',RN=new Map(),SP=new Map(),RPX=288,POOL_MAX=13,CR=1.1,AWAKE=QS.get('awake')==='1';   /* CR: how much of its canvas a small blob leaves free around itself */
+const sprs=document.getElementById('sprs'),FREEZE=litePlayer||STILL||QS.get('still')==='1',RN=new Map(),SP=new Map(),RPX=litePlayer?160:288,POOL_MAX=13,CR=1.1,AWAKE=QS.get('awake')==='1';   /* CR: how much of its canvas a small blob leaves free around itself */
 let SREQ=[],sprOn=false,sprT=0,sprN=0,sprF=0,rnF=-1,rrI=0;
 const im=(t,cx,cy,sz,o)=>{o=o||{};if(!liveR())return imStill(t,cx,cy,sz,256,o.op!=null&&o.op<1?`opacity="${o.op}"`:'');SREQ.push({id:o.id||'x'+SREQ.length,t,x:cx,y:cy,s:sz,op:o.op??1,snap:!!o.snap,z:o.z||0,drop:!!o.drop});return ''};
 function rnGet(k,t){let r=RN.get(k);if(r){r.used=sprN;return r}
  if(rnF===sprF)return null;   /* at most one new renderer a frame, so the page never stalls; the heap arrives piece by piece */
  if(RN.size>=POOL_MAX){let old=null;for(const x of RN.values())if(x.used<sprN&&(!old||x.used<old.used))old=x;if(!old)return null;try{old.R.destroy()}catch(e){}RN.delete(old.k)}
  rnF=sprF;const cv=document.createElement('canvas');cv.width=cv.height=RPX;
- try{const R=new window.MatterRenderer(cv,{onError:e=>{console.warn('blob lost',e);RN.delete(k)}});R.quality=48;R.lookPaper=TH.paper;R.setSize(RPX,RPX,1);R.camera.position.z=4.7;
+ try{const R=new window.MatterRenderer(cv,{lightweight:litePlayer,antialias:!litePlayer,onError:e=>{console.warn('blob lost',e);RN.delete(k)}});R.quality=litePlayer?24:48;R.lookPaper=TH.paper;R.setSize(RPX,RPX,1);R.camera.position.z=4.7;
   const P=SK.lab(iconOf(t),'gloss');R.setAxes(P.axes);R.setAppearance({inner:null,morph:0,...P.appearance,background:'dark',shadow:false,beat:0,...(TH.live||{})});R.setRotation(P.yaw,P.pitch,P.roll);
   const w=R.backgrounds&&R.backgrounds.white;if(w&&w.isColor){const v=TH.bgv||0;R.scene.background=w.clone().setRGB(v,v,v)}
   R.setMotion(false);R.setTime(0);R.render();const f=tightFit(cv)||liveFit(R)||{cx:.5,cy:.52,ext:.5};R.setMotion(!FREEZE);
@@ -1097,10 +1117,16 @@ const demoSpeed=()=>Math.max(1,+QS.get('speed')||(LCFG&&+LCFG.speed)||60);
 /* asks the link every 3 s while something is going on, every 8 s when nothing has changed for five minutes */
 async function lnkFetch(){clearTimeout(LKT);if(!LK)return;if(LK&&document.visibilityState==='visible'){const j=await lnkApi('GET');
   if(j){const now=j.now&&typeof j.now==='object'?j.now:null,cfg=j.cfg&&typeof j.cfg==='object'?j.cfg:null,sig=JSON.stringify([now,cfg]);
-   if(sig!==LKSIG){LKSIG=sig;LKCHG=Date.now();const was=demoOn();NLNK=now;LCFG=cfg;
+   if(sig!==LKSIG){LKSIG=sig;LKCHG=Date.now();const was=demoOn();NLNK=now;LCFG=cfg;takePrefs(now);
     if(cfg&&(cfg.lang==='en'||cfg.lang==='ko')&&cfg.lang!==LANG&&PLAY)setLang(cfg.lang);
     if(was!==demoOn()){if(!demoOn())NDEMO=null;LKEY='~';}linkSync();paintPres()}}}
  LKT=setTimeout(lnkFetch,lwRec()||Date.now()-LKCHG<3e5?3000:8000)}
+/* the phone's base shapes and feelings → shape table come with its record: taken here so the task is bent as on the phone
+   (setPicks / setMap fire 'tm-axes' when something changed, and the live blob is redrawn) */
+function takePrefs(n,i=0){const p=n&&n.prefs;if(!p||typeof p!=='object')return;if(!window.TMBlob){if(i<40)setTimeout(()=>takePrefs(n,i+1),250);return}
+ try{if(p.shapes&&TMBlob.setPicks)TMBlob.setPicks(p.shapes);
+  /* the table is copied as the phone has it (also back to the default), not merged by age: this screen follows that phone */
+  const m=p.map;if(m&&m.rows&&TMBlob.setMap&&JSON.stringify(TMBlob.map())!==JSON.stringify(m.rows))TMBlob.setMap(+m.at>0?m.rows:null,true)}catch(e){}}
 function demoStart(){if(!demoOn()||lwRec()||!TASKS.length)return;const i=(S.demoI=((S.demoI|0)+1)%TASKS.length),t=TASKS[i];
  NDEMO={v:2,day:dKey(),mode:'demo',at:Date.now(),task:{id:'demo-'+t.id,tid:t.id,demo:1,x:demoSpeed(),name:nm(t),axis:t.axis,min:t.min,t0:Date.now(),mins:t.min,state:'run'}};
  log('demo.start',nm(t));wake();linkSync();render()}
@@ -1115,7 +1141,7 @@ const lkHost=()=>location.origin;
 const lkPhone=()=>`${lkHost()}/planner?link=${LK}#app`;
 let QRLIB=null;
 async function lkQR(){const el=document.getElementById('lkqr');if(!el||!LK)return;
- try{if(!QRLIB)QRLIB=await new Promise((ok,no)=>{if(window.qrcode)return ok(window.qrcode);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';s.onload=()=>ok(window.qrcode);s.onerror=no;document.head.appendChild(s)});
+ try{if(!QRLIB)QRLIB=await new Promise((ok,no)=>{if(window.qrcode)return ok(window.qrcode);const s=document.createElement('script');s.src='/vendor/qrcode.js';s.onload=()=>ok(window.qrcode);s.onerror=no;document.head.appendChild(s)});
   const q=QRLIB(0,'M');q.addData(lkPhone());q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});el.title=lkPhone()}catch(e){el.innerHTML=''}}
 function paintPres(){if(PLAY)return;const $=id=>document.getElementById(id);if(!$('pres'))return;
  $('lkcode').textContent=LK||'';$('lkcmd').textContent=`curl -fsSL ${lkHost()}/pi | bash -s -- ${LK}`;$('lkset').textContent=`tm-kiosk --set ${LK}`;
@@ -1124,7 +1150,12 @@ function paintPres(){if(PLAY)return;const $=id=>document.getElementById(id);if(!
   :!n?L('No phone on this code yet. Open the phone app from the QR (or in this browser) and it joins.','아직 이 코드에 붙은 폰이 없어요. QR로(또는 이 브라우저에서) 폰 앱을 열면 붙어요.')
   :t?L(`Phone on this code: "${t.name}" in progress.`,`이 코드의 폰: "${t.name}" 하는 중.`):L('Phone on this code: open, nothing in progress.','이 코드의 폰: 열려 있고 하는 중인 일 없음.')}
 if(!PLAY){
- document.getElementById('presbtn').addEventListener('click',()=>{const u=`/play?k=${LK}`,w=Math.min(screen.availWidth,screen.availHeight,900);window.open(u,'tm-play',`popup,width=${w},height=${w}`)||(location.href=u)});
+ const playOpen=q=>{const u=`/play?${q}k=${LK}`,w=Math.min(screen.availWidth,screen.availHeight,900);window.open(u,'tm-play',`popup,width=${w},height=${w}`)||(location.href=u)};
+ document.getElementById('presbtn').addEventListener('click',()=>playOpen(''));
+ /* exhibition mode keeps this page's link code, so a Pi already set to it keeps following */
+ document.getElementById('expobtn').addEventListener('click',()=>{location.href='/expo'+(LK?'?k='+LK:'')});
+ /* the Pi build, forced into its VC4 path (compat=1), so this computer shows what the round panel shows */
+ document.getElementById('pibtn').addEventListener('click',()=>playOpen('pi=1&compat=1&'));
  document.getElementById('lknew').addEventListener('click',()=>{LK=lkMake();try{localStorage.setItem(LKK,LK)}catch(e){}NLNK=null;LCFG=null;LKSIG='';lnkApi('POST',{cfg:{demo:document.getElementById('lkdemo').checked,lang:LANG}});lkQR();paintPres();linkSync()});
  document.getElementById('lkdemo').addEventListener('change',e=>{LCFG={...(LCFG||{}),demo:e.target.checked};if(!e.target.checked)NDEMO=null;lnkApi('POST',{cfg:{demo:e.target.checked,lang:LANG}});paintPres();LKEY='~';linkSync();render()});
  document.getElementById('pres').addEventListener('click',e=>{const b=e.target.closest('button[data-copy]');if(!b)return;const t=document.getElementById(b.dataset.copy).textContent;navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>{const o=b.textContent;b.textContent=L('Copied','복사됨');setTimeout(()=>b.textContent=o,1400)}).catch(()=>{})});

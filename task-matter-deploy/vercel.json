@@ -9,6 +9,7 @@
     { "src": "/start", "dest": "/start.html" },
     { "src": "/device", "dest": "/device.html" },
     { "src": "/play", "dest": "/device.html" },
+    { "src": "/expo", "dest": "/expo.html" },
     { "src": "/pi", "dest": "/pi/setup.sh" },
     { "src": "/gel", "dest": "/gel.html" },
     { "handle": "filesystem" }

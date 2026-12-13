@@ -11,6 +11,13 @@ ROUTES = {
     "/play": "device.html",
     "/play/": "device.html",
     "/matter-core.js": "matter-core.js",
+    **{"/" + file: file for file in (
+        "vendor/qrcode.js",
+        "vendor/three-r160/build/three.module.js",
+        "vendor/three-r160/examples/jsm/environments/RoomEnvironment.js",
+        "vendor/three-r160/examples/jsm/utils/BufferGeometryUtils.js",
+        "vendor/three-r160/examples/jsm/geometries/RoundedBoxGeometry.js",
+    )},
 }
 
 

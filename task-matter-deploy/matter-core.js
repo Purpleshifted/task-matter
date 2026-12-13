@@ -1068,7 +1068,7 @@ vec3 mN=normalize(cross(tmMp(normalize(mD+mA*.02))-mP,tmMp(normalize(mD+mB*.02))
 function tmDirectSurface(shared) {
   return new Je({
     uniforms:{uTime:shared.time,uMorph:shared.morph,colA:shared.colA,colB:shared.colB,
-      colC:shared.colC,pattern:shared.pattern,glass:{value:0},rough:{value:.4}},
+      colC:shared.colC,pattern:shared.pattern,glass:{value:0},rough:{value:.4},innerTint:{value:0}},
     vertexShader:`uniform float uTime;uniform float uMorph;
       varying vec3 tmPos;varying vec3 tmNormal;varying vec3 tmView;
       ${TM_MORPH.split('/* appearance.disp:')[0]}
@@ -1081,7 +1081,7 @@ function tmDirectSurface(shared) {
         gl_Position=projectionMatrix*view;
       }`,
     fragmentShader:`varying vec3 tmPos;varying vec3 tmNormal;varying vec3 tmView;
-      uniform vec3 colA,colB,colC;uniform float pattern,glass,rough;
+      uniform vec3 colA,colB,colC;uniform float pattern,glass,rough,innerTint,uTime;
       void main(){
         vec3 n=normalize(tmNormal),v=normalize(tmView),l=normalize(vec3(.4,.7,1.));
         float w=.5+.5*sin(tmPos.y*2.7+tmPos.x*1.7);
@@ -1091,7 +1091,10 @@ function tmDirectSurface(shared) {
         float edge=pow(1.-clamp(dot(n,v),0.,1.),2.5);
         float spot=pow(max(dot(n,normalize(l+v)),0.),mix(52.,7.,rough));
         vec3 lit=c*(.42+.58*max(dot(n,l),0.))+vec3(spot*(.42-.25*rough))+mix(c,vec3(.85,.91,1.),.65)*edge*.52;
-        gl_FragColor=vec4(lit,mix(1.,clamp(.32+edge*.55+spot*.3,0.,1.),glass));
+        // Approximate the animated interior in the same pass on software renderers.
+        float haze=innerTint*(1.-edge)*(.45+.22*sin(4.*tmPos.y+3.*p+uTime));
+        lit=mix(lit,colB+.2,haze);
+        gl_FragColor=vec4(lit,mix(1.,clamp(.32+edge*.55+spot*.3+haze*.5,0.,1.),glass));
         #include <colorspace_fragment>
       }`,
   });
@@ -1334,7 +1337,7 @@ function tmBuildRich(group,kind,A,B,recipe,devicePrecision){const add=(g,m,s,x,y
 var TM_CORES=["none","glow","beads","knot","smoke","marble","frost","crystal","mix"],TM_BEADS=[[.2,.14,.06,"#ffd36b"],[-.21,.17,-.07,"#7fd6c9"],[.04,-.2,.19,"#f38db6"],[-.13,-.16,-.19,"#8ea8ff"],[.19,-.06,-.21,"#fff3e8"],[-.04,.3,.13,"#c59cff"],[.02,.02,-.02,"#ffb07a"]];
 var rl=class{constructor(t,e={}){this.canvas=t,this.options=e,this.axes={...Fa},this.appearance={material:"pearl",pattern:"gradient",background:"dark",palette:"material",core:"none",cut:!1,...$n},this.geometryKey="",this.lost=!1,this.time=0,this.motion=0,this.bottom=-1.05,this.footprint=2.1,this.ground=-1.25,
 this.renderer=window.TMCreateWebGLRenderer(THREE,{canvas:t,antialias:e.antialias!==false,alpha:!1,preserveDrawingBuffer:!0,powerPreference:"high-performance"}),this.renderer.setPixelRatio(1),this.renderer.outputColorSpace=Re,this.renderer.toneMapping=As,this.renderer.toneMappingExposure=1,this.renderer.localClippingEnabled=!0;
-this.direct=!e.deviceProfile&&tmUseDirectRendering(this.renderer.getContext());
+this.direct=!!e.lightweight||(!e.deviceProfile&&tmUseDirectRendering(this.renderer.getContext()));
 if(e.deviceProfile){
   this.renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
     if(this.shaderFailure)return;
@@ -1383,6 +1386,7 @@ this.shared.morph.value=this.appearance.morph?1:0;
 this.shared.disp.value.set(am,fq,c(D.ridge,0));this.shared.dispB.value.set(c(D.detail,0),c(D.flow,.3)*2,(Math.round(+D.seed||1)%97)/9.7);this.dispIn=am*(1+.5*c(D.detail,0))}else{this.shared.disp.value.set(0,1,0);this.shared.dispB.value.set(0,0,0);this.dispIn=0}}
 let m=this.mesh.material,d=sl[this.appearance.material]||sl.pearl,tr=typeof this.appearance.see==="number"?this.appearance.see:this.rich&&d.transmission?1:d.transmission||0;if(this.direct){
   m.uniforms.glass.value=tr;
+  m.uniforms.innerTint.value=this.options.lightweight&&this.appearance.core!=="none"?tr:0;
   m.uniforms.rough.value=this.appearance.rough??d.roughness??.4;
   m.transparent=tr>0;
   m.depthWrite=!m.transparent;
@@ -1408,6 +1412,7 @@ this.mesh.material=this.direct?tmDirectSurface(this.shared):this.makeMaterial(oi
 if(f&&!this.direct)for(let k=1;k<=f.shells;k++){let m=new ee(this.mesh.geometry,this.makeMaterial(ai,{roughness:params.roughness,metalness:0},f,k/f.shells,1));m.renderOrder=k,this.shells.push(m),this.group.add(m)}
 for(let m of old)m&&m.dispose()}
 buildCore(){for(let c of[...this.coreGroup.children])this.coreGroup.remove(c),c.material.dispose();this.glow=null;this.rich=null;this.richGlow=null;this.richLit=null;this.litG=0;this.spreadK=1;this.spreadKey="1";let kind=this.appearance.core;
+if(this.options.lightweight){this.fitCore();return}
 if(kind!=="none"&&(this.appearance.coreRich||TM_CORES.indexOf(kind)>3)){let p=this.palette();const precision=this.options.deviceProfile?this.renderer.capabilities.precision:null;this.rich=tmBuildRich(this.coreGroup,kind,new Ct(p[0]),new Ct(p[1]),this.appearance.mix,precision);for(let c of this.coreGroup.children)c.userData.p0=c.position.clone();
 /* the inner light (끌림), dark until appearance.inner asks for it: the pieces themselves can give off their colour, and behind solid piles sits a soft
    coloured light (drawn on the far side of a ball, so the pieces stand in front of it) */
