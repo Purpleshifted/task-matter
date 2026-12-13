@@ -34,7 +34,7 @@ Playwright scripts written during development; they expect Chrome at `/usr/bin/g
 - `icon.py`, `recedit.py` — 아이콘화 renders and the record touch-up panel.
 - `see2.py`, `rough.py`, `burst.py`, `speck.py` — see-through, roughness, urchin spikes, speck culling before/after.
 - `stub/` — fake three.js / Clerk modules so the demo runs without network.
-- `webgl1.html` — smoke test for animated shapes with WebGL 2 blocked. Add `?device` to test the device's smoke atlas and physical transmission, or `?no-half-float` to test without half-float textures and framebuffers.
+- `webgl1.html` — smoke test for animated shapes with WebGL 2 blocked. Add `?device` to test the device's smoke atlas and physical transmission, `?device&pi=1` for the lightweight player, or `?no-half-float` to test without half-float textures and framebuffers.
 - `classify_layers.mjs` — two-layer `/api/classify` (shape + task layer, fallbacks, `?check=1`) against fake providers: `node build/tests/classify_layers.mjs`.
 - `*.mjs` — earlier API tests (`serve.mjs` is a local mock server).
 
