@@ -42,6 +42,11 @@
     .looks button[data-look="chroma"] i{background:radial-gradient(circle,#3b3346 0 22%,#e7a3c1 24% 40%,#f3d39a 42% 58%,#b9dcc8 60% 72%,#f3f1ea 74%)}
     .looks button[aria-pressed="true"]{border-color:var(--purple);box-shadow:0 0 0 2px #7661bb33}
     .hint{margin:10px 0 0;color:var(--muted);font-size:13px}
+    /* exhibition mode: /expo, the lab and the phone app side by side on one screen */
+    .tr{display:flex;align-items:center;gap:8px}
+    .expo{font-size:12px;font-weight:600;color:var(--ink);text-decoration:none;padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:#fff}
+    .expo:hover{border-color:var(--purple);color:var(--purple)}
+    .expo:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
 
     /* the page follows the chosen look (html[data-tm-look], set below from tm-look-v2); "lab" keeps the page as it was */
     .deco{display:none;position:fixed;pointer-events:none;z-index:0}main,footer{position:relative;z-index:1}
@@ -94,7 +99,8 @@
   <div class="deco" aria-hidden="true"></div>
   <main>
     <div class="top"><div class="wordmark">Task Matter</div>
-      <div class="lang" role="group" aria-label="Language / 언어"><button type="button" data-l="ko">한</button><button type="button" data-l="en">EN</button></div></div>
+      <div class="tr"><a class="expo" href="/expo" data-ko="전시 모드" data-en="Exhibition mode"></a>
+      <div class="lang" role="group" aria-label="Language / 언어"><button type="button" data-l="ko">한</button><button type="button" data-l="en">EN</button></div></div></div>
     <h1 data-ko="할 일 하나에 형태를 입히고, 그 형태로 하루를 꾸려요" data-en="Give a task a shape, then spend the day with it"></h1>
     <p class="lede" data-ko="세 곳이 한 덩어리로 묶여 있어요. 랩에서 만든 덩어리가 폰과 원형 기기에 그대로 나타나고, 보는 방식과 언어도 한 번 바꾸면 세 곳이 같이 바뀌어요." data-en="Three places, one system. A blob made in the lab shows up on the phone and on the round device, and the look and the language you pick here apply to all three."></p>
     <div class="doors">

@@ -137,7 +137,7 @@ body.play #scr{cursor:inherit}
 <aside>
 <h1 data-ko="원형 기기 프로토타입">Round device prototype</h1>
 <div class="pres" id="pres">
-<div class="row"><button class="btn pri" id="presbtn" data-ko="프리젠터블 ↗">Presentable ↗</button> <button class="btn" id="pibtn" data-ko="라즈베리파이 화면 ↗">Raspberry Pi view ↗</button></div>
+<div class="row"><button class="btn pri" id="presbtn" data-ko="프리젠터블 ↗">Presentable ↗</button> <button class="btn" id="pibtn" data-ko="라즈베리파이 화면 ↗">Raspberry Pi view ↗</button> <button class="btn" id="expobtn" data-ko="전시 모드 ↗">Exhibition mode ↗</button></div>
 <p class="note" data-ko="원형 화면만 새 창에 꽉 차게 띄워요(F 키: 전체 화면). 라즈베리파이에서도 같은 화면이 떠요.">Opens only the round screen, filling a new window (F key: full screen). The Raspberry Pi shows the same screen.</p>
 <p class="note" data-ko="라즈베리파이 화면: 파이가 그리는 그대로 띄워요. 파이 GPU는 WebGL 1만 돼서 가벼운 렌더러로 그려요(털, 유리 굴절, 블러 룩 없음). 파이에서는 이걸 알아서 골라요.">Raspberry Pi view: the player as the Pi draws it. The Pi's GPU has only WebGL 1, so it uses a lighter renderer (no fur, glass refraction or blur look). On the Pi this is picked by itself.</p>
 <label class="tg"><input type="checkbox" id="lkdemo"> <span data-ko="혼자 재생 (홈을 누르면 예시 일이 1분 = 1초로 흘러가요)">Plays by itself (tap the home: a sample task runs, 1 min = 1 s)</span></label>
@@ -204,7 +204,7 @@ body.play #scr{cursor:inherit}
 <script>(()=>{const q=new URLSearchParams(location.search).get('pi');let pi=q==='1';
  if(q!=='0'&&!pi){try{const g=document.createElement('canvas').getContext('webgl2');pi=!g;g&&g.getExtension('WEBGL_lose_context')?.loseContext()}catch(e){pi=true}}
  window.TM_PI=pi;document.write(`<script defer src="/matter-core${pi?'-pi':''}.js"><\/script>`)})()</script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"/vendor/three-r160/build/three.module.js","three/addons/":"/vendor/three-r160/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -1041,10 +1041,16 @@ const demoSpeed=()=>Math.max(1,+QS.get('speed')||(LCFG&&+LCFG.speed)||60);
 /* asks the link every 3 s while something is going on, every 8 s when nothing has changed for five minutes */
 async function lnkFetch(){clearTimeout(LKT);if(LK&&document.visibilityState==='visible'){const j=await lnkApi('GET');
   if(j){const now=j.now&&typeof j.now==='object'?j.now:null,cfg=j.cfg&&typeof j.cfg==='object'?j.cfg:null,sig=JSON.stringify([now,cfg]);
-   if(sig!==LKSIG){LKSIG=sig;LKCHG=Date.now();const was=demoOn();NLNK=now;LCFG=cfg;
+   if(sig!==LKSIG){LKSIG=sig;LKCHG=Date.now();const was=demoOn();NLNK=now;LCFG=cfg;takePrefs(now);
     if(cfg&&(cfg.lang==='en'||cfg.lang==='ko')&&cfg.lang!==LANG&&PLAY)setLang(cfg.lang);
     if(was!==demoOn()){if(!demoOn())NDEMO=null;LKEY='~';}linkSync();paintPres()}}}
  LKT=setTimeout(lnkFetch,lwRec()||Date.now()-LKCHG<3e5?3000:8000)}
+/* the phone's base shapes and feelings → shape table come with its record: taken here so the task is bent as on the phone
+   (setPicks / setMap fire 'tm-axes' when something changed, and the live blob is redrawn) */
+function takePrefs(n,i=0){const p=n&&n.prefs;if(!p||typeof p!=='object')return;if(!window.TMBlob){if(i<40)setTimeout(()=>takePrefs(n,i+1),250);return}
+ try{if(p.shapes&&TMBlob.setPicks)TMBlob.setPicks(p.shapes);
+  /* the table is copied as the phone has it (also back to the default), not merged by age: this screen follows that phone */
+  const m=p.map;if(m&&m.rows&&TMBlob.setMap&&JSON.stringify(TMBlob.map())!==JSON.stringify(m.rows))TMBlob.setMap(+m.at>0?m.rows:null,true)}catch(e){}}
 function demoStart(){if(!demoOn()||lwRec()||!TASKS.length)return;const i=(S.demoI=((S.demoI|0)+1)%TASKS.length),t=TASKS[i];
  NDEMO={v:2,day:dKey(),mode:'demo',at:Date.now(),task:{id:'demo-'+t.id,tid:t.id,demo:1,x:demoSpeed(),name:nm(t),axis:t.axis,min:t.min,t0:Date.now(),mins:t.min,state:'run'}};
  log('demo.start',nm(t));wake();linkSync();render()}
@@ -1059,7 +1065,7 @@ const lkHost=()=>location.origin;
 const lkPhone=()=>`${lkHost()}/planner?link=${LK}#app`;
 let QRLIB=null;
 async function lkQR(){const el=document.getElementById('lkqr');if(!el||!LK)return;
- try{if(!QRLIB)QRLIB=await new Promise((ok,no)=>{if(window.qrcode)return ok(window.qrcode);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';s.onload=()=>ok(window.qrcode);s.onerror=no;document.head.appendChild(s)});
+ try{if(!QRLIB)QRLIB=await new Promise((ok,no)=>{if(window.qrcode)return ok(window.qrcode);const s=document.createElement('script');s.src='/vendor/qrcode.js';s.onload=()=>ok(window.qrcode);s.onerror=no;document.head.appendChild(s)});
   const q=QRLIB(0,'M');q.addData(lkPhone());q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});el.title=lkPhone()}catch(e){el.innerHTML=''}}
 function paintPres(){if(PLAY)return;const $=id=>document.getElementById(id);if(!$('pres'))return;
  $('lkcode').textContent=LK||'';$('lkcmd').textContent=`curl -fsSL ${lkHost()}/pi | bash -s -- ${LK}`;$('lkset').textContent=`tm-kiosk --set ${LK}`;
@@ -1070,6 +1076,8 @@ function paintPres(){if(PLAY)return;const $=id=>document.getElementById(id);if(!
 if(!PLAY){
  const playOpen=q=>{const u=`/play?${q}k=${LK}`,w=Math.min(screen.availWidth,screen.availHeight,900);window.open(u,'tm-play',`popup,width=${w},height=${w}`)||(location.href=u)};
  document.getElementById('presbtn').addEventListener('click',()=>playOpen(''));
+ /* exhibition mode keeps this page's link code, so a Pi already set to it keeps following */
+ document.getElementById('expobtn').addEventListener('click',()=>{location.href='/expo'+(LK?'?k='+LK:'')});
  /* the Pi build, forced into its VC4 path (compat=1), so this computer shows what the round panel shows */
  document.getElementById('pibtn').addEventListener('click',()=>playOpen('pi=1&compat=1&'));
  document.getElementById('lknew').addEventListener('click',()=>{LK=lkMake();try{localStorage.setItem(LKK,LK)}catch(e){}NLNK=null;LCFG=null;LKSIG='';lnkApi('POST',{cfg:{demo:document.getElementById('lkdemo').checked,lang:LANG}});lkQR();paintPres();linkSync()});

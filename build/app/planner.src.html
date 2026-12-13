@@ -423,6 +423,7 @@ html[data-tm-ui="night"] .ag .sq:before,html[data-tm-ui="night"] .ag .sq:after{b
 
 
 
+
 </style>
 </head>
 <body class="m-home">
@@ -446,7 +447,7 @@ html[data-tm-ui="night"] .ag .sq:before,html[data-tm-ui="night"] .ag .sq:after{b
 </div>
 <!-- the lab's renderer (same file the lab loads): tokens are drawn with it, see the shape kit -->
 <script defer src="/matter-core.js"></script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"/vendor/three-r160/build/three.module.js","three/addons/":"/vendor/three-r160/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -1570,7 +1571,10 @@ const NOWK='tm-now',ANSK='tm-now-ans',NAPI=PAPI.replace(/planner$/,'now');let no
 const rawId=t=>t.icon?.id||t.id;
 function nowRec(){if(MODE==='home')return null;const cur=S.box?TASKS.find(t=>t.id===S.box):null;
  return {v:2,day:dayKey(),mode:MODE,scr:S.screen,kit:SYNC.kit,
-  task:cur&&S.moment>=2?{id:rawId(cur),name:cur.name,axis:cur.axis,min:cur.min,burden:cur.burden??null,draw:drawRec(cur),t0:S.t0||0,mins:S.mins??cur.min,state:S.moment>=3?'ask':'run'}:null}}
+  task:cur&&S.moment>=2?{id:rawId(cur),name:cur.name,axis:cur.axis,min:cur.min,burden:cur.burden??null,draw:drawRec(cur),t0:S.t0||0,mins:S.mins??cur.min,state:S.moment>=3?'ask':'run'}:null,
+  /* the person's base shape per type and their feelings → shape table go along, so a device that has neither (the Pi on a link code,
+     signed out) bends the task exactly as this phone does */
+  ...(cur&&S.moment>=2&&window.TMBlob&&TMBlob.picks&&TMBlob.mapState?{prefs:{shapes:TMBlob.picks(),map:TMBlob.mapState()}}:{})}}
 async function napi(method,body){let tk=null;try{tk=await window.Clerk?.session?.getToken?.()}catch(_){}if(!tk)return null;
  try{const r=await fetch(NAPI,{method,headers:{Authorization:'Bearer '+tk,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return r.ok?await r.json():null}catch(_){return null}}
 /* A device elsewhere can also follow this app by a link code (the round player on the Raspberry Pi, /play?k=CODE), signed in or not,
