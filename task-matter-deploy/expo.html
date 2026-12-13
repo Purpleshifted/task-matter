@@ -59,6 +59,7 @@
  <span class="sep"></span>
  <button id="fresh" data-ko="다음 관람객">Next visitor</button>
  <button id="full" data-ko="전체 화면">Full screen</button>
+ <button id="exit" data-ko="나가기">Exit</button>
 </div>
 <div id="sheet" role="dialog" aria-label="Raspberry Pi"></div>
 <script>
@@ -106,6 +107,7 @@ let armed=0;document.getElementById('fresh').addEventListener('click',e=>{const 
  b.classList.remove('warn');b.textContent=LANG==='ko'?'다음 관람객':'Next visitor'});
 {const b=document.getElementById('persona');b.setAttribute('aria-pressed',PERSONA);b.addEventListener('click',()=>{PERSONA=!PERSONA;b.setAttribute('aria-pressed',PERSONA);
  const u=new URL(location.href);PERSONA?u.searchParams.set('persona','1'):u.searchParams.delete('persona');history.replaceState(null,'',u);if(els.app)els.app.querySelector('iframe').src=src.app()})}
+document.getElementById('exit').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});location.href='/'});
 document.getElementById('full').addEventListener('click',()=>{document.fullscreenElement?document.exitFullscreen().catch(()=>{}):document.documentElement.requestFullscreen().catch(()=>{})});
 /* the Pi: the command that sets it up on this code, or points an installed one at it */
 const sheet=document.getElementById('sheet');

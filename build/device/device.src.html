@@ -137,7 +137,7 @@ body.play #scr{cursor:inherit}
 <aside>
 <h1 data-ko="원형 기기 프로토타입">Round device prototype</h1>
 <div class="pres" id="pres">
-<div class="row"><button class="btn pri" id="presbtn" data-ko="프리젠터블 ↗">Presentable ↗</button> <button class="btn" id="pibtn" data-ko="라즈베리파이 화면 ↗">Raspberry Pi view ↗</button></div>
+<div class="row"><button class="btn pri" id="presbtn" data-ko="프리젠터블 ↗">Presentable ↗</button> <button class="btn" id="pibtn" data-ko="라즈베리파이 화면 ↗">Raspberry Pi view ↗</button> <button class="btn" id="expobtn" data-ko="전시 모드 ↗">Exhibition mode ↗</button></div>
 <p class="note" data-ko="원형 화면만 새 창에 꽉 차게 띄워요(F 키: 전체 화면). 라즈베리파이에서도 같은 화면이 떠요.">Opens only the round screen, filling a new window (F key: full screen). The Raspberry Pi shows the same screen.</p>
 <p class="note" data-ko="라즈베리파이 화면: 파이가 그리는 그대로 띄워요. 파이 GPU는 WebGL 1만 돼서 가벼운 렌더러로 그려요(털, 유리 굴절, 블러 룩 없음). 파이에서는 이걸 알아서 골라요.">Raspberry Pi view: the player as the Pi draws it. The Pi's GPU has only WebGL 1, so it uses a lighter renderer (no fur, glass refraction or blur look). On the Pi this is picked by itself.</p>
 <label class="tg"><input type="checkbox" id="lkdemo"> <span data-ko="혼자 재생 (홈을 누르면 예시 일이 1분 = 1초로 흘러가요)">Plays by itself (tap the home: a sample task runs, 1 min = 1 s)</span></label>
@@ -1076,6 +1076,8 @@ function paintPres(){if(PLAY)return;const $=id=>document.getElementById(id);if(!
 if(!PLAY){
  const playOpen=q=>{const u=`/play?${q}k=${LK}`,w=Math.min(screen.availWidth,screen.availHeight,900);window.open(u,'tm-play',`popup,width=${w},height=${w}`)||(location.href=u)};
  document.getElementById('presbtn').addEventListener('click',()=>playOpen(''));
+ /* exhibition mode keeps this page's link code, so a Pi already set to it keeps following */
+ document.getElementById('expobtn').addEventListener('click',()=>{location.href='/expo'+(LK?'?k='+LK:'')});
  /* the Pi build, forced into its VC4 path (compat=1), so this computer shows what the round panel shows */
  document.getElementById('pibtn').addEventListener('click',()=>playOpen('pi=1&compat=1&'));
  document.getElementById('lknew').addEventListener('click',()=>{LK=lkMake();try{localStorage.setItem(LKK,LK)}catch(e){}NLNK=null;LCFG=null;LKSIG='';lnkApi('POST',{cfg:{demo:document.getElementById('lkdemo').checked,lang:LANG}});lkQR();paintPres();linkSync()});
