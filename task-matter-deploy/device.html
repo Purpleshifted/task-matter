@@ -933,7 +933,11 @@ function liveR(){
   });
   monitorLiveRenderer(LV);
   LV.quality=48;
-  if(LV.direct)liveScaleLevel=2;
+  // Avoid a full-size first frame before adaptive sizing has samples.
+  const gl=LV.renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info');
+  const software=/SwiftShader/i.test(gl.getParameter(info?.UNMASKED_RENDERER_WEBGL||gl.RENDERER));
+  if(!STILL&&software)liveScaleLevel=LV.direct?2:3;
+  else if(LV.direct)liveScaleLevel=2;
   LV.setMotion(!STILL);
   LV.lookPaper=TH.paper;
   return LV;
@@ -1008,7 +1012,9 @@ function syncLive(){const q=liveReq;liveReq=null;if(!q||!LV){liveC.style.display
  try{if(!livePx)liveSize(384);
   if(k!==liveKey){liveKey=k;const P=mo?{axes:MORPH.axes,appearance:MORPH.appearance,yaw:.3,pitch:.12,roll:0}:q.t.asPhone&&window.TMBlob?TMBlob.of(o,q.t.kit||'gloss',true):SK.lab(o,'gloss');LV.setAxes(P.axes);LV.setAppearance({inner:null,morph:0,...P.appearance,background:'dark',shadow:false,lookP:lp,beat:wk==='d'?1:0,flow:wk==='a'?1:0,...(mo?{}:TH.live||{})});LV.setRotation(P.yaw,P.pitch,P.roll);LV.p0=P;
    const {count=1,porosity=0,entanglement=0}=P.axes;
-   LV.quality=LV.direct?28:count>2||Math.max(porosity,entanglement)>.65?40:48;
+   // The start shape is displaced in the vertex shader. Keep detailed task meshes separate.
+   const complex=count>2||Math.max(porosity,entanglement)>.65;
+   LV.quality=mo?(LV.direct?20:36):LV.direct?28:complex?40:48;
    liveSlowFrames=liveFastFrames=0;
    const w=LV.backgrounds&&LV.backgrounds.white;if(w&&w.isColor){const v=TH.bgv||0;LV.scene.background=w.clone().setRGB(v,v,v)}
    LV.camZ=0;LV.camera.position.z=4.7;LV.setMotion(false);LV.setTime(0);LV.render();LV.fit=(mo?null:lookFit())||liveFit(LV,wk==='a')||{cx:.5,cy:.52,ext:.5};LV.setMotion(!STILL);dirty=true}

@@ -127,20 +127,33 @@ vec3 mN=normalize(cross(tmMp(normalize(mD+mA*.02))-mP,tmMp(normalize(mD+mB*.02))
 function tmDirectSurface(shared) {
   return new Je({
     uniforms:{uTime:shared.time,uMorph:shared.morph,colA:shared.colA,colB:shared.colB,
-      colC:shared.colC,pattern:shared.pattern,glass:{value:0},rough:{value:.4},innerTint:{value:0}},
+      colC:shared.colC,pattern:shared.pattern,glass:{value:0},rough:{value:.4},innerTint:{value:0},smokeAtlas:{value:tmGetSmokeAtlas()}},
     vertexShader:`uniform float uTime;uniform float uMorph;
       varying vec3 tmPos;varying vec3 tmNormal;varying vec3 tmView;
       ${TM_MORPH.split('/* appearance.disp:')[0]}
       void main(){
         tmPos=position;
         vec3 shape=position;
-        if(uMorph>.5)shape*=tmMr(normalize(position));
+        vec3 surface=normal;
+        if(uMorph>.5){
+          vec3 d=normalize(position);
+          vec3 a=normalize(cross(abs(d.y)>.95?vec3(1.,0.,0.):vec3(0.,1.,0.),d)),b=cross(d,a);
+          float r=tmMr(d);
+          shape*=r;
+          // Follow the deformed shell, including its moving reflections.
+          surface=d*(.02*r)-a*(tmMr(normalize(d+.02*a))-r)-b*(tmMr(normalize(d+.02*b))-r);
+        }
         vec4 view=modelViewMatrix*vec4(shape,1.);
-        tmNormal=normalMatrix*normal;tmView=-view.xyz;
+        tmNormal=normalMatrix*surface;tmView=-view.xyz;
         gl_Position=projectionMatrix*view;
       }`,
     fragmentShader:`varying vec3 tmPos;varying vec3 tmNormal;varying vec3 tmView;
       uniform vec3 colA,colB,colC;uniform float pattern,glass,rough,innerTint,uTime;
+      uniform sampler2D smokeAtlas;
+      float strip(vec2 p){
+        float d=dot(p,p);
+        return 1.-smoothstep(.22,1.,d);
+      }
       void main(){
         vec3 n=normalize(tmNormal),v=normalize(tmView),l=normalize(vec3(.4,.7,1.));
         float w=.5+.5*sin(tmPos.y*2.7+tmPos.x*1.7);
@@ -150,10 +163,26 @@ function tmDirectSurface(shared) {
         float edge=pow(1.-clamp(dot(n,v),0.,1.),2.5);
         float spot=pow(max(dot(n,normalize(l+v)),0.),mix(52.,7.,rough));
         vec3 lit=c*(.42+.58*max(dot(n,l),0.))+vec3(spot*(.42-.25*rough))+mix(c,vec3(.85,.91,1.),.65)*edge*.52;
-        // Approximate the animated interior in the same pass on software renderers.
-        float haze=innerTint*(1.-edge)*(.45+.22*sin(4.*tmPos.y+3.*p+uTime));
-        lit=mix(lit,colB+.2,haze);
-        gl_FragColor=vec4(lit,mix(1.,clamp(.32+edge*.55+spot*.3+haze*.5,0.,1.),glass));
+        if(glass>0.){
+          // Two studio strips and a cool rim, without an environment pass.
+          vec3 refl=reflect(-v,n);
+          float key=strip((refl.xy-vec2(-.28,.66))*vec2(2.5,8.));
+          float kick=strip((refl.xy-vec2(.72,.22))*vec2(11.,3.6));
+          vec3 shell=c*(.014+.19*edge)+vec3(.24,.35,.55)*edge*edge;
+          shell+=(vec3(1.,.94,.9)*key+vec3(.65,.8,1.)*kick)*max(0.,refl.z)*(1.-rough);
+          if(innerTint>0.){
+            // Two drifting slices from the full renderer's density atlas.
+            vec2 uv=(tmPos.xy*.76+n.xy*.24)+.045*refl.xy;
+            vec2 drift=.07*vec2(sin(.46*uTime),cos(.37*uTime));
+            vec2 a=texture2D(smokeAtlas,(vec2(48.5,24.5)+23.*clamp(.5+uv*.65+drift,0.,1.))/vec2(144.,96.)).rg;
+            vec2 b=texture2D(smokeAtlas,(vec2(72.5,48.5)+23.*clamp(.5+uv.yx*.8-drift,0.,1.))/vec2(144.,96.)).rg;
+            float density=smoothstep(.31,.7,.6*a.r+.4*b.r);
+            float core=1.-smoothstep(.14,.32,dot(uv,uv)+.07*(.5-density));
+            shell+=mix(colA,colB,smoothstep(.44,.72,a.g))*(.16+.91*density)*core;
+          }
+          lit=mix(lit,shell,glass);
+        }
+        gl_FragColor=vec4(lit,mix(1.,.32+.65*edge,glass));
         #include <colorspace_fragment>
       }`,
   });
@@ -203,10 +232,13 @@ r.fragmentShader=fh+r.fragmentShader.replace("#include <color_fragment>",fb).rep
    Everything is built at radius 1; fitCore() scales it to the room inside the current shell. */
 var TM_RICH_GEO={},TM_PILE=null;
 function tmRand(seed){let s=seed|0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function tmBall(){if(TM_RICH_GEO.ball)return TM_RICH_GEO.ball;const W=28,H=18,P=[],I=[];
+function tmBall(small=false){
+  const key=small?"speck":"ball";
+  if(TM_RICH_GEO[key])return TM_RICH_GEO[key];
+  const W=small?8:28,H=small?6:18,P=[],I=[];
   for(let y=0;y<=H;y++){const v=y/H*Math.PI,sy=Math.sin(v),cy=Math.cos(v);for(let x=0;x<=W;x++){const u=x/W*2*Math.PI;P.push(Math.cos(u)*sy,cy,Math.sin(u)*sy)}}
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=y*(W+1)+x,b=a+W+1;I.push(a,a+1,b,b,a+1,b+1)}
-  const g=new ke;g.setAttribute("position",new he(P,3));g.setAttribute("normal",new he(P.slice(),3));g.setIndex(I);return TM_RICH_GEO.ball=g}
+  const g=new ke;g.setAttribute("position",new he(P,3));g.setAttribute("normal",new he(P.slice(),3));g.setIndex(I);return TM_RICH_GEO[key]=g}
 /* closed tube along points, with a frame carried along the curve so it never twists */
 function tmTube(key,pts,rad,sides){if(TM_RICH_GEO[key])return TM_RICH_GEO[key];const n=pts.length,P=[],N=[],I=[];let nx=0,ny=1,nz=0;
   for(let i=0;i<n;i++){const a=pts[(i+n-1)%n],b=pts[(i+1)%n];let tx=b[0]-a[0],ty=b[1]-a[1],tz=b[2]-a[2];const tl=Math.hypot(tx,ty,tz)||1;tx/=tl;ty/=tl;tz/=tl;
@@ -280,7 +312,7 @@ float tmD(vec3 p,out float hue){
 function tmSmokeMat(a,b,devicePrecision){const density=devicePrecision?TM_SMOKE_ATLAS_GLSL:TM_NOISE+`
 float tmD(vec3 p,out float hue){vec3 w=vec3(tmN(p*1.1+vec3(1.7,uT*.07,0.)),tmN(p*1.1+vec3(5.2,0.,uT*.05)),tmN(p*1.1+9.1));hue=w.x;vec3 q=p*2.0+w*2.6;
   float n=.55*tmN(q)+.28*tmN(q*2.03)+.17*tmN(q*4.1);return smoothstep(.47+uC,.68+uC,n)*(1.-smoothstep(.72,.98,length(p)));}`;
-  const options={name:devicePrecision?"MatterSmokeAtlas":"MatterSmoke",defines:{MATTER_SMOKE_STEPS:devicePrecision?14:26},
+  const options={name:devicePrecision?"MatterSmokeAtlas":"MatterSmoke",defines:{MATTER_SMOKE_STEPS:devicePrecision?12:26},
   vertexShader:"varying vec3 vO;void main(){vO=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
   // ShaderMaterial supplies a matched precision declaration for both stages.
   fragmentShader:"uniform vec3 colA;uniform vec3 colB;uniform float uT;uniform float uC;uniform float uL;uniform vec3 smokeCamera;varying vec3 vO;\n"+density+`
@@ -338,7 +370,7 @@ function tmBuildRich(group,kind,A,B,recipe,devicePrecision){const add=(g,m,s,x,y
       const m=new oi({...par,color:par.color.clone().multiplyScalar(shade)});if(par.sheenColor)m.sheenColor=par.sheenColor.clone().multiplyScalar(shade);m.envMapIntensity=.18+.42*shade;add(ball,m,r,x,y,z)}}
   else if(kind==="glow"){const deep=mix(B,K,.45),orbs=[];for(const[r,x,y,z,h,c,e,g]of[[.40,-.10,.02,.05,new Ct(1,.93,.6),A,deep,1.7],[.22,.30,-.30,.38,new Ct(1,.85,.8),B,deep,1.6],[.12,.42,.34,-.10,new Ct(1,.95,.7),A,mix(A,K,.5),1.8],[.06,-.40,-.42,.25,new Ct(1,1,.9),A,B,2.2]]){
       orbs.push(add(ball,tmGlowMat(h,c,e,g,0),r,x,y,z));add(ball,tmGlowMat(h,c,e,.22,1.6),r*1.9,x,y,z)}
-    const rnd=tmRand(5);for(let i=0;i<16;i++){const u=rnd()*2-1,w=rnd()*6.283,q=Math.sqrt(1-u*u),d=.4+.4*rnd();add(ball,new Tr({color:mix(A,W,.6).multiplyScalar(4)}),.007+.009*rnd(),q*Math.cos(w)*d,u*d,q*Math.sin(w)*d)}
+    const rnd=tmRand(5);for(let i=0;i<16;i++){const u=rnd()*2-1,w=rnd()*6.283,q=Math.sqrt(1-u*u),d=.4+.4*rnd();add(devicePrecision?tmBall(true):ball,new Tr({color:mix(A,W,.6).multiplyScalar(4)}),.007+.009*rnd(),q*Math.cos(w)*d,u*d,q*Math.sin(w)*d)}
     tick=(t,ax,pulse)=>{const k=.8+.3*ax.pull+.7*ax.urgency*pulse;orbs.forEach((o,i)=>{o.material.uniforms.gain.value=(i===3?2.2:1.7)*k})}}
   else if(kind==="knot"){const sm=(c,ro)=>new oi({color:c,roughness:ro,clearcoat:.5,clearcoatRoughness:.15,sheen:.5,sheenColor:c});
     add(tmStrand("s1",13,9,.50,0,.062),sm(A,.25),1);add(tmStrand("s2",9,13,.37,1.3,.052),sm(mix(A,W,.3),.38),1);add(tmStrand("s3",7,5,.62,2.1,.034),sm(B,.14),1)}
@@ -348,7 +380,7 @@ function tmBuildRich(group,kind,A,B,recipe,devicePrecision){const add=(g,m,s,x,y
       smoke.worldToLocal(eye);
       m.uniformsNeedUpdate=true;
     };
-    const rnd=tmRand(7);for(let i=0;i<12;i++){const u=rnd()*2-1,w=rnd()*6.283,q=Math.sqrt(1-u*u),d=.2+.5*rnd();add(ball,new oi({name:"MatterSmokeSpeck",color:W,roughness:.02,metalness:.9,clearcoat:1}),.014+.03*rnd(),q*Math.cos(w)*d,u*d,q*Math.sin(w)*d)}
+    const rnd=tmRand(7);for(let i=0;i<12;i++){const u=rnd()*2-1,w=rnd()*6.283,q=Math.sqrt(1-u*u),d=.2+.5*rnd();add(devicePrecision?tmBall(true):ball,new oi({name:"MatterSmokeSpeck",color:W,roughness:.02,metalness:.9,clearcoat:1}),.014+.03*rnd(),q*Math.cos(w)*d,u*d,q*Math.sin(w)*d)}
     tick=(t,ax,pulse,iv)=>{m.uniforms.uT.value=t;m.uniforms.uC.value=iv?(.5-Math.min(1,Math.max(0,+iv.cohesion||0)))*.13:0}}
   else if(kind==="marble")add(ball,tmMarbleMat(A,B),.9);
   else if(kind==="frost")for(const[r,x,y,z,c]of[[.62,-.16,-.14,-.15,A],[.46,.30,.22,.25,B],[.32,-.30,.42,.44,new Ct(.24,.36,1)],[.22,.44,-.44,.2,A]])add(ball,tmGlowMat(mix(c,W,.35),c,c,1.5,2.2),r,x,y,z);
@@ -431,7 +463,7 @@ let m=this.mesh.material,d=sl[this.appearance.material]||sl.pearl,tr=typeof this
   m.uniforms.glass.value=tr;
   m.uniforms.innerTint.value=this.options.lightweight&&this.appearance.core!=="none"?tr:0;
   m.uniforms.rough.value=this.appearance.rough??d.roughness??.4;
-  m.transparent=tr>0;
+  m.transparent=tr>0&&!this.options.lightweight;
   m.depthWrite=!m.transparent;
   return;
 }
