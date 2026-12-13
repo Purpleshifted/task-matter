@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#16161a">
+<title>Task Matter · Exhibition</title>
+<!-- Exhibition shell (/expo): the lab and the phone app side by side on one laptop screen, the round player optional beside them.
+     All panes are this site's own pages in iframes, so they share this browser's storage: what the lab saves is in the app at once,
+     and the app's link code (tm-link) is the one the Raspberry Pi follows (/play?k=CODE). Nothing here changes how a page works.
+     ?k=CODE fixes the link code; ?round=0|1 hides or shows the round player; ?persona=1 the example person in the app pane;
+     ?lang=en|ko; ?panes=lab,app,round in any order. -->
+<style>
+ :root{color-scheme:dark;--bg:#16161a;--ink:#e9e8ee;--mute:#8d8b98;--line:#2b2a31;font-family:Inter,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+ *{box-sizing:border-box}
+ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;-webkit-font-smoothing:antialiased}
+ #stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:2.2vh;padding:2.2vh}
+ .pane{position:relative;flex:none;display:flex;align-items:center;justify-content:center}
+ .pane iframe{border:0;display:block;background:#000}
+ /* the lab takes the room left over */
+ .pane.lab{flex:1 1 auto;align-self:stretch;min-width:0}
+ .pane.lab iframe{width:100%;height:100%;border-radius:14px}
+ /* the phone: a 390 x 844 page, scaled to the height (wrap gets the scaled size, the iframe keeps phone pixels) */
+ /* the app page draws its own phone (rounded screen, status bar), so it gets no second bezel here */
+ .pane.app .wrap{overflow:hidden;border-radius:28px;position:relative;box-shadow:0 30px 60px -30px #000}
+ .pane.app iframe{width:390px;height:844px;transform-origin:0 0;background:#f1f0f5}
+ /* the round player: a circle, as the panel shows it */
+ .pane.round .disc{border-radius:50%;overflow:hidden;box-shadow:0 0 0 10px #0b0b0d,0 0 0 11.5px #3a3940,0 30px 60px -30px #000}
+ .pane.round iframe{width:800px;height:800px;transform-origin:0 0}
+ .pane .cap{position:absolute;left:0;right:0;bottom:-2vh;transform:translateY(100%);text-align:center;font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--mute);pointer-events:none;opacity:.0;transition:opacity .3s}
+ body.ui .pane .cap{opacity:1}
+ /* operator bar: shows on mouse move near the bottom, hidden otherwise */
+ #bar{position:fixed;left:50%;bottom:14px;transform:translate(-50%,calc(100% + 20px));display:flex;gap:6px;align-items:center;padding:6px;border-radius:14px;background:rgba(30,30,36,.92);
+  border:1px solid var(--line);backdrop-filter:blur(10px);transition:transform .25s;font-size:12px;z-index:5;white-space:nowrap}
+ body.ui #bar{transform:translate(-50%,0)}
+ #bar button{font:inherit;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:9px;padding:6px 10px;cursor:pointer}
+ #bar button:hover{border-color:var(--line)}
+ #bar button[aria-pressed="true"]{background:#e9e8ee;color:#16161a}
+ #bar .sep{width:1px;height:18px;background:var(--line);margin:0 2px}
+ #bar code{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#c9bdf0;padding:0 6px}
+ #bar .warn{color:#f0b4b4}
+ #sheet{position:fixed;inset:auto 50% 64px auto;transform:translateX(50%);width:min(560px,92vw);padding:16px 18px;border-radius:14px;background:rgba(30,30,36,.96);border:1px solid var(--line);
+  font-size:13px;line-height:1.6;display:none;z-index:6}
+ #sheet.on{display:block}
+ #sheet code{display:block;margin:6px 0 10px;padding:8px 10px;border-radius:8px;background:#0e0e11;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#c9bdf0;white-space:pre-wrap;word-break:break-all}
+ #sheet p{margin:0 0 6px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="bar" role="toolbar" aria-label="Exhibition controls">
+ <button data-pane="lab" aria-pressed="true">Lab</button>
+ <button data-pane="app" aria-pressed="true">App</button>
+ <button data-pane="round" aria-pressed="false" data-ko="원형">Round</button>
+ <span class="sep"></span>
+ <span data-ko="연결 코드">Link</span><code id="code"></code>
+ <button id="persona" aria-pressed="false" data-ko="예시 사람">Example person</button>
+ <button id="pi" data-ko="파이 연결">Pi setup</button>
+ <span class="sep"></span>
+ <button id="fresh" data-ko="다음 관람객">Next visitor</button>
+ <button id="full" data-ko="전체 화면">Full screen</button>
+</div>
+<div id="sheet" role="dialog" aria-label="Raspberry Pi"></div>
+<script>
+(()=>{
+const QS=new URLSearchParams(location.search),RX=/^[a-z0-9]{8,24}$/,LKK='tm-link';
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const LANG=QS.get('lang')||ls.get('tm-lang')||'ko';
+if(LANG==='ko')document.querySelectorAll('[data-ko]').forEach(e=>e.textContent=e.dataset.ko);
+/* one link code for the app pane, the round pane and the Pi: from ?k=, else the one this browser has, else a new one */
+const make=()=>{const A='abcdefghjkmnpqrstuvwxyz23456789',b=new Uint8Array(10);crypto.getRandomValues(b);return Array.from(b,x=>A[x%A.length]).join('')};
+let K=RX.test(QS.get('k')||'')?QS.get('k'):RX.test(ls.get(LKK)||'')?ls.get(LKK):make();ls.set(LKK,K);
+document.getElementById('code').textContent=K;
+/* panes: which are on, in which order */
+const ALL=['lab','app','round'];let on=(QS.get('panes')||('lab,app'+(QS.get('round')==='1'?',round':''))).split(',').filter(p=>ALL.includes(p));
+if(QS.get('round')==='0')on=on.filter(p=>p!=='round');if(!on.length)on=['lab','app'];
+/* ?persona=1: the app pane shows the example person (서윤, 20 tasks and nine days behind them; nothing is saved) instead of the visitor's own */
+let PERSONA=QS.get('persona')==='1';
+const src={lab:()=>'/lab',app:()=>`/planner?link=${K}${PERSONA?'&persona=1':''}#app`,round:()=>`/play?k=${K}`};
+const cap={lab:['Lab','랩'],app:['App','앱'],round:['Round device','원형 기기']};
+const stage=document.getElementById('stage'),els={};
+function pane(p){if(els[p])return els[p];const d=document.createElement('div');d.className='pane '+p;
+ const f=document.createElement('iframe');f.src=src[p]();f.title=cap[p][0];f.allow='fullscreen; clipboard-write; screen-wake-lock';
+ if(p==='app'){const w=document.createElement('div');w.className='wrap';w.appendChild(f);d.appendChild(w)}
+ else if(p==='round'){const c=document.createElement('div');c.className='disc';c.appendChild(f);d.appendChild(c)}
+ else d.appendChild(f);
+ const c=document.createElement('div');c.className='cap';c.textContent=cap[p][LANG==='ko'?1:0];d.appendChild(c);
+ return els[p]=d}
+function lay(){stage.replaceChildren(...on.map(pane));
+ document.querySelectorAll('#bar [data-pane]').forEach(b=>b.setAttribute('aria-pressed',on.includes(b.dataset.pane)));fit()}
+/* scale the phone and the round player to the window height (the lab pane fills the rest) */
+function fit(){const H=innerHeight*(1-2*.022),pad=0;
+ if(els.app&&on.includes('app')){const s=Math.min(1.25,(H-pad)/844),w=els.app.querySelector('.wrap'),f=els.app.querySelector('iframe');f.style.transform=`scale(${s})`;w.style.width=390*s+'px';w.style.height=844*s+'px'}
+ if(els.round&&on.includes('round')){const lab=on.includes('lab'),s=Math.min(.8,(lab?H*.42:H*.8)/800),c=els.round.querySelector('.disc'),f=els.round.querySelector('iframe');f.style.transform=`scale(${s})`;c.style.width=c.style.height=800*s+'px'}}
+addEventListener('resize',fit);
+document.querySelectorAll('#bar [data-pane]').forEach(b=>b.addEventListener('click',()=>{const p=b.dataset.pane;on=on.includes(p)?on.filter(x=>x!==p):ALL.filter(x=>on.includes(x)||x===p);
+ if(!on.length)on=[p];lay()}));
+/* next visitor: what a visitor made in this browser goes (lab records, guest tasks, the app's "now"), the operator's settings stay
+   (link code, look, language, base shapes, the shape table); then every pane opens fresh */
+const VISITOR=['task-matter:records:v1','tm-guest-tasks','tm-now','tm-now-ans','task-matter:state:v5','tm-lab-sync-from','tm-box-hint'];
+let armed=0;document.getElementById('fresh').addEventListener('click',e=>{const b=e.currentTarget;
+ if(Date.now()-armed>3000){armed=Date.now();b.classList.add('warn');b.textContent=LANG==='ko'?'한 번 더 누르면 지워요':'Tap again to clear';setTimeout(()=>{b.classList.remove('warn');b.textContent=LANG==='ko'?'다음 관람객':'Next visitor'},3000);return}
+ armed=0;VISITOR.forEach(k=>ls.set(k,null));
+ for(const p of Object.keys(els)){const f=els[p].querySelector('iframe');f.src='about:blank';setTimeout(()=>f.src=src[p](),60)}
+ fetch('/api/link',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({k:K,now:null,ans:null})}).catch(()=>{});
+ b.classList.remove('warn');b.textContent=LANG==='ko'?'다음 관람객':'Next visitor'});
+{const b=document.getElementById('persona');b.setAttribute('aria-pressed',PERSONA);b.addEventListener('click',()=>{PERSONA=!PERSONA;b.setAttribute('aria-pressed',PERSONA);
+ const u=new URL(location.href);PERSONA?u.searchParams.set('persona','1'):u.searchParams.delete('persona');history.replaceState(null,'',u);if(els.app)els.app.querySelector('iframe').src=src.app()})}
+document.getElementById('full').addEventListener('click',()=>{document.fullscreenElement?document.exitFullscreen().catch(()=>{}):document.documentElement.requestFullscreen().catch(()=>{})});
+/* the Pi: the command that sets it up on this code, or points an installed one at it */
+const sheet=document.getElementById('sheet');
+document.getElementById('pi').addEventListener('click',()=>{if(sheet.classList.toggle('on')){const h=location.origin;
+ sheet.innerHTML=LANG==='ko'
+  ?`<p>처음 한 번, 파이 터미널에서:</p><code>curl -fsSL ${h}/pi | bash -s -- ${K}</code><p>이미 설치된 파이를 이 코드로 바꿀 때:</p><code>tm-kiosk --set ${K}</code><p>파이가 열 주소:</p><code>${h}/play?k=${K}</code>`
+  :`<p>First time, in the Pi's terminal:</p><code>curl -fsSL ${h}/pi | bash -s -- ${K}</code><p>A Pi that is already set up, to this code:</p><code>tm-kiosk --set ${K}</code><p>The address the Pi opens:</p><code>${h}/play?k=${K}</code>`}});
+/* the bar shows when the pointer is near the bottom, or a key is pressed; H hides it again */
+let ht=0;const show=()=>{document.body.classList.add('ui');clearTimeout(ht);ht=setTimeout(()=>{if(!sheet.classList.contains('on'))document.body.classList.remove('ui')},2500)};
+addEventListener('pointermove',e=>{if(e.clientY>innerHeight-90)show()});
+addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F')document.getElementById('full').click();else if(e.key==='Escape')sheet.classList.remove('on');show()});
+try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
+lay();
+})();
+</script>
+</body>
+</html>
