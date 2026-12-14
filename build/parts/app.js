@@ -152,7 +152,7 @@
     {id:'stacked',title:'차곡차곡',desc:'반듯한 상자',art:'box',task:'책상 한 칸 비우기',axes:{angularity:.45,regularity:1,entanglement:0,porosity:0,texture:0},mood:{weight:.45,pull:.5,tension:.15,urgency:.3,cohesion:.9},geo:{prim:'box',stretch:.38,fold:4},appearance:{material:'velvet',core:'none'}}
   ];
   const $=id=>document.getElementById(id);
-  const state={task:'스케치에 선 하나 긋기',axes:{...BASE},mood:{...BASE_MOOD},geo:{...BASE_GEO},appearance:{...DEFAULT_APPEARANCE},yaw:.28,pitch:-.12,roll:0,preset:null,motion:!IS_QA&&!REDUCED_MOTION};
+  const state={task:'Draw one line in the sketch',axes:{...BASE},mood:{...BASE_MOOD},geo:{...BASE_GEO},appearance:{...DEFAULT_APPEARANCE},yaw:.28,pitch:-.12,roll:0,preset:null,motion:!IS_QA&&!REDUCED_MOTION};
   let renderer=null,frame=null,loopFrame=null,saveTimer=null,toastTimer=null,renderFailed=false;
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
   const anchorIndex=v=>Math.min(4,Math.floor(v*5));
@@ -214,7 +214,7 @@
     if(!data||![1,2,3,4,5].includes(data.version))throw new Error('지원하는 Task Matter 설정 파일이 아닙니다.');
     const axes=cleanAxes(data.axes),mood=cleanMood(data.mood),geo=cleanGeo(data.geo),appearance=data.version===1?{...DEFAULT_APPEARANCE}:cleanAppearance(data.appearance);
     state.axes=axes;state.mood=mood;state.geo=geo;state.appearance=appearance;
-    if(typeof data.task==='string')state.task=data.task.slice(0,80);
+    if(typeof data.task==='string')state.task=(window.TMi18n?TMi18n.t(data.task):data.task).slice(0,80);   /* a kept example name comes back in English */
     if(typeof data.kind==='string'&&KINDS[data.kind]){SAVE_KIND=data.kind;SAVE_SUB=typeof data.sub==='string'?data.sub:null;KIND_SET=true;}
     if(typeof data.motion==='boolean'&&!IS_QA)state.motion=data.motion&&!REDUCED_MOTION;
     state.yaw=Number.isFinite(data.yaw)?data.yaw%(Math.PI*2):.28;
@@ -495,7 +495,7 @@
       const button=document.createElement('button');button.type='button';button.className='preset';button.dataset.preset=preset.id;button.setAttribute('aria-pressed','false');
       const svg={knot:'<svg viewBox="0 0 42 42"><path d="M21 8C2-2 0 28 17 28S43 3 26 6 0 40 17 37 43 15 27 12"/></svg>',thorn:'<svg viewBox="0 0 42 42" class="fill-svg thorn-svg"><path d="M21 3l3 9 8-5-3 9 9 1-8 5 6 7-9-2 0 9-6-7-6 7 0-9-9 2 6-7-8-5 9-1-3-9 8 5z"/></svg>',ring:'<svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="12"/></svg>',crystal:'<svg viewBox="0 0 42 42" class="fill-svg crystal-svg"><path d="M21 4 33 15 21 38 9 15Z"/></svg>',conedown:'<svg viewBox="0 0 42 42" class="fill-svg cone-svg"><path d="M7 9h28L21 37Z"/></svg>',box:'<svg viewBox="0 0 42 42" class="fill-svg box-svg"><path d="M21 6 35 13v16l-14 7-14-7V13Z"/></svg>'}[preset.art]||'';
       button.innerHTML=`<span class="preset-art ${preset.art}" aria-hidden="true">${svg}</span><span><span class="preset-title">${preset.title}</span><span class="preset-desc">${preset.desc}</span></span>`;
-      button.addEventListener('click',()=>{state.axes={...preset.axes};state.mood={...preset.mood};state.geo={...BASE_GEO,...(preset.geo||{})};if(preset.appearance)Object.assign(state.appearance,preset.appearance);state.task=preset.task;state.preset=preset.id;syncUI();invalidate();persist();});
+      button.addEventListener('click',()=>{state.axes={...preset.axes};state.mood={...preset.mood};state.geo={...BASE_GEO,...(preset.geo||{})};if(preset.appearance)Object.assign(state.appearance,preset.appearance);state.task=window.TMi18n?TMi18n.t(preset.task):preset.task;state.preset=preset.id;syncUI();invalidate();persist();});
       $('presets').appendChild(button);
     }
   }
@@ -1472,7 +1472,7 @@
   function startLoop(){if(loopFrame===null&&renderer&&!renderFailed)loopFrame=requestAnimationFrame(loop);}
   function stopLoop(){if(loopFrame!==null)cancelAnimationFrame(loopFrame);loopFrame=null;}
   function handleError(error){renderFailed=true;stopLoop();$('render-error').hidden=false;$('export-png').disabled=true;console.error('Task Matter renderer:',error);}
-  function resize(){if(!renderer||renderFailed)return;const rect=$('canvas-shell').getBoundingClientRect();renderer.setSize(Math.max(1,rect.width),Math.max(1,rect.height),Math.min(window.devicePixelRatio||1,1.35));invalidate();}
+  function resize(){if(!renderer||renderFailed)return;const rect=$('canvas-shell').getBoundingClientRect();renderer.setSize(Math.max(1,rect.width),Math.max(1,rect.height),Math.max(1,Math.min(window.devicePixelRatio||1,2,Math.sqrt(6e6/Math.max(1,rect.width*rect.height)))));invalidate();}
   function initRenderer(){
     try{stopLoop();if(renderer)renderer.destroy();renderer=new MatterRenderer($('matter'),{onError:handleError,onRestored:()=>{renderer.quality=72;renderFailed=false;$('render-error').hidden=true;$('export-png').disabled=false;resize();syncMotion();}});renderFailed=false;$('render-error').hidden=true;$('export-png').disabled=false;resize();syncMotion();}
     catch(error){handleError(error);}

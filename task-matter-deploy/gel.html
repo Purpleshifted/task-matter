@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script src="/tm-i18n.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Task Matter · Grains in gel</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
@@ -55,7 +56,7 @@ input[type=color]{width:44px;height:28px;border:1px solid var(--line);border-rad
 'use strict';
 /* ---------- language: the site-wide setting (tm-lang), Korean when nothing is set ---------- */
 const QS=new URLSearchParams(location.search);
-let LANG=(()=>{const q=QS.get('lang');if(q==='en'||q==='ko')return q;try{const t=window.TMLang&&window.TMLang.get&&window.TMLang.get();if(t==='en'||t==='ko')return t;const s=localStorage.getItem('tm-lang');if(s==='en'||s==='ko')return s}catch(e){}return 'ko'})();
+let LANG='en';   /* English only (Hesse 2026-12-14) */
 const L=(en,ko)=>LANG==='ko'?ko:en;
 
 /* ---------- what can be set ---------- */
@@ -134,7 +135,7 @@ function slider(box,label,get,set,after){const r=E('label',{class:'row'}),i=E('i
  const show=()=>{i.value=get();o.textContent=Math.round(get()*100)};show();i.addEventListener('input',()=>{set(+i.value);o.textContent=Math.round(+i.value*100);after&&after();changed()});return show}
 function draw(){P.innerHTML='';const shows=[];
  const top=E('div',{class:'top'});top.append(E('a',{href:'/device'},L('← Device','← 기기')));const lg=E('div',{class:'chips'});
- for(const l of['ko','en']){const b=E('button',{type:'button','aria-pressed':String(LANG===l)},l==='ko'?'한국어':'English');b.onclick=()=>{LANG=l;try{window.TMLang&&window.TMLang.set?window.TMLang.set(l):localStorage.setItem('tm-lang',l)}catch(e){}document.documentElement.lang=l;draw()};lg.append(b)}top.append(lg);P.append(top);
+ if(0)for(const l of['ko','en']){const b=E('button',{type:'button','aria-pressed':String(LANG===l)},l==='ko'?'한국어':'English');b.onclick=()=>{LANG=l;try{window.TMLang&&window.TMLang.set?window.TMLang.set(l):localStorage.setItem('tm-lang',l)}catch(e){}document.documentElement.lang=l;draw()};lg.append(b)}top.append(lg);P.append(top);
  P.append(E('h1',null,L('Grains in gel','젤 속 알갱이 시험')),E('p',{class:'lead'},L('The outside is always one sphere with a displacement map. What changes from blob to blob is that relief and the grains inside: their shape, count, colour and where they sit.','겉은 언제나 구 하나에 굴곡 지도를 얹은 것이에요. 덩어리마다 달라지는 건 그 굴곡과 속 알갱이의 모양, 개수, 색, 분포예요.')));
  /* presets */
  P.append(E('h2',null,L('Start from','여기서 시작')));const pc=E('div',{class:'chips'});PRESETS.forEach((p,i)=>{const b=E('button',{type:'button','aria-pressed':String(preset===i)},L(p.en,p.ko)+(p.ref?' <i>'+p.ref+'</i>':''));b.onclick=()=>{const keepV=S.v,mv=S.move;take(p);S.v=keepV;S.move=mv;preset=i;apply();keep();draw()};pc.append(b)});P.append(pc);

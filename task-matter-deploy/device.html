@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script src="/tm-i18n.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Task Matter round device</title>
 <!-- Source: build/device/device.src.html. Build: python3 build/device/build.py (copies the shape kit from planner.html). -->
@@ -170,8 +171,8 @@ body.play #scr{cursor:inherit}
 <h2 data-ko="숫자 서체 (골라 보세요)">Numeral typeface (try each)</h2>
 <div class="seg" id="nfs"></div>
 <p class="note" id="nfnote"></p>
-<h2 data-ko="언어">Language</h2>
-<div class="seg" id="langs"></div>
+<h2 data-ko="언어" hidden>Language</h2>
+<div class="seg" id="langs" hidden></div>
 <h2 data-ko="서체 (골라 보세요)">Typeface (try each)</h2>
 <div class="seg" id="fonts"></div>
 <p class="note" id="fontnote"></p>
@@ -616,7 +617,7 @@ function liveTick(ts){LIVE.raf=requestAnimationFrame(liveTick);if(document.hidde
       if(!liveSet(p,k,id))continue;p.since=ts;costly=1}
     /* a canvas may ask for a wider view (data-z): a shape of several pieces then shows whole on a canvas larger than its slot */
     const z=+c.dataset.z||z0;
-    const cw=c.width,ch=c.height,cap=cls==='B'?760:440,f=Math.min(1,cap/(Math.max(cw,ch)*z)),W=Math.max(8,Math.round(cw*z*f)),H=Math.max(8,Math.round(ch*z*f));
+    const cw=c.width,ch=c.height,cap=cls==='B'?1400:720,f=Math.min(1,cap/(Math.max(cw,ch)*z)),W=Math.max(8,Math.round(cw*z*f)),H=Math.max(8,Math.round(ch*z*f));
     {const g=liveGround(c,ts)||p.own;if(p.g!==g){p.L.setAppearance({background:g});p.g=g;p.frame=-1}}
     const sw=p.W/z,sh=p.H/z,x2=c.getContext('2d');
     if(p.frame!==LIVE.frame){if(p.W!==W||p.H!==H){p.L.setSize(W,H,1);p.W=W;p.H=H}p.L.setTime(ts/1000+p.ph);p.L.render();p.out=p.g===p.own?null:liveOnly(p,sw,sh);p.frame=LIVE.frame;p.at=ts}
@@ -764,7 +765,7 @@ const KEYS=['a','b','c','d','e','f'];
    lab's and app's site-wide language, which starts in Korean. */
 const QS=new URLSearchParams(location.search);
 const getLang=()=>{try{const v=localStorage.getItem('tm-device-lang');return v==='ko'||v==='en'?v:null}catch(e){return null}};
-let LANG=QS.get('lang')==='ko'||QS.get('lang')==='en'?QS.get('lang'):(getLang()||'en');
+let LANG='en';   /* English only since 2026-12-14 (Hesse); the switch below is hidden */
 const L=(en,ko)=>LANG==='ko'?ko:en;
 /* typefaces to choose from; each covers Korean and Latin. num = big numerals, cap = small captions. Files come from jsDelivr's npm mirror. */
 const NPM='https://cdn.jsdelivr.net/npm/';
@@ -943,7 +944,7 @@ function syncLive(){const q=liveReq;liveReq=null;if(!q||!LV){liveC.style.display
    const w=LV.backgrounds&&LV.backgrounds.white;if(w&&w.isColor){const v=TH.bgv||0;LV.scene.background=w.clone().setRGB(v,v,v)}
    LV.camZ=0;LV.camera.position.z=4.7;LV.setMotion(false);LV.setTime(0);LV.render();LV.fit=(mo?null:lookFit())||liveFit(LV,wk==='a')||{cx:.5,cy:.52,ext:.5};LV.setMotion(!STILL);dirty=true}
   const f=LV.fit,D=LOOK==='gradient'&&!mo?q.sz/f.ext:Math.min(q.o&&q.o.max||(mo?1100:780),q.sz*.92/f.ext);st.display='block';st.left=(q.cx-f.cx*D)/8+'%';st.top=(q.cy-f.cy*D)/8+'%';st.width=st.height=D/8+'%';if(numSync({l:q.cx-f.cx*D,t:q.cy-f.cy*D,D,bx:q.cx,by:q.cy,br:q.sz/2}))dirty=true;
-  const px=Math.max(192,Math.min(D>900?704:576,Math.round(liveC.getBoundingClientRect().width*Math.min(window.devicePixelRatio||1,2)/32)*32));if(px!==livePx){liveSize(px);dirty=true}
+  const px=Math.max(192,Math.min(window.TM_PI?800:D>900?1408:1152,Math.round(liveC.getBoundingClientRect().width*Math.min(window.devicePixelRatio||1,2)/32)*32));if(px!==livePx){liveSize(px);dirty=true}
  }catch(e){console.warn('live blob',e);st.display='none';liveOn=false;numSync(null);return}
  if(STILL){if(dirty){LV.setTime(0);LV.render()}}else if(!liveOn){liveOn=true;requestAnimationFrame(liveLoop)}}
 let liveWk='';
@@ -1002,7 +1003,7 @@ const imStill=(t,cx,cy,sz,size=256,ex='')=>{const u=img(t,size);return u?`<image
    Nothing on this page is a stored picture of a blob. im() asks for a blob at a place; each distinct blob gets its own lab renderer (a pool, the oldest unused one
    is given up), and every asked place is a small canvas that copies that renderer's frame, blended over the screen like the big one. Blobs here do not beat
    (no task is in progress): the shell floats and the inside sways. Places are held by soft springs, so the heap drops in, and closes the gap when one is lifted out. */
-const sprs=document.getElementById('sprs'),FREEZE=STILL||QS.get('still')==='1',RN=new Map(),SP=new Map(),RPX=288,POOL_MAX=13,CR=1.1,AWAKE=QS.get('awake')==='1';   /* CR: how much of its canvas a small blob leaves free around itself */
+const sprs=document.getElementById('sprs'),FREEZE=STILL||QS.get('still')==='1',RN=new Map(),SP=new Map(),RPX=window.TM_PI?320:448,POOL_MAX=13,CR=1.1,AWAKE=QS.get('awake')==='1';   /* CR: how much of its canvas a small blob leaves free around itself */
 let SREQ=[],sprOn=false,sprT=0,sprN=0,sprF=0,rnF=-1,rrI=0;
 const im=(t,cx,cy,sz,o)=>{o=o||{};if(!liveR())return imStill(t,cx,cy,sz,256,o.op!=null&&o.op<1?`opacity="${o.op}"`:'');SREQ.push({id:o.id||'x'+SREQ.length,t,x:cx,y:cy,s:sz,op:o.op??1,snap:!!o.snap,z:o.z||0,drop:!!o.drop});return ''};
 function rnGet(k,t){let r=RN.get(k);if(r){r.used=sprN;return r}
@@ -1019,7 +1020,7 @@ const fitC=document.createElement('canvas');fitC.width=fitC.height=96;
 function tightFit(cv){try{const x=fitC.getContext('2d',{willReadFrequently:true});x.drawImage(cv,0,0,96,96);const d=x.getImageData(0,0,96,96).data,k=[d[0],d[1],d[2]];let x0=96,y0=96,x1=-1,y1=-1;
   for(let i=0;i<9216;i++){const j=i*4;if(Math.abs(d[j]-k[0])+Math.abs(d[j+1]-k[1])+Math.abs(d[j+2]-k[2])>30){const u=i%96,v=(i/96)|0;if(u<x0)x0=u;if(u>x1)x1=u;if(v<y0)y0=v;if(v>y1)y1=v}}
   return x1<x0?null:{cx:(x0+x1+1)/192,cy:(y0+y1+1)/192,ext:Math.max(x1-x0+3,y1-y0+3)/96}}catch(e){return null}}
-const sprPx=sz=>Math.max(96,Math.min(320,Math.ceil(sz*(sprs.clientWidth||400)/800*Math.min(window.devicePixelRatio||1,2)/32)*32));
+const sprPx=sz=>Math.max(96,Math.min(window.TM_PI?320:512,Math.ceil(sz*(sprs.clientWidth||400)/800*Math.min(window.devicePixelRatio||1,2)/32)*32));
 function syncSprites(){sprN++;const seen=new Set(),rq=SREQ;SREQ=[];let nd=0;
  rq.forEach((q,i)=>{seen.add(q.id);let s=SP.get(q.id);
   if(!s){const el=document.createElement('canvas');el.width=el.height=sprPx(q.s);sprs.appendChild(el);

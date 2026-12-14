@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script src="/tm-i18n.js"></script>
+<script>/* ?expo=1: the app inside the exhibition page (/expo), see html.tm-expo below */(()=>{try{if(new URLSearchParams(location.search).get("expo")==="1")document.documentElement.classList.add("tm-expo")}catch(e){}})()</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Task Matter</title>
 <script>/* the page's UI follows the look (see "look ui" in the CSS): set the attribute before the first paint; matter-core's TMLook keeps it in step afterwards */try{var q=new URLSearchParams(location.search).get('look'),v=JSON.parse(localStorage.getItem('tm-look-v2')||'null');var k=/^(lab|gradient)$/;document.documentElement.dataset.tmLook=k.test(q)?q:v&&k.test(v.look)?v.look:'lab'}catch(_){}try{/* the app's own UI: paper (light) or night, set on the app home */var md=new URLSearchParams(location.search).get('mode')||localStorage.getItem('tm-app-mode');document.documentElement.dataset.tmUi=md==='night'?'night':'paper'}catch(_){}</script>
@@ -26,6 +28,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .mode a.on{background:var(--fg);color:#fff}
 /* the example person standing in (?persona=1): a line under the bar says whose data this is and how to leave; the account chip is put away (nothing is saved) */
 .pstrip{display:none;max-width:1000px;margin:0 auto;padding:2px 16px 10px;font-size:13px;line-height:1.5;color:var(--dim);text-align:center}body.persona:not(.m-home) .pstrip{display:block}.pstrip b{color:var(--fg)}.pstrip a{color:var(--fg);font-weight:600;margin-left:6px;white-space:nowrap}body.persona #tm-acct,body.persona #tm-data{display:none}
+/* inside the exhibition page (/expo picks Steps or Example above the phone): no top bar, no notice about the example person, and the
+   step card keeps only its buttons (skip, start over, jump to a step); the sentences are for the presenter to say */
+html.tm-expo .bar,html.tm-expo .pstrip,html.tm-expo #now h2,html.tm-expo #now p,html.tm-expo #now .k{display:none!important}
 .home .plink{margin-top:18px;font-size:13.5px}.home .plink a{color:var(--fg);font-weight:600}@media (max-width:520px){.mode a{padding:6px 11px}}
 .wrap{display:grid;grid-template-columns:minmax(0,360px) auto;gap:48px;justify-content:center;align-items:start;padding:4px max(16px,env(safe-area-inset-right)) 32px max(16px,env(safe-area-inset-left))}
 .guide{position:sticky;top:12px;display:grid;gap:12px;min-width:0;max-height:calc(100vh - 84px);overflow:auto;padding:2px}
@@ -390,6 +395,12 @@ html[data-tm-ui]{--sq:linear-gradient(90deg,#ffd6ea,#f7f5fa 50%,#d3f2f0)}
 html[data-tm-ui="night"]{--sq:linear-gradient(90deg,#3a1630,#141419 50%,#0f3332)}
 html[data-tm-ui="night"] .ag .sq:before,html[data-tm-ui="night"] .ag .sq:after{border-color:rgba(255,255,255,.16)}
 /* ===== end look ui ===== */
+
+
+
+
+
+
 
 
 
@@ -857,7 +868,7 @@ function liveTick(ts){LIVE.raf=requestAnimationFrame(liveTick);if(document.hidde
       if(!liveSet(p,k,id))continue;p.since=ts;costly=1}
     /* a canvas may ask for a wider view (data-z): a shape of several pieces then shows whole on a canvas larger than its slot */
     const z=+c.dataset.z||z0;
-    const cw=c.width,ch=c.height,cap=cls==='B'?760:440,f=Math.min(1,cap/(Math.max(cw,ch)*z)),W=Math.max(8,Math.round(cw*z*f)),H=Math.max(8,Math.round(ch*z*f));
+    const cw=c.width,ch=c.height,cap=cls==='B'?1400:720,f=Math.min(1,cap/(Math.max(cw,ch)*z)),W=Math.max(8,Math.round(cw*z*f)),H=Math.max(8,Math.round(ch*z*f));
     {const g=liveGround(c,ts)||p.own;if(p.g!==g){p.L.setAppearance({background:g});p.g=g;p.frame=-1}}
     const sw=p.W/z,sh=p.H/z,x2=c.getContext('2d');
     if(p.frame!==LIVE.frame){if(p.W!==W||p.H!==H){p.L.setSize(W,H,1);p.W=W;p.H=H}p.L.setTime(ts/1000+p.ph);p.L.render();p.out=p.g===p.own?null:liveOnly(p,sw,sh);p.frame=LIVE.frame;p.at=ts}
