@@ -580,7 +580,8 @@ body.axis-lock:not([data-look="gradient"]):not([data-look="sphere"]):not([data-l
 #library{display:none!important}
 /* /lab?expo=1, the lab inside the exhibition page: no account, reset, image export or look picker (the look is fixed to the lab look by
    /expo), no record management, and no explanatory sentences: the presenter says those. Controls and flow are the same as the lab's. */
-html.tm-expo #tm-home,html.tm-expo #tm-lang,html.tm-expo .brand small,html.tm-expo #save-status,html.tm-expo #account,html.tm-expo #reset-all,html.tm-expo #export-png,
+html.tm-expo .topbar,html.tm-expo .stage-intro,html.tm-expo #tm-home,html.tm-expo #tm-lang,html.tm-expo .brand small,html.tm-expo #save-status,html.tm-expo #account,html.tm-expo #reset-all,html.tm-expo #export-png,
 html.tm-expo #look-card,html.tm-expo .stage-intro p,html.tm-expo .stage-meta,html.tm-expo #records-note,html.tm-expo .records-actions,html.tm-expo #auto-shape-status,html.tm-expo #partial-status,
 html.tm-expo .control-panel h2 small,html.tm-expo .control-panel h3 small,html.tm-expo .section-lede,html.tm-expo .axis-shape-head small,html.tm-expo #material-hint,html.tm-expo #colour-why,
 html.tm-expo .pattern-note,html.tm-expo .panel-note,html.tm-expo .rules-panel,html.tm-expo #record-count,html.tm-expo .examples-heading span,html.tm-expo .appearance-panel > div > p,html.tm-expo .lab-intro,html.tm-expo .visual-footer{display:none!important}
+@media(min-width:681px){html.tm-expo .workspace{height:100dvh}html.tm-expo .control-panel{min-height:100dvh}}
