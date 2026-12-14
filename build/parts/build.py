@@ -84,6 +84,14 @@ transmission = 'generateMipmaps:!0,type:ht.has("EXT_color_buffer_half_float")?V:
 assert engine.count(transmission) == 1 and 'D=1006,N=1007,O=1008,F=1009' in engine
 engine = engine.replace(transmission,
     'stencilBuffer:!!S.tmDevice,generateMipmaps:!S.tmDevice,type:S.tmDevice?F:ht.has("EXT_color_buffer_half_float")?V:F,minFilter:S.tmDevice?1006:O,samples:s?4:0')
+# On VC4, enclosed opaque objects have already been drawn
+# into the refraction buffer. Everything is inside the glass.
+engine = swap(engine, 'r.length>0&&Kt(r,e,n),s.length>0&&Kt(s,e,n)',
+              'r.length>0&&(!S.tmEnclosed||!s.length)&&Kt(r,e,n),s.length>0&&Kt(s,e,n)')
+# The default WebGL 1 path rounds 384 down to 256. Our VC4 target uses
+# non-mipmapped linear sampling and clamp-to-edge, so it can match the canvas.
+engine = swap(engine, 'rt.setSize(he(at.x),he(at.y))',
+              'S.tmEnclosed?rt.setSize(Math.min(384,at.x),Math.min(384,at.y)):rt.setSize(he(at.x),he(at.y))')
 core = (f'/*!\n{license_text}\n*/\n' + engine + '\n(()=>{\n' + read('webgl1.js')
         + core[core.index('var Da=class extends kn'):])
 s = s[:a] + '<script src="/matter-core.js"></script>' + s[b:]

@@ -32,8 +32,40 @@
       for(const [key,fn] of inspect)gl[key]=fn;
       gl.linkProgram=link;gl.drawElements=draw;gl.drawArrays=arrays;
     };
+    // Short diagnostic burst on the public intro only. Discard the scanline
+    // locally and report aggregate coverage, never task pixels.
+    const sampleCount=new URLSearchParams(location.search).has('scan')?48:1;
+    let samples=0,line,coverage=[],levels=[];
+    const programs=new WeakMap();
     gl.drawElements=function(...a){
       draws++;const v=draw.apply(gl,a);
+      if(sampleCount>1&&draws>84&&draws<=96&&window.__tmIntroVisible?.()){
+        const [x,y,w,h]=gl.getParameter(gl.VIEWPORT),row=new Uint8Array(w*4);
+        gl.readPixels(x,y+(h>>1),w,1,gl.RGBA,gl.UNSIGNED_BYTE,row);
+        const bins=[];
+        for(let j=0;j<16;j++){
+          let peak=0;
+          for(let i=j*w>>4;i<((j+1)*w>>4);i++)peak=Math.max(peak,row[4*i],row[4*i+1],row[4*i+2]);
+          bins.push(peak);
+        }
+        send('layer',{draws,width:w,name:programs.get(gl.getParameter(gl.CURRENT_PROGRAM))+' peaks='+bins.join(','),gl:gl.getError().toString(16)});
+      }
+      if(samples<sampleCount&&draws>=90&&window.__tmIntroVisible?.()&&!gl.getParameter(gl.FRAMEBUFFER_BINDING)){
+          const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+          if(line?.length!==w*4)line=new Uint8Array(w*4);
+          gl.readPixels(0,h>>1,w,1,gl.RGBA,gl.UNSIGNED_BYTE,line);
+          let lit=0,sum=0;
+          for(let i=0;i<line.length;i+=4){
+            const value=Math.max(line[i],line[i+1],line[i+2]);
+            if(value>12)lit++;
+            sum+=value;
+          }
+          coverage.push(lit);levels.push(Math.round(sum/w));samples++;
+          if(samples%16===0||samples===sampleCount){
+            send('canvas',{name:'lit='+coverage.join(',')+' mean='+levels.join(','),width:w,gl:gl.getError().toString(16)});
+            coverage=[];levels=[];
+          }
+      }
       if(draws===1){
         gl.finish();
         send('first-draw',{draws,gl:gl.getError().toString(16),lost:gl.isContextLost()});
@@ -62,6 +94,7 @@
       const shaders=gl.getAttachedShaders(program)||[];
       const src=shaders.map(s=>gl.getShaderSource(s)||'');
       const name=src[0]?.match(/#define SHADER_NAME[ \t]+([^\n]+)/)?.[1]||'unnamed';
+      programs.set(program,name);
       const status={name,draws,link:ok?'ok':gl.getProgramInfoLog(program)||'fail',
         gl:prior+'/'+gl.getError().toString(16),lost:gl.isContextLost()};
       for(const s of shaders){
@@ -98,6 +131,24 @@
       }
     };
 
+    // Measure the player's actual render cadence, separately from display refresh.
+    let times=[],total=0,low=Infinity,high=0,windowStart=0,windows=0,wasMorph;
+    window.__tmFrameSample=(dt,width,target,morph)=>{
+      if(wasMorph!==morph){
+        wasMorph=morph;times=[];total=0;low=Infinity;high=0;windowStart=draws;windows=0;
+        return;
+      }
+      times.push(dt);total+=dt;
+      low=Math.min(low,width);high=Math.max(high,width);
+      if(total<5000||times.length<5)return;
+      times.sort((a,b)=>a-b);
+      const q=k=>times[Math.ceil(times.length*k)-1].toFixed(1);
+      const fps=(1000*times.length/total).toFixed(1);
+      send('cadence',{name:morph?'start':'task',width:low+'-'+high+'/'+target,draws:windows<2&&draws>windowStart?(draws-windowStart)/times.length:undefined,
+        fps:fps+' fps n='+times.length+' p50='+q(.5)+' p95='+q(.95)+' max='+q(1)+' >=80ms='+times.filter(t=>t>=80).length});
+      windowStart=draws;times=[];total=0;low=Infinity;high=0;
+      if(++windows>=12)delete window.__tmFrameSample;
+    };
     for(const ms of [4000,12000,25000])setTimeout(()=>{
       const info=window.__tmLive?.();
       send('frame',{draws,mode:info?(info.direct?'Lite':'Full'):'pending',width:info?.width,

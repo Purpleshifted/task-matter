@@ -199,7 +199,7 @@ body.play #scr{cursor:inherit}
 </div>
 
 <!-- Both player modes share the WebGL 1 engine. -->
-<script defer src="/matter-core.js?v=smoke14"></script>
+<script defer src="/matter-core.js?v=smoke36"></script>
 <script type="importmap">{"imports":{"three":"/vendor/three-r160/build/three.module.js","three/addons/":"/vendor/three-r160/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -435,7 +435,7 @@ function img(t,size){const o=iconOf(t),k=JSON.stringify(o)+'|'+size;if(IMG.has(k
 
 /* ---------- live blob: the one big blob in the middle is drawn every frame, so its inside sways and only the blob beats ---------- */
 const litePlayer=new URLSearchParams(location.search).get('pi')==='1';
-const liveC=document.getElementById('live'),STILL=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let liveC=document.getElementById('live');const STILL=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function liveGraphicsStatus(message){
  let status=document.getElementById('live-graphics-status');
  if(!message){status?.remove();return}
@@ -461,7 +461,7 @@ function monitorLiveRenderer(live){
     .find(v=>v&&v.trim()&&v!=='(empty)')?.slice(0,160)||'(empty)';
   const check='GL='+(reportedFailure.glError??0).toString(16);
   liveGraphicsStatus(contextLost?L('WebGL context lost','WebGL 컨텍스트 연결이 끊겼어요.')
-   :L('WebGL 1 shader failed','WebGL 1 셰이더 오류')+' · '+shader+' [S14 '+stage+' '+check+'] '+log+' · '+reportedFailure.gpu);
+   :L('WebGL 1 shader failed','WebGL 1 셰이더 오류')+' · '+shader+' [S36 '+stage+' '+check+'] '+log+' · '+reportedFailure.gpu);
  };
 }
 let LV=null,LV0=null,liveReq=null,liveKey='',livePx=0,liveOn=false,liveT=0;
@@ -470,12 +470,29 @@ function liveR(){
  try{
   if(typeof window.MatterRenderer!=='function'||!SK.lab)throw new Error('Three.js renderer unavailable');
   LV=LV0=new window.MatterRenderer(liveC,{
-   antialias:false,deviceProfile:true,
+   antialias:false,deviceProfile:true,alphaCanvas:!litePlayer,
    lightweight:litePlayer,
    onError:e=>{console.warn('live blob lost',e);if(!LV0?.shaderFailure)liveGraphicsStatus(e.message);LV=false;liveOn=false;render()},
    onRestored:()=>{if(!LV0)return;liveGraphicsStatus('');LV=LV0;liveKey='';liveOn=false;render()},
   });
   monitorLiveRenderer(LV);
+  if(LV.vc4&&!LV.direct){
+    // Keep the previous complete frame visible until the next WebGL draw
+    // is ready. A single copy also replaces transparent pixels, without a clear.
+    const src=liveC,view=src.cloneNode(false);
+    const ctx=view.getContext('2d',{willReadFrequently:true,desynchronized:true});
+    if(ctx){
+      const draw=LV.render.bind(LV);
+      src.replaceWith(view);liveC=view;
+      LV.render=()=>{
+        draw();
+        if(LV.shaderFailure||LV.lost)return;
+        if(view.width!==src.width||view.height!==src.height){view.width=src.width;view.height=src.height}
+        ctx.globalCompositeOperation='copy';
+        ctx.drawImage(src,0,0);
+      };
+    }
+  }
   LV.quality=48;
   // Avoid a full-size first frame before adaptive sizing has samples.
   const gl=LV.renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info');
@@ -484,6 +501,7 @@ function liveR(){
   else if(LV.direct)liveScaleLevel=2;
   LV.setMotion(!STILL);
   LV.lookPaper=TH.paper;
+  liveC.style.mixBlendMode=LV.vc4&&!LV.direct&&LOOK==='lab'?'normal':TH.blend;
   return LV;
  }catch(e){console.warn('live blob unavailable',e);liveGraphicsStatus(e.message);return LV=false}
 }
@@ -495,6 +513,14 @@ const MORPH={morph:1,axes:{prim:0,angularity:0,regularity:1,entanglement:0,poros
 /* where the blob sits in the renderer's frame and how much of it it fills, read once per task after a first draw, so every shape lands
    on the asked centre at the asked size (the lab frames shapes on a floor, not by their middle) */
 function liveFit(R,spin){const LV=R,geo=LV.mesh&&LV.mesh.geometry;if(geo&&spin)geo.computeBoundingBox();const bb=geo&&geo.boundingBox;if(!bb)return null;const v=new THREE.Vector3();
+ // A rotated bounding box overestimates the projected diameter of a sphere.
+ if(LV.appearance.introSphere&&geo.type==="SphereGeometry"&&!spin){
+  const center=LV.mesh.getWorldPosition(new THREE.Vector3()).applyMatrix4(LV.camera.matrixWorldInverse);
+  const radius=geo.parameters.radius*LV.mesh.getWorldScale(new THREE.Vector3()).x;
+  const ext=radius*LV.camera.projectionMatrix.elements[5]/Math.sqrt(center.z*center.z-radius*radius);
+  center.applyMatrix4(LV.camera.projectionMatrix);
+  if(Number.isFinite(ext)&&ext>.05)return {cx:.5+.5*center.x,cy:.5-.5*center.y,ext};
+ }
  const C=f=>{for(let i=0;i<8;i++){v.set(i&1?bb.max.x:bb.min.x,i&2?bb.max.y:bb.min.y,i&4?bb.max.z:bb.min.z);LV.mesh.localToWorld(v);f(v)}};
  const rest=()=>{let x0=9,x1=-9,y0=9,y1=-9;C(v=>{v.project(LV.camera);x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y)});
   const ext=Math.max(x1-x0,y1-y0)/2;return ext>.05&&ext<2?{cx:.5+(x0+x1)/4,cy:.5-(y0+y1)/4,ext}:null};
@@ -529,7 +555,9 @@ function recordFrame(ms){
  statsBox.textContent=(LV.direct?'Lite':'Full')+' · '+(1000*frameCount/elapsed).toFixed(1)+' fps · '+liveC.width+'px';
  frameCount=elapsed=0;
 }
-let liveScaleLevel=0,liveSlowFrames=0,liveFastFrames=0;
+let liveScaleLevel=0,liveWindowMs=0,liveSamples=0,liveGoodWindows=0;
+function resetLiveTiming(){liveWindowMs=liveSamples=liveGoodWindows=0}
+window.__tmIntroVisible=()=>S.scr==='lhome'&&!!LV?.appearance.introSphere;
 window.__tmLive=()=>LV?{fit:LV.fit,dbg:LV.fitDbg||null,z:LV.camera.position.z,width:liveC.width,height:liveC.height,targetWidth:livePx,scaleLevel:liveScaleLevel,...LV.getDiagnostics()}:null;
 function liveSize(px){
  livePx=px;
@@ -541,31 +569,63 @@ function liveSize(px){
 function tuneLiveSize(frameMs){
  if(!livePx||!frameMs)return;
  recordFrame(frameMs);
- // A single timely frame should not hide sustained stalls on a busy CPU.
- liveSlowFrames=Math.max(0,liveSlowFrames+(frameMs>=80?2:frameMs>=48?1:-1));
- liveFastFrames=frameMs<=40?liveFastFrames+1:0;
- const next=liveSlowFrames>=6&&liveC.width>192?Math.min(liveScaleLevel+1,LIVE_RENDER_SCALES.length-1):
-  liveFastFrames>=90?Math.max(liveScaleLevel-1,0):liveScaleLevel;
+ window.__tmFrameSample?.(frameMs,liveC.width,livePx,!!LV.appearance.morph);
+ if(LV.vc4&&LV.appearance.introSphere&&!LV.direct)return;
+ // Limit the influence of a cold shader compile. Use sustained frame
+ // times so a single late frame cannot prevent the next upgrade.
+ liveWindowMs+=Math.min(frameMs,120);
+ liveSamples++;
+ if(liveWindowMs<2000)return;
+ const mean=liveWindowMs/liveSamples;
+ liveSamples=liveWindowMs=0;
+ liveGoodWindows=mean<=36?liveGoodWindows+1:0;
+ const next=mean>=50&&liveC.width>192?Math.min(liveScaleLevel+1,LIVE_RENDER_SCALES.length-1):
+  liveGoodWindows>=2?Math.max(liveScaleLevel-1,0):liveScaleLevel;
  if(next===liveScaleLevel)return;
  liveScaleLevel=next;
- liveSlowFrames=liveFastFrames=0;
+ resetLiveTiming();
  liveSize(livePx);
 }
-function syncLive(){const q=liveReq;liveReq=null;if(!q||!LV){liveC.style.display='none';liveOn=false;numSync(null);return}
+// Fullscreen changes the physical size of the round display.
+window.addEventListener('resize',()=>{if(LV?.vc4&&S.scr==='lhome'&&!FX)render()});
+function syncLive(){const q=liveReq;liveReq=null;
+ if(!q||!LV){liveC.style.display='none';liveOn=false;numSync(null);return}
  const mo=!!q.t.morph,o=mo?MORPH:iconOf(q.t),lp=q.o&&q.o.lookP||null,wk=S.scr==='work'?WORK:S.scr==='lwork'?'a':'',k=JSON.stringify(o)+JSON.stringify(lp)+wk+(q.t.asPhone?'|'+q.t.kit:''),st=liveC.style;let dirty=false;liveWk=wk;
  try{if(!livePx)liveSize(384);
-  if(k!==liveKey){liveKey=k;const P=mo?{axes:MORPH.axes,appearance:MORPH.appearance,yaw:.3,pitch:.12,roll:0}:q.t.asPhone&&window.TMBlob?TMBlob.of(o,q.t.kit||'gloss',true):SK.lab(o,'gloss');LV.setAxes(P.axes);LV.setAppearance({inner:null,morph:0,...P.appearance,background:'dark',shadow:false,lookP:lp,beat:wk==='d'?1:0,flow:wk==='a'?1:0,...(mo?{}:TH.live||{})});LV.setRotation(P.yaw,P.pitch,P.roll);LV.p0=P;
+  if(k!==liveKey){liveKey=k;const P=mo?{axes:MORPH.axes,appearance:MORPH.appearance,yaw:.3,pitch:.12,roll:0}:q.t.asPhone&&window.TMBlob?TMBlob.of(o,q.t.kit||'gloss',true):SK.lab(o,'gloss');LV.setAxes(P.axes);LV.setAppearance({inner:null,morph:0,introSphere:mo,...P.appearance,background:'dark',shadow:false,lookP:lp,beat:wk==='d'?1:0,flow:wk==='a'?1:0,...(mo?{}:TH.live||{})});LV.setRotation(P.yaw,P.pitch,P.roll);LV.p0=P;
    const {count=1,porosity=0,entanglement=0}=P.axes;
    // The start shape is displaced in the vertex shader. Keep detailed task meshes separate.
    const complex=count>2||Math.max(porosity,entanglement)>.65;
-   LV.quality=mo?(LV.direct?20:36):LV.direct?28:complex?40:48;
-   liveSlowFrames=liveFastFrames=0;
+   LV.quality=LV.direct?28:complex?40:48;
+   resetLiveTiming();
+   if(mo&&liveScaleLevel){liveScaleLevel=0;liveSize(livePx)}
    const w=LV.backgrounds&&LV.backgrounds.white;if(w&&w.isColor){const v=TH.bgv||0;LV.scene.background=w.clone().setRGB(v,v,v)}
-   LV.camZ=0;LV.camera.position.z=4.7;LV.setMotion(false);LV.setTime(0);LV.render();LV.fit=(mo?null:lookFit())||liveFit(LV,wk==='a')||{cx:.5,cy:.52,ext:.5};LV.setMotion(!STILL);dirty=true}
-  const f=LV.fit,D=LOOK==='gradient'&&!mo?q.sz/f.ext:Math.min(q.o&&q.o.max||(mo?1100:780),q.sz*.92/f.ext);st.display='block';st.left=(q.cx-f.cx*D)/8+'%';st.top=(q.cy-f.cy*D)/8+'%';st.width=st.height=D/8+'%';if(numSync({l:q.cx-f.cx*D,t:q.cy-f.cy*D,D,bx:q.cx,by:q.cy,br:q.sz/2}))dirty=true;
-  const px=Math.max(192,Math.min(D>900?704:576,Math.round(liveC.getBoundingClientRect().width*Math.min(window.devicePixelRatio||1,2)/32)*32));if(px!==livePx){liveSize(px);dirty=true}
+   LV.camZ=0;LV.camera.zoom=1;LV.camera.updateProjectionMatrix();LV.camera.position.z=4.7;LV.setMotion(false);LV.setTime(0);LV.render();LV.fit=(mo?null:lookFit())||liveFit(LV,wk==='a')||{cx:.5,cy:.52,ext:.5};LV.setMotion(!STILL);dirty=true}
+  const f=LV.fit,D=LOOK==='gradient'&&!mo?q.sz/f.ext:Math.min(q.o&&q.o.max||(mo?1100:780),q.sz*.92/f.ext);
+  // Project into a tighter frame and shrink the CSS box by the inverse
+  // factor. This keeps the physical diameter fixed throughout the morph.
+  const intro=LV.vc4&&mo&&!LV.direct&&S.scr==='lhome'&&LOOK==='lab';
+  const introPx=448;
+  const rect=intro?liveC.parentElement.getBoundingClientRect():null,dpr=window.devicePixelRatio||1;
+  const nativeZoom=intro?rect.width*dpr*D/(800*introPx):0;
+  // Avoid fractional scaling where one canvas pixel can map to one display pixel.
+  const align=intro&&nativeZoom>=1&&nativeZoom<=1.15;
+  const zoom=align?nativeZoom:intro?1.14:1;
+  if(LV.camera.zoom!==zoom){LV.camera.zoom=zoom;LV.camera.updateProjectionMatrix();dirty=true}
+  const offset=.5*D*(1-1/zoom);
+  st.display='block';st.left=(q.cx-f.cx*D+offset)/8+'%';st.top=(q.cy-f.cy*D+offset)/8+'%';
+  st.width=st.height=D/zoom/8+'%';
+  if(align){
+    const dx=rect.left+(q.cx-f.cx*D+offset)*rect.width/800;
+    const dy=rect.top+(q.cy-f.cy*D+offset)*rect.height/800;
+    st.left=(Math.round(dx*dpr)/dpr-rect.left)+'px';
+    st.top=(Math.round(dy*dpr)/dpr-rect.top)+'px';
+    st.width=st.height=introPx/dpr+'px';
+  }
+  if(numSync({l:q.cx-f.cx*D,t:q.cy-f.cy*D,D,bx:q.cx,by:q.cy,br:q.sz/2}))dirty=true;
+  const px=LV.vc4&&mo&&!LV.direct?introPx:Math.max(192,Math.min(D>900?704:576,Math.round(liveC.getBoundingClientRect().width*Math.min(window.devicePixelRatio||1,2)/32)*32));if(px!==livePx){liveSize(px);dirty=true}
  }catch(e){console.warn('live blob',e);st.display='none';liveOn=false;numSync(null);return}
- if(STILL){if(dirty){LV.setTime(0);LV.render()}}else if(!liveOn){liveT=0;liveSlowFrames=liveFastFrames=0;liveOn=true;requestAnimationFrame(liveLoop)}}
+ if(STILL){if(dirty){LV.setTime(0);LV.render()}}else if(!liveOn){liveT=0;resetLiveTiming();liveOn=true;requestAnimationFrame(liveLoop)}}
 let liveWk='';
 /* ---------- the number behind the blob ----------
    One drawing of the number (a mask, 1024 px for the 800-unit screen) feeds two places: the part of the screen outside the live canvas is
@@ -597,10 +657,11 @@ function numSync(R){const n=NUMREQ,inGl=!!(n&&R&&LV&&NX!=='a');let ch=false;
  numPaint(numEl,seen,null,null);if(inGl&&NUMP){const c=numEl.getContext('2d');c.clearRect(R.l*1.28,R.t*1.28,R.D*1.28,R.D*1.28)}
  numEl.style.display='block';return ch}
 function liveLoop(ts){if(!liveOn||!LV)return;
- if(document.hidden){frameCount=elapsed=0;liveT=0;liveSlowFrames=liveFastFrames=0;requestAnimationFrame(liveLoop);return}
- if(liveT&&ts-liveT>=30)tuneLiveSize(ts-liveT);
- if(ts-liveT>=30&&S.scr==='lwork'&&LV.p0&&!(LV.appearance&&LV.appearance.morph)){liveT=ts;lwFrame(ts)}
- else if(ts-liveT>=30&&!document.hidden){liveT=ts;if(LV.appearance&&LV.appearance.morph)LV.setRotation(.3+ts/11000,.12,0);else if(liveWk==='b'&&LV.p0)LV.setRotation(LV.p0.yaw+ts/4800,LV.p0.pitch,LV.p0.roll);
+ if(document.hidden){frameCount=elapsed=0;liveT=0;resetLiveTiming();requestAnimationFrame(liveLoop);return}
+ if(liveT&&ts-liveT<14){requestAnimationFrame(liveLoop);return}
+ if(liveT)tuneLiveSize(ts-liveT);
+ if(S.scr==='lwork'&&LV.p0&&!(LV.appearance&&LV.appearance.morph)){liveT=ts;lwFrame(ts);if(!liveOn)return}
+ else if(!document.hidden){liveT=ts;if(LV.appearance&&LV.appearance.morph)LV.setRotation(.3+ts/11000,.12,0);else if(liveWk==='b'&&LV.p0)LV.setRotation(LV.p0.yaw+ts/4800,LV.p0.pitch,LV.p0.roll);
   if(!FX)liveC.style.transform=liveWk==='c'?`scale(${(1+.045*Math.sin(ts/1000*Math.PI*2/7)).toFixed(4)})`:'';LV.setTime(ts/1000);LV.render()}requestAnimationFrame(liveLoop)}
 
 /* ---------- state: browser only, like the demo ---------- */
@@ -1071,13 +1132,13 @@ function linkNote(){const el=document.getElementById('linknote');if(!el||SOLO)re
    end the blob shivers and the rim glows in pulses. u = how pressing it is, 0 until about half the time is gone, 1 at the end. */
 const LWM={k:'',ph:0,bt:0,tm:0,last:0};
 function lwFrame(ts){const r=lwRec(),P0=LV.p0;if(!r||!P0){LV.render();return}const k=r.id+'|'+r.t0;if(LWM.k!==k){LWM.k=k;LWM.ph=LWM.bt=LWM.tm=0;LWM.last=ts}
- if(lwAsk(r)){/* time is up: everything stands still where it was */liveC.style.transform='';LWM.last=ts;LV.setTime(LWM.tm);LV.render();return}
+ if(lwAsk(r)){/* time is up: everything stands still where it was */liveC.style.transform='';LWM.last=ts;LV.setTime(LWM.tm);LV.render();liveOn=false;if(statsBox)statsBox.textContent='Paused · '+liveC.width+'px';return}
  const e=Math.min(1,lwE(r)),u=io(c01((e-.45)/.55)),dt=Math.min(.1,Math.max(0,(ts-LWM.last)/1000));LWM.last=ts;
  LWM.ph+=dt*(.2+1.5*u*u);LWM.bt+=dt*6.2832/(7-6.15*u);LWM.tm+=dt*(1+3.5*u);
  LV.setRotation(P0.yaw+LWM.ph,P0.pitch+.07*Math.sin(LWM.ph*.6),P0.roll+.06*u*Math.sin(LWM.bt*2.3));
  const sc=1+(.016+.05*u)*Math.sin(LWM.bt),j=Math.max(0,u-.72)*3.6,jx=j*5*Math.sin(ts/37),jy=j*4*Math.sin(ts/29+1);
  liveC.style.transform=`translate(${jx.toFixed(1)}px,${jy.toFixed(1)}px) scale(${sc.toFixed(4)})`;
- const gl=document.getElementById('lwg');if(gl)gl.setAttribute('opacity',(.1+.75*u*(.45+.55*Math.sin(LWM.bt))).toFixed(3));
+ const gl=document.getElementById('lwg');if(gl&&u>0)gl.setAttribute('opacity',(.1+.75*u*(.45+.55*Math.sin(LWM.bt))).toFixed(3));
  LV.setTime(LWM.tm);LV.render()}
 /* the three answers as signs: a check (done), a ring that keeps going round (still at it), a crescent (that is all for today) */
 const lSign=(i,x,y,col)=>{if(i===0)return `<path d="M${f1(x-24)},${f1(y+1)} L${f1(x-7)},${f1(y+18)} L${f1(x+25)},${f1(y-17)}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;if(i===2)return crescent(x,y,22,col);
@@ -1179,7 +1240,7 @@ const g=document.getElementById('g'),svg=document.getElementById('scr');
 /* the look is one setting for the whole site: when it changes (here, in the lab or in the app), draw the blobs again */
 document.addEventListener('tm-look',()=>{IMG.clear();applyTheme();render()});
 /* puts the look's ground, toast, hold ring and blob blending in place; the page chrome follows html[data-tm-look] in the stylesheet */
-function applyTheme(){pickTheme();document.documentElement.dataset.tmLook=LOOK;document.getElementById('gnd').innerHTML='';liveC.style.mixBlendMode=TH.blend;if(LV)LV.lookPaper=TH.paper;liveKey=''}
+function applyTheme(){pickTheme();document.documentElement.dataset.tmLook=LOOK;document.getElementById('gnd').innerHTML='';liveC.style.mixBlendMode=LV?.vc4&&!LV.direct&&LOOK==='lab'?'normal':TH.blend;if(LV)LV.lookPaper=TH.paper;liveKey=''}
 function render(){if(!SOLO)S.scr=linkScr();if(!SCR[S.scr]||((S.scr==='start'||S.scr==='work'||S.scr==='verdict')&&!box()))S.scr=box()?'work':'home';HITS=[];TP=0;liveReq=null;NUMREQ=null;FRONT='';
  /* a screen about one task takes that task's colour; the rest stay on the neutral field */
  const one=S.scr==='lwork'?(lwRec()&&!lwAsk(lwRec())?linkTask(lwRec()):null):(S.scr==='start'||S.scr==='work'||S.scr==='verdict')?box():S.scr==='home'&&HOME==='c'&&S.ck[S.phase]&&S.phase!=='pm'?pile()[0]:null;setPal(one?TH.tone(hueOf(one)):TH.base);

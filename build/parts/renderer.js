@@ -121,7 +121,8 @@ float tmDd(vec3 d){vec3 q=d*uDisp.y+uDispB.z*vec3(17.3,-9.1,5.7)+uTime*uDispB.y*
 float tmRr(vec3 d){float r=1.;if(uMorph>.5)r=tmMr(d);if(uDisp.x>0.)r*=1.+uDisp.x*tmDd(d);return r;}
 vec3 tmMp(vec3 d){return d*tmRr(d);}`,
 TM_MORPH_N=`#include <beginnormal_vertex>
-if(uMorph>.5||uDisp.x>0.){vec3 mD=normalize(position),mU=abs(mD.y)>.95?vec3(1.,0.,0.):vec3(0.,1.,0.),mA=normalize(cross(mU,mD)),mB=cross(mD,mA),mP=tmMp(mD);
+float tmRadius=1.;
+if(uMorph>.5||uDisp.x>0.){vec3 mD=normalize(position),mU=abs(mD.y)>.95?vec3(1.,0.,0.):vec3(0.,1.,0.),mA=normalize(cross(mU,mD)),mB=cross(mD,mA),mP=tmMp(mD);tmRadius=dot(mP,mD);
 vec3 mN=normalize(cross(tmMp(normalize(mD+mA*.02))-mP,tmMp(normalize(mD+mB*.02))-mP));objectNormal=dot(mN,mD)<0.?-mN:mN;}`;
 // The VC4 can draw an animated mesh without the physical-material postprocessing pipeline.
 function tmDirectSurface(shared) {
@@ -187,12 +188,37 @@ function tmDirectSurface(shared) {
       }`,
   });
 }
-function tmPatch(r,sh,shell,k,under){
+// Use view-space refraction on VC4. Keep the actual transmission pass,
+// the physical material lights, Snell refraction and Fresnel reflections.
+// Avoid three full volume-lighting evaluations and an infinite attenuation distance.
+const TM_VC4_GLASS=`
+#ifdef USE_TRANSMISSION
+  vec3 eye=normalize(vViewPosition);
+  vec3 ray=refract(-eye,normal,1.0/max(ior,1.001));
+  vec4 clip=projectionMatrix*vec4(-vViewPosition+ray*thickness,1.0);
+  vec2 uvGlass=clip.xy/clip.w*.5+.5;
+  vec4 surfaceClip=projectionMatrix*vec4(-vViewPosition,1.0);
+  vec2 prism=(uvGlass-(surfaceClip.xy/surfaceClip.w*.5+.5))*(.012*uDispersion);
+  vec3 inside=texture2D(transmissionSamplerMap,uvGlass).rgb;
+  if(uDispersion>0.0){
+    inside.r=texture2D(transmissionSamplerMap,uvGlass+prism).r;
+    inside.b=texture2D(transmissionSamplerMap,uvGlass-prism).b;
+  }
+  float grazing=1.0-clamp(abs(dot(eye,normal)),0.0,1.0);
+  vec3 tint=mix(matterColorB,matterColorA,.5+.5*normal.y);
+  float rim=grazing*grazing;
+  vec3 reflected=mix(vec3(1.0),tint,.65)*(.001+.32*rim*grazing);
+  vec3 glass=inside*mix(vec3(1.0),tint,uGel*.65)+reflected*uClear*(1.0-uSoak);
+  glass+=totalDiffuse*(1.0-uClear)*.05+tint*uGel*rim;
+  totalDiffuse=mix(totalDiffuse,glass,transmission);
+  material.transmissionAlpha=1.0;
+#endif`;
+function tmPatch(r,sh,shell,k,under,vc4,pattern,intro){
 Object.assign(r.uniforms,{matterPattern:sh.pattern,matterColorA:sh.colA,matterColorB:sh.colB,matterColorC:sh.colC,uTime:sh.time,uPull:sh.pull,uWeight:sh.weight,uTension:sh.tension,uContrast:sh.contrast,uMoodTint:sh.moodTint,uUnder:{value:under},uClear:sh.clear,uDispersion:sh.dispersion,uGel:sh.gel,uSoak:sh.soak,uMorph:sh.morph,uDisp:sh.disp,uDispB:sh.dispB});
 let vh="varying vec3 vMatterPosition;uniform float uTime;uniform float uTension;uniform float uMorph;uniform vec3 uDisp;uniform vec3 uDispB;\n"+TM_MORPH+"\n",
 fh="varying vec3 vMatterPosition;uniform float matterPattern;uniform vec3 matterColorA;uniform vec3 matterColorB;uniform vec3 matterColorC;uniform float uPull;uniform float uWeight;uniform float uUnder;uniform float uContrast;uniform float uMoodTint;uniform float uClear;uniform float uDispersion;uniform float uGel;uniform float uSoak;\n"+TM_NOISE+"\n",
 vb=`#include <begin_vertex>
-if(uMorph>.5||uDisp.x>0.)transformed=position*tmRr(normalize(position));
+if(uMorph>.5||uDisp.x>0.)transformed=position*tmRadius;
 vMatterPosition=position;
 float mRip=sin(dot(position,vec3(11.3,13.7,9.1))+uTime*10.)*sin(dot(position,vec3(-7.1,5.3,12.9))-uTime*6.7);
 transformed+=normal*mRip*.024*uTension*uTension;`,
@@ -216,8 +242,10 @@ float mR=uFurWidth*(.75+.5*mRn.x)*pow(max(1.-uShell,0.),uFurTaper);
 if(uShell>.001&&(mD>mR||mRn.y<uFurSparse||uShell>.55+.45*mRn.z))discard;
 diffuseColor.rgb*=mix(uFurShade,1.06,uShell)*(uShell>.001?.86+.26*mRn.z:1.);`;
 }
+if(intro)vh=vh.split("/* appearance.disp:")[0]+"vec3 tmMp(vec3 d){return d*tmMr(d); }\n";
 r.vertexShader=vh+r.vertexShader.replace("#include <beginnormal_vertex>",TM_MORPH_N).replace("#include <begin_vertex>",vb);
-r.fragmentShader=fh+r.fragmentShader.replace("#include <color_fragment>",fb).replace("#include <transmission_fragment>",TM_TRANSMISSION);
+if(vc4)fb=fb.replace(/\bmatterPattern\b/g,pattern.toFixed(1));
+r.fragmentShader=fh+r.fragmentShader.replace("#include <color_fragment>",fb).replace("#include <transmission_fragment>",vc4?TM_VC4_GLASS:TM_TRANSMISSION);
 }
 /* ===== Rich cores ("속"): what sits inside a see-through shell, built like real things instead of symbols =====
    Used when appearance.coreRich is on (or window.TM_RICH_CORES, which the round device page sets) and always for the four
@@ -350,21 +378,46 @@ void main(){
 }`;
 // Specks are only a few pixels wide. Evaluate their two highlights at
 // vertices instead of running the full physical clearcoat shader per pixel.
+// Batch the same 12 spheres into one indexed mesh. Separate centre offsets
+// keep the original spread animation independent of each sphere's radius.
+function tmSpeckGeometry(){
+  if(TM_RICH_GEO.smokeSpecks)return TM_RICH_GEO.smokeSpecks;
+  const ball=tmBall(true),n=ball.attributes.position.array;
+  const positions=[],centres=[],normals=[],indices=[],rnd=tmRand(7);
+  for(let i=0;i<12;i++){
+    const u=rnd()*2-1,w=rnd()*6.283,q=Math.sqrt(1-u*u),d=.2+.5*rnd(),r=.014+.03*rnd();
+    const x=q*Math.cos(w)*d,y=u*d,z=q*Math.sin(w)*d,offset=positions.length/3;
+    for(let j=0;j<n.length;j+=3){
+      positions.push(x+n[j]*r,y+n[j+1]*r,z+n[j+2]*r);
+      normals.push(n[j],n[j+1],n[j+2]);
+      centres.push(x,y,z);
+    }
+    for(const index of ball.index.array)indices.push(offset+index);
+  }
+  const geo=new ke();
+  geo.setAttribute('position',new he(positions,3));
+  geo.setAttribute('normal',new he(normals,3));
+  geo.setAttribute('centre',new he(centres,3));
+  geo.setIndex(indices);
+  geo.computeBoundingSphere();
+  geo.boundingSphere.radius+=.22;
+  return TM_RICH_GEO.smokeSpecks=geo;
+}
 function tmSmokeSpeck(){
   return new THREE.RawShaderMaterial({
     name:"MatterSmokeSpeck",
-    uniforms:{uL:{value:1}},
-    vertexShader:`attribute vec3 position,normal;
+    uniforms:{uL:{value:1},spread:{value:1}},
+    vertexShader:`attribute vec3 position,normal,centre;
       uniform mat4 projectionMatrix,modelViewMatrix;
       uniform mat3 normalMatrix;
-      uniform float uL;
+      uniform float uL,spread;
       varying mediump vec3 light;
       void main(){
         vec3 n=normalize(normalMatrix*normal);
         float top=smoothstep(0.55,0.96,dot(n,vec3(-0.4,0.6,0.69)));
         float rim=1.0-abs(n.z);
         light=uL*(vec3(0.12,0.1,0.14)+top*vec3(1.0,0.95,0.86)+rim*rim*vec3(0.4,0.6,0.9));
-        gl_Position=projectionMatrix*(modelViewMatrix*vec4(position,1.0));
+        gl_Position=projectionMatrix*(modelViewMatrix*vec4(position+centre*(spread-1.0),1.0));
       }`,
     fragmentShader:`precision mediump float;
       varying mediump vec3 light;
@@ -450,7 +503,8 @@ function tmBuildRich(group,kind,A,B,recipe,devicePrecision){const add=(g,m,s,x,y
       smoke.worldToLocal(eye);
       m.uniformsNeedUpdate=true;
     };
-    const rnd=tmRand(7);for(let i=0;i<12;i++){const u=rnd()*2-1,w=rnd()*6.283,q=Math.sqrt(1-u*u),d=.2+.5*rnd();add(devicePrecision?tmBall(true):ball,devicePrecision?tmSmokeSpeck():new oi({name:"MatterSmokeSpeck",color:W,roughness:.02,metalness:.9,clearcoat:1}),.014+.03*rnd(),q*Math.cos(w)*d,u*d,q*Math.sin(w)*d)}
+    if(devicePrecision)add(tmSpeckGeometry(),tmSmokeSpeck(),1);
+    else {const rnd=tmRand(7);for(let i=0;i<12;i++){const u=rnd()*2-1,w=rnd()*6.283,q=Math.sqrt(1-u*u),d=.2+.5*rnd();add(ball,new oi({name:"MatterSmokeSpeck",color:W,roughness:.02,metalness:.9,clearcoat:1}),.014+.03*rnd(),q*Math.cos(w)*d,u*d,q*Math.sin(w)*d)}}
     tick=(t,ax,pulse,iv)=>{m.uniforms.uT.value=t;m.uniforms.uC.value=iv?(.5-Math.min(1,Math.max(0,+iv.cohesion||0)))*.13:0}}
   else if(kind==="marble")add(ball,tmMarbleMat(A,B),.9);
   else if(kind==="frost")for(const[r,x,y,z,c]of[[.62,-.16,-.14,-.15,A],[.46,.30,.22,.25,B],[.32,-.30,.42,.44,new Ct(.24,.36,1)],[.22,.44,-.44,.2,A]])add(ball,tmGlowMat(mix(c,W,.35),c,c,1.5,2.2),r,x,y,z);
@@ -481,10 +535,12 @@ function tmBuildRich(group,kind,A,B,recipe,devicePrecision){const add=(g,m,s,x,y
   return{tick}}
 var TM_CORES=["none","glow","beads","knot","smoke","marble","frost","crystal","mix"],TM_BEADS=[[.2,.14,.06,"#ffd36b"],[-.21,.17,-.07,"#7fd6c9"],[.04,-.2,.19,"#f38db6"],[-.13,-.16,-.19,"#8ea8ff"],[.19,-.06,-.21,"#fff3e8"],[-.04,.3,.13,"#c59cff"],[.02,.02,-.02,"#ffb07a"]];
 var rl=class{constructor(t,e={}){this.canvas=t,this.options=e,this.axes={...Fa},this.appearance={material:"pearl",pattern:"gradient",background:"dark",palette:"material",core:"none",cut:!1,...$n},this.geometryKey="",this.lost=!1,this.time=0,this.motion=0,this.bottom=-1.05,this.footprint=2.1,this.ground=-1.25,
-this.renderer=window.TMCreateWebGLRenderer(THREE,{canvas:t,antialias:e.antialias!==false,alpha:!1,preserveDrawingBuffer:!0,powerPreference:"high-performance"}),this.renderer.setPixelRatio(1),this.renderer.outputColorSpace=Re,this.renderer.toneMapping=As,this.renderer.toneMappingExposure=1,this.renderer.localClippingEnabled=!0;
+this.renderer=window.TMCreateWebGLRenderer(THREE,{canvas:t,antialias:e.antialias!==false,alpha:!!e.alphaCanvas,preserveDrawingBuffer:!0,powerPreference:"high-performance"}),this.renderer.setPixelRatio(1),this.renderer.outputColorSpace=Re,this.renderer.toneMapping=As,this.renderer.toneMappingExposure=1,this.renderer.localClippingEnabled=!0;
 this.direct=!!e.lightweight||(!e.deviceProfile&&tmUseDirectRendering(this.renderer.getContext()));
 if(e.deviceProfile){
   this.renderer.tmDevice=true;
+  const gl=this.renderer.getContext(),info=gl.getExtension("WEBGL_debug_renderer_info");
+  this.vc4=/\bVC4\b/i.test(gl.getParameter(info?.UNMASKED_RENDERER_WEBGL||gl.RENDERER));
   // Single-colour targets use COLOR_ATTACHMENT0 by default in WebGL 1.
   this.renderer.capabilities.drawBuffers=false;
   this.renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
@@ -522,6 +578,32 @@ this.shadowMaterial=new Je({vertexShader:"varying vec2 vUv;void main(){vUv=uv;gl
 this.shadow=new ee(new ri(1,1),this.shadowMaterial),this.shadow.rotation.x=-Math.PI/2,this.shadow.renderOrder=-1,this.scene.add(this.shadow),
 this.targets={};for(let k of["source","mask","colorX","colorY","maskX","maskY","bigX","bigY"])this.targets[k]=new Ne(1,1,{type:TMByteType,depthBuffer:k==="source"||k==="mask",stencilBuffer:!!e.deviceProfile&&(k==="source"||k==="mask")});this.sourceTarget=this.targets.source,this.passScene=new kn,this.passCamera=new li(-1,1,1,-1,0,1),this.maskMaterial=new Tr({color:16777215,side:Fe}),this.maskMaterial.clippingPlanes=[this.clipPlane],this.blurMaterial=new Je({vertexShader:pg,fragmentShader:TM_BLUR_FRAG,uniforms:{inputMap:{value:null},direction:{value:new Ot}},depthTest:!1,depthWrite:!1,toneMapped:!1}),this.finalMaterial=new Je({vertexShader:pg,fragmentShader:TM_FINAL_FRAG,uniforms:{sourceMap:{value:this.targets.source.texture},softMap:{value:this.targets.colorY.texture},maskMap:{value:this.targets.mask.texture},haloMap:{value:this.targets.maskY.texture},amount:{value:0},lightBackground:{value:0},tintA:{value:new Ct(.21,.65,1)},tintB:{value:new Ct(1,.22,.54)}},depthTest:!1,depthWrite:!1}),this.quad=new ee(new ri(2,2),this.finalMaterial),this.passScene.add(this.quad),this.lookMat=new Je({vertexShader:pg,fragmentShader:TM_LOOK_FRAG,uniforms:{srcMap:{value:null},midMap:{value:null},bigMap:{value:null},uMode:{value:0},uP:{value:[0,0,0,0]},uQ:{value:[0,0,0,0]},uPaper:{value:new Ct},uNight:{value:0},cA:{value:new Ct},cB:{value:new Ct},cC:{value:new Ct},uV:{value:[0,0,0,0]},uCoh:{value:0},uT:{value:0},uBeat:{value:0},uRes:{value:new Ot},uDisc:{value:new G(.5,.5,.3)},uAspect:{value:1},uMix:{value:0},uR:{value:[0,0,0,0]},uS:{value:[0,0,0,0]},uKind:{value:0},uG:{value:new Array(72).fill(0)},uH:{value:new Array(24).fill(0)},uJ:{value:[0,-1,0,0]}},depthTest:!1,depthWrite:!1}),
 this.finalMaterial.name="MatterComposite";
+// r160 clears the refraction buffer to white if the renderer clear alpha
+// is below 1. Only the last fullscreen quad should emit transparent pixels.
+if(e.alphaCanvas)this.renderer.setClearAlpha(1);
+if(this.vc4&&e.alphaCanvas){
+  // The intro is on black. Only soften the high-contrast silhouette,
+  // leaving highlights and smoke in the interior at native resolution.
+  this.finalMaterial.uniforms.edgeStep={value:0};
+  this.finalMaterial.fragmentShader="uniform float edgeStep;\n"+this.finalMaterial.fragmentShader.replace(
+    "vec3 result=source;",`vec3 result=source;
+    if(edgeStep>0.){
+      vec2 d=vec2(edgeStep,0.);
+      vec3 l=texture2D(sourceMap,vUv-d).rgb, r=texture2D(sourceMap,vUv+d).rgb;
+      vec3 t=texture2D(sourceMap,vUv+d.yx).rgb, b=texture2D(sourceMap,vUv-d.yx).rgb;
+      vec3 lo=min(source,min(min(l,r),min(t,b)));
+      vec3 hi=max(source,max(max(l,r),max(t,b)));
+      if(max(lo.r,max(lo.g,lo.b))<.002 && max(hi.r,max(hi.g,hi.b))>.03){
+        vec3 avg=(l+r+t+b)*.25;
+        result=mix(source,avg,0.24);
+      }
+    }`);
+  // Emit premultiplied colour so the compositor can use normal alpha blending.
+  this.finalMaterial.fragmentShader=this.finalMaterial.fragmentShader.replace("#include <colorspace_fragment>",
+    `#include <colorspace_fragment>
+    if(lightBackground<.5)gl_FragColor.a=max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b));`);
+
+}
 this.onLost=a=>{a.preventDefault(),this.lost=!0,this.environmentTarget?.dispose(),this.environmentTarget=null,e.onError?.(new Error("WebGL context lost"))},this.onRestored=()=>{try{this.shaderFailure=null;this.preparedScene=false;this.prepareSmokeProgram();this.regenerateEnvironment(),this.lost=!1,this.geometryKey="",e.onRestored?.()}catch(a){this.lost=!0,e.onError?.(a)}},t.addEventListener("webglcontextlost",this.onLost),t.addEventListener("webglcontextrestored",this.onRestored)}
 // r160 caches RawShaderMaterial programs by shader source. Keep an owner
 // for the lifetime of this context, including while the active task has no smoke.
@@ -541,7 +623,11 @@ regenerateEnvironment(){this.environmentTarget?.dispose();
   this.environmentTarget=this.direct?null:window.TMRoomEnvironment(THREE,this.renderer,Da);
   this.scene.environment=this.environmentTarget?.texture||null;
 }
-makeMaterial(Mat,params,shell,k,under){let m=new Mat({name:"MatterSurface",color:16777215,side:Fe,...params}),sh=this.shared;m.clippingPlanes=[this.clipPlane];m.onBeforeCompile=r=>tmPatch(r,sh,shell,k,under);m.customProgramCacheKey=()=>shell?"matter-v6-shell":"matter-v6";return m}
+makeMaterial(Mat,params,shell,k,under){let m=new Mat({name:"MatterSurface",color:16777215,side:Fe,...params}),sh=this.shared;m.clippingPlanes=[this.clipPlane];const vc4=!!this.vc4,pattern=TM_PATTERNS[this.appearance.pattern]??1;
+const intro=vc4&&!!this.appearance.introSphere;
+m.onBeforeCompile=r=>tmPatch(r,sh,shell,k,under,vc4,pattern,intro);
+m.customProgramCacheKey=()=>(shell?"matter-v6-shell":"matter-v6")+(vc4?"-vc4-"+pattern+(intro?"-intro":""):"");
+return m}
 palette(){let def=sl[this.appearance.material]||sl.pearl,hx=this.appearance.color;if(/^#[0-9a-f]{6}$/i.test(hx||"")){let h2=this.appearance.color2;if(/^#[0-9a-f]{6}$/i.test(h2||""))return[new Ct(hx),new Ct(h2),new Ct(hx).lerp(new Ct(h2),.5).offsetHSL(0,.05,0)];return[new Ct(hx),new Ct(hx).offsetHSL(.012,.02,.07),new Ct(hx).offsetHSL(-.012,0,-.08)]}return this.appearance.palette==="mood"?tmMoodPalette(this.axes):TM_PALETTES[this.appearance.palette]||def.palette}
 applyPalette(){let p=this.palette(),fu=this.fur.uniforms,fp=this.appearance.palette==="mood"?p:TM_PALETTES[this.appearance.palette]||zs;let cu=/^#[0-9a-f]{6}$/i.test(this.appearance.color||"");if(cu)fp=p;this.shared.moodTint.value=this.appearance.palette==="mood"||cu?0:1;this.shared.colA.value.set(p[0]),this.shared.colB.value.set(p[1]),this.shared.colC.value.set(p[2]),fu.furColorA.value.set(fp[0]),fu.furColorB.value.set(fp[1]),fu.furColorC.value.set(fp[2]);let m=this.mesh&&this.mesh.material;m&&m.transmission>0&&!(sl[this.appearance.material]||{}).transmission&&m.attenuationColor.copy(this.shared.colA.value).lerp(new Ct(1,1,1),.45)}
 applySee(){/* "비침 정도": how much light passes through the shell, so the core shows. Material default when unset. */
@@ -592,12 +678,18 @@ else if(kind==="knot"){let m=new ee(tmCoreGeometry("knot"),new oi({color:"#ef6f8
 for(let c of this.coreGroup.children)c.userData.q0=[c.position.clone(),c.scale.x];this.fitCore()}
 setAppearance(t){let a={...this.appearance,...t},e=sl[a.material]?a.material:"pearl",n=TM_PATTERNS[a.pattern]!==void 0?a.pattern:"gradient",s=/^#[0-9a-f]{6}$/i.test(a.background||"")?(this.backgrounds[a.background]||(this.backgrounds[a.background]=tmUnTone(a.background,this.renderer.toneMappingExposure)),a.background)/* a flat ground in the page's own colour: the blob is drawn straight onto a light page, nothing cut out afterwards */:this.backgrounds[a.background]?a.background:"dark",c=TM_CORES.includes(a.core)?a.core:"none",ask=Object.prototype.hasOwnProperty.call(t||{},"coreRich")?t.coreRich:this.appearance.coreRichAsk,rich=ask==null?typeof window!=="undefined"&&!!window.TM_RICH_CORES||this.lookName(a)!=="lab":!!ask,pal=TM_PALETTES[a.palette]||a.palette==="mood"?a.palette:"material",old=this.appearance;
 this.appearance={...a,material:e,pattern:n,background:s,core:c,palette:pal,cut:!!a.cut,furLength:mh(a.furLength,$n.furLength),furDensity:mh(a.furDensity,$n.furDensity),contrast:mh(a.contrast,.8),blur:mh(a.blur,0),color:typeof a.color==="string"?a.color:"",color2:typeof a.color2==="string"?a.color2:"",see:typeof a.see==="number"?pi.clamp(a.see,0,1):null,rough:typeof a.rough==="number"?pi.clamp(a.rough,0,1):null,shadow:a.shadow!==!1,coreRich:rich,coreRichAsk:ask==null?null:!!ask};this.shadow&&(this.shadow.visible=this.appearance.shadow);this.renderer.toneMappingExposure=this.appearance.background==="white"?.8:1;this.shared.contrast.value=this.appearance.contrast;
-if(e!==old.material||!this.surfaceBuilt)this.buildSurface(),this.surfaceBuilt=!0;let ck=c+"|"+rich+"|"+this.appearance.color+"|"+this.appearance.color2+"|"+this.appearance.palette+"|"+e+(c==="mix"?"|"+JSON.stringify(tmMixRecipe(this.appearance.mix)):"");if(ck!==this.coreKey||!this.coreBuilt)this.buildCore(),this.coreBuilt=!0,this.coreKey=ck;
+if(e!==old.material||(this.vc4&&(!!a.introSphere!==!!old.introSphere||n!==old.pattern))||!this.surfaceBuilt)this.buildSurface(),this.surfaceBuilt=!0;let ck=c+"|"+rich+"|"+this.appearance.color+"|"+this.appearance.color2+"|"+this.appearance.palette+"|"+e+(c==="mix"?"|"+JSON.stringify(tmMixRecipe(this.appearance.mix)):"");if(ck!==this.coreKey||!this.coreBuilt)this.buildCore(),this.coreBuilt=!0,this.coreKey=ck;
 this.applySee(),this.fur.setAppearance(this.appearance),this.fur.uniforms.furPattern.value=TM_PATTERNS[n],this.furBase=this.fur.uniforms.furLength.value,this.applyPalette();
 this.shared.pattern.value=TM_PATTERNS[n],this.clipPlane.constant=this.appearance.cut?0:50,this.scene.background=this.backgrounds[s]}
 /* room inside the shell for a rich core: the largest ball that stays inside the surface. Looked for along the shape's three axes, and a lower
    spot wins a near tie, so in a peanut or a cone the inside rests in the wide bottom part instead of being squeezed into the middle. */
-fitCore(){let g=this.coreGroup;if(!g.children.length){g.scale.setScalar(1);g.position.set(0,0,0);g.rotation.set(0,0,0);this.coreFit=null;return}
+fitCore(){let g=this.coreGroup;
+if(this.options.deviceProfile&&this.appearance.introSphere&&this.appearance.morph&&this.rich){
+  const s=1.045*1.05*.5;
+  g.scale.setScalar(s);g.position.set(0,0,0);
+  this.coreFit={s,x:0,y:0,z:0};return;
+}
+if(!g.children.length){g.scale.setScalar(1);g.position.set(0,0,0);g.rotation.set(0,0,0);this.coreFit=null;return}
 let geo=this.mesh.geometry,P=geo&&geo.attributes.position;if(!P||!P.count)return;geo.boundingBox||geo.computeBoundingBox();let b=geo.boundingBox,c=[(b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,(b.min.z+b.max.z)/2],e=[b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z],A=P.array,NA=geo.attributes.normal&&geo.attributes.normal.array,st=Math.max(1,Math.floor(P.count/900))*3,
 /* room at a point = distance to the nearest surface point; NEGATIVE when the point is outside the shell (that surface point's outward normal looks at it). A ring's hole,
    the gap between a knot's strands or the hollow of an arch has plenty of "room" but is not inside the jelly, and an inside must never be put there. */
@@ -624,7 +716,7 @@ if(this.appearance.core==="mix"){let V=[];for(let i=0;i+2<A.length;i+=st){let dx
 this.coreFit.room=(x,y,z)=>{let L=Math.hypot(x,y,z);if(L<1e-6)return 1;x/=L;y/=L;z/=L;let m=1e9;for(let i=0;i<V.length;i+=4)if(V[i+3]<m&&V[i]*x+V[i+1]*y+V[i+2]*z>.94)m=V[i+3];return m>1e8?1:pi.clamp(.9*m/br,.6,3)};
 {let h=i=>pi.clamp(.88*i/br,1,3);this.coreFit.ext=[h(b.max.x-best[0]),h(best[0]-b.min.x),h(b.max.y-best[1]),h(best[1]-b.min.y),h(b.max.z-best[2]),h(best[2]-b.min.z)]}this.coreFit.n=this.fitN=(this.fitN||0)+1;this.spreadCore(this.spreadK||1)}}
 spreadCore(k){let f=this.coreFit,room=f&&f.room,key=k+(room?"|"+f.n:"");if(key===this.spreadKey)return;this.spreadKey=key;this.spreadK=k;let gm=1;
-for(let c of this.coreGroup.children){let q=c.userData.p0;if(!q)continue;c.position.copy(q).multiplyScalar(k);if(!room||q.lengthSq()<1e-8)continue;
+for(let c of this.coreGroup.children){let q=c.userData.p0;if(!q)continue;if(c.material.uniforms?.spread)c.material.uniforms.spread.value=k;c.position.copy(q).multiplyScalar(k);if(!room||q.lengthSq()<1e-8)continue;
 let e=f.ext,P=c.position;P.set(P.x*(P.x>0?e[0]:e[1]),P.y*(P.y>0?e[2]:e[3]),P.z*(P.z>0?e[4]:e[5]));let L=P.length(),lim=room(P.x,P.y,P.z)*Math.max(.08,.95-Math.min(c.scale.x,c.scale.y));L>lim&&P.multiplyScalar(lim/L);let g=P.length()/Math.max(1e-6,q.length()*k);g>gm&&(gm=g)}room&&(f.gm=gm)}
 setAxes(t){for(let e of Object.keys(Fa))Number.isFinite(t?.[e])&&(this.axes[e]=TM_INT.includes(e)?Math.round(t[e]):pi.clamp(t[e],0,1))}
 setRotation(t,e,r=0){this.group.rotation.order='ZXY';this.group.rotation.set(e,t,r)}
@@ -717,8 +809,14 @@ U.uRes.value.set(this.width||1,this.height||1),U.uAspect.value=(this.width||1)/(
 this.quad.material=this.lookMat,e.setRenderTarget(null),e.render(this.passScene,this.passCamera);
 this.scene.background=bg0;e.toneMappingExposure=exp0}
 setSize(t,e,n=1){this.width=t,this.height=e,this.renderer.setPixelRatio(Math.min(n,1.5)),this.renderer.setSize(t,e,!1),this.camera.aspect=t/e,this.camera.position.z=this.camera.aspect<1?6.1/this.camera.aspect:6.1,this.camera.updateProjectionMatrix();let s=this.renderer.getDrawingBufferSize(new Ot);for(let[k,g]of Object.entries(this.targets)){let f=k==="source"||k==="mask"?1:k.startsWith("big")?.25:.5;g.setSize(Math.max(1,Math.round(s.x*f)),Math.max(1,Math.round(s.y*f)))}}
-ensureGeometry(){let Q=this.direct?Math.min(this.quality||36,36):this.quality||54,key=TM_GEO.map(r=>(+this.axes[r]).toFixed(3)).join("|")+"|"+Q;
-if(key!==this.geometryKey){let r=performance.now(),C=this.geoCache||(this.geoCache=new Map),a=C.get(key);if(a)C.delete(key);else a=ph({...this.axes,res:Q,refine:Q>54});C.set(key,a);
+ensureGeometry(){
+const intro=this.options.deviceProfile&&this.appearance.introSphere&&this.appearance.morph;
+let Q=this.direct?Math.min(this.quality||36,36):this.quality||54,key=intro?"intro-sphere":TM_GEO.map(r=>(+this.axes[r]).toFixed(3)).join("|")+"|"+Q;
+if(key!==this.geometryKey){let r=performance.now(),C=this.geoCache||(this.geoCache=new Map),a=C.get(key);if(a)C.delete(key);else if(intro){
+  // The start shape is a sphere deformed entirely by the vertex shader.
+  a=new THREE.SphereGeometry(1.045,44,28);
+  a.computeBoundingBox();
+}else a=ph({...this.axes,res:Q,refine:Q>54});C.set(key,a);
 /* keep a few recent geometries so previews and undo don't rebuild */for(let[k,g]of C){if(C.size<=(this.geoKeep||6))break;if(g!==a&&g!==this.mesh.geometry){g.dispose();C.delete(k)}else break}
 this.mesh.geometry=a;for(let s of this.shells)s.geometry=a;this.geometryKey=key,this.lastGeometryMs=performance.now()-r;let bb=a.boundingBox;if(bb&&Number.isFinite(bb.min.y))this.bottom=bb.min.y,this.footprint=(bb.max.x-bb.min.x+bb.max.z-bb.min.z)/2;this.fitCore()}}
 /* a sheet behind the blob that fills the view and shows a canvas, so see-through shells bend what is drawn on it; null hides it */
@@ -753,10 +851,16 @@ if(this.options.deviceProfile){
   if(this.shaderFailure)return;
 }
 let e=this.renderer,T=this.targets,amt=(this.appearance.blur||0)*this.tidyOf();
-e.setRenderTarget(T.source),e.render(this.scene,this.camera);
+e.setRenderTarget(T.source);
+e.tmEnclosed=!!(this.vc4&&this.rich&&this.coreFit&&!this.shells.length&&!this.fur.mesh.visible&&
+  (this.appearance.introSphere||(!this.appearance.morph&&!this.appearance.disp))&&
+  !this.appearance.cut&&!this.shadow.visible&&!this.backdrop?.visible&&this.mesh.material.transmission===1);
+try{e.render(this.scene,this.camera)}finally{e.tmEnclosed=false}
 if(amt>.005){let bg=this.scene.background,hide=[this.shadow,this.fur.mesh,this.coreGroup,...this.shells].filter(o=>o&&o.visible);hide.forEach(o=>o.visible=!1);this.scene.background=null,this.scene.overrideMaterial=this.maskMaterial;let cc=e.getClearColor(new Ct),ca=e.getClearAlpha();e.setClearColor(0,0),e.setRenderTarget(T.mask),e.render(this.scene,this.camera),e.setClearColor(cc,ca),this.scene.overrideMaterial=null,this.scene.background=bg,hide.forEach(o=>o.visible=!0);
 let r=.45+amt*1.35;this.blur(T.source.texture,T.colorX,r/T.colorX.width,0),this.blur(T.colorX.texture,T.colorY,0,r/T.colorY.height),this.blur(T.mask.texture,T.maskX,r/T.maskX.width,0),this.blur(T.maskX.texture,T.maskY,0,r/T.maskY.height)}
-let F=this.finalMaterial.uniforms;F.amount.value=amt,F.lightBackground.value=this.appearance.background!=="dark"?1:0,F.tintA.value.copy(this.shared.colA.value),F.tintB.value.copy(this.shared.colC.value);this.quad.material=this.finalMaterial,e.setRenderTarget(null),e.render(this.passScene,this.passCamera)}
+let F=this.finalMaterial.uniforms;
+if(F.edgeStep)F.edgeStep.value=this.appearance.introSphere?1/T.source.width:0;
+F.amount.value=amt,F.lightBackground.value=this.appearance.background!=="dark"?1:0,F.tintA.value.copy(this.shared.colA.value),F.tintB.value.copy(this.shared.colC.value);this.quad.material=this.finalMaterial,e.setRenderTarget(null),e.render(this.passScene,this.passCamera)}
 blur(t,e,n,s){this.quad.material=this.blurMaterial,this.blurMaterial.uniforms.inputMap.value=t,this.blurMaterial.uniforms.direction.value.set(n,s),this.renderer.setRenderTarget(e),this.renderer.render(this.passScene,this.passCamera)}
 /* the blob's own coverage, put on the canvas as grey (white = blob, black = nothing there). It is the same scene with the same materials as the picture,
    drawn with no ground, so fur, ripples, shells and insides are all in it. A page calls it right after render() to lay a live blob on its surface

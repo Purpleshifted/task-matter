@@ -12,6 +12,14 @@
   };
   const getContext = HTMLCanvasElement.prototype.getContext;
   const extensions = WebGLRenderingContext.prototype.getExtension;
+  // Exercise the VC4 shader on desktop without claiming to emulate its driver.
+  if (new URLSearchParams(location.search).has('vc4')) {
+    const parameter = WebGLRenderingContext.prototype.getParameter;
+    WebGLRenderingContext.prototype.getParameter = function (name) {
+      if (name === 0x9246 || name === this.RENDERER) return 'VC4 V3D 2.1';
+      return parameter.call(this, name);
+    };
+  }
   if (new URLSearchParams(location.search).has('no-half-float')) {
     WebGLRenderingContext.prototype.getExtension = function (name) {
       if (name.toLowerCase().includes('half_float')) return null;
@@ -41,11 +49,13 @@
     }
     if (lightweight && (!live.direct || live.environmentTarget)) throw new Error('Expected lightweight rendering');
     if (deviceProfile && !lightweight && live.direct) throw new Error('Device should keep physical materials');
+    if (params.has('vc4') && !live.vc4) throw new Error('VC4 program not selected');
     live.quality = 24;
     live.setSize(160, 160, 1);
     live.setAxes({ angularity: .4, regularity: .7, twist: .4 });
     live.setMotion(true);
     const cases = [
+      ['lab', 'glass', 'smoke', true],
       ['lab', 'glass', 'smoke'],
       ['lab', 'fur', 'beads'],
       ['sphere', 'glass', 'crystal'],
@@ -54,8 +64,8 @@
       ['lab', 'glass', 'mix'],
       ['lab', 'glass', 'none'],
     ];
-    for (const [look, material, core] of cases) {
-      live.setAppearance({ look, material, core, morph: core === 'none' ? 1 : 0,
+    for (const [look, material, core, introSphere = false] of cases) {
+      live.setAppearance({ look, material, core, introSphere, morph: introSphere || core === 'none' ? 1 : 0,
         color: '#f26894', color2: '#53aaff' });
       live.setRotation(.2, .1, .1);
       live.setTime(.1);
@@ -63,6 +73,10 @@
       if (live.shaderFailure) throw new Error(JSON.stringify(live.shaderFailure));
       if (lightweight && live.coreGroup.children.length) throw new Error('Unexpected interior pass');
       if (deviceProfile && !lightweight && core === 'smoke') {
+        const specks = live.coreGroup.children.filter(child => child.material.name === 'MatterSmokeSpeck');
+        if (specks.length !== 1 || !specks[0].geometry.attributes.centre) throw new Error('Smoke batch missing');
+        if ((live.mesh.geometry.type === 'SphereGeometry') !== introSphere)
+          throw new Error('Unexpected intro state');
         const smoke = live.coreGroup.children.find(child => child.material.name === 'MatterSmokeAtlas');
         if (!smoke?.material.isRawShaderMaterial ||
             !smoke.material.uniforms.smokeAtlas?.value?.isDataTexture ||
