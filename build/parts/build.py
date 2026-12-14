@@ -76,6 +76,14 @@ assert core.rstrip().endswith('window.MatterRenderer=rl;})();'), core[-80:]
 vendor = HERE.parent / 'vendor'
 license_text = (vendor / 'three-LICENSE').read_text(encoding='utf-8')
 engine = (vendor / 'three-r160.min.js').read_text(encoding='utf-8')
+# r160's internal transmission buffer is independent of our scene targets.
+# The player samples it with explicit linear taps, so avoid generating a
+# half-float mip chain on each frame. 1006 is LinearFilter in r160.
+# The minified name D is shadowed by the canvas width in this scope.
+transmission = 'generateMipmaps:!0,type:ht.has("EXT_color_buffer_half_float")?V:F,minFilter:O,samples:s?4:0'
+assert engine.count(transmission) == 1 and 'D=1006,N=1007,O=1008,F=1009' in engine
+engine = engine.replace(transmission,
+    'stencilBuffer:!!S.tmDevice,generateMipmaps:!S.tmDevice,type:S.tmDevice?F:ht.has("EXT_color_buffer_half_float")?V:F,minFilter:S.tmDevice?1006:O,samples:s?4:0')
 core = (f'/*!\n{license_text}\n*/\n' + engine + '\n(()=>{\n' + read('webgl1.js')
         + core[core.index('var Da=class extends kn'):])
 s = s[:a] + '<script src="/matter-core.js"></script>' + s[b:]

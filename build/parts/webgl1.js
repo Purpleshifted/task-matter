@@ -18,6 +18,21 @@ const {
 function installTransmissionSampling(engine) {
   const chunks = engine.ShaderChunk;
   const source = chunks.transmission_pars_fragment;
+  // VC4 can run the physical lighting model but lacks screen derivatives.
+  // Only the specular anti-aliasing term needs the normal derivatives here.
+  const physical = chunks.lights_physical_fragment;
+  const startRoughness = physical.indexOf('vec3 dxy = max(');
+  const endRoughness = physical.indexOf('material.roughness = max(');
+  if (startRoughness >= 0 && endRoughness > startRoughness && !physical.includes('TM_GEOMETRY_ROUGHNESS')) {
+    chunks.lights_physical_fragment = physical.slice(0,startRoughness) + `
+      // TM_GEOMETRY_ROUGHNESS
+      #ifdef GL_OES_standard_derivatives
+        ${physical.slice(startRoughness,endRoughness)}
+      #else
+        float geometryRoughness = 0.0;
+      #endif
+    ` + physical.slice(endRoughness);
+  }
   const start = source.indexOf('float w0(');
   if (start < 0) return;
   const end = source.indexOf('vec3 getVolumeTransmissionRay(', start);

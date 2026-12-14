@@ -199,7 +199,7 @@ body.play #scr{cursor:inherit}
 </div>
 
 <!-- Both player modes share the WebGL 1 engine. -->
-<script defer src="/matter-core.js"></script>
+<script defer src="/matter-core.js?v=smoke14"></script>
 <script type="importmap">{"imports":{"three":"/vendor/three-r160/build/three.module.js","three/addons/":"/vendor/three-r160/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -915,9 +915,13 @@ function monitorLiveRenderer(live){
   liveOn=false;
   if(reportedFailure===live.shaderFailure)return;
   reportedFailure=live.shaderFailure;
-  const {shader,contextLost}=reportedFailure;
+  const {shader,contextLost,vertexCompiled,fragmentCompiled,vertex,fragment,program}=reportedFailure;
+  const stage=[!vertexCompiled&&'VS',!fragmentCompiled&&'FS'].filter(Boolean).join('+')||'LINK';
+  const log=[!vertexCompiled&&vertex,!fragmentCompiled&&fragment,program]
+    .find(v=>v&&v.trim()&&v!=='(empty)')?.slice(0,160)||'(empty)';
+  const check='GL='+(reportedFailure.glError??0).toString(16);
   liveGraphicsStatus(contextLost?L('WebGL context lost','WebGL 컨텍스트 연결이 끊겼어요.')
-   :L('WebGL 1 shader failed','WebGL 1 셰이더 오류')+' · '+shader);
+   :L('WebGL 1 shader failed','WebGL 1 셰이더 오류')+' · '+shader+' [S14 '+stage+' '+check+'] '+log+' · '+reportedFailure.gpu);
  };
 }
 let LV=null,LV0=null,liveReq=null,liveKey='',livePx=0,liveOn=false,liveT=0;

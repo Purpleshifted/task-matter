@@ -60,6 +60,7 @@
       live.setRotation(.2, .1, .1);
       live.setTime(.1);
       live.render();
+      if (live.shaderFailure) throw new Error(JSON.stringify(live.shaderFailure));
       if (lightweight && live.coreGroup.children.length) throw new Error('Unexpected interior pass');
       if (deviceProfile && !lightweight && core === 'smoke') {
         const smoke = live.coreGroup.children.find(child => child.material.name === 'MatterSmokeAtlas');
@@ -67,6 +68,15 @@
             !smoke.material.uniforms.smokeAtlas?.value?.isDataTexture ||
             !live.mesh.material.isMeshPhysicalMaterial || live.mesh.material.transmission <= 0) {
           errors.push('Device smoke atlas or physical transmission was not used');
+        } else {
+          const actual=live.renderer.properties.get(smoke.material).currentProgram.program;
+          if (!actual || actual!==live.smokeProgram) throw new Error('Smoke recompiled during draw');
+          const {data,width}=smoke.material.uniforms.smokeAtlas.value.image;
+          const start=z=>4*24*(Math.floor(z/6)*width+z%6);
+          for(let z=0;z<24;z++)for(let y=0;y<24;y++)for(let x=0;x<24;x++){
+            const offset=4*(y*width+x),i=start(z)+offset,j=start(Math.min(23,z+1))+offset;
+            if(data[i+2]!==data[j]||data[i+3]!==data[j+1])throw new Error('Invalid smoke slice '+z);
+          }
         }
       }
       const first = canvas.toDataURL();
