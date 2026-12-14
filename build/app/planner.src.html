@@ -28,9 +28,11 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .mode a.on{background:var(--fg);color:#fff}
 /* the example person standing in (?persona=1): a line under the bar says whose data this is and how to leave; the account chip is put away (nothing is saved) */
 .pstrip{display:none;max-width:1000px;margin:0 auto;padding:2px 16px 10px;font-size:13px;line-height:1.5;color:var(--dim);text-align:center}body.persona:not(.m-home) .pstrip{display:block}.pstrip b{color:var(--fg)}.pstrip a{color:var(--fg);font-weight:600;margin-left:6px;white-space:nowrap}body.persona #tm-acct,body.persona #tm-data{display:none}
-/* inside the exhibition page (/expo picks Steps or Example above the phone): no top bar, no notice about the example person, and the
-   step card keeps only its buttons (skip, start over, jump to a step); the sentences are for the presenter to say */
-html.tm-expo .bar,html.tm-expo .pstrip,html.tm-expo #now h2,html.tm-expo #now p,html.tm-expo #now .k{display:none!important}
+/* inside the exhibition page (/expo picks Steps or Example above the phone): the page is the phone alone. No top bar, no notice about
+   the example person, no guide column: in Steps, /expo draws the step buttons in its own window outside the phone and presses the
+   hidden ones here (#doIt, #restart, [data-jump]) */
+html.tm-expo .bar,html.tm-expo .pstrip,html.tm-expo .guide,html.tm-expo .apphint{display:none!important}
+html.tm-expo .wrap{display:block;padding:0}
 .home .plink{margin-top:18px;font-size:13.5px}.home .plink a{color:var(--fg);font-weight:600}@media (max-width:520px){.mode a{padding:6px 11px}}
 .wrap{display:grid;grid-template-columns:minmax(0,360px) auto;gap:48px;justify-content:center;align-items:start;padding:4px max(16px,env(safe-area-inset-right)) 32px max(16px,env(safe-area-inset-left))}
 .guide{position:sticky;top:12px;display:grid;gap:12px;min-width:0;max-height:calc(100vh - 84px);overflow:auto;padding:2px}
@@ -395,6 +397,8 @@ html[data-tm-ui]{--sq:linear-gradient(90deg,#ffd6ea,#f7f5fa 50%,#d3f2f0)}
 html[data-tm-ui="night"]{--sq:linear-gradient(90deg,#3a1630,#141419 50%,#0f3332)}
 html[data-tm-ui="night"] .ag .sq:before,html[data-tm-ui="night"] .ag .sq:after{border-color:rgba(255,255,255,.16)}
 /* ===== end look ui ===== */
+
+
 
 
 
@@ -1664,7 +1668,7 @@ async function wipe(){const sc=DATA.step;if(DATA.busy||(sc!=='texts'&&sc!=='all'
  SYNC.hold=false;DATA.step='done';DATA.dump=null;render()}
 function waitClerk(n=0){const C=window.Clerk;if(C&&C.loaded){C.addListener(()=>onAccount());onAccount();return}if(n<120)setTimeout(()=>waitClerk(n+1),500)}
 setTimeout(waitClerk,0);
-function fit(){if(MODE==='home')return;const f=document.getElementById('frame'),p=document.getElementById('phone');const top=f.getBoundingClientRect().top+scrollY,w=innerWidth>880?390:document.querySelector('.wrap').clientWidth-32,h=innerWidth>880?innerHeight-top-28:1e9;const s=Math.min(1,w/390,h/844);p.style.transform=`scale(${s})`;f.style.width=390*s+'px';f.style.height=844*s+'px'}
+function fit(){if(MODE==='home')return;const f=document.getElementById('frame'),p=document.getElementById('phone');const top=f.getBoundingClientRect().top+scrollY,X=document.documentElement.classList.contains('tm-expo'),w=X?innerWidth:innerWidth>880?390:document.querySelector('.wrap').clientWidth-32,h=X?innerHeight-top:innerWidth>880?innerHeight-top-28:1e9;   /* in /expo the page is the phone: fill the frame */const s=Math.min(1,w/390,h/844);p.style.transform=`scale(${s})`;f.style.width=390*s+'px';f.style.height=844*s+'px'}
 let MODE='home';
 function route(){const h=location.hash.slice(1);MODE=h==='app'||h==='demo'?h:'home';document.body.className='m-'+MODE+(PERSONA?' persona':'');
  document.getElementById('m-app').classList.toggle('on',MODE==='app'&&!PERSONA);document.getElementById('m-persona').classList.toggle('on',MODE==='app'&&PERSONA);document.getElementById('m-demo').classList.toggle('on',MODE==='demo');
