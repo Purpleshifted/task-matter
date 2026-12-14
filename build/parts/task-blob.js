@@ -157,7 +157,7 @@ var TMBlob=(()=>{
       DAYS.forEach((D,i)=>D.did.forEach(([id,est,act,v],j)=>{const at=when(now,i+1,10+j*2.4)+act*6e4;(hist[id]||(hist[id]=[])).push({at,v})}));
       return rows.map(([id,axis,proj,h,ko,en,w,time,u,pull,tension,coh],i)=>{const prim=shapes[axis],mood={weight:w,pull,tension,urgency:u,cohesion:coh,time},d=deformOf(mood,prim),hex=hslHex(h,62,66),hex2=hslHex(h-(pull-.5)*160,78,pull>.5?72:56),mat=MAT_OF(w),
         H=hist[id]||[],end=H.length?H[H.length-1]:null,st=!end?'open':end.v==='Done'?'done':end.v==='Discarded'?'dropped':'open',at=when(now,1,9)-(rows.length-i)*DAY/4;
-      return {id:'Lpersona-'+id,at,name:ko,en,axis,proj,mins:[10,25,45,90,180][Math.min(4,Math.floor(time*5))],shape:APP_SHAPE[prim]||prim,base:prim,pa:.5,pb:.5,bend:0,taper:0,tflip:false,ratio:.5,facet:0,trans:0,rough:null,core:'none',surf:mat,grow:.5,
+      return {id:'Lpersona-'+id,at,name:en,ko,en,axis,proj,mins:[10,25,45,90,180][Math.min(4,Math.floor(time*5))],shape:APP_SHAPE[prim]||prim,base:prim,pa:.5,pb:.5,bend:0,taper:0,tflip:false,ratio:.5,facet:0,trans:0,rough:null,core:'none',surf:mat,grow:.5,
         hex,hex2,col:0,mind:{w:q(w),a:q(pull),t:q(tension),u:q(u),o:q(coh)},fix:{bend:0},status:st,doneAt:st==='open'?null:end.at,starts:H.length,last:end?end.v:null,
         lab:{mood,axes:{...BASE_AXES},geo:{prim,stretch:d.stretch,taper:d.taper,facet:d.facet,bulge:d.bulge,lean:d.lean,dent:0,bump:d.bump,pa:.5,pb:.5,count:d.count,arrange:d.arrange,fuse:d.fuse},appearance:{material:mat,pattern:'gradient',palette:'own',color:hex,color2:hex2,background:'dark',core:'none',shadow:true,blur:0,size:d.size},
           axis:{kind:axis,base:prim,picked:true,kept:true,...d}},from:'persona-'+id}})};

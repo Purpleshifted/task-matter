@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script src="/tm-i18n.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f2f2f4">
 <title>Task Matter · 오늘</title>
@@ -131,7 +132,7 @@ const fitDev=()=>{$('dev').style.setProperty('--s',FR.matches?Math.min(1,(innerH
 const STILL=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const night=()=>root.dataset.mode==='night';
 /* ---------- date, clock ---------- */
-const tick=()=>{const d=new Date();$('date').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}`;$('clock').textContent=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const tick=()=>{const d=new Date();$('date').textContent=d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});$('clock').textContent=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 tick();setInterval(tick,15000);
 /* ---------- colours: the bloom and the clock take the middle blob's own colours ---------- */
 const hex=c=>{c=(c||'#888888').replace('#','');return [0,2,4].map(i=>parseInt(c.slice(i,i+2),16))},toHex=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
@@ -153,8 +154,9 @@ let lastShape='';
 function soft(P){P.axes.angularity=Math.min(P.axes.angularity,.2);P.axes.tension=Math.min(P.axes.tension,.3);P.axes.facet=0;return P}
 function randomTarget(){let s;do s=pick(SOFT);while(s===lastShape);lastShape=s;const h=pick(PAL);
   return soft(TMBlob.fromTask({shape:s,pa:rnd(.2,.8),pb:s==='box'?rnd(.8,1):rnd(.2,.8),hex:h,hex2:Math.random()<.55?pick(PAL):'',surf:pick(SURF),mind:{w:rnd(0,4),a:rnd(0,4),t:rnd(0,1.2),u:rnd(0,4),o:rnd(1.5,4)}},'gloss'))}
+const PX=Math.max(512,Math.min(1280,Math.round(($('c0').getBoundingClientRect().width||330)*Math.min(window.devicePixelRatio||1,2.5)/32)*32));
 const L=[0,1].map(i=>{const cv=$('c'+i);let R=null;
-  try{R=new MatterRenderer(cv,{onError:e=>console.warn('renderer lost',e)});R.quality=24;R.setSize(512,512,1);R.camera.position.z=4.6;R.setMotion(!STILL)}catch(e){console.warn(e)}
+  try{R=new MatterRenderer(cv,{onError:e=>console.warn('renderer lost',e)});R.quality=24;R.setSize(PX,PX,1);R.camera.position.z=4.6;R.setMotion(!STILL)}catch(e){console.warn(e)}
   return {cv,R}});
 if(!L[0].R){$('blob').innerHTML='<div style="position:absolute;inset:22%;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--c1),var(--c2))"></div>'}
 function paint(Lr,ax,ap,yaw,pitch,roll){const R=Lr.R;R.setAxes(ax);R.setAppearance(look(ap));ground(R);R.setRotation(yaw,pitch,roll)}

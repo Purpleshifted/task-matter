@@ -249,7 +249,7 @@ body[data-look="gradient"] .appearance-option[data-value^="ug_"],body[data-look=
 .records-head h2{margin:0 0 3px;font-size:15px}.records-head p{margin:0;font-size:12px;color:#8a7ea0}
 .records-actions{display:flex;gap:10px;flex:none}
 .records-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
-.records-grid:empty::after{content:'아직 저장한 기록이 없어요. 오른쪽에서 ‘최종 저장’을 누르면 여기에 쌓여요.';grid-column:1/-1;font-size:12px;color:#9a8fab}
+.records-grid:empty::after{content:'No saved records yet. Press ‘Final save’ on the right and they pile up here.';grid-column:1/-1;font-size:12px;color:#9a8fab}
 .record{position:relative}.record button.rec-open{display:flex;flex-direction:column;gap:5px;width:100%;border:1px solid #e5e1ee;border-radius:10px;background:#fff;padding:5px;text-align:left;font-size:11.5px;color:#4d3f60;line-height:1.35}
 .record img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px;background:#f3f0f8}
 .record img.is-chip{object-fit:contain;background:#f6f4fa}
@@ -574,3 +574,13 @@ body.axis-lock:not([data-look="gradient"]):not([data-look="sphere"]):not([data-l
 .sf-arr{padding:10px 0 12px;border-bottom:1px solid #ece7f3}.sf-arr .sf-top .sf-src{margin-left:0}
 .sf-chips{display:flex;flex-wrap:wrap;gap:6px}.sf-chips button{border:1px solid #ddd5ea;background:#fff;border-radius:999px;padding:6px 11px;font:inherit;font-size:12.5px;color:#4a4158;cursor:pointer}
 .sf-chips button[aria-checked="true"]{background:#2c2540;border-color:#2c2540;color:#fff}
+
+/* 2026-12-14 (Hesse): the lab no longer makes up tasks from the current values (task library and "make new with LLM"); the LLM only reads a
+   typed task and suggests its values (auto-shape). The markup and code stay, the section is not shown. */
+#library{display:none!important}
+/* /lab?expo=1, the lab inside the exhibition page: no account, reset, image export or look picker (the look is fixed to the lab look by
+   /expo), no record management, and no explanatory sentences: the presenter says those. Controls and flow are the same as the lab's. */
+html.tm-expo #tm-home,html.tm-expo #tm-lang,html.tm-expo .brand small,html.tm-expo #save-status,html.tm-expo #account,html.tm-expo #reset-all,html.tm-expo #export-png,
+html.tm-expo #look-card,html.tm-expo .stage-intro p,html.tm-expo .stage-meta,html.tm-expo #records-note,html.tm-expo .records-actions,html.tm-expo #auto-shape-status,html.tm-expo #partial-status,
+html.tm-expo .control-panel h2 small,html.tm-expo .control-panel h3 small,html.tm-expo .section-lede,html.tm-expo .axis-shape-head small,html.tm-expo #material-hint,html.tm-expo #colour-why,
+html.tm-expo .pattern-note,html.tm-expo .panel-note,html.tm-expo .rules-panel,html.tm-expo #record-count,html.tm-expo .examples-heading span,html.tm-expo .appearance-panel > div > p,html.tm-expo .lab-intro,html.tm-expo .visual-footer{display:none!important}
