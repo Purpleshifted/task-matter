@@ -1,5 +1,9 @@
 # Task Matter — jinpark 협업 가이드
 
+## task37 과업 전환 (2026-12-15)
+
+단독 VC4 Full 데모의 다음 과업은 Worker에서 448×448로 미리 그린다. 기존 가변 해상도는 연결 과업 등 기존 경로에 적용한다. `taskWorker`와 `liveFit`은 함수 소스가 Worker에 복사되므로 DOM이나 외부 지역 변수를 참조하지 않는다. `lwFrame`은 양쪽 경로가 공유한다. Worker 오류와 첫 표시 지연은 [HANDOFF.md](HANDOFF.md)의 진단 절차를 따른다.
+
 ## 작업을 시작할 때
 
 1. `git status -sb`로 현재 브랜치와 사용자의 미커밋 변경을 확인한다.

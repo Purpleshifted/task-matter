@@ -4,6 +4,7 @@
   const send=(stage,data={})=>fetch('/_graphics',{...options,method:'POST',
     headers:{'X-Preview':'__TOKEN__','Content-Type':'application/json'},
     body:JSON.stringify({build,stage,...data})}).catch(()=>{});
+  window.__tmTaskEvent=send;
   send('open',{browser:navigator.userAgent.match(/Chrom(?:e|ium)\/\d+/)?.[0]});
   let pending='',seen=false,draws=0;
   setInterval(async()=>{
@@ -134,6 +135,7 @@
     // Measure the player's actual render cadence, separately from display refresh.
     let times=[],total=0,low=Infinity,high=0,windowStart=0,windows=0,wasMorph;
     window.__tmFrameSample=(dt,width,target,morph)=>{
+      if(wasMorph===morph&&windows>=12)return;
       if(wasMorph!==morph){
         wasMorph=morph;times=[];total=0;low=Infinity;high=0;windowStart=draws;windows=0;
         return;
@@ -147,7 +149,7 @@
       send('cadence',{name:morph?'start':'task',width:low+'-'+high+'/'+target,draws:windows<2&&draws>windowStart?(draws-windowStart)/times.length:undefined,
         fps:fps+' fps n='+times.length+' p50='+q(.5)+' p95='+q(.95)+' max='+q(1)+' >=80ms='+times.filter(t=>t>=80).length});
       windowStart=draws;times=[];total=0;low=Infinity;high=0;
-      if(++windows>=12)delete window.__tmFrameSample;
+      windows++;
     };
     for(const ms of [4000,12000,25000])setTimeout(()=>{
       const info=window.__tmLive?.();

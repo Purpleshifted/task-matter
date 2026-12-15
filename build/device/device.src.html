@@ -200,7 +200,7 @@ body.play #scr{cursor:inherit}
 </div>
 
 <!-- Both player modes share the WebGL 1 engine. -->
-<script defer src="/matter-core.js?v=smoke36"></script>
+<script defer src="/matter-core.js?v=task37"></script>
 <script type="importmap">{"imports":{"three":"/vendor/three-r160/build/three.module.js","three/addons/":"/vendor/three-r160/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -559,7 +559,7 @@ function recordFrame(ms){
 let liveScaleLevel=0,liveWindowMs=0,liveSamples=0,liveGoodWindows=0;
 function resetLiveTiming(){liveWindowMs=liveSamples=liveGoodWindows=0}
 window.__tmIntroVisible=()=>S.scr==='lhome'&&!!LV?.appearance.introSphere;
-window.__tmLive=()=>LV?{fit:LV.fit,dbg:LV.fitDbg||null,z:LV.camera.position.z,width:liveC.width,height:liveC.height,targetWidth:livePx,scaleLevel:liveScaleLevel,...LV.getDiagnostics()}:null;
+window.__tmLive=()=>prepared?.active&&prepared.fit?{...prepared.info,fit:prepared.fit,width:448,height:448,targetWidth:448,scaleLevel:0}:LV?{fit:LV.fit,dbg:LV.fitDbg||null,z:LV.camera.position.z,width:liveC.width,height:liveC.height,targetWidth:livePx,scaleLevel:liveScaleLevel,...LV.getDiagnostics()}:null;
 function liveSize(px){
  livePx=px;
  const scaled=Math.round(px*LIVE_RENDER_SCALES[liveScaleLevel]/16)*16;
@@ -589,8 +589,141 @@ function tuneLiveSize(frameMs){
 }
 // Fullscreen changes the physical size of the round display.
 window.addEventListener('resize',()=>{if(LV?.vc4&&S.scr==='lhome'&&!FX)render()});
+// Prepare one standalone task without blocking input or resizing the intro buffer.
+// This worker uses the very same WebGL 1 bundle, fitting and material as the player.
+function taskWorker(){
+ self.window=self;
+ self.TM_RICH_CORES=true;
+ let model,canvas;
+ self.onmessage=({data:d})=>{
+  try{
+   let fit,info;
+   if(d.core){
+    importScripts(d.core);
+    canvas=new OffscreenCanvas(448,448);
+    model=new self.MatterRenderer(canvas,{deviceProfile:true,alphaCanvas:true,antialias:false,
+     onError:e=>self.postMessage({error:e.message||'context lost'})});
+    if(!model.vc4)throw Error('Worker GPU does not match VC4 player');
+    model.setSize(448,448,1);
+    model.camera.position.z=4.7;
+    model.setAxes(d.axes);
+    model.setAppearance(d.appearance);
+    model.quality=d.quality;
+    model.setRotation(...d.rotation);
+    model.setMotion(false);
+    model.setTime(0);
+    model.render();
+    fit=liveFit(model,true)||{cx:.5,cy:.52,ext:.5};
+    model.setMotion(true);
+    info=model.getDiagnostics();
+   }else{
+    model.setRotation(...d.rotation);
+    model.setTime(d.time);
+    model.render();
+   }
+   if(model.lost||model.shaderFailure)throw Error('task WebGL draw failed');
+   const frame=canvas.transferToImageBitmap();
+   self.postMessage({frame,fit,info},[frame]);
+  }catch(e){self.postMessage({error:String(e)+' '+e.stack})}
+ };
+}
+let prepared=null,prepareFailed=false;
+function releaseTask(){
+ if(!prepared)return;
+ clearTimeout(prepared.timer);
+ prepared.worker.terminate();
+ prepared.frame?.close();
+ if(prepared.active){liveT=0;liveC.style.transform='';LPEEK=0}
+ prepared=null;
+}
+function showTaskFrame(item){
+ const ctx=liveC.getContext('2d'),frame=item.frame;
+ ctx.globalCompositeOperation='copy';
+ ctx.drawImage(frame,0,0);
+ frame.close();item.frame=null;
+ const now=performance.now();
+ if(!item.presented){
+  item.presented=true;
+  window.__tmTaskEvent?.('task-present',{name:(item.warm?'ready ':'pending ')+Math.round(now-item.tap)+' ms',width:liveC.width});
+ }
+ if(item.last&&!document.hidden){
+  const dt=now-item.last;
+  recordFrame(dt);
+  window.__tmFrameSample?.(dt,liveC.width,448,false);
+ }
+ item.last=now;
+}
+function prepareTask(){
+ if(prepareFailed||!LV.vc4||LV.direct||liveC===LV.canvas||STILL||LOOK!=='lab'||
+    !standalonePlayer()||!TASKS.length||!window.OffscreenCanvas||!window.Worker)return;
+ const task=TASKS[((S.demoI|0)+1)%TASKS.length];
+ const icon=iconOf(task),key=JSON.stringify([task.id,icon,TH.live]);
+ if(prepared?.key===key&&prepared.task===task&&!prepared.active)return;
+ releaseTask();
+ try{
+  const p0=SK.lab(icon,'gloss'),{count=1,porosity=0,entanglement=0}=p0.axes;
+  const url=URL.createObjectURL(new Blob([liveFit.toString(),'\n(',taskWorker.toString(),')()'],{type:'text/javascript'}));
+  let worker;
+  try{worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
+  const item=prepared={worker,key,p0,task,busy:true,started:performance.now(),
+   setRotation(...rotation){this.rotation=rotation},
+   setTime(time){this.time=time},
+   render(){
+    if(!this.rotation)return;
+    if(this.busy){this.pending=true;return}
+    this.pending=false;
+    this.busy=true;
+    worker.postMessage({rotation:this.rotation,time:this.time});
+   }};
+  const fail=error=>{
+   if(item!==prepared)return;
+   console.warn('Task preparation failed',error);
+   window.__tmTaskEvent?.('task-error',{error:String(error).slice(0,200)});
+   prepareFailed=true;releaseTask();
+   if(item.active){LPEEK=0;render()}
+  };
+  worker.onerror=e=>fail(e.message);
+  item.timer=setTimeout(()=>fail('timeout'),30000);
+  worker.onmessage=({data})=>{
+   if(prepared!==item){data.frame?.close();return}
+   if(data.error)return fail(data.error);
+   clearTimeout(item.timer);
+   item.busy=false;
+   item.frame=data.frame;
+   if(data.fit){
+    item.fit=data.fit;item.info=data.info;
+    window.__tmTaskEvent?.('task-ready',{name:Math.round(performance.now()-item.started)+' ms'});
+    if(item.active){LPEEK=0;render()}
+   }else if(item.active){
+    showTaskFrame(item);
+    if(item.pending&&!document.hidden)item.render();
+   }
+  };
+  worker.postMessage({core:document.querySelector('script[src*="matter-core.js"]').src,
+   axes:p0.axes,rotation:[p0.yaw,p0.pitch,p0.roll],
+   quality:count>2||Math.max(porosity,entanglement)>.65?40:48,
+   appearance:{inner:null,morph:0,introSphere:false,...p0.appearance,background:'dark',shadow:false,lookP:null,beat:0,flow:1,...TH.live}});
+ }catch(e){console.warn('Cannot prepare task',e);prepareFailed=true;releaseTask()}
+}
+function presentTask(q){
+ const item=prepared;
+ if(!item||S.scr!=='lwork'||!lwRec()?.demo||q.t!==item.task||LOOK!=='lab')return false;
+ if(!item.active){
+  item.warm=!!item.fit;item.tap=item.tap||performance.now();item.active=true;
+  liveT=frameCount=elapsed=0;resetLiveTiming();
+ }
+ if(!item.fit)return true;
+ const f=item.fit,D=Math.min(q.o?.max||780,q.sz*.92/f.ext),st=liveC.style;
+ st.display='block';st.left=(q.cx-f.cx*D)/8+'%';st.top=(q.cy-f.cy*D)/8+'%';
+ st.width=st.height=D/8+'%';
+ if(item.frame)showTaskFrame(item);
+ if(!liveOn){liveOn=true;requestAnimationFrame(liveLoop)}
+ return true;
+}
 function syncLive(){const q=liveReq;liveReq=null;
- if(!q||!LV){liveC.style.display='none';liveOn=false;numSync(null);return}
+ if(!q||!LV){releaseTask();liveC.style.display='none';liveOn=false;numSync(null);return}
+ if(presentTask(q))return;
+ if(S.scr==='lhome'&&q.t.morph)prepareTask();else releaseTask();
  const mo=!!q.t.morph,o=mo?MORPH:iconOf(q.t),lp=q.o&&q.o.lookP||null,wk=S.scr==='work'?WORK:S.scr==='lwork'?'a':'',k=JSON.stringify(o)+JSON.stringify(lp)+wk+(q.t.asPhone?'|'+q.t.kit:''),st=liveC.style;let dirty=false;liveWk=wk;
  try{if(!livePx)liveSize(384);
   if(k!==liveKey){liveKey=k;const P=mo?{axes:MORPH.axes,appearance:MORPH.appearance,yaw:.3,pitch:.12,roll:0}:q.t.asPhone&&window.TMBlob?TMBlob.of(o,q.t.kit||'gloss',true):SK.lab(o,'gloss');LV.setAxes(P.axes);LV.setAppearance({inner:null,morph:0,introSphere:mo,...P.appearance,background:'dark',shadow:false,lookP:lp,beat:wk==='d'?1:0,flow:wk==='a'?1:0,...(mo?{}:TH.live||{})});LV.setRotation(P.yaw,P.pitch,P.roll);LV.p0=P;
@@ -658,8 +791,14 @@ function numSync(R){const n=NUMREQ,inGl=!!(n&&R&&LV&&NX!=='a');let ch=false;
  numPaint(numEl,seen,null,null);if(inGl&&NUMP){const c=numEl.getContext('2d');c.clearRect(R.l*1.28,R.t*1.28,R.D*1.28,R.D*1.28)}
  numEl.style.display='block';return ch}
 function liveLoop(ts){if(!liveOn||!LV)return;
- if(document.hidden){frameCount=elapsed=0;liveT=0;resetLiveTiming();requestAnimationFrame(liveLoop);return}
+ if(document.hidden){if(prepared)prepared.last=0;frameCount=elapsed=0;liveT=0;resetLiveTiming();requestAnimationFrame(liveLoop);return}
  if(liveT&&ts-liveT<14){requestAnimationFrame(liveLoop);return}
+ if(prepared?.active){
+  liveT=ts;
+  if(prepared.fit)lwFrame(ts,prepared);
+  if(liveOn)requestAnimationFrame(liveLoop);
+  return;
+ }
  if(liveT)tuneLiveSize(ts-liveT);
  if(S.scr==='lwork'&&LV.p0&&!(LV.appearance&&LV.appearance.morph)){liveT=ts;lwFrame(ts);if(!liveOn)return}
  else if(!document.hidden){liveT=ts;if(LV.appearance&&LV.appearance.morph)LV.setRotation(.3+ts/11000,.12,0);else if(liveWk==='b'&&LV.p0)LV.setRotation(LV.p0.yaw+ts/4800,LV.p0.pitch,LV.p0.roll);
@@ -1115,7 +1254,7 @@ function linkSync(){if(SOLO)return;NLOC=nowLocal();const n=nowRec(),t=n&&n.task;
  /* an answer given here is kept until the app's record has moved on from that task */
  if(S.ldone&&!same(S.ldone,t)){S.ldone=null;save()}if(S.lext&&!same(S.lext,t)){S.lext=null;save()}
  const r=lwRec(),k=JSON.stringify([linkScr(),!!n,n&&n.kit,r&&[r.id,r.t0,r.mins,r.state,lwAsk(r),r.draw],S.ldone,S.lext&&S.lext.mins,TASK_SIG.length]);
- if(k!==LKEY){const first=!LKEY;LKEY=k;if(!first&&!DRAG&&!FX){wake();render()}}}
+ if(k!==LKEY){const first=!LKEY;LKEY=k;if(!first&&!DRAG&&!FX){wake();render();return true}}}
 /* what the person answered when the time was up. "Still at it" adds minutes (two fifths of the task's own estimate, 5 to 25) on top
    of the time already spent; the app takes the new total and its clock goes on. When the work was only ended early on the phone
    and time is left, nothing is added: the clock just goes on. */
@@ -1132,7 +1271,7 @@ function linkNote(){const el=document.getElementById('linknote');if(!el||SOLO)re
 /* the working blob's motion: a slow turn, a slow breath and the inside flowing; all three quicken as the time runs out, and near the
    end the blob shivers and the rim glows in pulses. u = how pressing it is, 0 until about half the time is gone, 1 at the end. */
 const LWM={k:'',ph:0,bt:0,tm:0,last:0};
-function lwFrame(ts){const r=lwRec(),P0=LV.p0;if(!r||!P0){LV.render();return}const k=r.id+'|'+r.t0;if(LWM.k!==k){LWM.k=k;LWM.ph=LWM.bt=LWM.tm=0;LWM.last=ts}
+function lwFrame(ts,LV=LV0){const r=lwRec(),P0=LV.p0;if(!r||!P0){LV.render();return}const k=r.id+'|'+r.t0;if(LWM.k!==k){LWM.k=k;LWM.ph=LWM.bt=LWM.tm=0;LWM.last=ts}
  if(lwAsk(r)){/* time is up: everything stands still where it was */liveC.style.transform='';LWM.last=ts;LV.setTime(LWM.tm);LV.render();liveOn=false;if(statsBox)statsBox.textContent='Paused · '+liveC.width+'px';return}
  const e=Math.min(1,lwE(r)),u=io(c01((e-.45)/.55)),dt=Math.min(.1,Math.max(0,(ts-LWM.last)/1000));LWM.last=ts;
  LWM.ph+=dt*(.2+1.5*u*u);LWM.bt+=dt*6.2832/(7-6.15*u);LWM.tm+=dt*(1+3.5*u);
@@ -1151,7 +1290,7 @@ lhome:{where:['Home: only a blob that is not a task yet, slowly changing. No num
 lwork:{get where(){const r=lwRec();return r&&lwAsk(r)?['Time is up: the shape stands still and goes out of focus, and three buttons come forward in front of it. Check: done. Ring that keeps going: still at it (more minutes are added and the shape moves again). Crescent: that is all for today (the task stays open). The answer goes to the phone app.','시간이 다 됐어요: 도형이 멈추고 흐려지고, 그 앞으로 버튼 세 개가 나와요. 체크는 다 했어요, 계속 도는 고리는 아직 하는 중(시간이 더해지고 도형이 다시 움직여요), 초승달은 오늘은 여기까지(그 일은 열린 채로 남아요). 답은 폰 앱으로 가요.']
    :['Working: only the task\'s shape, filling the screen. It turns and breathes slowly and its inside flows; from about half the time on, all of that quickens, and near the end it shivers and the rim pulses. Tap to see the name for a moment. The work is ended in the phone app, or here when the time is up.','하는 중: 그 일의 모양만 화면을 꽉 채워요. 천천히 돌고 숨 쉬고 속이 흘러요. 시간이 절반쯤 지나면서부터 그 모든 것이 빨라지고, 끝이 가까우면 떨리면서 테두리가 맥동해요. 누르면 이름이 잠깐 보여요. 일은 폰 앱에서 끝내거나, 시간이 다 되면 여기서 답해요.']},
  draw(){const r=lwRec(),t=linkTask(r);if(!t)return ground();
-  if(!lwAsk(r)){const a=gid(),peek=performance.now()-LPEEK<2600;HITS.push({pad:1,r:400,act:()=>{LPEEK=performance.now();render();setTimeout(()=>{if(S.scr==='lwork')render()},2700)}});
+  if(!lwAsk(r)){const a=gid(),peek=(prepared?.active&&!prepared.fit)||performance.now()-LPEEK<2600;HITS.push({pad:1,r:400,act:()=>{LPEEK=performance.now();render();setTimeout(()=>{if(S.scr==='lwork')render()},2700)}});
    return ground()+`<defs><radialGradient id="${a}" gradientUnits="userSpaceOnUse" cx="400" cy="400" r="400"><stop offset=".62" stop-color="${PAL.ac}" stop-opacity="0"/><stop offset=".9" stop-color="${PAL.ac}" stop-opacity=".5"/><stop offset="1" stop-color="${PAL.ac}" stop-opacity=".95"/></radialGradient></defs><circle id="lwg" cx="400" cy="400" r="400" fill="url(#${a})" opacity=".1"/>`
     +big(t,400,404,720,'',{max:1500})+(peek?tag(400,92,short(nm(t),L(26,16))):'')}
   /* time is up: the shape stays where it was, still and out of focus (body.lask blurs the live canvas); the three answers are
@@ -1201,7 +1340,9 @@ function takePrefs(n,i=0){const p=n&&n.prefs;if(!p||typeof p!=='object')return;i
   const m=p.map;if(m&&m.rows&&TMBlob.setMap&&JSON.stringify(TMBlob.map())!==JSON.stringify(m.rows))TMBlob.setMap(+m.at>0?m.rows:null,true)}catch(e){}}
 function demoStart(){if(!demoOn()||lwRec()||!TASKS.length)return;const i=(S.demoI=((S.demoI|0)+1)%TASKS.length),t=TASKS[i];
  NDEMO={v:2,day:dKey(),mode:'demo',at:Date.now(),task:{id:'demo-'+t.id,tid:t.id,demo:1,x:demoSpeed(),name:nm(t),axis:t.axis,min:t.min,t0:Date.now(),mins:t.min,state:'run'}};
- log('demo.start',nm(t));wake();linkSync();render()}
+ log('demo.start',nm(t));wake();
+ if(prepared){prepared.tap=performance.now();if(!prepared.fit)LPEEK=prepared.tap}
+ if(!linkSync())render()}
 function demoAnswer(r,v){if(v==='More'){const add=Math.max(5,Math.min(25,Math.round(Math.max(1,+r.min||25)*.4/5)*5));NDEMO={...NDEMO,at:Date.now(),task:{...r,t0:Date.now(),mins:add}}}else NDEMO=null;
  log('demo.answer',`${r.name} · ${v}`);LWM.k='';save();wake();linkSync();render()}
 /* the player window: F toggles full screen; a moving mouse shows the pointer for two seconds */
