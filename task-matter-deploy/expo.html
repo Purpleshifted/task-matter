@@ -181,12 +181,12 @@ let armed=0;document.getElementById('fresh').addEventListener('click',e=>{const 
  b.classList.remove('warn');b.textContent=LANG==='ko'?'다음 관람객':'Next visitor'});
 document.getElementById('exit').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});location.href='/'});
 document.getElementById('full').addEventListener('click',()=>{document.fullscreenElement?document.exitFullscreen().catch(()=>{}):document.documentElement.requestFullscreen().catch(()=>{})});
-/* the Pi: the command that sets it up on this code, or points an installed one at it */
+/* the Pi: the command that sets it up on this code and on THIS site (TM_HOST; setup.sh defaults to prod), or points an installed one at it */
 const sheet=document.getElementById('sheet');
 document.getElementById('pi').addEventListener('click',()=>{if(sheet.classList.toggle('on')){const h=location.origin;
  sheet.innerHTML=LANG==='ko'
-  ?`<p>처음 한 번, 파이 터미널에서:</p><code>curl -fsSL ${h}/pi | bash -s -- ${K}</code><p>이미 설치된 파이를 이 코드로 바꿀 때:</p><code>tm-kiosk --set ${K}</code><p>파이가 열 주소:</p><code>${h}/play?k=${K}</code>`
-  :`<p>First time, in the Pi's terminal:</p><code>curl -fsSL ${h}/pi | bash -s -- ${K}</code><p>A Pi that is already set up, to this code:</p><code>tm-kiosk --set ${K}</code><p>The address the Pi opens:</p><code>${h}/play?k=${K}</code>`}});
+  ?`<p>처음 한 번, 파이 터미널에서:</p><code>curl -fsSL ${h}/pi | TM_HOST=${h} bash -s -- ${K}</code><p>이미 설치된 파이를 이 코드로 바꿀 때:</p><code>TM_HOST=${h} tm-kiosk --set ${K}</code><p>파이가 열 주소:</p><code>${h}/play?gl1=1&amp;k=${K}</code>`
+  :`<p>First time, in the Pi's terminal:</p><code>curl -fsSL ${h}/pi | TM_HOST=${h} bash -s -- ${K}</code><p>A Pi that is already set up, to this code and this site:</p><code>TM_HOST=${h} tm-kiosk --set ${K}</code><p>The address the Pi opens:</p><code>${h}/play?gl1=1&amp;k=${K}</code>`}});
 /* the bar shows when the pointer is near the bottom, or a key is pressed; H hides it again */
 let ht=0;const show=()=>{document.body.classList.add('ui');clearTimeout(ht);ht=setTimeout(()=>{if(!sheet.classList.contains('on'))document.body.classList.remove('ui')},2500)};
 addEventListener('pointermove',e=>{if(e.clientY>innerHeight-90)show()});
