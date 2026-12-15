@@ -1,6 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>Task Matter Pi renderer (WebGL 1) smoke test</title>
+<title>Task Matter WebGL 1 smoke test</title>
 <pre id="result">Pending</pre>
 <canvas id="scene"></canvas>
 <script>
@@ -12,9 +12,22 @@
   };
   const getContext = HTMLCanvasElement.prototype.getContext;
   const extensions = WebGLRenderingContext.prototype.getExtension;
-  if (new URLSearchParams(location.search).has('no-half-float')) {
-    WebGLRenderingContext.prototype.getExtension = function (name) {
-      if (name.toLowerCase().includes('half_float')) return null;
+  // Exercise the VC4 shader on desktop without claiming to emulate its driver.
+  if (new URLSearchParams(location.search).has('vc4')) {
+    const parameter = WebGLRenderingContext.prototype.getParameter;
+    WebGLRenderingContext.prototype.getParameter = function (name) {
+      if (name === 0x9246 || name === this.RENDERER) return 'VC4 V3D 2.1';
+      return parameter.call(this, name);
+    };
+  }
+  // ?no-half-float drops half-float textures; ?no-derivatives drops OES_standard_derivatives, which the Pi's VC4 driver may not
+  // offer (a shader that calls dFdx/dFdy without it does not compile there).
+  {
+    const q = new URLSearchParams(location.search), noHalf = q.has('no-half-float'), noDeriv = q.has('no-derivatives');
+    if (noHalf || noDeriv) WebGLRenderingContext.prototype.getExtension = function (name) {
+      const n = name.toLowerCase();
+      if (noHalf && n.includes('half_float')) return null;
+      if (noDeriv && n.includes('standard_derivatives')) return null;
       return extensions.call(this, name);
     };
   }
@@ -31,16 +44,23 @@
   const result = document.getElementById('result');
   try {
     const canvas = document.getElementById('scene');
-    const live = new MatterRenderer(canvas);
+    const params = new URLSearchParams(location.search);
+    const deviceProfile = params.has('device');
+    const lightweight = params.get('pi') === '1';
+    const live = new MatterRenderer(canvas, { deviceProfile, lightweight, antialias: !deviceProfile });
     const gl = live.renderer.getContext();
-    if (new URLSearchParams(location.search).get('compat') === '1' && !live.direct) {
+    if (!deviceProfile && params.get('compat') === '1' && !live.direct) {
       throw new Error('Compatibility renderer was not selected');
     }
+    if (lightweight && (!live.direct || live.environmentTarget)) throw new Error('Expected lightweight rendering');
+    if (deviceProfile && !lightweight && live.direct) throw new Error('Device should keep physical materials');
+    if (params.has('vc4') && !live.vc4) throw new Error('VC4 program not selected');
     live.quality = 24;
     live.setSize(160, 160, 1);
     live.setAxes({ angularity: .4, regularity: .7, twist: .4 });
     live.setMotion(true);
     const cases = [
+      ['lab', 'glass', 'smoke', true],
       ['lab', 'glass', 'smoke'],
       ['lab', 'fur', 'beads'],
       ['sphere', 'glass', 'crystal'],
@@ -48,13 +68,45 @@
       ['chroma', 'glass', 'none'],
       ['lab', 'glass', 'mix'],
       ['lab', 'glass', 'none'],
+      // What the lab makes now (2026-12-15): material by burden, insides none / glow / beads. The player draws these too.
+      ['lab', 'pearl', 'none'], ['lab', 'ceramic', 'none'], ['lab', 'flock', 'none'], ['lab', 'cobalt', 'none'],
+      ['lab', 'frost', 'none'], ['lab', 'jelly', 'glow'], ['lab', 'velvet', 'beads'], ['lab', 'moss', 'none'],
+      ['lab', 'thorn', 'none'], ['lab', 'pearl', 'glow'], ['lab', 'ceramic', 'beads'],
     ];
-    for (const [look, material, core] of cases) {
-      live.setAppearance({ look, material, core, morph: core === 'none' ? 1 : 0,
+    // and the lab's units put together: one disc stack, ring chain, blob cluster, capsule row (TMBlob shape rule)
+    const shapes = [{}, { prim: 24, count: 5, arrange: 2, fuse: .5 }, { prim: 5, count: 2, arrange: 5, fuse: .5 },
+      { prim: 0, count: 3, arrange: 0, fuse: .5 }, { prim: 8, count: 4, arrange: 1, fuse: .5 }];
+    let shapeIndex = 0;
+    for (const [look, material, core, introSphere = false] of cases) {
+      live.setAxes({ angularity: .4, regularity: .7, twist: .4, ...shapes[shapeIndex++ % shapes.length] });
+      live.setAppearance({ look, material, core, introSphere, morph: introSphere || core === 'none' ? 1 : 0,
         color: '#f26894', color2: '#53aaff' });
       live.setRotation(.2, .1, .1);
       live.setTime(.1);
       live.render();
+      if (live.shaderFailure) throw new Error(JSON.stringify(live.shaderFailure));
+      if (lightweight && live.coreGroup.children.length) throw new Error('Unexpected interior pass');
+      if (deviceProfile && !lightweight && core === 'smoke') {
+        const specks = live.coreGroup.children.filter(child => child.material.name === 'MatterSmokeSpeck');
+        if (specks.length !== 1 || !specks[0].geometry.attributes.centre) throw new Error('Smoke batch missing');
+        if ((live.mesh.geometry.type === 'SphereGeometry') !== introSphere)
+          throw new Error('Unexpected intro state');
+        const smoke = live.coreGroup.children.find(child => child.material.name === 'MatterSmokeAtlas');
+        if (!smoke?.material.isRawShaderMaterial ||
+            !smoke.material.uniforms.smokeAtlas?.value?.isDataTexture ||
+            !live.mesh.material.isMeshPhysicalMaterial || live.mesh.material.transmission <= 0) {
+          errors.push('Device smoke atlas or physical transmission was not used');
+        } else {
+          const actual=live.renderer.properties.get(smoke.material).currentProgram.program;
+          if (!actual || actual!==live.smokeProgram) throw new Error('Smoke recompiled during draw');
+          const {data,width}=smoke.material.uniforms.smokeAtlas.value.image;
+          const start=z=>4*24*(Math.floor(z/6)*width+z%6);
+          for(let z=0;z<24;z++)for(let y=0;y<24;y++)for(let x=0;x<24;x++){
+            const offset=4*(y*width+x),i=start(z)+offset,j=start(Math.min(23,z+1))+offset;
+            if(data[i+2]!==data[j]||data[i+3]!==data[j+1])throw new Error('Invalid smoke slice '+z);
+          }
+        }
+      }
       const first = canvas.toDataURL();
       live.setTime(1.6);
       live.setRotation(.6, .3, .2);

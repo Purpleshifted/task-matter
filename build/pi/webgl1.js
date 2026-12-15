@@ -18,6 +18,21 @@ const {
 function installTransmissionSampling(engine) {
   const chunks = engine.ShaderChunk;
   const source = chunks.transmission_pars_fragment;
+  // VC4 can run the physical lighting model but lacks screen derivatives.
+  // Only the specular anti-aliasing term needs the normal derivatives here.
+  const physical = chunks.lights_physical_fragment;
+  const startRoughness = physical.indexOf('vec3 dxy = max(');
+  const endRoughness = physical.indexOf('material.roughness = max(');
+  if (startRoughness >= 0 && endRoughness > startRoughness && !physical.includes('TM_GEOMETRY_ROUGHNESS')) {
+    chunks.lights_physical_fragment = physical.slice(0,startRoughness) + `
+      // TM_GEOMETRY_ROUGHNESS
+      #ifdef GL_OES_standard_derivatives
+        ${physical.slice(startRoughness,endRoughness)}
+      #else
+        float geometryRoughness = 0.0;
+      #endif
+    ` + physical.slice(endRoughness);
+  }
   const start = source.indexOf('float w0(');
   if (start < 0) return;
   const end = source.indexOf('vec3 getVolumeTransmissionRay(', start);
@@ -39,6 +54,13 @@ window.TMCreateWebGLRenderer = function createWebGLRenderer(engine, options = {}
   const context = canvas.getContext('webgl', settings);
   if (!context) throw new Error('WebGL 1 context unavailable');
   installTransmissionSampling(engine);
+  // (main, 2026-12-15) Flat shading builds its normals with dFdx/dFdy, which do not compile where the driver lacks
+  // OES_standard_derivatives (the VC4 may; build/tests/webgl1.html?device&no-derivatives). There, faceted materials
+  // (the old crystal inside) are drawn smooth instead of failing the whole frame.
+  if (!context.getExtension('OES_standard_derivatives') && !engine.Material.prototype.tmNoFlat) {
+    Object.defineProperty(engine.Material.prototype, 'flatShading', { configurable: true, get() { return false; }, set() {} });
+    engine.Material.prototype.tmNoFlat = true;
+  }
   return new engine.WebGLRenderer({ ...settings, canvas, context });
 };
 

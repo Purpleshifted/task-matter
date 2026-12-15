@@ -16,6 +16,7 @@
 #   tm-kiosk --restart         reload the player
 #   tm-kiosk --off             stop it and take it out of the autostart (tm-kiosk --on puts it back)
 #   TM_HOST=https://<preview>.vercel.app tm-kiosk --set CODE   use another deployment
+#   TM_GPU=hardware tm-kiosk --restart                      test the native GPU for this launch
 # Options for this script: --dsi0 (the panel is on the Pi 5's other display port), --no-reboot.
 set -euo pipefail
 
@@ -90,12 +91,16 @@ esac
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/tm-kiosk.lock"; flock -n 9 || exit 0
 B=$(command -v chromium || command -v chromium-browser || true)
 [ -n "$B" ] || { echo "Chromium is not installed: sudo apt install chromium" >&2; exit 1; }
+GPU_FLAGS=()
+if [ "${TM_GPU:-swiftshader}" != hardware ]; then
+  GPU_FLAGS=(--use-gl=angle --use-angle=swiftshader)
+fi
 # wait for the network (up to a minute) so the first page is not an error page
 for _ in $(seq 30); do getent hosts "$(host | sed -E 's#^https?://([^/]+).*#\1#')" >/dev/null && break; sleep 2; done
 while [ ! -f "$CONF/off" ]; do
-  c=$(cat "$CONF/code" 2>/dev/null); URL="$(host)/play${c:+?k=$c}"
+  c=$(cat "$CONF/code" 2>/dev/null); URL="$(host)/play?gl1=1${c:+&k=$c}"
   "$B" --kiosk --noerrdialogs --disable-infobars --no-first-run --disable-session-crashed-bubble --disable-translate \
-    --password-store=basic --ignore-gpu-blocklist --enable-gpu-rasterization --overscroll-history-navigation=0 \
+    --password-store=basic --overscroll-history-navigation=0 "${GPU_FLAGS[@]}" \
     --disable-pinch --disable-features=TranslateUI --check-for-update-interval=31536000 \
     --user-data-dir="$CONF/chromium" "$URL" >/dev/null 2>&1 9>&- || true
   sleep 3

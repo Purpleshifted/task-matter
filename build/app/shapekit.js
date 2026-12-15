@@ -271,10 +271,15 @@ const labDirect=o=>window.TMBlob.fromLab(o);
 const TOK_EXP=.7;
 let labRead=null;
 function readLinear(L,N){const gl=L.renderer,ctx=gl.getContext(),T=L.sourceTarget,fb=gl.properties.get(T).__webglFramebuffer;
-  if(!fb||!ctx.getExtension('EXT_color_buffer_float'))return null;
-  const buf=(labRead&&labRead.length===N*N*4)?labRead:(labRead=new Float32Array(N*N*4));
+  if(!fb)return null;
+  /* WebGL 2 (matter-core.js): half-float targets, read as floats. WebGL 1 (matter-core-pi.js, the Pi): 8-bit targets, read as bytes */
+  if(ctx.getExtension('EXT_color_buffer_float')){
+  const buf=(labRead&&labRead.length===N*N*4&&labRead instanceof Float32Array)?labRead:(labRead=new Float32Array(N*N*4));
   ctx.bindFramebuffer(ctx.FRAMEBUFFER,fb);ctx.readPixels(0,0,N,N,ctx.RGBA,ctx.FLOAT,buf);const err=ctx.getError();ctx.bindFramebuffer(ctx.FRAMEBUFFER,null);
   return err?null:buf.slice()}
+  const b8=(labRead&&labRead.length===N*N*4&&labRead instanceof Uint8Array)?labRead:(labRead=new Uint8Array(N*N*4));
+  ctx.bindFramebuffer(ctx.FRAMEBUFFER,fb);ctx.readPixels(0,0,N,N,ctx.RGBA,ctx.UNSIGNED_BYTE,b8);const e8=ctx.getError();ctx.bindFramebuffer(ctx.FRAMEBUFFER,null);
+  return e8?null:Float32Array.from(b8,v=>v/255)}
 const fitACES=v=>(v*(v+.0245786)-.000090537)/(v*(.983729*v+.432951)+.238081),toS=c=>c<=0?0:c>=1?255:255*(c<=.0031308?12.92*c:1.055*Math.pow(c,1/2.4)-.055);
 function labLinear(L,N,gx,out){const bg=L.scene.background;labWhite=labWhite||bg.clone().setRGB(1,1,1);labBlack=labBlack||bg.clone().setRGB(0,0,0);
   L.scene.background=labWhite;L.render();const A=readLinear(L,N);L.scene.background=labBlack;L.render();const B=A&&readLinear(L,N);L.scene.background=bg;

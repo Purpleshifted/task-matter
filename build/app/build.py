@@ -15,7 +15,7 @@ idx = (D / 'planner.src.html').read_text(encoding='utf-8')
 a, b = '/* ===== shape kit', '/* ===== end shape kit ===== */\n'
 i = idx.index(a); j = idx.index(b) + len(b); idx = idx[:i] + sk + idx[j:]
 a, b = '/* ===== look ui', '/* ===== end look ui ===== */\n'
-i = idx.index(a); j = idx.index(b) + len(b); idx = idx[:i] + look + idx[j:]
+i = idx.index(a); j = idx.index(b) + len(b); idx = idx[:i] + look.rstrip('\n') + '\n' + idx[j:]
 (D / 'planner.src.html').write_text(idx, encoding='utf-8')
 (OUT / 'planner.html').write_text(idx, encoding='utf-8')
 print('tasks.html', len(out), 'planner.html', len(idx))
