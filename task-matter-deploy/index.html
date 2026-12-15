@@ -379,7 +379,7 @@ body[data-look="gradient"] .appearance-option[data-value^="ug_"],body[data-look=
 .records-head h2{margin:0 0 3px;font-size:15px}.records-head p{margin:0;font-size:12px;color:#8a7ea0}
 .records-actions{display:flex;gap:10px;flex:none}
 .records-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
-.records-grid:empty::after{content:'아직 저장한 기록이 없어요. 오른쪽에서 ‘최종 저장’을 누르면 여기에 쌓여요.';grid-column:1/-1;font-size:12px;color:#9a8fab}
+.records-grid:empty::after{content:'No saved records yet. Press ‘Final save’ on the right and they pile up here.';grid-column:1/-1;font-size:12px;color:#9a8fab}
 .record{position:relative}.record button.rec-open{display:flex;flex-direction:column;gap:5px;width:100%;border:1px solid #e5e1ee;border-radius:10px;background:#fff;padding:5px;text-align:left;font-size:11.5px;color:#4d3f60;line-height:1.35}
 .record img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px;background:#f3f0f8}
 .record img.is-chip{object-fit:contain;background:#f6f4fa}
@@ -705,6 +705,17 @@ body.axis-lock:not([data-look="gradient"]):not([data-look="sphere"]):not([data-l
 .sf-chips{display:flex;flex-wrap:wrap;gap:6px}.sf-chips button{border:1px solid #ddd5ea;background:#fff;border-radius:999px;padding:6px 11px;font:inherit;font-size:12.5px;color:#4a4158;cursor:pointer}
 .sf-chips button[aria-checked="true"]{background:#2c2540;border-color:#2c2540;color:#fff}
 
+/* 2026-12-14 (Hesse): the lab no longer makes up tasks from the current values (task library and "make new with LLM"); the LLM only reads a
+   typed task and suggests its values (auto-shape). The markup and code stay, the section is not shown. */
+#library{display:none!important}
+/* /lab?expo=1, the lab inside the exhibition page: no account, reset, image export or look picker (the look is fixed to the lab look by
+   /expo), no record management, and no explanatory sentences: the presenter says those. Controls and flow are the same as the lab's. */
+html.tm-expo .topbar,html.tm-expo .stage-intro,html.tm-expo #tm-home,html.tm-expo #tm-lang,html.tm-expo .brand small,html.tm-expo #save-status,html.tm-expo #account,html.tm-expo #reset-all,html.tm-expo #export-png,
+html.tm-expo #look-card,html.tm-expo .stage-intro p,html.tm-expo .stage-meta,html.tm-expo #records-note,html.tm-expo .records-actions,html.tm-expo #auto-shape-status,html.tm-expo #partial-status,
+html.tm-expo .control-panel h2 small,html.tm-expo .control-panel h3 small,html.tm-expo .section-lede,html.tm-expo .axis-shape-head small,html.tm-expo #material-hint,html.tm-expo #colour-why,
+html.tm-expo .pattern-note,html.tm-expo .panel-note,html.tm-expo .rules-panel,html.tm-expo #record-count,html.tm-expo .examples-heading span,html.tm-expo .appearance-panel > div > p,html.tm-expo .lab-intro,html.tm-expo .visual-footer{display:none!important}
+@media(min-width:681px){html.tm-expo .workspace{height:100dvh}html.tm-expo .control-panel{min-height:100dvh}}
+
 </style>
 <!-- Bundled dependency: Three.js 0.187.0
 The MIT License
@@ -732,7 +743,9 @@ THE SOFTWARE.
 -->
 </head>
 <body>
-  <header class="topbar">
+  <script src="/tm-i18n.js"></script>
+<script>/* /lab?expo=1: the lab inside the exhibition page (/expo), see .tm-expo in extra.css */(()=>{try{if(new URLSearchParams(location.search).get("expo")==="1")document.documentElement.classList.add("tm-expo")}catch(e){}})()</script>
+<header class="topbar">
     <div class="lead"><a class="homebtn" id="tm-home" href="/" aria-label="홈으로"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5"/></svg><span data-ko="홈" data-en="Home">홈</span></a><button type="button" class="langbtn" id="tm-lang" aria-label="Language / 언어"><span data-l="ko">한</span><span data-l="en">EN</span></button><a class="brand" href="/" aria-label="Task Matter 홈으로"><span class="brand-mark" aria-hidden="true"><i></i></span><span>task<span class="brand-light">matter</span><small>과업의 형태를 탐색하는 공간</small></span></a></div>
     <div class="header-actions"><span class="local-status" id="save-status">이 브라우저에 자동 저장</span><span class="account" id="account" hidden></span><button class="button secondary" id="reset-all" type="button"><span aria-hidden="true">↺</span> 초기화</button><button class="button primary" id="export-png" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>이미지 저장</button></div>
   </header>
@@ -744,7 +757,7 @@ THE SOFTWARE.
         <div class="canvas-shell" id="canvas-shell"><canvas id="matter" tabindex="0" role="img" aria-label="과업의 3차원 형태. 마우스로 드래그하거나 방향키로 회전할 수 있습니다."></canvas><div class="render-error" id="render-error" role="alert" hidden><strong>3D 화면을 시작할 수 없어요.</strong><p>브라우저에서 하드웨어 가속을 켜거나 다른 브라우저로 열어 주세요.</p><button type="button" id="retry-render" class="button secondary">다시 시도</button></div></div>
         <div class="stage-bottom"><span class="orbit-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-28 12 12)"/><circle cx="12" cy="12" r="6"/></svg>드래그해 돌려보기<span class="keyboard-hint"> · 방향키 회전 · Shift+←→ 기울이기</span></span><div class="stage-tools"><button type="button" class="chip-toggle" id="toggle-motion" aria-pressed="true"><i aria-hidden="true"></i>숨 쉬기</button><button type="button" class="chip-toggle" id="toggle-cut" aria-pressed="false"><i aria-hidden="true"></i>속 들여다보기</button><button type="button" id="reset-view" class="text-button">시점 되돌리기 <span aria-hidden="true">↺</span></button></div></div>
       </div>
-        <div class="stage-caption"><div class="stage-caption-text"><div class="object-caption"><span class="caption-line"></span><span id="object-name">스케치에 선 하나 긋기</span><span class="caption-line"></span></div><div class="mood-caption" id="mood-caption" aria-live="polite">담담한 일</div></div><div class="family-chip" id="family-chip" aria-live="polite"><span class="fam-label">계열</span><span class="fam-name">…</span><span class="fam-p"></span></div></div>
+        <div class="stage-caption"><div class="stage-caption-text"><div class="object-caption"><span class="caption-line"></span><span id="object-name">Draw one line in the sketch</span><span class="caption-line"></span></div><div class="mood-caption" id="mood-caption" aria-live="polite">담담한 일</div></div><div class="family-chip" id="family-chip" aria-live="polite"><span class="fam-label">계열</span><span class="fam-name">…</span><span class="fam-p"></span></div></div>
       </div>
 
       <section class="look-card" id="look-card" aria-labelledby="look-heading"><div class="look-head"><div><h2 id="look-heading" data-ko="보는 방식" data-en="Look">보는 방식</h2><p data-ko="여기서 고른 방식이 랩·앱·기기에 똑같이 적용돼요. 덩어리의 모양과 다섯 값은 그대로이고, 그림만 바뀌어요." data-en="One setting for the lab, the app and the device. The blob's shape and its five values stay the same; only the picture changes.">여기서 고른 방식이 랩·앱·기기에 똑같이 적용돼요. 덩어리의 모양과 다섯 값은 그대로이고, 그림만 바뀌어요.</p></div><div class="look-paper" id="look-paper" role="group" aria-label="Ground"><button type="button" data-bg="0" data-ko="밝은 바탕" data-en="Light">밝은 바탕</button><button type="button" data-bg="1" data-ko="어두운 바탕" data-en="Dark">어두운 바탕</button></div></div>
@@ -763,7 +776,7 @@ THE SOFTWARE.
     </section>
     <aside class="control-panel" aria-label="과업의 마음, 기하 요소, 형태, 재질 컨트롤">
       <ol class="flow-steps" id="flow-steps" aria-label="만드는 순서"><li data-step="1">할 일</li><li data-step="2">전체 제안</li><li data-step="3">살짝 다듬기</li><li data-step="4">부분 제안</li><li data-step="5">저장</li></ol>
-      <div class="task-field"><label for="task-name">어떤 일을 떠올리고 있나요?</label><input id="task-name" type="text" maxlength="80" value="스케치에 선 하나 긋기" placeholder="예: 문장의 마지막 단어 정하기" autocomplete="off"><div class="autoshape"><button type="button" class="autoshape-btn" id="auto-shape"><span aria-hidden="true">✦</span> 전체 제안 받기</button><label class="autoshape-toggle"><input type="checkbox" id="auto-shape-toggle" checked> 입력하면 자동으로</label></div><p class="autoshape-status" id="auto-shape-status" aria-live="polite">할일을 적으면 마음·형태·재질·색을 한 번에 제안해요. 저장한 기록이 쌓일수록 제안이 내 취향을 따라가요.</p></div>
+      <div class="task-field"><label for="task-name">어떤 일을 떠올리고 있나요?</label><input id="task-name" type="text" maxlength="80" value="Draw one line in the sketch" placeholder="예: 문장의 마지막 단어 정하기" autocomplete="off"><div class="autoshape"><button type="button" class="autoshape-btn" id="auto-shape"><span aria-hidden="true">✦</span> 전체 제안 받기</button><label class="autoshape-toggle"><input type="checkbox" id="auto-shape-toggle" checked> 입력하면 자동으로</label></div><p class="autoshape-status" id="auto-shape-status" aria-live="polite">할일을 적으면 마음·형태·재질·색을 한 번에 제안해요. 저장한 기록이 쌓일수록 제안이 내 취향을 따라가요.</p></div>
       <section class="partial" aria-labelledby="partial-heading"><h2 id="partial-heading">다듬다 막히면 <small>이 부분만 다시 제안받기</small></h2>
         <div class="partial-kinds" role="group" aria-label="다시 제안받을 부분"><button type="button" data-kind="shape">형태</button><button type="button" data-kind="color">색</button><button type="button" data-kind="material" class="lab-only">재질</button><button type="button" data-kind="mood">마음</button></div>
         <p class="partial-status" id="partial-status" aria-live="polite">나머지는 그대로 두고, 고른 부분만 세 가지로 보여줘요.</p><div class="partial-options" id="partial-options"></div></section>
@@ -1012,7 +1025,7 @@ THE SOFTWARE.
     {id:'stacked',title:'차곡차곡',desc:'반듯한 상자',art:'box',task:'책상 한 칸 비우기',axes:{angularity:.45,regularity:1,entanglement:0,porosity:0,texture:0},mood:{weight:.45,pull:.5,tension:.15,urgency:.3,cohesion:.9},geo:{prim:'box',stretch:.38,fold:4},appearance:{material:'velvet',core:'none'}}
   ];
   const $=id=>document.getElementById(id);
-  const state={task:'스케치에 선 하나 긋기',axes:{...BASE},mood:{...BASE_MOOD},geo:{...BASE_GEO},appearance:{...DEFAULT_APPEARANCE},yaw:.28,pitch:-.12,roll:0,preset:null,motion:!IS_QA&&!REDUCED_MOTION};
+  const state={task:'Draw one line in the sketch',axes:{...BASE},mood:{...BASE_MOOD},geo:{...BASE_GEO},appearance:{...DEFAULT_APPEARANCE},yaw:.28,pitch:-.12,roll:0,preset:null,motion:!IS_QA&&!REDUCED_MOTION};
   let renderer=null,frame=null,loopFrame=null,saveTimer=null,toastTimer=null,renderFailed=false;
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
   const anchorIndex=v=>Math.min(4,Math.floor(v*5));
@@ -1074,7 +1087,7 @@ THE SOFTWARE.
     if(!data||![1,2,3,4,5].includes(data.version))throw new Error('지원하는 Task Matter 설정 파일이 아닙니다.');
     const axes=cleanAxes(data.axes),mood=cleanMood(data.mood),geo=cleanGeo(data.geo),appearance=data.version===1?{...DEFAULT_APPEARANCE}:cleanAppearance(data.appearance);
     state.axes=axes;state.mood=mood;state.geo=geo;state.appearance=appearance;
-    if(typeof data.task==='string')state.task=data.task.slice(0,80);
+    if(typeof data.task==='string')state.task=(window.TMi18n?TMi18n.t(data.task):data.task).slice(0,80);   /* a kept example name comes back in English */
     if(typeof data.kind==='string'&&KINDS[data.kind]){SAVE_KIND=data.kind;SAVE_SUB=typeof data.sub==='string'?data.sub:null;KIND_SET=true;}
     if(typeof data.motion==='boolean'&&!IS_QA)state.motion=data.motion&&!REDUCED_MOTION;
     state.yaw=Number.isFinite(data.yaw)?data.yaw%(Math.PI*2):.28;
@@ -1355,7 +1368,7 @@ THE SOFTWARE.
       const button=document.createElement('button');button.type='button';button.className='preset';button.dataset.preset=preset.id;button.setAttribute('aria-pressed','false');
       const svg={knot:'<svg viewBox="0 0 42 42"><path d="M21 8C2-2 0 28 17 28S43 3 26 6 0 40 17 37 43 15 27 12"/></svg>',thorn:'<svg viewBox="0 0 42 42" class="fill-svg thorn-svg"><path d="M21 3l3 9 8-5-3 9 9 1-8 5 6 7-9-2 0 9-6-7-6 7 0-9-9 2 6-7-8-5 9-1-3-9 8 5z"/></svg>',ring:'<svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="12"/></svg>',crystal:'<svg viewBox="0 0 42 42" class="fill-svg crystal-svg"><path d="M21 4 33 15 21 38 9 15Z"/></svg>',conedown:'<svg viewBox="0 0 42 42" class="fill-svg cone-svg"><path d="M7 9h28L21 37Z"/></svg>',box:'<svg viewBox="0 0 42 42" class="fill-svg box-svg"><path d="M21 6 35 13v16l-14 7-14-7V13Z"/></svg>'}[preset.art]||'';
       button.innerHTML=`<span class="preset-art ${preset.art}" aria-hidden="true">${svg}</span><span><span class="preset-title">${preset.title}</span><span class="preset-desc">${preset.desc}</span></span>`;
-      button.addEventListener('click',()=>{state.axes={...preset.axes};state.mood={...preset.mood};state.geo={...BASE_GEO,...(preset.geo||{})};if(preset.appearance)Object.assign(state.appearance,preset.appearance);state.task=preset.task;state.preset=preset.id;syncUI();invalidate();persist();});
+      button.addEventListener('click',()=>{state.axes={...preset.axes};state.mood={...preset.mood};state.geo={...BASE_GEO,...(preset.geo||{})};if(preset.appearance)Object.assign(state.appearance,preset.appearance);state.task=window.TMi18n?TMi18n.t(preset.task):preset.task;state.preset=preset.id;syncUI();invalidate();persist();});
       $('presets').appendChild(button);
     }
   }
@@ -2332,7 +2345,7 @@ THE SOFTWARE.
   function startLoop(){if(loopFrame===null&&renderer&&!renderFailed)loopFrame=requestAnimationFrame(loop);}
   function stopLoop(){if(loopFrame!==null)cancelAnimationFrame(loopFrame);loopFrame=null;}
   function handleError(error){renderFailed=true;stopLoop();$('render-error').hidden=false;$('export-png').disabled=true;console.error('Task Matter renderer:',error);}
-  function resize(){if(!renderer||renderFailed)return;const rect=$('canvas-shell').getBoundingClientRect();renderer.setSize(Math.max(1,rect.width),Math.max(1,rect.height),Math.min(window.devicePixelRatio||1,1.35));invalidate();}
+  function resize(){if(!renderer||renderFailed)return;const rect=$('canvas-shell').getBoundingClientRect();renderer.setSize(Math.max(1,rect.width),Math.max(1,rect.height),Math.max(1,Math.min(window.devicePixelRatio||1,2,Math.sqrt(6e6/Math.max(1,rect.width*rect.height)))));invalidate();}
   function initRenderer(){
     try{stopLoop();if(renderer)renderer.destroy();renderer=new MatterRenderer($('matter'),{onError:handleError,onRestored:()=>{renderer.quality=72;renderFailed=false;$('render-error').hidden=true;$('export-png').disabled=false;resize();syncMotion();}});renderFailed=false;$('render-error').hidden=true;$('export-png').disabled=false;resize();syncMotion();}
     catch(error){handleError(error);}

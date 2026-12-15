@@ -2,14 +2,16 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script src="/tm-i18n.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#16161a">
 <title>Task Matter · Exhibition</title>
 <!-- Exhibition shell (/expo): the lab and the phone app side by side on one laptop screen, the round player optional beside them.
      All panes are this site's own pages in iframes, so they share this browser's storage: what the lab saves is in the app at once,
      and the app's link code (tm-link) is the one the Raspberry Pi follows (/play?k=CODE). Nothing here changes how a page works.
-     ?k=CODE fixes the link code; ?round=0|1 hides or shows the round player; ?persona=1 the example person in the app pane;
-     ?lang=en|ko; ?panes=lab,app,round in any order. -->
+     ?k=CODE fixes the link code; ?round=0|1 hides or shows the round player; ?phone=steps|example picks the phone screen (default example:
+     the example person; steps: the step-by-step tour); ?panes=lab,app,round in any order. The look is fixed to the lab look and every pane
+     opens with expo=1, which hides what a visitor does not need (account, reset, image export, look picker, explanatory sentences). -->
 <style>
  :root{color-scheme:dark;--bg:#16161a;--ink:#e9e8ee;--mute:#8d8b98;--line:#2b2a31;font-family:Inter,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
  *{box-sizing:border-box}
@@ -27,6 +29,18 @@
  /* the round player: a circle, as the panel shows it */
  .pane.round .disc{border-radius:50%;overflow:hidden;box-shadow:0 0 0 10px #0b0b0d,0 0 0 11.5px #3a3940,0 30px 60px -30px #000}
  .pane.round iframe{width:800px;height:800px;transform-origin:0 0}
+ /* Steps / Example above the phone: which phone screen the visitor sees */
+ .pane.app{flex-direction:column;gap:1.4vh}
+ .pick{display:flex;padding:3px;border-radius:12px;background:#24232a;border:1px solid var(--line)}
+ .pick button{font:inherit;font-size:13px;font-weight:600;color:var(--mute);background:none;border:0;border-radius:9px;padding:7px 18px;cursor:pointer}
+ .pick button[aria-pressed="true"]{background:#e9e8ee;color:#16161a}
+ /* Steps: the demo's step buttons in their own window between the switch and the phone (the app page keeps them hidden) */
+ .steps{display:none;flex-direction:column;gap:8px;padding:10px;border-radius:14px;background:#24232a;border:1px solid var(--line);width:var(--w,390px)}
+ .pane.app.st .steps{display:flex}
+ .steps .row{display:flex;flex-wrap:wrap;gap:6px}
+ .steps button{font:inherit;font-size:12.5px;font-weight:600;color:var(--ink);background:#2f2e36;border:0;border-radius:9px;padding:7px 11px;cursor:pointer}
+ .steps button.main{background:linear-gradient(90deg,#f27ad0,#8a7cff 60%,#4fd2d6);color:#fff}
+ .steps button.on{background:#e9e8ee;color:#16161a}
  .pane .cap{position:absolute;left:0;right:0;bottom:-2vh;transform:translateY(100%);text-align:center;font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--mute);pointer-events:none;opacity:.0;transition:opacity .3s}
  body.ui .pane .cap{opacity:1}
  /* operator bar: shows on mouse move near the bottom, hidden otherwise */
@@ -54,7 +68,6 @@
  <button data-pane="round" aria-pressed="false" data-ko="원형">Round</button>
  <span class="sep"></span>
  <span data-ko="연결 코드">Link</span><code id="code"></code>
- <button id="persona" aria-pressed="false" data-ko="예시 사람">Example person</button>
  <button id="pi" data-ko="파이 연결">Pi setup</button>
  <span class="sep"></span>
  <button id="fresh" data-ko="다음 관람객">Next visitor</button>
@@ -66,7 +79,7 @@
 (()=>{
 const QS=new URLSearchParams(location.search),RX=/^[a-z0-9]{8,24}$/,LKK='tm-link';
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
-const LANG=QS.get('lang')||ls.get('tm-lang')||'ko';
+const LANG='en';   /* English only (Hesse 2026-12-14) */
 if(LANG==='ko')document.querySelectorAll('[data-ko]').forEach(e=>e.textContent=e.dataset.ko);
 /* one link code for the app pane, the round pane and the Pi: from ?k=, else the one this browser has, else a new one */
 const make=()=>{const A='abcdefghjkmnpqrstuvwxyz23456789',b=new Uint8Array(10);crypto.getRandomValues(b);return Array.from(b,x=>A[x%A.length]).join('')};
@@ -75,14 +88,31 @@ document.getElementById('code').textContent=K;
 /* panes: which are on, in which order */
 const ALL=['lab','app','round'];let on=(QS.get('panes')||('lab,app'+(QS.get('round')==='1'?',round':''))).split(',').filter(p=>ALL.includes(p));
 if(QS.get('round')==='0')on=on.filter(p=>p!=='round');if(!on.length)on=['lab','app'];
-/* ?persona=1: the app pane shows the example person (서윤, 20 tasks and nine days behind them; nothing is saved) instead of the visitor's own */
-let PERSONA=QS.get('persona')==='1';
-const src={lab:()=>'/lab',app:()=>`/planner?link=${K}${PERSONA?'&persona=1':''}#app`,round:()=>`/play?k=${K}`};
+/* the phone pane: Example = the example person (Seoyun, 20 tasks and nine days behind them; nothing is saved), Steps = the step-by-step tour */
+let PHONE=QS.get('phone')==='steps'?'steps':'example';
+const src={lab:()=>'/lab?expo=1&look=lab',app:()=>`/planner?expo=1&look=lab&link=${K}${PHONE==='example'?'&persona=1#app':'#demo'}`,round:()=>`/play?k=${K}&look=lab`};
 const cap={lab:['Lab','랩'],app:['App','앱'],round:['Round device','원형 기기']};
 const stage=document.getElementById('stage'),els={};
+function pick(){const g=document.createElement('div');g.className='pick';g.setAttribute('role','group');g.setAttribute('aria-label','Phone screen');
+ for(const [v,t] of [['steps','Steps'],['example','Example']]){const b=document.createElement('button');b.type='button';b.textContent=t;b.dataset.v=v;b.setAttribute('aria-pressed',String(PHONE===v));
+  b.onclick=()=>{if(PHONE===v)return;PHONE=v;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===PHONE)));
+   const u=new URL(location.href);u.searchParams.set('phone',PHONE);history.replaceState(null,'',u);if(els.app){els.app.classList.toggle('st',PHONE==='steps');els.app.querySelector('iframe').src=src.app();fit()}};g.appendChild(b)}
+ return g}
+/* the step window: mirrors the demo's own buttons inside the app page and presses them there (same origin) */
+function steps(){const s=document.createElement('div');s.className='steps';s.setAttribute('role','group');s.setAttribute('aria-label','Steps');
+ const doc=()=>{try{return els.app.querySelector('iframe').contentDocument}catch(e){return null}};
+ let sig='';const draw=()=>{const d=doc();if(PHONE!=='steps'||!d)return;const go=d.getElementById('doIt'),js=[...d.querySelectorAll('#now [data-jump]')];
+  const k=(go?go.textContent:'')+'|'+js.map(b=>b.textContent+(b.classList.contains('on')?'*':'')).join(',');if(k===sig)return;sig=k;
+  s.innerHTML='';const r1=document.createElement('div');r1.className='row';
+  if(go){const b=document.createElement('button');b.className='main';b.textContent=go.textContent;b.onclick=()=>{const g=doc()&&doc().getElementById('doIt');g&&g.click()};r1.appendChild(b)}
+  const rs=d.getElementById('restart');if(rs){const b=document.createElement('button');b.textContent=rs.textContent;b.onclick=()=>{const g=doc()&&doc().getElementById('restart');g&&g.click()};r1.appendChild(b)}
+  const r2=document.createElement('div');r2.className='row';
+  for(const j of js){const b=document.createElement('button');b.textContent=j.textContent;if(j.classList.contains('on'))b.className='on';b.onclick=()=>{const g=doc()&&doc().querySelector(`#now [data-jump="${j.dataset.jump}"]`);g&&g.click()};r2.appendChild(b)}
+  s.append(r1,r2);fit()};
+ setInterval(draw,400);return s}
 function pane(p){if(els[p])return els[p];const d=document.createElement('div');d.className='pane '+p;
  const f=document.createElement('iframe');f.src=src[p]();f.title=cap[p][0];f.allow='fullscreen; clipboard-write; screen-wake-lock';
- if(p==='app'){const w=document.createElement('div');w.className='wrap';w.appendChild(f);d.appendChild(w)}
+ if(p==='app'){d.appendChild(pick());d.appendChild(steps());d.classList.toggle('st',PHONE==='steps');const w=document.createElement('div');w.className='wrap';w.appendChild(f);d.appendChild(w)}
  else if(p==='round'){const c=document.createElement('div');c.className='disc';c.appendChild(f);d.appendChild(c)}
  else d.appendChild(f);
  const c=document.createElement('div');c.className='cap';c.textContent=cap[p][LANG==='ko'?1:0];d.appendChild(c);
@@ -90,8 +120,8 @@ function pane(p){if(els[p])return els[p];const d=document.createElement('div');d
 function lay(){stage.replaceChildren(...on.map(pane));
  document.querySelectorAll('#bar [data-pane]').forEach(b=>b.setAttribute('aria-pressed',on.includes(b.dataset.pane)));fit()}
 /* scale the phone and the round player to the window height (the lab pane fills the rest) */
-function fit(){const H=innerHeight*(1-2*.022),pad=0;
- if(els.app&&on.includes('app')){const s=Math.min(1.25,(H-pad)/844),w=els.app.querySelector('.wrap'),f=els.app.querySelector('iframe');f.style.transform=`scale(${s})`;w.style.width=390*s+'px';w.style.height=844*s+'px'}
+function fit(){const H=innerHeight*(1-2*.022),st=els.app&&PHONE==='steps'?els.app.querySelector('.steps'):null,pad=on.includes('app')?innerHeight*.014+40+(st?st.offsetHeight+innerHeight*.014:0):0;
+ if(els.app&&on.includes('app')){const s=Math.min(1.25,(H-pad)/844),w=els.app.querySelector('.wrap'),f=els.app.querySelector('iframe');f.style.transform=`scale(${s})`;w.style.width=390*s+'px';w.style.height=844*s+'px';els.app.style.setProperty('--w',390*s+'px')}
  if(els.round&&on.includes('round')){const lab=on.includes('lab'),s=Math.min(.8,(lab?H*.42:H*.8)/800),c=els.round.querySelector('.disc'),f=els.round.querySelector('iframe');f.style.transform=`scale(${s})`;c.style.width=c.style.height=800*s+'px'}}
 addEventListener('resize',fit);
 document.querySelectorAll('#bar [data-pane]').forEach(b=>b.addEventListener('click',()=>{const p=b.dataset.pane;on=on.includes(p)?on.filter(x=>x!==p):ALL.filter(x=>on.includes(x)||x===p);
@@ -105,8 +135,6 @@ let armed=0;document.getElementById('fresh').addEventListener('click',e=>{const 
  for(const p of Object.keys(els)){const f=els[p].querySelector('iframe');f.src='about:blank';setTimeout(()=>f.src=src[p](),60)}
  fetch('/api/link',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({k:K,now:null,ans:null})}).catch(()=>{});
  b.classList.remove('warn');b.textContent=LANG==='ko'?'다음 관람객':'Next visitor'});
-{const b=document.getElementById('persona');b.setAttribute('aria-pressed',PERSONA);b.addEventListener('click',()=>{PERSONA=!PERSONA;b.setAttribute('aria-pressed',PERSONA);
- const u=new URL(location.href);PERSONA?u.searchParams.set('persona','1'):u.searchParams.delete('persona');history.replaceState(null,'',u);if(els.app)els.app.querySelector('iframe').src=src.app()})}
 document.getElementById('exit').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});location.href='/'});
 document.getElementById('full').addEventListener('click',()=>{document.fullscreenElement?document.exitFullscreen().catch(()=>{}):document.documentElement.requestFullscreen().catch(()=>{})});
 /* the Pi: the command that sets it up on this code, or points an installed one at it */

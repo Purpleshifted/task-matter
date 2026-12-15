@@ -40,3 +40,38 @@ AI 범위 (\d+)–(\d+)분	AI range $1–$2 min
 (\d+) / (\d+)분	$1 / $2 min
 오늘, 나란히 보기	Today, side by side
 (\d+)개	$1
+(\d+)겹 회전 대칭	$1-fold rotational symmetry
+(.+) 기본 도형	$1 base shape
+(.+)에 묶음 추가	Add a group to $1
+비슷한 일 (\d+)개가 다른 계열이에요\. ?이것도 (.+) 계열\((.+)\)로 맞출까요\?	$1 similar tasks are in another family. Match them to the $2 family ($3) too?
+비슷한 일 (\d+)개가 다른 계열이에요\.	$1 similar tasks are in another family.
+이것도 (.+) 계열\((.+)\)로 맞출까요\?	Match them to the $1 family ($2) too?
+선택한 (\d+)개 맞추기	Match the $1 selected
+19개 중 (\d+)개 만남	Met $1 of 19
+랩에서 만든 모양 (\d+)개가 들어왔어요\.	$1 shapes made in the lab came in.
+"(.+)" 랩에서 들어왔어요\.	"$1" came in from the lab.
+랩 모양 (\d+)개를 할 일로 가져왔어요\.	Brought in $1 lab shapes as tasks.
+"(.+)" 할 일로 가져왔어요\.	Brought in "$1" as a task.
+‘(.+)’ 묶음을 뺐어요\. 그 할 일들은 축에 그대로 있어요\.	Dropped ‘$1’. Its tasks stay in the axis.
+묶음은 한 축에 (\d+)개까지예요\.	Up to $1 groups in an axis.
+로그인 전이라 이 브라우저에만 저장돼요 · (.+)	Not signed in, so it's saved only in this browser · $1
+(.+) · 뺀 유형	$1 · type left out
+(.+) 계열 · (.+)	$1 family · $2
+→ 반영: (.+)	→ Used: $1
+Day (\d+) · (.+)	Day $1 · $2
+(\d+)일차 · 단계 (\d+)	Day $1 · stage $2
+(.+) 고마워요, (\d+)초쯤 걸렸어요\.	$1 Thanks, that took about $2 seconds.
+고마워요, (\d+)초쯤 걸렸어요\.	Thanks, that took about $1 seconds.
+형태 층 — 브라우저가 본 기본 도형: (.+)	Shape layer — base shapes the browser saw: $1
+할 일 층 — 브라우저가 본 이 할 일\((.+)\)에 맞는 도형: (.+)	Task layer — shapes the browser saw for this task ($1): $2
+함께 — 할 일과 딱 맞음 \(할 일 순위에서 지금 형태 (\d+)%\)	Together — fits the task exactly (current shape $1% in the task ranking)
+함께 — (.+)	Together — $1
+색 — 브라우저가 고른 (.+) (#[0-9a-fA-F]+)	Colour — the browser's pick: $1 $2
+(\d+)번 시작	started $1×
+(.+) (\d+)%	$1 $2%
+(.+) \((.+)\)	$1 ($2)
+(.+) → (.+)	$1 → $2
+(.+) — (.+)	$1 — $2
+(.+): (.+)	$1: $2
+(.+) · (.+)	$1 · $2
+([가-힣][가-힣 ]*) (\d+)	$1 $2

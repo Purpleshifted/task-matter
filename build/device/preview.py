@@ -13,6 +13,7 @@ DEPLOY = Path(__file__).resolve().parents[2] / "task-matter-deploy"
 ROUTES = {
     "/play": "device.html",
     "/play/": "device.html",
+    "/tm-i18n.js": "tm-i18n.js",
     "/matter-core.js": "matter-core.js",
     **{"/" + file: file for file in (
         "vendor/qrcode.js",

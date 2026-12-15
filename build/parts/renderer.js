@@ -808,7 +808,7 @@ U.cA.value.copy(this.shared.colA.value),U.cB.value.copy(this.shared.colB.value),
 U.uRes.value.set(this.width||1,this.height||1),U.uAspect.value=(this.width||1)/(this.height||1);
 this.quad.material=this.lookMat,e.setRenderTarget(null),e.render(this.passScene,this.passCamera);
 this.scene.background=bg0;e.toneMappingExposure=exp0}
-setSize(t,e,n=1){this.width=t,this.height=e,this.renderer.setPixelRatio(Math.min(n,1.5)),this.renderer.setSize(t,e,!1),this.camera.aspect=t/e,this.camera.position.z=this.camera.aspect<1?6.1/this.camera.aspect:6.1,this.camera.updateProjectionMatrix();let s=this.renderer.getDrawingBufferSize(new Ot);for(let[k,g]of Object.entries(this.targets)){let f=k==="source"||k==="mask"?1:k.startsWith("big")?.25:.5;g.setSize(Math.max(1,Math.round(s.x*f)),Math.max(1,Math.round(s.y*f)))}}
+setSize(t,e,n=1){this.width=t,this.height=e,this.renderer.setPixelRatio(Math.min(n,this.vc4?1.5:2)),this.renderer.setSize(t,e,!1),this.camera.aspect=t/e,this.camera.position.z=this.camera.aspect<1?6.1/this.camera.aspect:6.1,this.camera.updateProjectionMatrix();let s=this.renderer.getDrawingBufferSize(new Ot);for(let[k,g]of Object.entries(this.targets)){let f=k==="source"||k==="mask"?1:k.startsWith("big")?.25:.5;g.setSize(Math.max(1,Math.round(s.x*f)),Math.max(1,Math.round(s.y*f)))}}
 ensureGeometry(){
 const intro=this.options.deviceProfile&&this.appearance.introSphere&&this.appearance.morph;
 let Q=this.direct?Math.min(this.quality||36,36):this.quality||54,key=intro?"intro-sphere":TM_GEO.map(r=>(+this.axes[r]).toFixed(3)).join("|")+"|"+Q;

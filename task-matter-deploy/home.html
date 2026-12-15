@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
+<script src="/tm-i18n.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f1f0f5">
   <meta name="description" content="Task Matter: the lab (shape factory), the app (phone) and the round desk device, one system.">
@@ -29,6 +30,7 @@
     .door.main:hover{border-color:var(--ink)}
     footer{max-width:920px;margin:0 auto;padding:0 16px 28px;width:100%;color:#a3a1b0;font-size:12px}
     .top{display:flex;justify-content:space-between;align-items:center}
+    .lang[hidden]{display:none!important}
     .lang{display:inline-flex;padding:2px;border-radius:10px;background:#fff;border:1px solid var(--line)}
     .lang button{border:0;background:none;font:inherit;font-size:12px;font-weight:600;color:#8a8498;padding:5px 10px;border-radius:8px;cursor:pointer}
     .lang button[aria-pressed="true"]{background:var(--ink);color:#fff}
@@ -100,7 +102,7 @@
   <main>
     <div class="top"><div class="wordmark">Task Matter</div>
       <div class="tr"><a class="expo" href="/expo" data-ko="전시 모드" data-en="Exhibition mode"></a>
-      <div class="lang" role="group" aria-label="Language / 언어"><button type="button" data-l="ko">한</button><button type="button" data-l="en">EN</button></div></div></div>
+      <div class="lang" hidden role="group" aria-label="Language / 언어"><button type="button" data-l="ko">한</button><button type="button" data-l="en">EN</button></div></div></div>
     <h1 data-ko="할 일 하나에 형태를 입히고, 그 형태로 하루를 꾸려요" data-en="Give a task a shape, then spend the day with it"></h1>
     <p class="lede" data-ko="세 곳이 한 덩어리로 묶여 있어요. 랩에서 만든 덩어리가 폰과 원형 기기에 그대로 나타나고, 보는 방식과 언어도 한 번 바꾸면 세 곳이 같이 바뀌어요." data-en="Three places, one system. A blob made in the lab shows up on the phone and on the round device, and the look and the language you pick here apply to all three."></p>
     <div class="doors">
@@ -139,7 +141,7 @@
   /* the same two site-wide settings matter-core uses (TMLang: tm-lang, TMLook: tm-look-v2); this page has no renderer, so it reads and writes them directly */
   (()=>{const LK='tm-lang',VK='tm-look-v2',get=k=>{try{return localStorage.getItem(k)}catch(_){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
     const q=new URLSearchParams(location.search).get('lang');if(q==='en'||q==='ko')put(LK,q);
-    const lang=()=>get(LK)==='en'?'en':'ko',look=()=>{try{return JSON.parse(get(VK)||'null')||{look:'lab'}}catch(_){return {look:'lab'}}};
+    const lang=()=>'en',look=()=>{try{return JSON.parse(get(VK)||'null')||{look:'lab'}}catch(_){return {look:'lab'}}};
     function paint(){const l=lang();document.documentElement.lang=l;for(const el of document.querySelectorAll('[data-ko]'))el.textContent=el.dataset[l];
       for(const b of document.querySelectorAll('.lang button'))b.setAttribute('aria-pressed',String(b.dataset.l===l));
       const v0=look().look,v=v0==='gradient'?v0:'lab';/* anything else, a switched-off look included, shows as the lab look */document.documentElement.dataset.tmLook=v;/* the app has one home, /start, whatever the look */if(v==='chroma'&&!document.getElementById('tm-serif')){const k=document.createElement('link');k.id='tm-serif';k.rel='stylesheet';k.href='https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap';document.head.appendChild(k)}for(const b of document.querySelectorAll('.looks button'))b.setAttribute('aria-pressed',String(b.dataset.look===v))}

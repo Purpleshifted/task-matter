@@ -3,7 +3,7 @@
 Task Matter — 일에, 형태를 입히다	Task Matter — giving work a shape
 홈으로	Home
 홈	Home
-Language / 언어	Language / 언어
+Language / 언어	Language
 한	KO
 Task Matter 홈으로	Task Matter home
 과업의 형태를 탐색하는 공간	A place to explore the shape of tasks
@@ -1469,3 +1469,253 @@ Task Matter · 형태 만들기	Task Matter · Shape making
 모두 지우기	Remove all
 가상의 한 사람이 만든 할 일과 모양 한 벌을 넣어요	Adds one made-up person's set of tasks and shapes
 한 번 더 누르면 모두 지워요	Press again to remove all
+# 2026-12-14 English-only site: app, planner, persona and lab additions
+레이어 1	Layer 1
+레이어 2	Layer 2
+느낌 · 내가 느끼는 대로	Feelings · as I feel it
+매핑	Mapping
+느낌 → 모양 팩터	Feelings → shape factors
+모양 팩터마다 어떤 느낌이 움직이는지, 그 느낌이 낮을 때와 높을 때 값이 얼마인지 정해요. 이 표는 내 것으로 저장되고, 랩·앱·기기가 같은 표로 그려요.	For each shape factor, pick the feeling that moves it and its value when that feeling is low and high. The table is saved as yours, and the lab, app and device all draw with it.
+기본 표로 되돌리기	Back to the default table
+모양 팩터	Shape factors
+느낌과 따로 저장	Saved apart from the feelings
+위의 느낌이 매핑 표를 거쳐 이 값들이 돼요. 여기서 직접 움직인 값은 느낌을 따라가지 않고 내가 정한 대로 남아요.	The feelings above become these values through the mapping table. A value you move here by hand stays where you put it.
+원판	Disc
+곡면을 따라 은은하게 달라지는 진주빛이에요. 광택 있는 표면은 대체로 끌리게 느껴져요(Meert 외 2014).	A pearly sheen that shifts softly along the curves. Glossy surfaces tend to feel appealing (Meert et al. 2014).
+부드러운 청록	Soft teal
+이 마음에 맞춰 색·재질 제안받기	Suggest colour and material for these feelings
+부담감 (깃털 → 바위)	Burden (feather → rock)
+기대 (싫어함 → 기대됨)	Looking forward (dislike → can't wait)
+긴장 (평온 → 숨 막힘)	Tension (calm → breathless)
+듀 임박 (언젠가 → 오늘)	Due soon (someday → today)
+하나됨 (날것 → 완결된 하나)	Oneness (raw → one finished whole)
+색·재질	Colour & material
+무게=중요함, 이끼·가시=거침, 금속·흑요석=단단함	weight = importance, moss and spikes = rough, metal and obsidian = hard
+보송보송·벨벳 = 편안하고 다가가고 싶은 일	fluffy and velvet = comfortable tasks you want to approach
+진주광·코발트·젤리 = 끌리는 일	pearl, cobalt and jelly = tasks that draw you in
+마음 값	Feeling values
+12월 14일 월	Mon, 14 Dec
+오늘 상태	Today's state
+오늘 상태 남기기	Leave today's state
+예시: 서윤	Example: Seoyun
+예시 사람 서윤의 하루	A day of the example person Seoyun
+밝게 / 어둡게	Light / dark
+Task Matter · 오늘	Task Matter · Today
+Task Matter · 할 일	Task Matter · Tasks
+아직 할 일이 없어요.	No tasks yet.
++ 를 누르면 랩에서 모양을 만들어요.	Press + to make a shape in the lab.
+만든 모양은 여기로 들어와요.	Shapes you make come in here.
+앱 홈	App home
+랩에서 할 일 모양 만들기	Make a task shape in the lab
+예시 사람	Example person
+서윤	Seoyun
+의 할 일 20개와 지난 9일의 기록으로 보고 있어요. 여기서 하는 것은 저장되지 않고, 새로 고치면 같은 아침으로 돌아가요.	's 20 tasks and the last nine days. Nothing here is saved, and a reload goes back to the same morning.
+내 앱으로 돌아가기	Back to my app
+랩에서 모양을 만든 할 일이 하루 보내기의 더미에 올라가요. 하루 보내기에서는 아침에 짧게 기분을 묻고, 낮엔 상자 하나에 한 가지만, 저녁엔 하루를 나란히 봐요.	Tasks you shape in the lab go onto the pile of the day. The day asks briefly about your mood in the morning, takes one thing at a time in the box during the day, and lays the day side by side in the evening.
+할 일과 모양	Tasks and shapes
+모양은 랩에서 만들어요. 만든 할 일이 여기 모이고, 하루 보내기의 더미에 올라가요.	Shapes are made in the lab. The tasks you make gather here and go onto the pile of the day.
+할 일 보기 →	See tasks →
+예시 사람 서윤으로 둘러보기 →	Look around as the example person Seoyun →
+만들어 둔 사람 한 명의 할 일 20개와 9일 치 체크인·수행 기록이 든 앱이에요. 저장되지 않아요.	The app with one made-up person's 20 tasks and nine days of check-ins and work. Nothing is saved.
+예시 사람 서윤의 할 일과 지난 9일의 기록으로 앱을 봐요. 저장되지 않아요.	See the app with the example person Seoyun's tasks and last nine days. Nothing is saved.
+아침 체크인: 기분 자리	Morning check-in: where your mood is
+체크인은 짧은 대화예요. 첫 말풍선의 격자에서 지금 기분 자리를 한 번 눌러요.	The check-in is a short chat. Tap once on the grid in the first bubble where your mood is now.
+정동 격자(Affect Grid) 한 번 탭은 1단계로 그대로 남아요. 좌우는 불쾌-쾌, 위아래는 활성-차분.	The one tap on the Affect Grid stays as it is in stage 1. Left to right is unpleasant to pleasant, top to bottom is active to calm.
+이 단계 건너뛰기 ›	Skip this step ›
+저녁	Evening
+아침	Morning
+시작과 판정	Start and verdict
+유형 간 균형	Balance between types
+내 축	My axes
+축 안 프로젝트	Projects inside an axis
+기분·동기 기록	Mood and motivation log
+대화로 여섯 질문	Six questions as a chat
+하루 시작	Start the day
+상자에 넣기 = 시작	Into the box = start
+동기 고르기	Pick motivation
+일하기	Working
+끝 판정	Verdict at the end
+AI 기록과 예측	What the AI logs and predicts
+단계 2: 시간 정하기	Stage 2: setting the time
+단계 2: 한 바퀴 더	Stage 2: one more round
+단계 3: 원판 열기	Stage 3: open the disc
+단계 3: 점 끌기	Stage 3: drag the dot
+단계 3 → 4	Stage 3 → 4
+단계 4: 내 축 추가	Stage 4: add my own axis
+단계 4 → 5	Stage 4 → 5
+단계 5: 축 안의 원판	Stage 5: the disc inside an axis
+단계 5: 논문 쪽으로	Stage 5: towards the thesis
+저녁으로	To the evening
+저녁 체크인: 대화	Evening check-in: chat
+구슬 자리의 덩어리는 임시 3D 렌더예요. 슬라이드 규칙대로 모양 = 축(유형), 색 = 프로젝트, 크기 = 예상 시간, 재질 = 느끼는 부담(털뭉치 → 금속)이에요. AI 예측과 정확도는 원래 사용자에게 보이지 않아요. 데모라서 보여요.	The blobs are live 3D renders. As the slides say: shape = axis (type), colour = project, size = estimated time, material = felt burden (fur → metal). The AI's predictions and accuracy are normally hidden from the user; the demo shows them.
+좋은 아침이에요. 먼저, 지금 기분 자리를 한 번 눌러 줄래요?	Good morning. First, could you tap once where your mood is right now?
+먼저, 지금 기분 자리를 한 번 눌러 줄래요?	First, could you tap once where your mood is right now?
+직접 입력	Type it
+보내기	Send
+왼쪽은 불쾌, 오른쪽은 쾌. 한 번만 눌러요.	Left is unpleasant, right is pleasant. Tap just once.
+지금 기분을 글로 써도 돼요	You can also write how you feel
+직접 써서 답해도 돼요	You can type your answer too
+질문이 하나씩 말풍선으로 와요. 아래 칩 하나로 답하거나, 맨 아래 칸에 직접 써서 답해요. 힘든 날은 "오늘은 건너뛰기".	Questions come one bubble at a time. Answer with one chip below or type in the box at the bottom. On a hard day, "Skip today".
+같은 여섯 지표(a 기분의 결 · b 각성 · c 긍정 · d 부정 · e 여유 vs 부담 · f 다가가기)를 체크인마다 다른 문장으로 물어요. 지표마다 문장 7개가 있고 말투, 답 형식, 방향이 달라요.	The same six measures (a mood tone · b arousal · c positive · d negative · e ease vs burden · f approach) are asked with different sentences at each check-in. Each measure has seven sentences with different tone, answer form and direction.
+차분 · 쾌	Calm · pleasant
+불쾌	Unpleasant
+쾌	Pleasant
+좋은 출발이네요.	A good start.
+AI가 쥔 값(원래는 안 보임)을 보고 하루 시작.	Start the day after seeing the values the AI holds (normally hidden).
+말해 줘서 고마워요. 그럼 천천히 가요.	Thanks for telling me. Let's take it slow, then.
+말해 줘서 고마워요.	Thanks for telling me.
+네, 접수.	Got it.
+알겠어요.	Okay.
+오케이.	Okay.
+좋아요.	Good.
+그렇군요.	I see.
+다행이에요.	Glad to hear it.
+그럼 오늘은 하나만 해도 충분해요.	Then one thing is enough today.
+힘이 낮은 날도 있죠.	Some days are low on energy.
+좋네요, 그 느낌.	Nice, that feeling.
+오늘 꽤 버거웠나 봐요.	Today seems to have been a lot.
+가라앉은 저녁이네요. 괜찮아요.	A low evening. That's okay.
+괜찮은 하루였나 봐요.	Seems like an okay day.
+조금 버거운 출발 같네요.	Feels like a heavy start.
+가라앉은 쪽이네요. 괜찮아요.	On the low side. That's okay.
+그런 날이 있죠. 말해 줘서 고마워요.	Days like that happen. Thanks for telling me.
+마음이 바빴겠어요.	Your mind must have been busy.
+많아 보이면 하나만 골라도 돼요.	If it looks like a lot, you can pick just one.
+미뤄지는 날도 있어요.	Some days things get put off.
+스스로를 너무 탓하지 않아도 돼요.	You don't have to blame yourself.
+많이 썼네요. 오늘은 낮게 가요.	You've used a lot. Let's keep it low today.
+힘이 낮은 날이네요.	A low-energy day.
+좋네요, 그 기대.	Nice, that anticipation.
+차분한 게 느껴져요.	You sound calm.
+알겠어요, 기록해 둘게요.	Okay, I'll note it.
+기록해 둘게요.	I'll note it.
+지금 기분은 어때요?	How do you feel right now?
+나머지 지표는 확신만큼만 점수에 섞여요.	The other measures count only as much as the guess is sure.
+문장마다 a~f에 고정된 숨은 가중치가 있어요. 점수는 가중 평균 0~100. 문장은 매일 바뀌어도 점수는 날마다 비교돼요.	Each sentence has fixed hidden weights on a–f. The score is a weighted mean from 0 to 100. The sentences change daily, but scores compare across days.
+지표마다 문장이 7개씩 있고, 말투·답 형식·방향(거꾸로 채점)이 달라요. 한 번 나온 문장은 체크인 6번(3일) 동안 다시 안 나오고, 순서도 매번 섞어요.	Each measure has seven sentences with different tone, answer form and direction (some reverse-scored). A sentence used once does not come back for six check-ins (three days), and the order is shuffled each time.
+지금	Now
+오늘 아침	This morning
+어제 저녁	Last night
+어제 아침	Yesterday morning
+내일 아침엔 이렇게 물어요	Tomorrow morning it asks this
+엔 이렇게 물어요	it asks this
+시작할 일을 드래그해서 넣으세요	Drag a task in to start
+지금 이 일, 얼마나 하고 싶어요?	How much do you want to do this now?
+아주	Very
+오늘 시작한 일이 없어요. 괜찮아요.	Nothing started today. That's okay.
+더미의 파란 공(프로젝트) 하나를 위쪽 오목한 상자로 끌어다 놓아요. 눌러도 들어가요. 넣는 순간 타이머가 돌아요.	Drag one blue ball (project) from the pile into the hollow box at the top. A tap puts it in too. The timer runs the moment it goes in.
+시작을 결심하는 단계를 따로 두지 않아요. 넣으면 이미 시작. 모양은 유형, 크기는 예상 시간, 재질은 부담(털뭉치는 가볍고 금속은 무거움).	There is no separate step to decide to start. Putting it in is starting. Shape is the type, size is the estimated time, material is the burden (fur is light, metal is heavy).
+시계는 이미 돌고 있어요. 상자 옆 질문에 지금 동기를 1~5로 골라요.	The clock is already running. Pick your motivation now, 1 to 5, in the question by the box.
+시작한 순간 하나만 물어요. 이 값이 결과를 얼마나 예측하는지 AI가 봐요.	It asks just one thing at the start. The AI looks at how well this predicts the outcome.
+남은 시간이 상자 옆에 커져요. 데모에서는 상자를 눌러 시간을 끝까지 넘겨요.	The time left grows by the box. In the demo, tap the box to run the time to the end.
+같은 자리에 판정이 열려요. Done, Doing, Discarded 중 하나.	The verdict opens in the same place: Done, Doing or Discarded.
+Discarded도 정상 결과예요. 버린 비율은 부담 계산에 들어가요.	Discarded is a normal outcome too. The share thrown out goes into the burden estimate.
+AI가 동기, 결과, 쓴 시간, 아침 기분을 기록해요. 며칠 더 지나 보기를 눌러요.	The AI logs motivation, outcome, time spent and morning mood. Press to let a few more days pass.
+예측이 넘겨줄 선을 넘으면 그때 다음 조작 하나가 화면에 생겨요.	When the predictions cross the hand-over line, the next control appears on screen.
+새 일을 상자에 넣으면 이제 작업 시간 슬라이더가 생겨요. 보라색이 AI가 허용한 구간이고, 밖으로 끌면 살짝 버티다 끝에서 멈춰요.	Put a new task in the box and a work-time slider appears. The purple part is the range the AI allows; drag outside it and it resists a little, then stops at the end.
+조작은 한 번에 하나, 범위 안에서부터 넘어와요.	Controls come one at a time, starting inside a range.
+동기 → 일하기 → 판정까지 돌고, 며칠을 넘겨요.	Go round motivation → work → verdict, then let a few days pass.
+오른쪽에 보라 버튼이 생겼어요. 눌러서 유형 간 균형 원판을 열어요.	A purple button appeared on the right. Press it to open the disc for the balance between types.
+원판은 부를 때까지 숨어 있어요. 점은 AI가 맞춘 균형에서 시작해요.	The disc stays hidden until you call it. The dot starts at the balance the AI set.
+점을 끌어 보세요. 점선 원(AI가 정한 한계) 밖으로는 못 나가고, 아래 더미의 섞임이 따라 바뀌어요.	Drag the dot. It can't leave the dotted circle (the AI's limit), and the mix of the pile below follows.
+원판 버튼을 다시 눌러 닫으면 며칠이 지나요.	Press the disc button again to close it, and a few days pass.
+원판을 열면 한계 원이 사라졌어요. + 축 추가로	Open the disc: the limit circle is gone. With + Add axis
+축을 만들어요.	make an axis.
+단계 4부터는 축도, 균형도, 시간도 자유롭게. 축 아이콘을 끌면 축 사이 거리가 바뀌고 더미 섞임도 따라 바뀌어요.	From stage 4, axes, balance and time are all free. Drag an axis icon to change the distance between axes, and the pile's mix follows.
+원판을 닫으면 며칠이 지나요.	Close the disc and a few days pass.
+원판을 열고 아무 축이나 두 번 빠르게 눌러요. 그 축 안의 묶음끼리 비중을 정하는 원판이 열려요(프로젝트는 논문·포트폴리오·사이드 앱).	Open the disc and double-tap any axis. A disc opens for the weight between the groups inside that axis (for Project: thesis, portfolio, side app).
+모양은 축, 색은 그 안의 묶음. 같은 모양의 공들이 축 색 범위 안에서 색이 갈라져요.	Shape is the axis, colour is the group inside it. Balls of the same shape split into colours within the axis's colour range.
+점을 논문 쪽으로 끌어요. 더미의 프로젝트 공이 논문 색으로 모이고, 바깥 균형은 그대로예요.	Drag the dot towards the thesis. The pile's project balls gather into the thesis colour; the outer balance stays.
+하루 끝. 저녁 체크인을 하고 오늘 판정을 아침과 나란히 봐요.	End of the day. Do the evening check-in and see today's verdicts next to the morning.
+기분 자리를 누르고, 아침과 다른 문장으로 같은 여섯 지표에 답해요.	Tap where your mood is, then answer the same six measures in sentences different from the morning's.
+아침과 저녁의 기분, 여섯 지표, 오늘 판정이 나란히 보여요. 하루 닫기.	Morning and evening mood, the six measures and today's verdicts side by side. Close the day.
+뺀 유형	Types left out
+좋고 싫음	Like or dislike
+아주 싫음	Really dislike
+싫음	Dislike
+그저 그럼	Meh
+좋음	Like
+들뜸	Excited
+축 처짐	Drained
+들썩	Restless
+바짝	Tense
+휜	Bent
+바탕	Base
+1순위	First pick
+안	Inside
+모양	Shape
+모양, 색, 재질, 마음 값은 랩에서 만들고 고쳐요. 랩에서 저장하면 이 할 일에 바로 들어와요.	Shape, colour, material and feeling values are made and changed in the lab. Save in the lab and they come straight into this task.
+랩에서 모양 고치기	Change the shape in the lab
+비슷한 일	Similar tasks
+이것도	This too
+할 일 유형	Task type
+아직 불러오는 중이에요.	Still loading.
+랩에서 들어왔어요.	Came in from the lab.
+랩에서 고친 모양으로 바꿨어요.	Switched to the shape changed in the lab.
+이름이 비었거나 같은 이름의 묶음이 있어요.	The name is empty, or a group with that name exists.
+랩 모양	Lab shape
+할 일로 가져왔어요.	Brought in as a task.
+수업	Classes
+보석	Gem
+참고문헌 정리	Sort the references
+포트폴리오 표지 시안	Portfolio cover draft
+지도교수께 답장	Reply to the advisor
+욕실 청소	Clean the bathroom
+분리수거 내놓기	Take out the recycling
+약국 들르기	Stop by the pharmacy
+지난주 필기 정리	Tidy last week's notes
+발표 슬라이드 고치기	Fix the talk slides
+대학원 2년차. 논문, 포트폴리오, 사이드 앱을 같이 굴리고 수업도 듣는 사람.	Second-year grad student juggling a thesis, a portfolio and a side app while taking classes.
+개수	Count
+여럿	Several
+따로 섬	Standing apart
+한 덩어리	One piece
+눌림·길쭉	Squashed · stretched
+잘록·볼록	Pinched · bulging
+허리 잘록	Pinched waist
+볼록	Bulging
+기울기	Lean
+앞으로 쏠림	Leaning forward
+슬픔	Sadness
+희망 없음	Hopelessness
+불안	Anxiety
+짜증	Irritation
+피로	Fatigue
+번아웃	Burnout
+압도(퓨저)	Overwhelmed (fuser)
+미루기	Putting off
+자책	Self-blame
+딴길(사이드 퀘스터)	Sidetracked (side-quester)
+일하는 중	Working
+# 2026-12-14 English-only site: app, planner, persona and lab additions
+구슬 자리의 덩어리는 임시 3D 렌더예요. 슬라이드 규칙대로 모양 = 축(유형), 색 = 프로젝트, 크기 = 예상 시간, 재질 = 느끼는 부담(털뭉치 → 금속)이에요. AI 예측과 정확도는 데모용으로 흉내 낸 값이에요.	The blobs are live 3D renders. As the slides say: shape = axis (type), colour = project, size = estimated time, material = felt burden (fur → metal). The AI's predictions and accuracy are imitated for the demo.
+같은 여섯 지표(a 기분의 결 · b 각성 · c 긍정 · d 부정 · e 여유 vs 부담 · f 다가가기)를 체크인마다 다른 문장으로 물어요. 지표마다 문장 7개가 있고 말투, 답 형식, 채점 방향이 달라서 자동으로 답하게 되는 걸 막아요. 한 번 나온 문장은 3일 동안 다시 안 나오고 순서도 섞여요. 가중치는 지표마다 고정이라 점수는 날마다 비교돼요. 끝나면 오늘 뽑힌 문장과 내일 문장을 볼 수 있어요.	The same six measures (a mood tone · b arousal · c positive · d negative · e ease vs burden · f approach) are asked with different sentences at each check-in. Each measure has seven sentences with different tone, answer form and scoring direction, so answering doesn't become automatic. A sentence used once does not come back for three days, and the order is shuffled. The weights are fixed per measure, so scores compare across days. Afterwards you can see today's sentences and tomorrow's.
+비튼 기둥	Twisted column
+한국어	Korean
++ 묶음	+ Group
+구	Sphere
+원기둥	Cylinder
+중립	Neutral
+이 브라우저에 저장 · 로그인하면 계정에 저장돼요	Saved in this browser · sign in to save to your account
+마음이 살짝 묻어나면 됨	a touch of feeling is enough
+질문이 하나씩 말풍선으로 와요. 아래 칩 하나로 답하거나, 맨 아래 칸에 직접 써서 답해요. 힘든 날은 "오늘은 건너뛰기".	Questions come one bubble at a time. Answer with one chip below or type in the box at the bottom. On a hard day, "Skip today".
+새 일을 상자에 넣으면 이제 작업 시간 슬라이더가 생겨요. 보라색이 AI가 허용한 구간이고, 밖으로 끌면 살짝 버티다 끝으로 돌아와요.	Put a new task in the box and a work-time slider appears. The purple part is the range the AI allows; drag outside it and it resists a little, then springs back.
+원판을 열고 아무 축이나 두 번 빠르게 눌러요. 그 축 안의 묶음끼리 비중을 정하는 원판이 열려요(프로젝트는 논문·포트폴리오·사이드 앱, 집안일은 빨래·청소·장보기 같은 식). 여기서도 공을 끌어 거리를 바꿀 수 있어요.	Open the disc and double-tap any axis. A disc opens for the weight between the groups inside that axis (Project: thesis, portfolio, side app; Chores: laundry, cleaning, groceries). Here too you can drag the balls to change distances.
+아침이나 어제 물은 문장은 다시 안 써요. ★ 문장만 예외로, 7일마다 저녁에 그대로 묻는 I-PANAS-SF 기준 문항이에요. ★ 점수는 그대로인데 다른 문장 점수만 흔들리면 그 문장을 은행에서 다시 맞춰요.	Sentences asked this morning or yesterday are not used again. Only the ★ sentence is the exception: an I-PANAS-SF anchor item asked as is every seventh evening. If the ★ score holds while another sentence's score drifts, that sentence is recalibrated in the bank.
+그대로 두기	Leave as is
+도감	Collection
+기본 도형	Base shape
+내 기록 기반	From my records
+로그인 전이라 이 브라우저에만 저장돼요	Not signed in, so it's saved only in this browser
+되돌릴 수 없어요.	This can't be undone.
+같은 이름의 묶음이 있어요.	A group with that name is there already.
+랩 기준	lab
+결과	Result
+로그인하면 계정에 따로 저장돼요	sign in to save to your account separately
+계정 확인 중…	Checking the account…
+프로젝트	Project
+주간	Weekly
+집안일	Chores
+논문	Thesis
+포트폴리오	Portfolio
+사이드 앱	Side app

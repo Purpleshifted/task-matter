@@ -35,9 +35,10 @@ TMLook=(()=>{const W=typeof window!=="undefined"?window:null,copy=o=>JSON.parse(
    the lab and the app Korean, the device English); TMLang.set/on,
    and a document event "tm-lang" on every change (also when another page changes it); ?lang=en|ko in a URL sets it on load. */
 TMLang=(()=>{const W=typeof window!=="undefined"?window:null,K="tm-lang";let fns=[],cur=null;
-  const read=()=>{try{const v=W.localStorage.getItem(K);cur=v==="en"||v==="ko"?v:null}catch(_){cur=null}},tell=()=>{try{W.document.documentElement.lang=cur||"ko"}catch(_){}for(const f of fns)try{f(cur)}catch(e){console.warn(e)}try{W.document.dispatchEvent(new Event("tm-lang"))}catch(_){}};
-  const api={get:()=>cur,set(l){cur=l==="en"?"en":"ko";try{W.localStorage.setItem(K,cur)}catch(_){}tell();return cur},on(f){fns.push(f);return()=>{fns=fns.filter(x=>x!==f)}},t:(ko,en)=>cur==="en"?en:ko};
-  if(W){read();try{const q=new URLSearchParams(W.location.search).get("lang");if(q==="en"||q==="ko"){cur=q;W.localStorage.setItem(K,q)}}catch(_){}
+  /* English only since 2026-12-14 (Hesse): get() is always "en" and set() keeps it there */
+  const read=()=>{cur="en";try{W.localStorage.setItem(K,"en")}catch(_){}},tell=()=>{try{W.document.documentElement.lang="en"}catch(_){}for(const f of fns)try{f(cur)}catch(e){console.warn(e)}try{W.document.dispatchEvent(new Event("tm-lang"))}catch(_){}};
+  const api={get:()=>cur,set(l){cur="en";try{W.localStorage.setItem(K,cur)}catch(_){}tell();return cur},on(f){fns.push(f);return()=>{fns=fns.filter(x=>x!==f)}},t:(ko,en)=>cur==="en"?en:ko};
+  if(W){read();
     W.addEventListener("storage",e=>{if(e.key===K){read();tell()}});W.TMLang=api}
   return api})(),
 /* fragment shader for the three looks. Works in display space: tm2d() tone-maps the lab's linear HDR render the way the lab's
