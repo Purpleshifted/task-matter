@@ -955,7 +955,9 @@ let LV=null,LV0=null,liveReq=null,liveKey='',livePx=0,liveOn=false,liveT=0;
    accept a shader it cannot run and then draw nothing, so after each new shape the copied frame is looked at: if nothing but the
    background is there, the player steps down and looks again. 1 = no room light (environment, or the even room colour standing in for it on VC4), 2 = also no iridescence, sheen or
    clearcoat, 3 = also no transmission. The step stays for this browser session and goes in the drawing report (probe, events). */
-const VC4={step:Math.min(3,+(()=>{try{return sessionStorage.getItem('tm-vc4-step')}catch(e){return 0}})()||0),due:[],k:'',lit:null};
+/* the saved step carries the room light's version (webgl1.js TMFakeEnv): a step saved before a deploy would keep the new light off (12-16) */
+const VC4K='tm-vc4-step-sh2';
+const VC4={step:Math.min(3,+(()=>{try{return sessionStorage.getItem(VC4K)}catch(e){return 0}})()||0),due:[],k:'',lit:null};
 window.TMVC4={state:VC4,live:()=>LV0}; /* for the VC4 checks in tests and the console */
 function vc4Fix(R){if(!VC4.step)return;if(R.scene.environment)R.scene.environment=null;
  /* step 1 also takes out the even room colour that stands in for the environment on VC4 (webgl1.js TMFakeEnv): recompile once */
@@ -969,8 +971,10 @@ function vc4Probe(ctx,view,R){const t=performance.now();if(!VC4.due.length||t<VC
   /* the WebGL canvas itself, one row through the middle: tells a draw that made nothing from a copy that lost it */
   let row=null;try{const gl=R.renderer.getContext(),W=gl.drawingBufferWidth,px=new Uint8Array(W*4);gl.readPixels(0,gl.drawingBufferHeight>>1,W,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
    let m=0;for(let x=0;x<W;x++){const i=x*4;if(Math.abs(px[i]-px[0])+Math.abs(px[i+1]-px[1])+Math.abs(px[i+2]-px[2])>30)m++}row=Math.round(1e3*m/W)/1e3}catch(e){}
-  VC4.lit=Math.round(1e4*n/all)/1e4;TMD.probe={lit:VC4.lit,row,step:VC4.step};TMD.dirty=true;
-  if(VC4.lit<.003&&VC4.step<3){VC4.step++;try{sessionStorage.setItem('tm-vc4-step',VC4.step)}catch(e){}
+  VC4.lit=Math.round(1e4*n/all)/1e4;TMD.probe={lit:VC4.lit,row,step:VC4.step,px:R.renderer.getContext().drawingBufferWidth};TMD.dirty=true;
+  /* a 96 px picture of what the round screen shows, so the report can be held against the lab picture of the same task */
+  try{const tc=document.createElement('canvas');tc.width=tc.height=96;tc.getContext('2d').drawImage(view,0,0,96,96);TMD.probe.img=tc.toDataURL('image/jpeg',.75)}catch(e){}
+  if(VC4.lit<.003&&VC4.step<3){VC4.step++;try{sessionStorage.setItem(VC4K,VC4.step)}catch(e){}
    TMD.push('blank','nothing drawn but the background; VC4 step '+VC4.step);VC4.due=[t+2500,t+6000];LV&&LV.render&&LV.render()}}catch(e){}}
 function liveR(){
  if(LV!==null)return LV;
@@ -1091,7 +1095,9 @@ function tuneLiveSize(frameMs){
  const mean=liveWindowMs/liveSamples;
  liveSamples=liveWindowMs=0;
  liveGoodWindows=mean<=36?liveGoodWindows+1:0;
- const next=mean>=50&&liveC.width>192?Math.min(liveScaleLevel+1,LIVE_RENDER_SCALES.length-1):
+ /* VC4 (Hesse's Pi): a sharp blob at 14+ fps reads better on the round panel than a blurry one at 20, so it steps down later and
+    never below 0.83 of its size (2026-12-16: 384 px looked too soft) */
+ const vc4=LV.vc4&&!LV.direct,next=mean>=(vc4?70:50)&&liveC.width>192&&!(vc4&&liveScaleLevel>=1)?Math.min(liveScaleLevel+1,LIVE_RENDER_SCALES.length-1):
   liveGoodWindows>=2?Math.max(liveScaleLevel-1,0):liveScaleLevel;
  if(next===liveScaleLevel)return;
  liveScaleLevel=next;
