@@ -585,8 +585,29 @@ html.tm-expo #look-card,html.tm-expo .stage-intro p,html.tm-expo .stage-meta,htm
 html.tm-expo .control-panel h2 small,html.tm-expo .control-panel h3 small,html.tm-expo .section-lede,html.tm-expo .axis-shape-head small,html.tm-expo #material-hint,html.tm-expo #colour-why,
 html.tm-expo .pattern-note,html.tm-expo .panel-note,html.tm-expo .rules-panel,html.tm-expo #record-count,html.tm-expo .examples-heading span,html.tm-expo .appearance-panel > div > p,html.tm-expo .lab-intro,html.tm-expo .visual-footer{display:none!important}
 @media(min-width:681px){html.tm-expo .workspace{height:100dvh}html.tm-expo .control-panel{min-height:100dvh}}
-/* 2026-12-15 (Hesse): in exhibition mode the dark stage has no tools under the blob (Drag to turn, Breathing, Look inside, Reset view) and
-   no family / Jev chip under it; the stage takes the height instead (the caption with the task's name stays under it). Dragging and the
-   arrow keys still turn the blob, and breathing stays on. */
-html.tm-expo .stage-bottom,html.tm-expo #family-chip{display:none!important}
-@media(min-width:681px){html.tm-expo .visual-column .stage-dock .stage{height:calc(100dvh - 96px);min-height:320px}}
+/* 2026-12-15 (Hesse): in exhibition mode the dark stage has no tools under the blob (Drag to turn, Breathing, Look inside, Reset view),
+   no family / Jev chip and no task-name line under it, and it takes that height. Dragging and the arrow keys still turn the blob, and
+   breathing stays on. The background options are gone too (the stage stays dark, see syncAppearance). */
+html.tm-expo .stage-bottom,html.tm-expo #family-chip,html.tm-expo .stage-caption,html.tm-expo .appearance-secondary,html.tm-expo .config-actions{display:none!important}
+@media(min-width:681px){html.tm-expo .visual-column .stage-dock .stage{height:calc(100dvh - 36px);min-height:320px}}
+/* The right panel, paged by level (expoPager in app.js): only the current level's sections, the level bar pinned at the top, Next at the bottom. */
+html.tm-expo .control-panel[data-page="1"]>[data-pg]:not([data-pg="1"]),html.tm-expo .control-panel[data-page="2"]>[data-pg]:not([data-pg="2"]),
+html.tm-expo .control-panel[data-page="3"]>[data-pg]:not([data-pg="3"]),html.tm-expo .control-panel[data-page="4"]>[data-pg]:not([data-pg="4"]),
+html.tm-expo .control-panel[data-page="5"]>[data-pg]:not([data-pg="5"]){display:none!important}
+html.tm-expo .control-panel{padding-top:0}
+html.tm-expo .flow-steps{position:sticky;top:0;z-index:8;background:inherit;margin:0 -4px 18px;padding:24px 4px 8px}
+html.tm-expo .flow-steps li{cursor:pointer;transition:color .2s,border-color .2s}
+html.tm-expo .flow-steps li:hover{color:#3c2f52}
+html.tm-expo .flow-steps li:focus-visible{outline:2px solid #7a5bc4;outline-offset:2px;border-radius:2px}
+html.tm-expo .expo-next{margin:32px 0 8px}
+html.tm-expo .expo-next[hidden]{display:none}
+html.tm-expo .expo-next .button{width:100%;justify-content:center;min-height:48px;font-size:15px}
+html.tm-expo .control-panel>[data-pg]{margin-top:0}
+/* Fewer outlines and dashed lines: sections are not boxed or ruled off, buttons and tiles are told apart by fill, not by a border. */
+html.tm-expo .control-panel :is(section.partial,.appearance-panel){border:0;background:transparent;box-shadow:none;padding-left:0;padding-right:0;padding-top:0}
+html.tm-expo .control-panel :is(.controls-heading,.mood-axis,.mood-more,.axis,summary.controls-heading){border-top:0;border-bottom:0}
+html.tm-expo .control-panel :is(button,.colour-well){border-color:transparent!important}
+html.tm-expo .control-panel :is(.prim-option,.appearance-option,.fold-option,.partial-kinds button,.save-kinds button,.chip-toggle,.colour-well):not([aria-pressed="true"]):not([aria-checked="true"]){background:#efecf4}
+html.tm-expo .control-panel .peek{background:transparent;color:#8a7d9c}
+html.tm-expo .control-panel .suggest-button{background:#f3eefb}
+html.tm-expo .control-panel .appearance-swatch{border-style:solid;border-color:#00000014}
