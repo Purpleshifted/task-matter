@@ -484,6 +484,25 @@ function monitorLiveRenderer(live){
  };
 }
 let LV=null,LV0=null,liveReq=null,liveKey='',livePx=0,liveOn=false,liveT=0;
+/* VC4 self-check (Hesse 2026-12-16: on the Pi's own GPU the background drew but the task did not, with no error). The VC4 driver can
+   accept a shader it cannot run and then draw nothing, so after each new shape the copied frame is looked at: if nothing but the
+   background is there, the player steps down and looks again. 1 = no room light (environment), 2 = also no iridescence, sheen or
+   clearcoat, 3 = also no transmission. The step stays for this browser session and goes in the drawing report (probe, events). */
+const VC4={step:Math.min(3,+(()=>{try{return sessionStorage.getItem('tm-vc4-step')}catch(e){return 0}})()||0),due:[],k:'',lit:null};
+window.TMVC4={state:VC4,live:()=>LV0}; /* for the VC4 checks in tests and the console */
+function vc4Fix(R){if(!VC4.step)return;if(R.scene.environment)R.scene.environment=null;
+ if(VC4.step<2)return;R.scene.traverse(o=>{const ms=o.material?[].concat(o.material):[];for(const m of ms){if(!m||!m.isMeshPhysicalMaterial)continue;
+  if(m.iridescence>0)m.iridescence=0;if(m.sheen>0)m.sheen=0;if(m.clearcoat>0)m.clearcoat=0;if(VC4.step>2&&m.transmission>0)m.transmission=0}})}
+function vc4Watch(k){if(k===VC4.k)return;VC4.k=k;const t=performance.now();VC4.due=[t+1500,t+5000]}
+function vc4Probe(ctx,view,R){const t=performance.now();if(!VC4.due.length||t<VC4.due[0])return;VC4.due.shift();
+ try{const w=view.width,h=view.height;if(w<16||h<16)return;const d=ctx.getImageData(0,0,w,h).data,r0=d[0],g0=d[1],b0=d[2];let n=0,all=0;
+  for(let y=2;y<h;y+=6)for(let x=2;x<w;x+=6){const i=(y*w+x)*4;all++;if(Math.abs(d[i]-r0)+Math.abs(d[i+1]-g0)+Math.abs(d[i+2]-b0)>30)n++}
+  /* the WebGL canvas itself, one row through the middle: tells a draw that made nothing from a copy that lost it */
+  let row=null;try{const gl=R.renderer.getContext(),W=gl.drawingBufferWidth,px=new Uint8Array(W*4);gl.readPixels(0,gl.drawingBufferHeight>>1,W,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
+   let m=0;for(let x=0;x<W;x++){const i=x*4;if(Math.abs(px[i]-px[0])+Math.abs(px[i+1]-px[1])+Math.abs(px[i+2]-px[2])>30)m++}row=Math.round(1e3*m/W)/1e3}catch(e){}
+  VC4.lit=Math.round(1e4*n/all)/1e4;TMD.probe={lit:VC4.lit,row,step:VC4.step};TMD.dirty=true;
+  if(VC4.lit<.003&&VC4.step<3){VC4.step++;try{sessionStorage.setItem('tm-vc4-step',VC4.step)}catch(e){}
+   TMD.push('blank','nothing drawn but the background; VC4 step '+VC4.step);VC4.due=[t+2500,t+6000];LV&&LV.render&&LV.render()}}catch(e){}}
 function liveR(){
  if(LV!==null)return LV;
  try{
@@ -504,11 +523,13 @@ function liveR(){
       const draw=LV.render.bind(LV);
       src.replaceWith(view);liveC=view;
       LV.render=()=>{
+        vc4Fix(LV);
         draw();
         if(LV.shaderFailure||LV.lost)return;
         if(view.width!==src.width||view.height!==src.height){view.width=src.width;view.height=src.height}
         ctx.globalCompositeOperation='copy';
         ctx.drawImage(src,0,0);
+        vc4Probe(ctx,view,LV);
       };
     }
   }
@@ -747,7 +768,7 @@ function syncLive(){const q=liveReq;liveReq=null;
  if(S.scr==='lhome'&&q.t.morph)prepareTask();else releaseTask();
  const mo=!!q.t.morph,o=mo?MORPH:iconOf(q.t),lp=q.o&&q.o.lookP||null,wk=S.scr==='work'?WORK:S.scr==='lwork'?'a':'',k=JSON.stringify(o)+JSON.stringify(lp)+wk+(q.t.asPhone?'|'+q.t.kit:''),st=liveC.style;let dirty=false;liveWk=wk;
  try{if(!livePx)liveSize(384);
-  if(k!==liveKey){liveKey=k;const P=mo?{axes:MORPH.axes,appearance:MORPH.appearance,yaw:.3,pitch:.12,roll:0}:q.t.asPhone&&window.TMBlob?TMBlob.of(o,q.t.kit||'gloss',true):SK.lab(o,'gloss');LV.setAxes(P.axes);LV.setAppearance({inner:null,morph:0,introSphere:mo,...P.appearance,background:'dark',shadow:false,lookP:lp,beat:wk==='d'?1:0,flow:wk==='a'?1:0,...(mo?{}:TH.live||{})});LV.setRotation(P.yaw,P.pitch,P.roll);LV.p0=P;
+  if(k!==liveKey){liveKey=k;const P=mo?{axes:MORPH.axes,appearance:MORPH.appearance,yaw:.3,pitch:.12,roll:0}:q.t.asPhone&&window.TMBlob?TMBlob.of(o,q.t.kit||'gloss',true):SK.lab(o,'gloss');LV.setAxes(P.axes);LV.setAppearance({inner:null,morph:0,introSphere:mo,...P.appearance,background:'dark',shadow:false,lookP:lp,beat:wk==='d'?1:0,flow:wk==='a'?1:0,...(mo?{}:TH.live||{})});LV.setRotation(P.yaw,P.pitch,P.roll);LV.p0=P;if(LV.vc4&&!LV.direct)vc4Watch(k);
    const {count=1,porosity=0,entanglement=0}=P.axes;
    // The start shape is displaced in the vertex shader. Keep detailed task meshes separate.
    const complex=count>2||Math.max(porosity,entanglement)>.65;
@@ -1362,7 +1383,7 @@ if(PLAY&&LK&&location.protocol!=='file:'&&QS.get('diag')!=='0'){
  const dSend=()=>{const fps=TMD.ms?Math.round(1e4*TMD.n/TMD.ms)/10:0,frames=TMD.n;TMD.n=TMD.ms=0;TMD.dirty=false;TMD.last=Date.now();
   lnkApi('POST',{diag:{at:Date.now(),ua:navigator.userAgent.slice(0,200),gpu:dGpu(),ext:dExt(),pi:!!window.TM_PI,lite:litePlayer,vc4:!!(LV0&&LV0.vc4),direct:!!(LV0&&LV0.direct),
    lost:!!(LV0&&LV0.lost),off:LV===false,px:liveC&&liveC.width||0,q:LV0&&LV0.quality||0,fps,frames,scr:S.scr,task:TMD.task(),up:Math.round(performance.now()/1e3),
-   mem:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null,ev:TMD.ev}})};
+   mem:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null,probe:TMD.probe||null,ev:TMD.ev}})};
  setTimeout(dSend,15e3);setInterval(()=>{if(TMD.dirty||Date.now()-TMD.last>3e5)dSend()},15e3)}
 async function lnkApi(method,body){if(!LK||location.protocol==='file:')return null;
  try{const r=await fetch(method==='GET'?'/api/link?k='+LK:'/api/link',{method,headers:{'content-type':'application/json'},body:body?JSON.stringify({k:LK,...body}):undefined,cache:'no-store'});LKERR=!r.ok;return r.ok?await r.json():null}catch(e){LKERR=true;return null}}
