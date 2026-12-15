@@ -6,11 +6,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#16161a">
 <title>Task Matter · Exhibition</title>
-<!-- Exhibition shell (/expo): the lab and the phone app side by side on one laptop screen, the round player optional beside them.
+<!-- Exhibition shell (/expo): the lab OR the phone app on one laptop screen, picked with the Lab / App switch at the top (2026-12-15,
+     Hesse: one at a time, not side by side), the round player optional beside them.
      All panes are this site's own pages in iframes, so they share this browser's storage: what the lab saves is in the app at once,
      and the app's link code (tm-link) is the one the Raspberry Pi follows (/play?k=CODE). Nothing here changes how a page works.
-     ?k=CODE fixes the link code; ?round=0|1 hides or shows the round player; ?phone=steps|example picks the phone screen (default example:
-     the example person; steps: the step-by-step tour); ?panes=lab,app,round in any order. The look is fixed to the lab look and every pane
+     ?k=CODE fixes the link code; ?view=lab|app picks the pane (default lab); ?round=1 shows the round player beside it; ?phone=steps|example
+     picks the phone screen (default steps: the guided tour where the AI's help comes over stage by stage, as in the Figma deck and the
+     old demo, with the guide beside the phone; example: the example person's app). In both, the task in the app's box goes to the
+     Raspberry Pi on the link code (/api/link), so the Pi shows what the visitor just started. The look is fixed to the lab look and every pane
      opens with expo=1, which hides what a visitor does not need (account, reset, image export, look picker, explanatory sentences). -->
 <style>
  :root{color-scheme:dark;--bg:#16161a;--ink:#e9e8ee;--mute:#8d8b98;--line:#2b2a31;font-family:Inter,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
@@ -30,17 +33,40 @@
  .pane.round .disc{border-radius:50%;overflow:hidden;box-shadow:0 0 0 10px #0b0b0d,0 0 0 11.5px #3a3940,0 30px 60px -30px #000}
  .pane.round iframe{width:800px;height:800px;transform-origin:0 0}
  /* Steps / Example above the phone: which phone screen the visitor sees */
- .pane.app{flex-direction:column;gap:1.4vh}
  .pick{display:flex;padding:3px;border-radius:12px;background:#24232a;border:1px solid var(--line)}
  .pick button{font:inherit;font-size:13px;font-weight:600;color:var(--mute);background:none;border:0;border-radius:9px;padding:7px 18px;cursor:pointer}
  .pick button[aria-pressed="true"]{background:#e9e8ee;color:#16161a}
- /* Steps: the demo's step buttons in their own window between the switch and the phone (the app page keeps them hidden) */
- .steps{display:none;flex-direction:column;gap:8px;padding:10px;border-radius:14px;background:#24232a;border:1px solid var(--line);width:var(--w,390px)}
- .pane.app.st .steps{display:flex}
- .steps .row{display:flex;flex-wrap:wrap;gap:6px}
- .steps button{font:inherit;font-size:12.5px;font-weight:600;color:var(--ink);background:#2f2e36;border:0;border-radius:9px;padding:7px 11px;cursor:pointer}
- .steps button.main{background:linear-gradient(90deg,#f27ad0,#8a7cff 60%,#4fd2d6);color:#fff}
- .steps button.on{background:#e9e8ee;color:#16161a}
+ /* the Lab / App switch at the top: one pane at a time */
+ #top{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:4}
+ #top .pick button{padding:8px 26px;font-size:14px}
+ #stage{top:62px}
+ .pane[hidden]{display:none}
+ .pane.lab{order:1}.pane.app{order:2}.pane.round{order:3}
+ /* Steps: the guide beside the phone. It mirrors the tour inside the app page (step, what to do, the handover table) and presses the
+    app's own hidden buttons (#doIt, #restart, [data-jump]); the phone itself shows where to touch (its .hint glow). */
+ .guide{display:none;flex-direction:column;gap:18px;width:min(380px,32vw);max-height:100%;overflow:auto;padding:4px 6px 4px 0;align-self:center}
+ .pane.app.st .guide{display:flex}
+ .guide .k{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.06em;color:var(--mute);font-variant-numeric:tabular-nums}
+ .guide h2{margin:6px 0 8px;font-size:22px;line-height:1.3;font-weight:650}
+ .guide p{margin:0;font-size:15px;line-height:1.6;color:#cfcdd8}
+ .guide .row{display:flex;flex-wrap:wrap;gap:6px}
+ .guide button{font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:#2a2930;border:0;border-radius:10px;padding:8px 12px;cursor:pointer}
+ .guide button.main{background:linear-gradient(90deg,#f27ad0,#8a7cff 60%,#4fd2d6);color:#fff}
+ .guide button.on{background:#e9e8ee;color:#16161a}
+ .guide .jumps button{font-size:12px;padding:6px 10px;color:var(--mute)}
+ .guide .jumps button.on{color:#16161a}
+ .guide h3{margin:0 0 8px;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--mute)}
+ .guide table{width:100%;border-collapse:separate;border-spacing:3px;font-size:12px}
+ .guide th{font-weight:500;color:var(--mute);font-size:11px;text-align:center}
+ .guide th.cur{color:#c9bdf0;font-weight:700}
+ .guide td:first-child{white-space:nowrap;padding-right:8px;color:#b9b7c4}
+ .guide td.c{height:12px;border-radius:4px;min-width:26px}
+ .guide .c.ai{background:#e9e8ee}.guide .c.rg{background:#5d5b68}.guide .c.fr{background:transparent;box-shadow:inset 0 0 0 1.5px #e9e8ee}
+ .guide .curcol{outline:2px solid #8a7cff;outline-offset:1px}
+ .guide .key{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--mute);margin-top:8px}
+ .guide .key i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px}
+ .pane.app .col{display:flex;flex-direction:column;align-items:center;gap:1.4vh}
+ .pane.app{flex-direction:row;gap:4vh;align-self:stretch}
  .pane .cap{position:absolute;left:0;right:0;bottom:-2vh;transform:translateY(100%);text-align:center;font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--mute);pointer-events:none;opacity:.0;transition:opacity .3s}
  body.ui .pane .cap{opacity:1}
  /* operator bar: shows on mouse move near the bottom, hidden otherwise */
@@ -61,10 +87,9 @@
 </style>
 </head>
 <body>
+<div id="top"><div class="pick" role="group" aria-label="Show"><button type="button" data-view="lab">Lab</button><button type="button" data-view="app">App</button></div></div>
 <div id="stage"></div>
 <div id="bar" role="toolbar" aria-label="Exhibition controls">
- <button data-pane="lab" aria-pressed="true">Lab</button>
- <button data-pane="app" aria-pressed="true">App</button>
  <button data-pane="round" aria-pressed="false" data-ko="원형">Round</button>
  <span class="sep"></span>
  <span data-ko="연결 코드">Link</span><code id="code"></code>
@@ -85,47 +110,58 @@ if(LANG==='ko')document.querySelectorAll('[data-ko]').forEach(e=>e.textContent=e
 const make=()=>{const A='abcdefghjkmnpqrstuvwxyz23456789',b=new Uint8Array(10);crypto.getRandomValues(b);return Array.from(b,x=>A[x%A.length]).join('')};
 let K=RX.test(QS.get('k')||'')?QS.get('k'):RX.test(ls.get(LKK)||'')?ls.get(LKK):make();ls.set(LKK,K);
 document.getElementById('code').textContent=K;
-/* panes: which are on, in which order */
-const ALL=['lab','app','round'];let on=(QS.get('panes')||('lab,app'+(QS.get('round')==='1'?',round':''))).split(',').filter(p=>ALL.includes(p));
-if(QS.get('round')==='0')on=on.filter(p=>p!=='round');if(!on.length)on=['lab','app'];
-/* the phone pane: Example = the example person (Seoyun, 20 tasks and nine days behind them; nothing is saved), Steps = the step-by-step tour */
-let PHONE=QS.get('phone')==='steps'?'steps':'example';
+/* which pane: the lab or the app (one at a time), the round player optionally beside it */
+let VIEW=QS.get('view')==='app'?'app':'lab',ROUND=QS.get('round')==='1';
+/* the phone pane: Steps = the guided tour (the AI's help coming over stage by stage, with the guide beside the phone), Example = the
+   example person (Seoyun, 20 tasks and nine days behind them; nothing is saved) */
+let PHONE=QS.get('phone')==='example'?'example':'steps';
 const src={lab:()=>'/lab?expo=1&look=lab',app:()=>`/planner?expo=1&look=lab&link=${K}${PHONE==='example'?'&persona=1#app':'#demo'}`,round:()=>`/play?k=${K}&look=lab`};
 const cap={lab:['Lab','랩'],app:['App','앱'],round:['Round device','원형 기기']};
 const stage=document.getElementById('stage'),els={};
+const url=(k,v)=>{const u=new URL(location.href);u.searchParams.set(k,v);history.replaceState(null,'',u)};
 function pick(){const g=document.createElement('div');g.className='pick';g.setAttribute('role','group');g.setAttribute('aria-label','Phone screen');
  for(const [v,t] of [['steps','Steps'],['example','Example']]){const b=document.createElement('button');b.type='button';b.textContent=t;b.dataset.v=v;b.setAttribute('aria-pressed',String(PHONE===v));
   b.onclick=()=>{if(PHONE===v)return;PHONE=v;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===PHONE)));
-   const u=new URL(location.href);u.searchParams.set('phone',PHONE);history.replaceState(null,'',u);if(els.app){els.app.classList.toggle('st',PHONE==='steps');els.app.querySelector('iframe').src=src.app();fit()}};g.appendChild(b)}
+   url('phone',PHONE);if(els.app){els.app.classList.toggle('st',PHONE==='steps');sig='';els.app.querySelector('iframe').src=src.app();fit()}};g.appendChild(b)}
  return g}
-/* the step window: mirrors the demo's own buttons inside the app page and presses them there (same origin) */
-function steps(){const s=document.createElement('div');s.className='steps';s.setAttribute('role','group');s.setAttribute('aria-label','Steps');
+/* the guide: mirrors the tour inside the app page and presses its hidden buttons (same origin). The texts are the app's own, already
+   in English there (tm-i18n), so the guide says exactly what the tour says. */
+let sig='';
+function guide(){const s=document.createElement('div');s.className='guide';s.setAttribute('aria-label','Guide');s.setAttribute('aria-live','polite');
  const doc=()=>{try{return els.app.querySelector('iframe').contentDocument}catch(e){return null}};
- let sig='';const draw=()=>{const d=doc();if(PHONE!=='steps'||!d)return;const go=d.getElementById('doIt'),js=[...d.querySelectorAll('#now [data-jump]')];
-  const k=(go?go.textContent:'')+'|'+js.map(b=>b.textContent+(b.classList.contains('on')?'*':'')).join(',');if(k===sig)return;sig=k;
-  s.innerHTML='';const r1=document.createElement('div');r1.className='row';
-  if(go){const b=document.createElement('button');b.className='main';b.textContent=go.textContent;b.onclick=()=>{const g=doc()&&doc().getElementById('doIt');g&&g.click()};r1.appendChild(b)}
-  const rs=d.getElementById('restart');if(rs){const b=document.createElement('button');b.textContent=rs.textContent;b.onclick=()=>{const g=doc()&&doc().getElementById('restart');g&&g.click()};r1.appendChild(b)}
-  const r2=document.createElement('div');r2.className='row';
-  for(const j of js){const b=document.createElement('button');b.textContent=j.textContent;if(j.classList.contains('on'))b.className='on';b.onclick=()=>{const g=doc()&&doc().querySelector(`#now [data-jump="${j.dataset.jump}"]`);g&&g.click()};r2.appendChild(b)}
-  s.append(r1,r2);fit()};
+ const press=sel=>()=>{const d=doc(),g=d&&d.querySelector(sel);g&&g.click()};
+ const btn=(t,cls,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(cls)b.className=cls;b.onclick=fn;return b};
+ const draw=()=>{const d=doc();if(PHONE!=='steps'||VIEW!=='app'||!d)return;const now=d.getElementById('now'),tb=d.getElementById('tbl');if(!now||!now.firstChild)return;
+  const k=now.innerHTML+'|'+(tb?tb.innerHTML:'');if(k===sig)return;sig=k;
+  const ks=[...now.querySelectorAll(':scope > .k span')].map(x=>x.textContent),h=now.querySelector('h2'),say=now.querySelector(':scope > p:not(.why)');
+  const top=document.createElement('div');top.innerHTML='<div class="k"><span></span><span></span></div><h2></h2><p></p>';
+  top.querySelectorAll('.k span').forEach((x,i)=>x.textContent=ks[i]||'');top.querySelector('h2').textContent=h?h.textContent:'';top.querySelector('p').textContent=say?say.textContent:'';
+  const r1=document.createElement('div');r1.className='row';const go=d.getElementById('doIt'),rs=d.getElementById('restart');
+  if(go)r1.appendChild(btn(go.textContent,'main',press('#doIt')));if(rs)r1.appendChild(btn(rs.textContent,go?'':'main',press('#restart')));
+  const r2=document.createElement('div');r2.className='row jumps';
+  for(const j of now.querySelectorAll('[data-jump]'))r2.appendChild(btn(j.textContent,j.classList.contains('on')?'on':'',press(`#now [data-jump="${j.dataset.jump}"]`)));
+  const t=document.createElement('div');if(tb){const h3=d.querySelector('.tbl h3');t.innerHTML='<h3></h3>'+tb.innerHTML+'<div class="key"><span><i class="c ai"></i>AI manages</span><span><i class="c rg"></i>Within AI\'s range</span><span><i class="c fr"></i>Freely</span></div>';t.querySelector('h3').textContent=h3?h3.textContent:''}
+  s.replaceChildren(top,r1,r2,t)};
  setInterval(draw,400);return s}
 function pane(p){if(els[p])return els[p];const d=document.createElement('div');d.className='pane '+p;
  const f=document.createElement('iframe');f.src=src[p]();f.title=cap[p][0];f.allow='fullscreen; clipboard-write; screen-wake-lock';
- if(p==='app'){d.appendChild(pick());d.appendChild(steps());d.classList.toggle('st',PHONE==='steps');const w=document.createElement('div');w.className='wrap';w.appendChild(f);d.appendChild(w)}
+ if(p==='app'){d.appendChild(guide());const c=document.createElement('div');c.className='col';c.appendChild(pick());d.classList.toggle('st',PHONE==='steps');const w=document.createElement('div');w.className='wrap';w.appendChild(f);c.appendChild(w);d.appendChild(c)}
  else if(p==='round'){const c=document.createElement('div');c.className='disc';c.appendChild(f);d.appendChild(c)}
  else d.appendChild(f);
  const c=document.createElement('div');c.className='cap';c.textContent=cap[p][LANG==='ko'?1:0];d.appendChild(c);
- return els[p]=d}
-function lay(){stage.replaceChildren(...on.map(pane));
- document.querySelectorAll('#bar [data-pane]').forEach(b=>b.setAttribute('aria-pressed',on.includes(b.dataset.pane)));fit()}
+ stage.appendChild(d);return els[p]=d}
+/* a pane once made stays (hidden when not shown), so switching keeps what the visitor did in it */
+function lay(){const on=[VIEW,...(ROUND?['round']:[])];for(const p of on)pane(p);for(const p of ['lab','app','round'])if(els[p])els[p].hidden=!on.includes(p);   /* never moved in the DOM: a moved iframe reloads */
+ document.querySelectorAll('#top [data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===VIEW)));
+ document.querySelectorAll('#bar [data-pane]').forEach(b=>b.setAttribute('aria-pressed',String(ROUND)));fit()}
 /* scale the phone and the round player to the window height (the lab pane fills the rest) */
-function fit(){const H=innerHeight*(1-2*.022),st=els.app&&PHONE==='steps'?els.app.querySelector('.steps'):null,pad=on.includes('app')?innerHeight*.014+40+(st?st.offsetHeight+innerHeight*.014:0):0;
- if(els.app&&on.includes('app')){const s=Math.min(1.25,(H-pad)/844),w=els.app.querySelector('.wrap'),f=els.app.querySelector('iframe');f.style.transform=`scale(${s})`;w.style.width=390*s+'px';w.style.height=844*s+'px';els.app.style.setProperty('--w',390*s+'px')}
- if(els.round&&on.includes('round')){const lab=on.includes('lab'),s=Math.min(.8,(lab?H*.42:H*.8)/800),c=els.round.querySelector('.disc'),f=els.round.querySelector('iframe');f.style.transform=`scale(${s})`;c.style.width=c.style.height=800*s+'px'}}
+function fit(){const H=stage.clientHeight-2*innerHeight*.022;
+ if(els.app&&VIEW==='app'){const pk=els.app.querySelector('.pick'),pad=(pk?pk.offsetHeight:36)+innerHeight*.014,s=Math.min(1.25,(H-pad)/844),w=els.app.querySelector('.wrap'),f=els.app.querySelector('iframe');
+  f.style.transform=`scale(${s})`;w.style.width=390*s+'px';w.style.height=844*s+'px';els.app.style.setProperty('--w',390*s+'px')}
+ if(els.round&&ROUND){const s=Math.min(.8,(VIEW==='lab'?H*.42:H*.6)/800),c=els.round.querySelector('.disc'),f=els.round.querySelector('iframe');f.style.transform=`scale(${s})`;c.style.width=c.style.height=800*s+'px'}}
 addEventListener('resize',fit);
-document.querySelectorAll('#bar [data-pane]').forEach(b=>b.addEventListener('click',()=>{const p=b.dataset.pane;on=on.includes(p)?on.filter(x=>x!==p):ALL.filter(x=>on.includes(x)||x===p);
- if(!on.length)on=[p];lay()}));
+document.querySelectorAll('#top [data-view]').forEach(b=>b.addEventListener('click',()=>{if(VIEW===b.dataset.view)return;VIEW=b.dataset.view;url('view',VIEW);sig='';lay()}));
+document.querySelectorAll('#bar [data-pane]').forEach(b=>b.addEventListener('click',()=>{ROUND=!ROUND;url('round',ROUND?'1':'0');lay()}));
 /* next visitor: what a visitor made in this browser goes (lab records, guest tasks, the app's "now"), the operator's settings stay
    (link code, look, language, base shapes, the shape table); then every pane opens fresh */
 const VISITOR=['task-matter:records:v1','tm-guest-tasks','tm-now','tm-now-ans','task-matter:state:v5','tm-lab-sync-from','tm-box-hint'];

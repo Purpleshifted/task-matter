@@ -1619,7 +1619,7 @@ AI가 동기, 결과, 쓴 시간, 아침 기분을 기록해요. 며칠 더 지�
 원판은 부를 때까지 숨어 있어요. 점은 AI가 맞춘 균형에서 시작해요.	The disc stays hidden until you call it. The dot starts at the balance the AI set.
 점을 끌어 보세요. 점선 원(AI가 정한 한계) 밖으로는 못 나가고, 아래 더미의 섞임이 따라 바뀌어요.	Drag the dot. It can't leave the dotted circle (the AI's limit), and the mix of the pile below follows.
 원판 버튼을 다시 눌러 닫으면 며칠이 지나요.	Press the disc button again to close it, and a few days pass.
-원판을 열면 한계 원이 사라졌어요. + 축 추가로	Open the disc: the limit circle is gone. With + Add axis
+원판을 열면 한계 원이 사라졌어요. + 축 추가로 "수업" 축을 만들어요.	Open the disc: the limit circle is gone. With + Add axis, make a "Classes" axis.
 축을 만들어요.	make an axis.
 단계 4부터는 축도, 균형도, 시간도 자유롭게. 축 아이콘을 끌면 축 사이 거리가 바뀌고 더미 섞임도 따라 바뀌어요.	From stage 4, axes, balance and time are all free. Drag an axis icon to change the distance between axes, and the pile's mix follows.
 원판을 닫으면 며칠이 지나요.	Close the disc and a few days pass.
@@ -1719,3 +1719,15 @@ AI가 동기, 결과, 쓴 시간, 아침 기분을 기록해요. 며칠 더 지�
 논문	Thesis
 포트폴리오	Portfolio
 사이드 앱	Side app
+· 동기를 고르면 시작해요	· starts once you pick your motivation
+동기는 어느 정도?	How motivated are you?
+아직이면 그냥 계속해요. 같은 고리를 며칠 더 돌면 예측이 맞는지 보여요.	If not yet, just keep going. A few more days of the same loop show whether the guesses hold.
+며칠 더 지나 보기	Let a few days pass
+균형 원판	Balance disc
+축을 끌면 축 사이 거리가 바뀌어요	Drag an axis to change how far apart the axes are
+축을 끌면 축 사이 거리가 바뀌어요. 두 번 누르면 안쪽 원판	Drag an axis to change how far apart the axes are. Double-tap for the inner disc
+하루 수고했어요. 먼저, 지금 기분 자리를 한 번 눌러 줄래요?	Well done today. First, could you tap once where your mood is right now?
+기분	Mood
+여섯 지표	Six indices
+보여주기만 해요. 짝 맞추기는 AI가 하고, 여기서 매길 건 없어요.	Just shown. The AI does the matching; there is nothing to rate here.
+닫았어요	Closed

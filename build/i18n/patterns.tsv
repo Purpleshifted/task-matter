@@ -1,4 +1,6 @@
 # regex (matched against the whole text, spaces collapsed)<TAB>English with $1, $2 …
+동기 (\d+|-) / 5 · 끝나면 상자를 눌러요	Motivation $1 / 5 · tap the box when you are done
+‹ (.+)	‹ $1
 (.+) 기준말	$1 words
 (\d+)겹	$1-fold
 (.+) 초기화	Reset $1
