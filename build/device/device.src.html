@@ -443,7 +443,15 @@ function img(t,size){const o=iconOf(t),k=JSON.stringify(o)+'|'+size;if(IMG.has(k
  IMG.set(k,u);return u}
 
 /* ---------- live blob: the one big blob in the middle is drawn every frame, so its inside sways and only the blob beats ---------- */
-const litePlayer=new URLSearchParams(location.search).get('pi')==='1';
+/* A lost WebGL context on the Pi (the GPU ran out, or its driver reset) leaves the round screen empty for good, so /play reloads
+   itself: the first time as it was, a second loss within 3 minutes reloads it in Lite for 20 minutes (simple shading, always draws),
+   then it tries Full again. The task in progress comes back from the link. (Hesse 2026-12-15: "WebGL context lost" on the Pi) */
+const LOSTK='tm-gl-lost',LITEK='tm-gl-lite';
+const liteUntil=(()=>{try{return +sessionStorage.getItem(LITEK)||0}catch(e){return 0}})();
+const litePlayer=new URLSearchParams(location.search).get('pi')==='1'||Date.now()<liteUntil;
+function glLostReload(){if(!/^\/play\/?$/.test(location.pathname)&&new URLSearchParams(location.search).get('play')!=='1')return false;
+ let last=0;try{last=+sessionStorage.getItem(LOSTK)||0;sessionStorage.setItem(LOSTK,Date.now());if(Date.now()-last<18e4)sessionStorage.setItem(LITEK,Date.now()+12e5)}catch(e){}
+ setTimeout(()=>location.reload(),1500);return true}
 let liveC=document.getElementById('live');const STILL=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function liveGraphicsStatus(message){
  let status=document.getElementById('live-graphics-status');
@@ -465,6 +473,7 @@ function monitorLiveRenderer(live){
   if(reportedFailure===live.shaderFailure)return;
   reportedFailure=live.shaderFailure;
   const {shader,contextLost,vertexCompiled,fragmentCompiled,vertex,fragment,program}=reportedFailure;
+  if(contextLost&&glLostReload())return;
   const stage=[!vertexCompiled&&'VS',!fragmentCompiled&&'FS'].filter(Boolean).join('+')||'LINK';
   const log=[!vertexCompiled&&vertex,!fragmentCompiled&&fragment,program]
     .find(v=>v&&v.trim()&&v!=='(empty)')?.slice(0,160)||'(empty)';
@@ -481,7 +490,7 @@ function liveR(){
   LV=LV0=new window.MatterRenderer(liveC,{
    antialias:false,deviceProfile:true,alphaCanvas:!litePlayer,
    lightweight:litePlayer,
-   onError:e=>{console.warn('live blob lost',e);if(!LV0?.shaderFailure)liveGraphicsStatus(e.message);LV=false;liveOn=false;render()},
+   onError:e=>{console.warn('live blob lost',e);if(/context lost/i.test(e.message||'')&&glLostReload())return;if(!LV0?.shaderFailure)liveGraphicsStatus(e.message);LV=false;liveOn=false;render()},
    onRestored:()=>{if(!LV0)return;liveGraphicsStatus('');LV=LV0;liveKey='';liveOn=false;render()},
   });
   monitorLiveRenderer(LV);
