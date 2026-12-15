@@ -1791,6 +1791,15 @@ if(!SOLO){setInterval(linkSync,500);setInterval(nowFetch,4000);document.addEvent
    the clock at 1 min = 1 s, so the whole loop (working, quickening, time up, the three answers) can be shown with no phone. */
 const PLAY=QS.get('play')==='1'||/^\/play\/?$/.test(location.pathname),LKRX=/^[a-z0-9]{8,24}$/,LKK='tm-link';
 if(PLAY)document.body.classList.add('play');
+/* a new deploy reloads the player by itself (Hesse 2026-12-15: the Pi kiosk should never need a hand): /play asks /api/link?v=1
+   which deployment answers once a minute (no database), and reloads when it changed, once nobody has touched the screen for 20 s.
+   ?autoreload=0 turns it off. */
+if(PLAY&&location.protocol!=='file:'&&QS.get('autoreload')!=='0'){let V0='',TT=0,NEWV=false;
+ addEventListener('pointerdown',()=>{TT=Date.now()},{capture:true,passive:true});
+ const verTick=async()=>{if(!NEWV){try{const r=await fetch('/api/link?v=1',{cache:'no-store'});const v=r.ok?(await r.json()).v:'';
+   if(v){if(!V0)V0=v;else if(v!==V0)NEWV=true}}catch(e){}}
+  if(NEWV&&Date.now()-TT>2e4)location.reload()};
+ verTick();setInterval(verTick,6e4)}
 const lkMake=()=>{const A='abcdefghjkmnpqrstuvwxyz23456789',b=new Uint8Array(10);crypto.getRandomValues(b);return Array.from(b,x=>A[x%A.length]).join('')};
 const lkLocal=()=>{try{const v=localStorage.getItem(LKK);return v&&LKRX.test(v)?v:null}catch(e){return null}};
 let LK=LKRX.test(QS.get('k')||'')?QS.get('k'):lkLocal(),LCFG=null,LKSIG='',LKCHG=Date.now(),LKT=0,LKERR=false;

@@ -4,6 +4,7 @@
 // the device writes its one answer when a task's time is up, and the /device page writes how the player should behave.
 //   GET  ?k=CODE                 → { now, ans, cfg }
 //   POST { k, now?, ans?, cfg? } → { ok }   (null clears one)
+//   GET  ?v=1                    → { v }   which deployment answers (no database): /play reloads itself when it changes
 // Whoever holds the code can read and write that link and nothing else: the code is random (10+ letters), it names no person,
 // and a link carries no account data. Links nobody has touched for 60 days are dropped.
 // The device asks every few seconds, so reads come from Vercel's Runtime Cache in front of the table; the database is only read
@@ -45,6 +46,8 @@ export default async function handler(req, res) {
   if (!sameOrigin(req)) return res.status(403).json({ error: 'Not from another site.' });
   try {
     if (req.method === 'GET') {
+      if ((req.query?.v || new URL(req.url, 'http://x').searchParams.get('v')) === '1')
+        return res.status(200).json({ v: process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_GIT_COMMIT_SHA || '' });
       const k = String(req.query?.k || new URL(req.url, 'http://x').searchParams.get('k') || '');
       if (!CODE.test(k)) return res.status(400).json({ error: 'bad code' });
       const hit = await cGet(k);
