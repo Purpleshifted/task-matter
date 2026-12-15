@@ -715,6 +715,51 @@ html.tm-expo #look-card,html.tm-expo .stage-intro p,html.tm-expo .stage-meta,htm
 html.tm-expo .control-panel h2 small,html.tm-expo .control-panel h3 small,html.tm-expo .section-lede,html.tm-expo .axis-shape-head small,html.tm-expo #material-hint,html.tm-expo #colour-why,
 html.tm-expo .pattern-note,html.tm-expo .panel-note,html.tm-expo .rules-panel,html.tm-expo #record-count,html.tm-expo .examples-heading span,html.tm-expo .appearance-panel > div > p,html.tm-expo .lab-intro,html.tm-expo .visual-footer{display:none!important}
 @media(min-width:681px){html.tm-expo .workspace{height:100dvh}html.tm-expo .control-panel{min-height:100dvh}}
+/* 2026-12-15 (Hesse): in exhibition mode the dark stage has no tools under the blob (Drag to turn, Breathing, Look inside, Reset view),
+   no family / Jev chip and no task-name line under it, and it takes that height. Dragging and the arrow keys still turn the blob, and
+   breathing stays on. The background options are gone too (the stage stays dark, see syncAppearance). */
+html.tm-expo .stage-bottom,html.tm-expo #family-chip,html.tm-expo .stage-caption,html.tm-expo .appearance-secondary,html.tm-expo .config-actions{display:none!important}
+@media(min-width:681px){html.tm-expo .visual-column .stage-dock .stage{height:calc(100dvh - 36px);min-height:320px}}
+/* The right panel, paged by level (expoPager in app.js): only the current level's sections, the level bar pinned at the top, Next at the bottom. */
+html.tm-expo .control-panel[data-page="1"]>[data-pg]:not([data-pg="1"]),html.tm-expo .control-panel[data-page="2"]>[data-pg]:not([data-pg="2"]),
+html.tm-expo .control-panel[data-page="3"]>[data-pg]:not([data-pg="3"]),html.tm-expo .control-panel[data-page="4"]>[data-pg]:not([data-pg="4"]),
+html.tm-expo .control-panel[data-page="5"]>[data-pg]:not([data-pg="5"]){display:none!important}
+html.tm-expo .control-panel{padding-top:0}
+html.tm-expo .flow-steps{position:sticky;top:0;z-index:8;background:inherit;margin:0 -4px 18px;padding:24px 4px 8px}
+html.tm-expo .flow-steps li{cursor:pointer;transition:color .2s,border-color .2s}
+html.tm-expo .flow-steps li:hover{color:#3c2f52}
+html.tm-expo .flow-steps li:focus-visible{outline:2px solid #7a5bc4;outline-offset:2px;border-radius:2px}
+html.tm-expo .expo-next{margin:32px 0 8px}
+html.tm-expo .expo-next[hidden]{display:none}
+html.tm-expo .expo-next .button{width:100%;justify-content:center;min-height:48px;font-size:15px}
+html.tm-expo .control-panel>[data-pg]{margin-top:0}
+/* Fewer outlines and dashed lines: sections are not boxed or ruled off, buttons and tiles are told apart by fill, not by a border. */
+html.tm-expo .control-panel :is(section.partial,.appearance-panel){border:0;background:transparent;box-shadow:none;padding-left:0;padding-right:0;padding-top:0}
+html.tm-expo .control-panel :is(.controls-heading,.mood-axis,.mood-more,.axis,summary.controls-heading){border-top:0;border-bottom:0}
+html.tm-expo .control-panel :is(button,.colour-well){border-color:transparent!important}
+html.tm-expo .control-panel :is(.prim-option,.appearance-option,.fold-option,.partial-kinds button,.save-kinds button,.chip-toggle,.colour-well):not([aria-pressed="true"]):not([aria-checked="true"]){background:#efecf4}
+html.tm-expo .control-panel .peek{background:transparent;color:#8a7d9c}
+html.tm-expo .control-panel .suggest-button{background:#f3eefb}
+html.tm-expo .control-panel .appearance-swatch{border-style:solid;border-color:#00000014}
+/* 2026-12-15 (Hesse): in exhibition mode only the right panel keeps its light background; around the stage the page is the exhibition's
+   own dark (#16161a, as /expo), and the workspace spans the whole width so the panel sits at the right edge. */
+html.tm-expo,html.tm-expo body{background:#16161a!important}
+html.tm-expo .workspace,html.tm-expo .visual-column,html.tm-expo .stage-dock{background:transparent!important}
+html.tm-expo .workspace{max-width:none!important;border-right:0}
+html.tm-expo .records{background:#ffffff0a;border-color:transparent;color:#e9e8ee}
+html.tm-expo .records-head p,html.tm-expo .records-grid:empty::after{color:#8d8b98}
+html.tm-expo .record button.rec-open{background:#ffffff10;border-color:transparent;color:#e9e8ee}
+/* 2026-12-15 22:14 KST (Hesse): the dark stage IS the page: it fills the whole window, and the right panel floats over it as a tall
+   card of its own (not a strip of the window). Records are not shown (nothing of the left column is left to scroll to). */
+@media(min-width:681px){
+ html.tm-expo .visual-column .stage-dock .stage{position:fixed!important;inset:0;height:auto!important;min-height:0;border-radius:0;z-index:0;margin:0}
+ html.tm-expo .visual-column .stage-dock{position:static}
+ html.tm-expo .visual-column{overflow:hidden}
+ html.tm-expo .records{display:none!important}
+ html.tm-expo .workspace .control-panel{position:fixed;top:16px;right:16px;bottom:16px;width:380px;height:auto;min-height:0!important;z-index:5;border-radius:22px;
+  border:0;box-shadow:0 30px 80px -24px #000c,0 0 0 1px #ffffff12;overflow-y:auto;overscroll-behavior:contain}
+ html.tm-expo .workspace .control-panel .flow-steps{margin:0 -25px 18px;padding:24px 25px 8px}   /* the pinned bar covers the card's full width */
+}
 
 </style>
 <!-- Bundled dependency: Three.js 0.187.0
@@ -1339,6 +1384,7 @@ THE SOFTWARE.
   function coreVisible(){return state.appearance.core==='none'||seeValue()>.3||state.appearance.cut||state.axes.porosity>.25||state.geo.prim==='ring';}
   function syncAppearance(){
     for(const button of document.querySelectorAll('[data-appearance]'))button.setAttribute('aria-pressed',String(state.appearance[button.dataset.appearance]===button.dataset.value));lookTexts();
+    if(EXPO)state.appearance.background='dark';/* exhibition: the background options are hidden, the stage stays dark */
     $('stage').dataset.background=state.appearance.background;
     $('appearance-summary').textContent=PRIMS.find(p=>p.id===state.geo.prim).label+' · '+appearanceLabel('material')+' · '+(state.appearance.core==='none'?'속 비어 있음':'속에 '+appearanceLabel('core'));
     const mat=APPEARANCE_OPTIONS.material.find(o=>o.id===state.appearance.material);let hint=mat.hint+(mat.feel?' '+FEEL_NOTES[mat.feel]:'');
@@ -1744,7 +1790,25 @@ THE SOFTWARE.
 
   /* ---------- Flow steps ---------- */
   let STEP=1;
-  function setStep(n){STEP=n;document.querySelectorAll('#flow-steps li').forEach(li=>{const s=Number(li.dataset.step);li.classList.toggle('done',s<n);if(s===n)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');});}
+  /* /lab?expo=1 (2026-12-15, Hesse): the right panel is paged by the five levels in the bar at its top. Each level shows only its own
+     section, a button at the bottom goes to the next level, and the bar stays at the top and can be tapped. The flow state STEP still
+     moves as before, but in exhibition mode the bar shows the page, not STEP. */
+  const EXPO=document.documentElement.classList.contains('tm-expo');
+  const EXPO_PAGES={1:['.task-field','.mood-section'],2:['.look-panel','#map-layer','#shape-layer','.geo-section','#shape-section'],3:['.appearance-panel'],4:['.partial'],5:['.final-save']};
+  let PAGE=1;
+  function expoPager(){const cp=document.querySelector('.control-panel');if(!cp)return;
+    for(const [pg,sels] of Object.entries(EXPO_PAGES))for(const sel of sels){const el=cp.querySelector(':scope > '+sel);if(el)el.dataset.pg=pg;}
+    const nav=document.createElement('div');nav.className='expo-next';nav.innerHTML='<button type="button" class="button primary" id="expo-next"></button>';cp.appendChild(nav);
+    $('expo-next').addEventListener('click',()=>goPage(PAGE+1));
+    document.querySelectorAll('#flow-steps li').forEach(li=>{li.tabIndex=0;li.setAttribute('role','button');const go=()=>goPage(Number(li.dataset.step));
+      li.addEventListener('click',go);li.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});});
+    goPage(1,true);}
+  function goPage(n,quiet){PAGE=clamp(n,1,5);const cp=document.querySelector('.control-panel');cp.dataset.page=String(PAGE);
+    document.querySelectorAll('#flow-steps li').forEach(li=>{const s=Number(li.dataset.step);li.classList.toggle('done',s<PAGE);if(s===PAGE)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');});
+    const names=[null,T('할 일','Task'),T('전체 제안','Full suggestion'),T('살짝 다듬기','Refine a little'),T('부분 제안','Partial suggestion'),T('저장','Save')];
+    const btn=$('expo-next');btn.parentElement.hidden=PAGE>=5;if(PAGE<5)btn.textContent=T('다음','Next')+' · '+names[PAGE+1]+' →';
+    if(!quiet)cp.scrollTo({top:0,behavior:'auto'});}
+  function setStep(n){STEP=n;if(EXPO)return;document.querySelectorAll('#flow-steps li').forEach(li=>{const s=Number(li.dataset.step);li.classList.toggle('done',s<n);if(s===n)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');});}
 
   /* ---------- Thumbnails from the live renderer ---------- */
   function grabThumb(size=128){const src=$('matter');if(!src||!src.width)return'';const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d'),s=Math.min(src.width,src.height)*.96;x.drawImage(src,(src.width-s)/2,Math.max(0,(src.height-s)/2-src.height*.02),s,s,0,0,size,size);try{return c.toDataURL('image/jpeg',.82);}catch{return'';}}
@@ -2317,7 +2381,7 @@ THE SOFTWARE.
     renderNow();r.final=snapshot();r.kind=SAVE_KIND;r.axis=axisRecord();if(ruled())r.shape=shapeLayer();r.touched=Object.fromEntries(TOUCH_KEYS.map(k=>[k,!!TOUCH[k]]));r.thumb=grabThumb(128);r.at=Date.now();r.family=(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:r.family;})();
     await drawCard(r);saveRecords();renderRecords();openRecEdit(r);toast('기록 ‘'+r.task+'’을 다듬은 모습으로 바꿨어요. 플래너에도 이 모습으로 보여요.',3600);await pushed(r);backToApp();}
   function createFlow(){
-    loadRecords();renderRecords();setStep(1);setTimeout(backfillChips,1800);
+    loadRecords();renderRecords();setStep(1);if(EXPO)expoPager();setTimeout(backfillChips,1800);
     $('rec-icon').addEventListener('input',e=>{state.geo.icon=clamp(Number(e.target.value)/100,0,1);paintRecEdit();syncUI();invalidate();persist();});
     $('rec-edit-apply').addEventListener('click',applyRecEdit);$('rec-edit-close').addEventListener('click',closeRecEdit);
     paintKindChips();

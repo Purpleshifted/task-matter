@@ -466,6 +466,7 @@
   function coreVisible(){return state.appearance.core==='none'||seeValue()>.3||state.appearance.cut||state.axes.porosity>.25||state.geo.prim==='ring';}
   function syncAppearance(){
     for(const button of document.querySelectorAll('[data-appearance]'))button.setAttribute('aria-pressed',String(state.appearance[button.dataset.appearance]===button.dataset.value));lookTexts();
+    if(EXPO)state.appearance.background='dark';/* exhibition: the background options are hidden, the stage stays dark */
     $('stage').dataset.background=state.appearance.background;
     $('appearance-summary').textContent=PRIMS.find(p=>p.id===state.geo.prim).label+' · '+appearanceLabel('material')+' · '+(state.appearance.core==='none'?'속 비어 있음':'속에 '+appearanceLabel('core'));
     const mat=APPEARANCE_OPTIONS.material.find(o=>o.id===state.appearance.material);let hint=mat.hint+(mat.feel?' '+FEEL_NOTES[mat.feel]:'');
@@ -871,7 +872,25 @@
 
   /* ---------- Flow steps ---------- */
   let STEP=1;
-  function setStep(n){STEP=n;document.querySelectorAll('#flow-steps li').forEach(li=>{const s=Number(li.dataset.step);li.classList.toggle('done',s<n);if(s===n)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');});}
+  /* /lab?expo=1 (2026-12-15, Hesse): the right panel is paged by the five levels in the bar at its top. Each level shows only its own
+     section, a button at the bottom goes to the next level, and the bar stays at the top and can be tapped. The flow state STEP still
+     moves as before, but in exhibition mode the bar shows the page, not STEP. */
+  const EXPO=document.documentElement.classList.contains('tm-expo');
+  const EXPO_PAGES={1:['.task-field','.mood-section'],2:['.look-panel','#map-layer','#shape-layer','.geo-section','#shape-section'],3:['.appearance-panel'],4:['.partial'],5:['.final-save']};
+  let PAGE=1;
+  function expoPager(){const cp=document.querySelector('.control-panel');if(!cp)return;
+    for(const [pg,sels] of Object.entries(EXPO_PAGES))for(const sel of sels){const el=cp.querySelector(':scope > '+sel);if(el)el.dataset.pg=pg;}
+    const nav=document.createElement('div');nav.className='expo-next';nav.innerHTML='<button type="button" class="button primary" id="expo-next"></button>';cp.appendChild(nav);
+    $('expo-next').addEventListener('click',()=>goPage(PAGE+1));
+    document.querySelectorAll('#flow-steps li').forEach(li=>{li.tabIndex=0;li.setAttribute('role','button');const go=()=>goPage(Number(li.dataset.step));
+      li.addEventListener('click',go);li.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});});
+    goPage(1,true);}
+  function goPage(n,quiet){PAGE=clamp(n,1,5);const cp=document.querySelector('.control-panel');cp.dataset.page=String(PAGE);
+    document.querySelectorAll('#flow-steps li').forEach(li=>{const s=Number(li.dataset.step);li.classList.toggle('done',s<PAGE);if(s===PAGE)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');});
+    const names=[null,T('할 일','Task'),T('전체 제안','Full suggestion'),T('살짝 다듬기','Refine a little'),T('부분 제안','Partial suggestion'),T('저장','Save')];
+    const btn=$('expo-next');btn.parentElement.hidden=PAGE>=5;if(PAGE<5)btn.textContent=T('다음','Next')+' · '+names[PAGE+1]+' →';
+    if(!quiet)cp.scrollTo({top:0,behavior:'auto'});}
+  function setStep(n){STEP=n;if(EXPO)return;document.querySelectorAll('#flow-steps li').forEach(li=>{const s=Number(li.dataset.step);li.classList.toggle('done',s<n);if(s===n)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');});}
 
   /* ---------- Thumbnails from the live renderer ---------- */
   function grabThumb(size=128){const src=$('matter');if(!src||!src.width)return'';const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d'),s=Math.min(src.width,src.height)*.96;x.drawImage(src,(src.width-s)/2,Math.max(0,(src.height-s)/2-src.height*.02),s,s,0,0,size,size);try{return c.toDataURL('image/jpeg',.82);}catch{return'';}}
@@ -1444,7 +1463,7 @@
     renderNow();r.final=snapshot();r.kind=SAVE_KIND;r.axis=axisRecord();if(ruled())r.shape=shapeLayer();r.touched=Object.fromEntries(TOUCH_KEYS.map(k=>[k,!!TOUCH[k]]));r.thumb=grabThumb(128);r.at=Date.now();r.family=(()=>{const f=FAMILY||nameShape();return f?{name:f.full,choice:f.choice,p:Math.round(f.p*100)/100,source:f.source}:r.family;})();
     await drawCard(r);saveRecords();renderRecords();openRecEdit(r);toast('기록 ‘'+r.task+'’을 다듬은 모습으로 바꿨어요. 플래너에도 이 모습으로 보여요.',3600);await pushed(r);backToApp();}
   function createFlow(){
-    loadRecords();renderRecords();setStep(1);setTimeout(backfillChips,1800);
+    loadRecords();renderRecords();setStep(1);if(EXPO)expoPager();setTimeout(backfillChips,1800);
     $('rec-icon').addEventListener('input',e=>{state.geo.icon=clamp(Number(e.target.value)/100,0,1);paintRecEdit();syncUI();invalidate();persist();});
     $('rec-edit-apply').addEventListener('click',applyRecEdit);$('rec-edit-close').addEventListener('click',closeRecEdit);
     paintKindChips();
