@@ -83,7 +83,7 @@ case "${1:-}" in
   --restart) stop; sleep 1; start; exit 0 ;;
   --off) touch "$CONF/off"; stop; echo "player off (tm-kiosk --on to bring it back)"; exit 0 ;;
   --on) rm -f "$CONF/off"; start; echo "player on"; exit 0 ;;
-  --url) c=$(cat "$CONF/code" 2>/dev/null); echo "$(host)/play${c:+?k=$c}"; exit 0 ;;
+  --url) c=$(cat "$CONF/code" 2>/dev/null); echo "$(host)/play?gl1=1${c:+&k=$c}"; exit 0 ;;
   --run|"") ;;
   *) echo "usage: tm-kiosk [--set CODE | --restart | --off | --on | --url]" >&2; exit 2 ;;
 esac
