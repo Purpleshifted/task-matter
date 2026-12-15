@@ -73,6 +73,10 @@ function tmUseDirectRendering(gl) {
 
 window.TMRoomEnvironment = function createRoomEnvironment(engine, renderer, RoomEnvironment) {
   const gl = renderer.getContext();
+  // The Pi's VC4 accepts the room-light shaders and then draws nothing at all (checked on Hesse's Pi 2026-12-16: background only,
+  // tasks back once the environment was off). It gets no environment, as in jinpark's build.
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  if (/\bVC4\b/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))) return null;
   const half = !!(gl.getExtension('EXT_color_buffer_half_float') &&
       gl.getExtension('OES_texture_half_float_linear'));
   const room = new RoomEnvironment();
