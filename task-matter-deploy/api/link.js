@@ -4,6 +4,7 @@
 // the device writes its one answer when a task's time is up, and the /device page writes how the player should behave.
 //   GET  ?k=CODE                 → { now, ans, cfg }
 //   POST { k, now?, ans?, cfg? } → { ok }   (null clears one)
+//   GET  ?k=CODE&diag=1          → { diag }   the player's own drawing report (GPU, mode, fps, last errors); POST { k, diag }
 //   GET  ?v=1                    → { v }   which deployment answers (no database): /play reloads itself when it changes
 // Whoever holds the code can read and write that link and nothing else: the code is random (10+ letters), it names no person,
 // and a link carries no account data. Links nobody has touched for 60 days are dropped.
@@ -13,7 +14,7 @@ import { sql, sameOrigin, fail } from './_lib/store.js';
 import { isObj } from './_lib/lab.js';
 
 const CODE = /^[a-z0-9]{8,24}$/;
-const MAX_NOW = 16000, MAX_ANS = 400, MAX_CFG = 400, TTL = 6 * 3600;
+const MAX_NOW = 16000, MAX_ANS = 400, MAX_CFG = 400, MAX_DIAG = 8000, TTL = 6 * 3600;
 const size = v => JSON.stringify(v).length;
 const cleanNow = n => n === null ? null : isObj(n) && size(n) <= MAX_NOW && typeof n.day === 'string' && n.day.length <= 12 && (n.task === null || isObj(n.task)) ? n : undefined;
 const cleanAns = a => a === null ? null
@@ -26,9 +27,15 @@ const cleanCfg = c => c === null ? null
     ? { demo: c.demo === true, ...(c.lang === 'ko' || c.lang === 'en' ? { lang: c.lang } : {}), ...(Number.isFinite(c.speed) ? { speed: Math.max(1, Math.min(600, Math.round(c.speed))) } : {}), at: Date.now() }
     : undefined;
 
+/* the round player's report on how it draws, so a Pi in a kiosk can be checked from afar; no personal data is asked for */
+const cleanDiag = d => isObj(d) && size(d) <= MAX_DIAG ? { ...d, got: Date.now() } : undefined;
+
 let ready = null;
-const schema = () => (ready ||= sql()`CREATE TABLE IF NOT EXISTS tm_link (
-  code text PRIMARY KEY, now jsonb, ans jsonb, cfg jsonb, updated_at timestamptz NOT NULL DEFAULT now())`.catch(e => { ready = null; throw e; }));
+const schema = () => (ready ||= (async () => {
+  await sql()`CREATE TABLE IF NOT EXISTS tm_link (
+    code text PRIMARY KEY, now jsonb, ans jsonb, cfg jsonb, updated_at timestamptz NOT NULL DEFAULT now())`;
+  await sql()`ALTER TABLE tm_link ADD COLUMN IF NOT EXISTS diag jsonb`;
+})().catch(e => { ready = null; throw e; }));
 
 /* Only the shared Runtime Cache will do: without it getCache() falls back to a memory cache inside one function instance, which other
    instances cannot see (a write here and a read there would disagree), so then every read goes to the table. */
@@ -50,6 +57,11 @@ export default async function handler(req, res) {
         return res.status(200).json({ v: process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_GIT_COMMIT_SHA || '' });
       const k = String(req.query?.k || new URL(req.url, 'http://x').searchParams.get('k') || '');
       if (!CODE.test(k)) return res.status(400).json({ error: 'bad code' });
+      if ((req.query?.diag || new URL(req.url, 'http://x').searchParams.get('diag')) === '1') {
+        await schema();
+        const [row] = await sql()`SELECT diag FROM tm_link WHERE code = ${k}`;
+        return res.status(200).json({ diag: row?.diag || null });
+      }
       const hit = await cGet(k);
       if (hit && typeof hit === 'object') return res.status(200).json(hit);
       await schema();
@@ -65,15 +77,17 @@ export default async function handler(req, res) {
     if ('now' in body) { const v = cleanNow(body.now); if (v === undefined) return res.status(400).json({ error: 'bad now' }); put.now = v; }
     if ('ans' in body) { const v = cleanAns(body.ans); if (v === undefined) return res.status(400).json({ error: 'bad ans' }); put.ans = v; }
     if ('cfg' in body) { const v = cleanCfg(body.cfg); if (v === undefined) return res.status(400).json({ error: 'bad cfg' }); put.cfg = v; }
+    if ('diag' in body) { const v = cleanDiag(body.diag); if (v === undefined) return res.status(400).json({ error: 'bad diag' }); put.diag = v; }
     if (!Object.keys(put).length) return res.status(400).json({ error: 'nothing to send' });
     await schema();
     const q = sql(), j = x => x === undefined ? null : JSON.stringify(x);
-    const [row] = await q`INSERT INTO tm_link (code, now, ans, cfg, updated_at)
-      VALUES (${body.k}, ${j(put.now)}::jsonb, ${j(put.ans)}::jsonb, ${j(put.cfg)}::jsonb, now())
+    const [row] = await q`INSERT INTO tm_link (code, now, ans, cfg, diag, updated_at)
+      VALUES (${body.k}, ${j(put.now)}::jsonb, ${j(put.ans)}::jsonb, ${j(put.cfg)}::jsonb, ${j(put.diag)}::jsonb, now())
       ON CONFLICT (code) DO UPDATE SET
         now = CASE WHEN ${'now' in put} THEN EXCLUDED.now ELSE tm_link.now END,
         ans = CASE WHEN ${'ans' in put} THEN EXCLUDED.ans ELSE tm_link.ans END,
         cfg = CASE WHEN ${'cfg' in put} THEN EXCLUDED.cfg ELSE tm_link.cfg END,
+        diag = CASE WHEN ${'diag' in put} THEN EXCLUDED.diag ELSE tm_link.diag END,
         updated_at = now()
       RETURNING now, ans, cfg`;
     await cSet(body.k, { now: row?.now || null, ans: row?.ans || null, cfg: row?.cfg || null });
