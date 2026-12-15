@@ -14,7 +14,7 @@ import { sql, sameOrigin, fail } from './_lib/store.js';
 import { isObj } from './_lib/lab.js';
 
 const CODE = /^[a-z0-9]{8,24}$/;
-const MAX_NOW = 16000, MAX_ANS = 400, MAX_CFG = 400, MAX_DIAG = 8000, TTL = 6 * 3600;
+const MAX_NOW = 16000, MAX_ANS = 400, MAX_CFG = 400, MAX_DIAG = 24000, TTL = 6 * 3600;
 const size = v => JSON.stringify(v).length;
 const cleanNow = n => n === null ? null : isObj(n) && size(n) <= MAX_NOW && typeof n.day === 'string' && n.day.length <= 12 && (n.task === null || isObj(n.task)) ? n : undefined;
 const cleanAns = a => a === null ? null

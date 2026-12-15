@@ -77,7 +77,7 @@ window.TMRoomEnvironment = function createRoomEnvironment(engine, renderer, Room
   // tasks back once the environment was off). It gets no environment, as in jinpark's build.
   const info = gl.getExtension('WEBGL_debug_renderer_info');
   if (/\bVC4\b/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))) {
-    window.TM_ENV_FAKE = [0.9, 0.9];
+    window.TM_ENV_FAKE = true;
     return null;
   }
   const half = !!(gl.getExtension('EXT_color_buffer_half_float') &&
@@ -96,19 +96,53 @@ window.TMRoomEnvironment = function createRoomEnvironment(engine, renderer, Room
 };
 
 // Without an environment (VC4) the lab materials lose the room's light and go dark and over-saturated. The physical shader
-// already has the indirect-light terms; this fills them with one even room colour (diffuse d, reflections s), which costs no
-// texture and no extra function. Tuned on the 20 example tasks against the lab picture. window.TM_FAKE = [d, s] overrides it
-// for tuning; the VC4 self-check on /play sets window.TM_FAKE_OFF at step 1 and the materials compile again without it.
+// already has the indirect-light terms; this fills them with the lab's room light reduced to nine numbers (second-order
+// spherical harmonics of three's RoomEnvironment as the lab builds it: point light 900, light panels; fitted by ray casting
+// the room from its centre). Bright above and in front, dark below, as in the lab, so the blob keeps its shading and the
+// rims do not glow the way one even colour made them (Hesse 2026-12-16: "too bright"). No texture, no extra function:
+// one macro of plain arithmetic. window.TM_FAKE = [d, s] still swaps in one even colour for tuning; window.TM_FAKE_SH = k
+// scales the room light (default .95, the lab's scene.environmentIntensity). The VC4 self-check on /play sets
+// window.TM_FAKE_OFF at step 1 and the materials compile again without it.
+// irradiance: the whole room; reflections: the walls alone (nine numbers) plus the six light panels as soft spots, because
+// nine numbers smear the small bright panels into a milky glow over the whole blob
+const TM_ROOM_SH = [3.7448, 1.7093, 1.5931, 0.2655, 0.2065, 1.0445, 1.2124, -0.3466, -0.6072];
+const TM_WALL_SH = [1.7548, 0.1956, -0.0404, 0.0996, 0.0575, -0.0731, -0.248, 0.0406, -0.6143];
+// direction from the room's centre, solid angle, brightness
+const TM_PANELS = [[-0.764, 0.515, 0.389, 0.0119, 50], [-0.695, 0.626, -0.354, 0.0091, 50], [0.859, 0.501, -0.106, 0.0788, 17],
+  [-0.030, 0.348, 0.937, 0.0936, 43], [0.213, 0.525, -0.824, 0.0186, 20], [0, 1, 0, 0.0037, 100]];
 window.TMFakeEnv = function fakeEnv(key) {
-  const v = window.TM_FAKE || window.TM_ENV_FAKE;
-  if (!v || window.TM_FAKE_OFF) return '';
-  const d = (+v[0]).toFixed(3), s = (+v[1]).toFixed(3);
-  if (key) return '-fe' + d + ',' + s;
-  return `iblIrradiance += PI * vec3(${d});
+  if (!window.TM_ENV_FAKE || window.TM_FAKE_OFF) return '';
+  const v = window.TM_FAKE;
+  if (v) {
+    const d = (+v[0]).toFixed(3), s = (+v[1]).toFixed(3);
+    if (key) return '-fe' + d + ',' + s;
+    return `iblIrradiance += PI * vec3(${d});
 #if defined( RE_IndirectSpecular )
 radiance += vec3(${s});
 #ifdef USE_CLEARCOAT
 clearcoatRadiance += vec3(${s});
+#endif
+#endif
+`;
+  }
+  const k = +(window.TM_FAKE_SH || .95), f = x => (+x).toFixed(4);
+  if (key) return '-sh2-' + k.toFixed(3);
+  const sh = (name, C) => {
+    const c = C.map(x => f(x * k));
+    // basis order: 1, y, z, x, xy, yz, 3z^2-1, xz, x^2-y^2 (world directions); g1, g2 soften the first and second bands
+    return `#define ${name}(d,g1,g2) max(0.0, ${c[0]}*0.282095 + (g1)*0.488603*(${c[1]}*(d).y + ${c[2]}*(d).z + ${c[3]}*(d).x) + (g2)*(1.092548*(${c[4]}*(d).x*(d).y + ${c[5]}*(d).y*(d).z + ${c[7]}*(d).x*(d).z) + ${c[6]}*0.315392*(3.0*(d).z*(d).z - 1.0) + ${c[8]}*0.546274*((d).x*(d).x - (d).y*(d).y)))\n`;
+  };
+  // a panel seen in a reflection blurred by roughness: a soft spot whose total light stays the same
+  const spots = (d, r) => TM_PANELS.map(([x, y, z, om, e]) =>
+    `${f(e * om * k / (2 * Math.PI))}/(${f(om / (2 * Math.PI))}+2.0*pow4(${r}))*exp((dot(${d},vec3(${f(x)},${f(y)},${f(z)}))-1.0)/(${f(om / (2 * Math.PI))}+2.0*pow4(${r})))`).join('+');
+  return sh('TM_SHR', TM_ROOM_SH) + sh('TM_SHW', TM_WALL_SH) + `vec3 tmN = inverseTransformDirection( geometryNormal, viewMatrix );
+iblIrradiance += vec3( PI * TM_SHR( tmN, 0.6667, 0.25 ) );
+#if defined( RE_IndirectSpecular )
+vec3 tmR = inverseTransformDirection( normalize( mix( reflect( - geometryViewDir, geometryNormal ), geometryNormal, pow4( material.roughness ) ) ), viewMatrix );
+radiance += vec3( TM_SHW( tmR, mix( 1.0, 0.6667, material.roughness ), mix( 1.0, 0.25, material.roughness ) ) + ${spots('tmR', 'material.roughness')} );
+#ifdef USE_CLEARCOAT
+vec3 tmC = inverseTransformDirection( reflect( - geometryViewDir, geometryClearcoatNormal ), viewMatrix );
+clearcoatRadiance += vec3( TM_SHW( tmC, mix( 1.0, 0.6667, material.clearcoatRoughness ), mix( 1.0, 0.25, material.clearcoatRoughness ) ) + ${spots('tmC', 'material.clearcoatRoughness')} );
 #endif
 #endif
 `;
