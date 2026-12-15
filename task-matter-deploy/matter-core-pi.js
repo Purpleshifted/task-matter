@@ -109,7 +109,10 @@ window.TMRoomEnvironment = function createRoomEnvironment(engine, renderer, Room
   // The Pi's VC4 accepts the room-light shaders and then draws nothing at all (checked on Hesse's Pi 2026-12-16: background only,
   // tasks back once the environment was off). It gets no environment, as in jinpark's build.
   const info = gl.getExtension('WEBGL_debug_renderer_info');
-  if (/\bVC4\b/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))) return null;
+  if (/\bVC4\b/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))) {
+    window.TM_ENV_FAKE = [0.9, 0.9];
+    return null;
+  }
   const half = !!(gl.getExtension('EXT_color_buffer_half_float') &&
       gl.getExtension('OES_texture_half_float_linear'));
   const room = new RoomEnvironment();
@@ -123,6 +126,25 @@ window.TMRoomEnvironment = function createRoomEnvironment(engine, renderer, Room
     room.dispose();
     pmrem.dispose();
   }
+};
+
+// Without an environment (VC4) the lab materials lose the room's light and go dark and over-saturated. The physical shader
+// already has the indirect-light terms; this fills them with one even room colour (diffuse d, reflections s), which costs no
+// texture and no extra function. Tuned on the 20 example tasks against the lab picture. window.TM_FAKE = [d, s] overrides it
+// for tuning; the VC4 self-check on /play sets window.TM_FAKE_OFF at step 1 and the materials compile again without it.
+window.TMFakeEnv = function fakeEnv(key) {
+  const v = window.TM_FAKE || window.TM_ENV_FAKE;
+  if (!v || window.TM_FAKE_OFF) return '';
+  const d = (+v[0]).toFixed(3), s = (+v[1]).toFixed(3);
+  if (key) return '-fe' + d + ',' + s;
+  return `iblIrradiance += PI * vec3(${d});
+#if defined( RE_IndirectSpecular )
+radiance += vec3(${s});
+#ifdef USE_CLEARCOAT
+clearcoatRadiance += vec3(${s});
+#endif
+#endif
+`;
 };
 var Da=class extends kn{constructor(){super(),this.name="RoomEnvironment",this.position.y=-3.5;let t=new Hn;t.deleteAttribute("uv");let e=new ai({side:be}),n=new ai,s=new bs(16777215,900,28,2);s.position.set(.418,16.199,.3),this.add(s);let r=new ee(t,e);r.position.set(-.757,13.219,.717),r.scale.set(31.713,28.305,28.591),this.add(r);let a=new ps(t,n,6),o=new Se;o.position.set(-10.906,2.009,1.846),o.rotation.set(0,-.195,0),o.scale.set(2.328,7.905,4.651),o.updateMatrix(),a.setMatrixAt(0,o.matrix),o.position.set(-5.607,-.754,-.758),o.rotation.set(0,.994,0),o.scale.set(1.97,1.534,3.955),o.updateMatrix(),a.setMatrixAt(1,o.matrix),o.position.set(6.167,.857,7.803),o.rotation.set(0,.561,0),o.scale.set(3.927,6.285,3.687),o.updateMatrix(),a.setMatrixAt(2,o.matrix),o.position.set(-2.017,.018,6.124),o.rotation.set(0,.333,0),o.scale.set(2.002,4.566,2.064),o.updateMatrix(),a.setMatrixAt(3,o.matrix),o.position.set(2.291,-.756,-2.621),o.rotation.set(0,-.286,0),o.scale.set(1.546,1.552,1.496),o.updateMatrix(),a.setMatrixAt(4,o.matrix),o.position.set(-2.193,-.369,-5.547),o.rotation.set(0,.516,0),o.scale.set(3.875,3.487,2.986),o.updateMatrix(),a.setMatrixAt(5,o.matrix),this.add(a);let c=new ee(t,Ji(50));c.position.set(-16.116,14.37,8.208),c.scale.set(.1,2.428,2.739),this.add(c);let l=new ee(t,Ji(50));l.position.set(-16.109,18.021,-8.207),l.scale.set(.1,2.425,2.751),this.add(l);let h=new ee(t,Ji(17));h.position.set(14.904,12.198,-1.832),h.scale.set(.15,4.265,6.331),this.add(h);let p=new ee(t,Ji(43));p.position.set(-.462,8.89,14.52),p.scale.set(4.38,5.441,.088),this.add(p);let u=new ee(t,Ji(20));u.position.set(3.235,11.486,-12.541),u.scale.set(2.5,2,.1),this.add(u);let g=new ee(t,Ji(100));g.position.set(0,20,0),g.scale.set(1,.1,1),this.add(g)}dispose(){let t=new Set;this.traverse(e=>{e.isMesh&&(t.add(e.geometry),t.add(e.material))});for(let e of t)e.dispose()}};function Ji(i){return new vs({color:0,emissive:16777215,emissiveIntensity:i})}var hh=54,Jn=1.9,uh=Object.freeze({angularity:.18,regularity:.7,entanglement:0,porosity:0,texture:.08,weight:0,cohesion:0,twist:0,bend:0,taper:.5,stretch:.5,facet:0,pa:.5,pb:.5,icon:0,bulge:.5,lean:0,dent:0,bump:0,fuse:.4}),dh=[[0,1,3,7],[0,3,2,7],[0,2,6,7],[0,6,4,7],[0,4,5,7],[0,5,1,7]];function sg(i,t){return typeof i=="number"&&Number.isFinite(i)?Math.max(0,Math.min(1,i)):t}function fh(i,t,e){let n=Math.max(0,Math.min(1,(e-i)/(t-i)));return n*n*(3-2*n)}function Pn(i,t,e){return i+(t-i)*e}function rg(i,t,e){let n=Math.max(e-Math.abs(i-t),0)/e;return Math.max(i,t)+n*n*e*.25}function il(i,t){return i-Math.floor(i/t+.5)*t}var TM_CUTS=(()=>{let d=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1],[1,1,1],[-1,-1,1],[1,-1,-1],[-1,1,-1],[1,1,-1],[-1,1,1],[1,-1,1],[-1,-1,-1]],a=.47,b=.83,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),order=[2,8,4,11,0,13,6,3,9,5,12,1,7,10];
 return order.map((i,k)=>{let[x,y,z]=d[i],l=Math.hypot(x,y,z);x/=l,y/=l,z/=l;let y1=y*ca-z*sa,z1=y*sa+z*ca,x2=x*cb+z1*sb,z2=-x*sb+z1*cb;return[x2,y1,z2,.3+.25*((k*.618034)%1)]})})();
@@ -1233,7 +1255,7 @@ diffuseColor.rgb*=mix(uFurShade,1.06,uShell)*(uShell>.001?.86+.26*mRn.z:1.);`;
 if(intro)vh=vh.split("/* appearance.disp:")[0]+"vec3 tmMp(vec3 d){return d*tmMr(d); }\n";
 r.vertexShader=vh+r.vertexShader.replace("#include <beginnormal_vertex>",TM_MORPH_N).replace("#include <begin_vertex>",vb);
 if(vc4)fb=fb.replace(/\bmatterPattern\b/g,pattern.toFixed(1));
-r.fragmentShader=fh+r.fragmentShader.replace("#include <color_fragment>",fb).replace("#include <transmission_fragment>",vc4?TM_VC4_GLASS:TM_TRANSMISSION);
+r.fragmentShader=fh+r.fragmentShader.replace("#include <color_fragment>",fb).replace("#include <transmission_fragment>",vc4?TM_VC4_GLASS:TM_TRANSMISSION).replace("#include <lights_fragment_maps>","#include <lights_fragment_maps>\n"+(window.TMFakeEnv?window.TMFakeEnv():""));
 }
 /* ===== Rich cores ("속"): what sits inside a see-through shell, built like real things instead of symbols =====
    Used when appearance.coreRich is on (or window.TM_RICH_CORES, which the round device page sets) and always for the four
@@ -1614,7 +1636,7 @@ regenerateEnvironment(){this.environmentTarget?.dispose();
 makeMaterial(Mat,params,shell,k,under){let m=new Mat({name:"MatterSurface",color:16777215,side:Fe,...params}),sh=this.shared;m.clippingPlanes=[this.clipPlane];const vc4=!!this.vc4,pattern=TM_PATTERNS[this.appearance.pattern]??1;
 const intro=vc4&&!!this.appearance.introSphere;
 m.onBeforeCompile=r=>tmPatch(r,sh,shell,k,under,vc4,pattern,intro);
-m.customProgramCacheKey=()=>(shell?"matter-v6-shell":"matter-v6")+(vc4?"-vc4-"+pattern+(intro?"-intro":""):"");
+m.customProgramCacheKey=()=>(shell?"matter-v6-shell":"matter-v6")+(vc4?"-vc4-"+pattern+(intro?"-intro":""):"")+(window.TMFakeEnv?window.TMFakeEnv(true):"");
 return m}
 palette(){let def=sl[this.appearance.material]||sl.pearl,hx=this.appearance.color;if(/^#[0-9a-f]{6}$/i.test(hx||"")){let h2=this.appearance.color2;if(/^#[0-9a-f]{6}$/i.test(h2||""))return[new Ct(hx),new Ct(h2),new Ct(hx).lerp(new Ct(h2),.5).offsetHSL(0,.05,0)];return[new Ct(hx),new Ct(hx).offsetHSL(.012,.02,.07),new Ct(hx).offsetHSL(-.012,0,-.08)]}return this.appearance.palette==="mood"?tmMoodPalette(this.axes):TM_PALETTES[this.appearance.palette]||def.palette}
 applyPalette(){let p=this.palette(),fu=this.fur.uniforms,fp=this.appearance.palette==="mood"?p:TM_PALETTES[this.appearance.palette]||zs;let cu=/^#[0-9a-f]{6}$/i.test(this.appearance.color||"");if(cu)fp=p;this.shared.moodTint.value=this.appearance.palette==="mood"||cu?0:1;this.shared.colA.value.set(p[0]),this.shared.colB.value.set(p[1]),this.shared.colC.value.set(p[2]),fu.furColorA.value.set(fp[0]),fu.furColorB.value.set(fp[1]),fu.furColorC.value.set(fp[2]);let m=this.mesh&&this.mesh.material;m&&m.transmission>0&&!(sl[this.appearance.material]||{}).transmission&&m.attenuationColor.copy(this.shared.colA.value).lerp(new Ct(1,1,1),.45)}

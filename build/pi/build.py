@@ -39,6 +39,12 @@ for n, s in enumerate(json.loads(read(HERE / 'swaps.json'))):
 # VC4 glass: the lab keeps the body's own lit colour where little shows through (a dark stage), so frost and other cloudy
 # bodies stay light; the VC4 shortcut only kept 5 % of it and frost went dark green on the Pi. Same rule as TM_TRANSMISSION.
 for old, new in [
+    # VC4 has no room environment: an even room colour goes into the shader's indirect light instead (webgl1.js TMFakeEnv)
+    ('.replace("#include <transmission_fragment>",vc4?TM_VC4_GLASS:TM_TRANSMISSION);',
+     '.replace("#include <transmission_fragment>",vc4?TM_VC4_GLASS:TM_TRANSMISSION)'
+     '.replace("#include <lights_fragment_maps>","#include <lights_fragment_maps>\\n"+(window.TMFakeEnv?window.TMFakeEnv():""));'),
+    ('m.customProgramCacheKey=()=>(shell?"matter-v6-shell":"matter-v6")+(vc4?"-vc4-"+pattern+(intro?"-intro":""):"");',
+     'm.customProgramCacheKey=()=>(shell?"matter-v6-shell":"matter-v6")+(vc4?"-vc4-"+pattern+(intro?"-intro":""):"")+(window.TMFakeEnv?window.TMFakeEnv(true):"");'),
     ('  glass+=totalDiffuse*(1.0-uClear)*.05+tint*uGel*rim;',
      '  float behind=dot(inside,vec3(.2126,.7152,.0722));\n'
      '  glass+=totalDiffuse*(.05*(1.0-uClear)+.9*max(0.0,1.0-uClear*1.25)*(1.0-smoothstep(.04,.45,behind)))+tint*uGel*rim;'),

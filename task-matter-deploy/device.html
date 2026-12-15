@@ -953,11 +953,13 @@ function monitorLiveRenderer(live){
 let LV=null,LV0=null,liveReq=null,liveKey='',livePx=0,liveOn=false,liveT=0;
 /* VC4 self-check (Hesse 2026-12-16: on the Pi's own GPU the background drew but the task did not, with no error). The VC4 driver can
    accept a shader it cannot run and then draw nothing, so after each new shape the copied frame is looked at: if nothing but the
-   background is there, the player steps down and looks again. 1 = no room light (environment), 2 = also no iridescence, sheen or
+   background is there, the player steps down and looks again. 1 = no room light (environment, or the even room colour standing in for it on VC4), 2 = also no iridescence, sheen or
    clearcoat, 3 = also no transmission. The step stays for this browser session and goes in the drawing report (probe, events). */
 const VC4={step:Math.min(3,+(()=>{try{return sessionStorage.getItem('tm-vc4-step')}catch(e){return 0}})()||0),due:[],k:'',lit:null};
 window.TMVC4={state:VC4,live:()=>LV0}; /* for the VC4 checks in tests and the console */
 function vc4Fix(R){if(!VC4.step)return;if(R.scene.environment)R.scene.environment=null;
+ /* step 1 also takes out the even room colour that stands in for the environment on VC4 (webgl1.js TMFakeEnv): recompile once */
+ if(!window.TM_FAKE_OFF&&window.TMFakeEnv){window.TM_FAKE_OFF=1;R.scene.traverse(o=>{for(const m of o.material?[].concat(o.material):[])if(m)m.needsUpdate=true})}
  if(VC4.step<2)return;R.scene.traverse(o=>{const ms=o.material?[].concat(o.material):[];for(const m of ms){if(!m||!m.isMeshPhysicalMaterial)continue;
   if(m.iridescence>0)m.iridescence=0;if(m.sheen>0)m.sheen=0;if(m.clearcoat>0)m.clearcoat=0;if(VC4.step>2&&m.transmission>0)m.transmission=0}})}
 function vc4Watch(k){if(k===VC4.k)return;VC4.k=k;const t=performance.now();VC4.due=[t+1500,t+5000]}
