@@ -106,7 +106,9 @@ GPU_FLAGS=(--disable-gpu-process-crash-limit --disable-domain-blocking-for-3d-ap
 # TM_GPU for one launch, else what tm-kiosk --gpu kept, else SwiftShader (CPU)
 GPU="${TM_GPU:-$(cat "$CONF/gpu" 2>/dev/null || echo swiftshader)}"
 if [ "$GPU" != hardware ]; then
-  GPU_FLAGS+=(--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader)
+  # on the CPU a frame or a first shader compile takes seconds; Chromium's GPU watchdog took that for a hang and killed the GPU
+  # process ("WebGL context lost", and a shader "failed" with an empty log just before)
+  GPU_FLAGS+=(--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --disable-gpu-watchdog)
 fi
 # wait for the network (up to a minute) so the first page is not an error page
 for _ in $(seq 30); do getent hosts "$(host | sed -E 's#^https?://([^/]+).*#\1#')" >/dev/null && break; sleep 2; done

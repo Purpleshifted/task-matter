@@ -564,7 +564,8 @@ const LIVE_RENDER_SCALES=[1,.83,.67,.5,.375,.3];
 const showStats=new URLSearchParams(location.search).has('stats');
 let statsBox,frameCount=0,elapsed=0;
 function recordFrame(ms){
- TMD.ms+=ms;TMD.n++;
+ /* the report's fps counts only frames that drew something: a lost context or failed shader skips drawing and looked fast */
+ if(!(LV0&&(LV0.lost||LV0.shaderFailure))&&LV!==false){TMD.ms+=ms;TMD.n++}
  if(!showStats)return;
  elapsed+=ms;frameCount++;
  if(elapsed<1000)return;
@@ -1358,9 +1359,9 @@ if(PLAY&&LK&&location.protocol!=='file:'&&QS.get('diag')!=='0'){
  const dExt=()=>{try{const gl=LV0&&LV0.renderer&&LV0.renderer.getContext();if(!gl||gl.isContextLost())return null;const h=n=>gl.getSupportedExtensions().includes(n)?1:0;
    return {cbhf:h('EXT_color_buffer_half_float'),thf:h('OES_texture_half_float'),thfl:h('OES_texture_half_float_linear'),der:h('OES_standard_derivatives'),
     vao:h('OES_vertex_array_object'),u32:h('OES_element_index_uint'),tex:gl.getParameter(gl.MAX_TEXTURE_SIZE),env:!!(LV0.scene&&LV0.scene.environment)}}catch(e){return null}};
- const dSend=()=>{const fps=TMD.ms?Math.round(1e4*TMD.n/TMD.ms)/10:0;TMD.n=TMD.ms=0;TMD.dirty=false;TMD.last=Date.now();
+ const dSend=()=>{const fps=TMD.ms?Math.round(1e4*TMD.n/TMD.ms)/10:0,frames=TMD.n;TMD.n=TMD.ms=0;TMD.dirty=false;TMD.last=Date.now();
   lnkApi('POST',{diag:{at:Date.now(),ua:navigator.userAgent.slice(0,200),gpu:dGpu(),ext:dExt(),pi:!!window.TM_PI,lite:litePlayer,vc4:!!(LV0&&LV0.vc4),direct:!!(LV0&&LV0.direct),
-   lost:!!(LV0&&LV0.lost),off:LV===false,px:liveC&&liveC.width||0,q:LV0&&LV0.quality||0,fps,scr:S.scr,task:TMD.task(),up:Math.round(performance.now()/1e3),
+   lost:!!(LV0&&LV0.lost),off:LV===false,px:liveC&&liveC.width||0,q:LV0&&LV0.quality||0,fps,frames,scr:S.scr,task:TMD.task(),up:Math.round(performance.now()/1e3),
    mem:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null,ev:TMD.ev}})};
  setTimeout(dSend,15e3);setInterval(()=>{if(TMD.dirty||Date.now()-TMD.last>3e5)dSend()},15e3)}
 async function lnkApi(method,body){if(!LK||location.protocol==='file:')return null;
