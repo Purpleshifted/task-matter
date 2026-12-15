@@ -611,3 +611,10 @@ html.tm-expo .control-panel :is(.prim-option,.appearance-option,.fold-option,.pa
 html.tm-expo .control-panel .peek{background:transparent;color:#8a7d9c}
 html.tm-expo .control-panel .suggest-button{background:#f3eefb}
 html.tm-expo .control-panel .appearance-swatch{border-style:solid;border-color:#00000014}
+/* 2026-12-15 (Hesse): in exhibition mode only the right panel keeps its light background; around the stage the page is the exhibition's
+   own dark (#16161a, as /expo), and the workspace spans the whole width so the panel sits at the right edge. */
+html.tm-expo,html.tm-expo body,html.tm-expo .workspace,html.tm-expo .visual-column,html.tm-expo .stage-dock{background:#16161a!important}
+html.tm-expo .workspace{max-width:none!important;border-right:0}
+html.tm-expo .records{background:#ffffff0a;border-color:transparent;color:#e9e8ee}
+html.tm-expo .records-head p,html.tm-expo .records-grid:empty::after{color:#8d8b98}
+html.tm-expo .record button.rec-open{background:#ffffff10;border-color:transparent;color:#e9e8ee}

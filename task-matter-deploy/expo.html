@@ -27,8 +27,10 @@
  .pane.lab iframe{width:100%;height:100%;border-radius:14px}
  /* the phone: a 390 x 844 page, scaled to the height (wrap gets the scaled size, the iframe keeps phone pixels) */
  /* the app page draws its own phone (rounded screen, status bar), so it gets no second bezel here */
- .pane.app .wrap{overflow:hidden;border-radius:28px;position:relative;box-shadow:0 30px 60px -30px #000}
- .pane.app iframe{width:390px;height:844px;transform-origin:0 0;background:#f1f0f5}
+ /* the screen's corners and its bezel follow the app's own phone (its radius and white ring, read in fit and scaled), so the frame
+    and the screen inside it have the same rounding */
+ .pane.app .wrap{overflow:hidden;border-radius:var(--rad,40px);position:relative;box-shadow:0 0 0 var(--ring,9px) #fff,0 0 0 calc(var(--ring,9px) + 1px) rgba(138,108,255,.18),0 40px 70px -34px rgba(138,108,255,.45)}
+ .pane.app iframe{width:390px;height:844px;transform-origin:0 0;background:transparent}
  /* the round player: a circle, as the panel shows it */
  .pane.round .disc{border-radius:50%;overflow:hidden;box-shadow:0 0 0 10px #0b0b0d,0 0 0 11.5px #3a3940,0 30px 60px -30px #000}
  .pane.round iframe{width:800px;height:800px;transform-origin:0 0}
@@ -144,7 +146,7 @@ function guide(){const s=document.createElement('div');s.className='guide';s.set
   s.replaceChildren(top,r1,r2,t)};
  setInterval(draw,400);return s}
 function pane(p){if(els[p])return els[p];const d=document.createElement('div');d.className='pane '+p;
- const f=document.createElement('iframe');f.src=src[p]();f.title=cap[p][0];f.allow='fullscreen; clipboard-write; screen-wake-lock';
+ const f=document.createElement('iframe');f.src=src[p]();if(p==='app')f.addEventListener('load',()=>setTimeout(fit,50));f.title=cap[p][0];f.allow='fullscreen; clipboard-write; screen-wake-lock';
  if(p==='app'){d.appendChild(guide());const c=document.createElement('div');c.className='col';c.appendChild(pick());d.classList.toggle('st',PHONE==='steps');const w=document.createElement('div');w.className='wrap';w.appendChild(f);c.appendChild(w);d.appendChild(c)}
  else if(p==='round'){const c=document.createElement('div');c.className='disc';c.appendChild(f);d.appendChild(c)}
  else d.appendChild(f);
@@ -157,7 +159,9 @@ function lay(){const on=[VIEW,...(ROUND?['round']:[])];for(const p of on)pane(p)
 /* scale the phone and the round player to the window height (the lab pane fills the rest) */
 function fit(){const H=stage.clientHeight-2*innerHeight*.022;
  if(els.app&&VIEW==='app'){const pk=els.app.querySelector('.pick'),pad=(pk?pk.offsetHeight:36)+innerHeight*.014,s=Math.min(1.25,(H-pad)/844),w=els.app.querySelector('.wrap'),f=els.app.querySelector('iframe');
-  f.style.transform=`scale(${s})`;w.style.width=390*s+'px';w.style.height=844*s+'px';els.app.style.setProperty('--w',390*s+'px')}
+  f.style.transform=`scale(${s})`;w.style.width=390*s+'px';w.style.height=844*s+'px';els.app.style.setProperty('--w',390*s+'px');
+  let r=46;try{const ph=f.contentDocument&&f.contentDocument.getElementById('phone');if(ph)r=parseFloat(getComputedStyle(ph).borderTopLeftRadius)||r}catch(e){}
+  w.style.setProperty('--rad',r*s+'px');w.style.setProperty('--ring',Math.max(6,10*s)+'px')}
  if(els.round&&ROUND){const s=Math.min(.8,(VIEW==='lab'?H*.42:H*.6)/800),c=els.round.querySelector('.disc'),f=els.round.querySelector('iframe');f.style.transform=`scale(${s})`;c.style.width=c.style.height=800*s+'px'}}
 addEventListener('resize',fit);
 document.querySelectorAll('#top [data-view]').forEach(b=>b.addEventListener('click',()=>{if(VIEW===b.dataset.view)return;VIEW=b.dataset.view;url('view',VIEW);sig='';lay()}));
