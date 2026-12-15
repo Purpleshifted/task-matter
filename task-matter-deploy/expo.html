@@ -25,6 +25,9 @@
  /* the lab takes the room left over */
  .pane.lab{flex:1 1 auto;align-self:stretch;min-width:0}
  .pane.lab iframe{width:100%;height:100%;border-radius:14px}
+ /* Lab alone: the lab's dark stage is the whole window (the switch floats over it) */
+ body.v-lab:not(.v-round) #stage{top:0;padding:0}
+ body.v-lab:not(.v-round) .pane.lab iframe{border-radius:0}
  /* the phone: a 390 x 844 page, scaled to the height (wrap gets the scaled size, the iframe keeps phone pixels) */
  /* the app page draws its own phone (rounded screen, status bar), so it gets no second bezel here */
  /* the screen's corners and its bezel follow the app's own phone (its radius and white ring, read in fit and scaled), so the frame
@@ -154,6 +157,7 @@ function pane(p){if(els[p])return els[p];const d=document.createElement('div');d
  stage.appendChild(d);return els[p]=d}
 /* a pane once made stays (hidden when not shown), so switching keeps what the visitor did in it */
 function lay(){const on=[VIEW,...(ROUND?['round']:[])];for(const p of on)pane(p);for(const p of ['lab','app','round'])if(els[p])els[p].hidden=!on.includes(p);   /* never moved in the DOM: a moved iframe reloads */
+ document.body.classList.toggle('v-lab',VIEW==='lab');document.body.classList.toggle('v-round',ROUND);
  document.querySelectorAll('#top [data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===VIEW)));
  document.querySelectorAll('#bar [data-pane]').forEach(b=>b.setAttribute('aria-pressed',String(ROUND)));fit()}
 /* scale the phone and the round player to the window height (the lab pane fills the rest) */

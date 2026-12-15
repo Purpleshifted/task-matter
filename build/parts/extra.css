@@ -613,8 +613,20 @@ html.tm-expo .control-panel .suggest-button{background:#f3eefb}
 html.tm-expo .control-panel .appearance-swatch{border-style:solid;border-color:#00000014}
 /* 2026-12-15 (Hesse): in exhibition mode only the right panel keeps its light background; around the stage the page is the exhibition's
    own dark (#16161a, as /expo), and the workspace spans the whole width so the panel sits at the right edge. */
-html.tm-expo,html.tm-expo body,html.tm-expo .workspace,html.tm-expo .visual-column,html.tm-expo .stage-dock{background:#16161a!important}
+html.tm-expo,html.tm-expo body{background:#16161a!important}
+html.tm-expo .workspace,html.tm-expo .visual-column,html.tm-expo .stage-dock{background:transparent!important}
 html.tm-expo .workspace{max-width:none!important;border-right:0}
 html.tm-expo .records{background:#ffffff0a;border-color:transparent;color:#e9e8ee}
 html.tm-expo .records-head p,html.tm-expo .records-grid:empty::after{color:#8d8b98}
 html.tm-expo .record button.rec-open{background:#ffffff10;border-color:transparent;color:#e9e8ee}
+/* 2026-12-15 22:14 KST (Hesse): the dark stage IS the page: it fills the whole window, and the right panel floats over it as a tall
+   card of its own (not a strip of the window). Records are not shown (nothing of the left column is left to scroll to). */
+@media(min-width:681px){
+ html.tm-expo .visual-column .stage-dock .stage{position:fixed!important;inset:0;height:auto!important;min-height:0;border-radius:0;z-index:0;margin:0}
+ html.tm-expo .visual-column .stage-dock{position:static}
+ html.tm-expo .visual-column{overflow:hidden}
+ html.tm-expo .records{display:none!important}
+ html.tm-expo .workspace .control-panel{position:fixed;top:16px;right:16px;bottom:16px;width:380px;height:auto;min-height:0!important;z-index:5;border-radius:22px;
+  border:0;box-shadow:0 30px 80px -24px #000c,0 0 0 1px #ffffff12;overflow-y:auto;overscroll-behavior:contain}
+ html.tm-expo .workspace .control-panel .flow-steps{margin:0 -25px 18px;padding:24px 25px 8px}   /* the pinned bar covers the card's full width */
+}
