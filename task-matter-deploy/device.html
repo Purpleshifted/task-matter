@@ -956,14 +956,14 @@ let LV=null,LV0=null,liveReq=null,liveKey='',livePx=0,liveOn=false,liveT=0;
    background is there, the player steps down and looks again. 1 = no room light (environment, or the even room colour standing in for it on VC4), 2 = also no iridescence, sheen or
    clearcoat, 3 = also no transmission. The step stays for this browser session and goes in the drawing report (probe, events). */
 /* the saved step carries the room light's version (webgl1.js TMFakeEnv): a step saved before a deploy would keep the new light off (12-16) */
-const VC4K='tm-vc4-step-sh2';
-const VC4={step:Math.min(3,+(()=>{try{return sessionStorage.getItem(VC4K)}catch(e){return 0}})()||0),due:[],k:'',lit:null};
+const VC4K='tm-vc4-step-sh3';
+const VC4={step:Math.min(5,+(()=>{try{return sessionStorage.getItem(VC4K)}catch(e){return 0}})()||0),due:[],k:'',lit:null};
 window.TMVC4={state:VC4,live:()=>LV0}; /* for the VC4 checks in tests and the console */
 function vc4Fix(R){if(!VC4.step)return;if(R.scene.environment)R.scene.environment=null;
- /* step 1 also takes out the even room colour that stands in for the environment on VC4 (webgl1.js TMFakeEnv): recompile once */
- if(!window.TM_FAKE_OFF&&window.TMFakeEnv){window.TM_FAKE_OFF=1;R.scene.traverse(o=>{for(const m of o.material?[].concat(o.material):[])if(m)m.needsUpdate=true})}
- if(VC4.step<2)return;R.scene.traverse(o=>{const ms=o.material?[].concat(o.material):[];for(const m of ms){if(!m||!m.isMeshPhysicalMaterial)continue;
-  if(m.iridescence>0)m.iridescence=0;if(m.sheen>0)m.sheen=0;if(m.clearcoat>0)m.clearcoat=0;if(VC4.step>2&&m.transmission>0)m.transmission=0}})}
+ /* steps 1-3 walk the stand-in room light down (webgl1.js TMFakeEnv levels: spots, nine numbers, even colour, none): recompile once per level */
+ const lv=Math.min(3,VC4.step);if(window.TMFakeEnv&&(+window.TM_FAKE_LEVEL||0)!==lv){window.TM_FAKE_LEVEL=lv;R.scene.traverse(o=>{for(const m of o.material?[].concat(o.material):[])if(m)m.needsUpdate=true})}
+ if(VC4.step<4)return;R.scene.traverse(o=>{const ms=o.material?[].concat(o.material):[];for(const m of ms){if(!m||!m.isMeshPhysicalMaterial)continue;
+  if(m.iridescence>0)m.iridescence=0;if(m.sheen>0)m.sheen=0;if(m.clearcoat>0)m.clearcoat=0;if(VC4.step>4&&m.transmission>0)m.transmission=0}})}
 function vc4Watch(k){if(k===VC4.k)return;VC4.k=k;const t=performance.now();VC4.due=[t+1500,t+5000]}
 function vc4Probe(ctx,view,R){const t=performance.now();if(!VC4.due.length||t<VC4.due[0])return;VC4.due.shift();
  try{const w=view.width,h=view.height;if(w<16||h<16)return;const d=ctx.getImageData(0,0,w,h).data,r0=d[0],g0=d[1],b0=d[2];let n=0,all=0;
@@ -974,7 +974,7 @@ function vc4Probe(ctx,view,R){const t=performance.now();if(!VC4.due.length||t<VC
   VC4.lit=Math.round(1e4*n/all)/1e4;TMD.probe={lit:VC4.lit,row,step:VC4.step,px:R.renderer.getContext().drawingBufferWidth};TMD.dirty=true;
   /* a 96 px picture of what the round screen shows, so the report can be held against the lab picture of the same task */
   try{const tc=document.createElement('canvas');tc.width=tc.height=96;tc.getContext('2d').drawImage(view,0,0,96,96);TMD.probe.img=tc.toDataURL('image/jpeg',.75)}catch(e){}
-  if(VC4.lit<.003&&VC4.step<3){VC4.step++;try{sessionStorage.setItem(VC4K,VC4.step)}catch(e){}
+  if(VC4.lit<.003&&VC4.step<5){VC4.step++;try{sessionStorage.setItem(VC4K,VC4.step)}catch(e){}
    TMD.push('blank','nothing drawn but the background; VC4 step '+VC4.step);VC4.due=[t+2500,t+6000];LV&&LV.render&&LV.render()}}catch(e){}}
 function liveR(){
  if(LV!==null)return LV;
