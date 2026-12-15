@@ -715,6 +715,11 @@ html.tm-expo #look-card,html.tm-expo .stage-intro p,html.tm-expo .stage-meta,htm
 html.tm-expo .control-panel h2 small,html.tm-expo .control-panel h3 small,html.tm-expo .section-lede,html.tm-expo .axis-shape-head small,html.tm-expo #material-hint,html.tm-expo #colour-why,
 html.tm-expo .pattern-note,html.tm-expo .panel-note,html.tm-expo .rules-panel,html.tm-expo #record-count,html.tm-expo .examples-heading span,html.tm-expo .appearance-panel > div > p,html.tm-expo .lab-intro,html.tm-expo .visual-footer{display:none!important}
 @media(min-width:681px){html.tm-expo .workspace{height:100dvh}html.tm-expo .control-panel{min-height:100dvh}}
+/* 2026-12-15 (Hesse): in exhibition mode the dark stage has no tools under the blob (Drag to turn, Breathing, Look inside, Reset view) and
+   no family / Jev chip under it; the stage takes the height instead (the caption with the task's name stays under it). Dragging and the
+   arrow keys still turn the blob, and breathing stays on. */
+html.tm-expo .stage-bottom,html.tm-expo #family-chip{display:none!important}
+@media(min-width:681px){html.tm-expo .visual-column .stage-dock .stage{height:calc(100dvh - 96px);min-height:320px}}
 
 </style>
 <!-- Bundled dependency: Three.js 0.187.0
