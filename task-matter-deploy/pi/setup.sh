@@ -17,6 +17,7 @@
 #   tm-kiosk --off             stop it and take it out of the autostart (tm-kiosk --on puts it back)
 #   TM_HOST=https://<preview>.vercel.app tm-kiosk --set CODE   use another deployment
 #   TM_GPU=hardware tm-kiosk --restart                      test the native GPU for this launch
+#   tm-kiosk --gpu hardware    keep the native GPU (VC4) from now on (tm-kiosk --gpu swiftshader goes back to CPU drawing)
 # Options for this script: --dsi0 (the panel is on the Pi 5's other display port), --no-reboot.
 set -euo pipefail
 
@@ -74,7 +75,12 @@ cat > "$HOME/.local/bin/tm-kiosk" <<'KIOSK'
 # Task Matter round player: Chromium full screen on /play, opened again if it closes. See /pi on the site.
 CONF="$HOME/.config/task-matter"
 host() { [ -n "${TM_HOST:-}" ] && echo "$TM_HOST" || cat "$CONF/host" 2>/dev/null || echo https://task-matter-psi.vercel.app; }
-stop() { pkill -f -- "--user-data-dir=$CONF/chromium" 2>/dev/null || true; pkill -f "tm-kiosk --run" 2>/dev/null || true; }
+# stop the running loop first, however it was started (the desktop autostart runs plain "tm-kiosk", --restart runs "tm-kiosk --run"),
+# then its Chromium; otherwise the old loop opens Chromium again with its old flags and keeps the lock
+stop() {
+  for p in $(pgrep -f -- '/tm-kiosk( --run)?$' || true); do [ "$p" = "$$" ] || kill "$p" 2>/dev/null || true; done
+  pkill -f -- "--user-data-dir=$CONF/chromium" 2>/dev/null || true
+}
 start() { nohup "$0" --run >/dev/null 2>&1 & }
 case "${1:-}" in
   --set)
@@ -84,17 +90,22 @@ case "${1:-}" in
   --off) touch "$CONF/off"; stop; echo "player off (tm-kiosk --on to bring it back)"; exit 0 ;;
   --on) rm -f "$CONF/off"; start; echo "player on"; exit 0 ;;
   --url) c=$(cat "$CONF/code" 2>/dev/null); echo "$(host)/play?gl1=1${c:+&k=$c}"; exit 0 ;;
+  --gpu)
+    [[ "${2:-}" =~ ^(hardware|swiftshader)$ ]] || { echo "usage: tm-kiosk --gpu hardware|swiftshader" >&2; exit 2; }
+    echo "$2" > "$CONF/gpu"; stop; sleep 1; [ -f "$CONF/off" ] || start; echo "drawing with: $2"; exit 0 ;;
   --run|"") ;;
-  *) echo "usage: tm-kiosk [--set CODE | --restart | --off | --on | --url]" >&2; exit 2 ;;
+  *) echo "usage: tm-kiosk [--set CODE | --gpu hardware|swiftshader | --restart | --off | --on | --url]" >&2; exit 2 ;;
 esac
 [ -f "$CONF/off" ] && exit 0
-exec 9>"${XDG_RUNTIME_DIR:-/tmp}/tm-kiosk.lock"; flock -n 9 || exit 0
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/tm-kiosk.lock"; flock -w 6 9 || exit 0
 B=$(command -v chromium || command -v chromium-browser || true)
 [ -n "$B" ] || { echo "Chromium is not installed: sudo apt install chromium" >&2; exit 1; }
 # after a GPU crash Chromium refuses WebGL to the site until it restarts ("WebGL 1 context unavailable" in the player's report);
 # these two let it start the GPU process again and keep WebGL allowed, so a reload of the page brings the player back
 GPU_FLAGS=(--disable-gpu-process-crash-limit --disable-domain-blocking-for-3d-apis)
-if [ "${TM_GPU:-swiftshader}" != hardware ]; then
+# TM_GPU for one launch, else what tm-kiosk --gpu kept, else SwiftShader (CPU)
+GPU="${TM_GPU:-$(cat "$CONF/gpu" 2>/dev/null || echo swiftshader)}"
+if [ "$GPU" != hardware ]; then
   GPU_FLAGS+=(--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader)
 fi
 # wait for the network (up to a minute) so the first page is not an error page
@@ -105,7 +116,7 @@ while [ ! -f "$CONF/off" ]; do
     --password-store=basic --overscroll-history-navigation=0 "${GPU_FLAGS[@]}" \
     --disable-pinch --disable-features=TranslateUI --check-for-update-interval=31536000 \
     --user-data-dir="$CONF/chromium" "$URL" >/dev/null 2>&1 9>&- || true
-  sleep 3
+  sleep 3 9>&-
 done
 KIOSK
 chmod +x "$HOME/.local/bin/tm-kiosk"

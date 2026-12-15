@@ -73,10 +73,13 @@ function tmUseDirectRendering(gl) {
 
 window.TMRoomEnvironment = function createRoomEnvironment(engine, renderer, RoomEnvironment) {
   const gl = renderer.getContext();
-  if (!gl.getExtension('EXT_color_buffer_half_float') ||
-      !gl.getExtension('OES_texture_half_float_linear')) return null;
+  const half = !!(gl.getExtension('EXT_color_buffer_half_float') &&
+      gl.getExtension('OES_texture_half_float_linear'));
   const room = new RoomEnvironment();
   const pmrem = new engine.PMREMGenerator(renderer);
+  // No half-float targets (VC4): build the room light in 8-bit targets (1009 = UnsignedByteType). Bright spots clip at 1,
+  // but the materials keep their reflections and colour instead of going dark without an environment.
+  if (!half) pmrem.tmType = 1009;
   try {
     return pmrem.fromScene(room, .04);
   } finally {

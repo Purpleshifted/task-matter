@@ -1354,8 +1354,12 @@ const standalonePlayer=()=>PLAY&&!LK;
 if(PLAY&&LK&&location.protocol!=='file:'&&QS.get('diag')!=='0'){
  const dGpu=()=>{try{const gl=LV0&&LV0.renderer&&LV0.renderer.getContext();if(!gl||gl.isContextLost())return TMD.gpu;const x=gl.getExtension('WEBGL_debug_renderer_info');
    return TMD.gpu=String(gl.getParameter(x?x.UNMASKED_RENDERER_WEBGL:gl.RENDERER)).slice(0,160)}catch(e){return TMD.gpu}};
+ /* which of the extensions the Pi build leans on this GPU offers, and whether the room light (environment) could be made */
+ const dExt=()=>{try{const gl=LV0&&LV0.renderer&&LV0.renderer.getContext();if(!gl||gl.isContextLost())return null;const h=n=>gl.getSupportedExtensions().includes(n)?1:0;
+   return {cbhf:h('EXT_color_buffer_half_float'),thf:h('OES_texture_half_float'),thfl:h('OES_texture_half_float_linear'),der:h('OES_standard_derivatives'),
+    vao:h('OES_vertex_array_object'),u32:h('OES_element_index_uint'),tex:gl.getParameter(gl.MAX_TEXTURE_SIZE),env:!!(LV0.scene&&LV0.scene.environment)}}catch(e){return null}};
  const dSend=()=>{const fps=TMD.ms?Math.round(1e4*TMD.n/TMD.ms)/10:0;TMD.n=TMD.ms=0;TMD.dirty=false;TMD.last=Date.now();
-  lnkApi('POST',{diag:{at:Date.now(),ua:navigator.userAgent.slice(0,200),gpu:dGpu(),pi:!!window.TM_PI,lite:litePlayer,vc4:!!(LV0&&LV0.vc4),direct:!!(LV0&&LV0.direct),
+  lnkApi('POST',{diag:{at:Date.now(),ua:navigator.userAgent.slice(0,200),gpu:dGpu(),ext:dExt(),pi:!!window.TM_PI,lite:litePlayer,vc4:!!(LV0&&LV0.vc4),direct:!!(LV0&&LV0.direct),
    lost:!!(LV0&&LV0.lost),off:LV===false,px:liveC&&liveC.width||0,q:LV0&&LV0.quality||0,fps,scr:S.scr,task:TMD.task(),up:Math.round(performance.now()/1e3),
    mem:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null,ev:TMD.ev}})};
  setTimeout(dSend,15e3);setInterval(()=>{if(TMD.dirty||Date.now()-TMD.last>3e5)dSend()},15e3)}

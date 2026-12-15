@@ -35,6 +35,18 @@ for n, s in enumerate(json.loads(read(HERE / 'swaps.json'))):
         sys.exit(f"Pi swap {n} ({s['file']}) matches {k} times now: {s['old'][:90]!r}")
     core = core.replace(s['old'], s['new'])
 
+# main's own fixes on top of jinpark's swaps (each must match once).
+# VC4 glass: the lab keeps the body's own lit colour where little shows through (a dark stage), so frost and other cloudy
+# bodies stay light; the VC4 shortcut only kept 5 % of it and frost went dark green on the Pi. Same rule as TM_TRANSMISSION.
+for old, new in [
+    ('  glass+=totalDiffuse*(1.0-uClear)*.05+tint*uGel*rim;',
+     '  float behind=dot(inside,vec3(.2126,.7152,.0722));\n'
+     '  glass+=totalDiffuse*(.05*(1.0-uClear)+.9*max(0.0,1.0-uClear*1.25)*(1.0-smoothstep(.04,.45,behind)))+tint*uGel*rim;'),
+]:
+    if core.count(old) != 1:
+        sys.exit(f'Pi fix matches {core.count(old)} times now: {old[:90]!r}')
+    core = core.replace(old, new)
+
 engine = read(HERE / 'three-r160.min.js')
 
 
@@ -58,6 +70,11 @@ engine = eswap(engine, 'r.length>0&&Kt(r,e,n),s.length>0&&Kt(s,e,n)',
 # so it can match the canvas.
 engine = eswap(engine, 'rt.setSize(he(at.x),he(at.y))',
     'S.tmEnclosed?rt.setSize(Math.min(384,at.x),Math.min(384,at.y)):rt.setSize(he(at.x),he(at.y))')
+
+# Without half-float render targets TMRoomEnvironment asks the PMREM for 8-bit targets (pmrem.tmType = UnsignedByteType) instead
+# of dropping the environment, which left every lab material darker on the Pi than in the lab.
+engine = eswap(engine, 'generateMipmaps:!1,type:V,format:j,colorSpace:Ht,depthBuffer:!1}',
+    'generateMipmaps:!1,type:this.tmType||V,format:j,colorSpace:Ht,depthBuffer:!1}')
 
 out = (f"/*!\n{read(HERE / 'three-LICENSE')}\n*/\n" + engine
        + '\n(()=>{\n' + read(HERE / 'webgl1.js') + core)
