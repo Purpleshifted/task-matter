@@ -76,7 +76,10 @@ window.TMRoomEnvironment = function createRoomEnvironment(engine, renderer, Room
   // The Pi's VC4 accepts the room-light shaders and then draws nothing at all (checked on Hesse's Pi 2026-12-16: background only,
   // tasks back once the environment was off). It gets no environment, as in jinpark's build.
   const info = gl.getExtension('WEBGL_debug_renderer_info');
-  if (/\bVC4\b/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))) return null;
+  if (/\bVC4\b/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))) {
+    window.TM_ENV_FAKE = [0.9, 0.9];
+    return null;
+  }
   const half = !!(gl.getExtension('EXT_color_buffer_half_float') &&
       gl.getExtension('OES_texture_half_float_linear'));
   const room = new RoomEnvironment();
@@ -90,4 +93,23 @@ window.TMRoomEnvironment = function createRoomEnvironment(engine, renderer, Room
     room.dispose();
     pmrem.dispose();
   }
+};
+
+// Without an environment (VC4) the lab materials lose the room's light and go dark and over-saturated. The physical shader
+// already has the indirect-light terms; this fills them with one even room colour (diffuse d, reflections s), which costs no
+// texture and no extra function. Tuned on the 20 example tasks against the lab picture. window.TM_FAKE = [d, s] overrides it
+// for tuning; the VC4 self-check on /play sets window.TM_FAKE_OFF at step 1 and the materials compile again without it.
+window.TMFakeEnv = function fakeEnv(key) {
+  const v = window.TM_FAKE || window.TM_ENV_FAKE;
+  if (!v || window.TM_FAKE_OFF) return '';
+  const d = (+v[0]).toFixed(3), s = (+v[1]).toFixed(3);
+  if (key) return '-fe' + d + ',' + s;
+  return `iblIrradiance += PI * vec3(${d});
+#if defined( RE_IndirectSpecular )
+radiance += vec3(${s});
+#ifdef USE_CLEARCOAT
+clearcoatRadiance += vec3(${s});
+#endif
+#endif
+`;
 };
