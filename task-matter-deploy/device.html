@@ -1131,7 +1131,7 @@ function showTaskFrame(item){
 }
 function prepareTask(){
  if(prepareFailed||!LV.vc4||LV.direct||liveC===LV.canvas||STILL||LOOK!=='lab'||
-    !standalonePlayer()||!TASKS.length||!window.OffscreenCanvas||!window.Worker)return;
+    !(standalonePlayer()||demoIdle())||!TASKS.length||!window.OffscreenCanvas||!window.Worker)return;
  const task=TASKS[((S.demoI|0)+1)%TASKS.length];
  const icon=iconOf(task),key=JSON.stringify([task.id,icon,TH.live]);
  if(prepared?.key===key&&prepared.task===task&&!prepared.active)return;
@@ -1808,7 +1808,10 @@ if(!LK&&!PLAY){LK=lkMake();try{localStorage.setItem(LKK,LK)}catch(e){}}
 const standalonePlayer=()=>PLAY&&!LK;
 async function lnkApi(method,body){if(!LK||location.protocol==='file:')return null;
  try{const r=await fetch(method==='GET'?'/api/link?k='+LK:'/api/link',{method,headers:{'content-type':'application/json'},body:body?JSON.stringify({k:LK,...body}):undefined,cache:'no-store'});LKERR=!r.ok;return r.ok?await r.json():null}catch(e){LKERR=true;return null}}
-const demoOn=()=>standalonePlayer()||QS.get('demo')==='1'||!!(LCFG&&LCFG.demo);
+/* the player with a link code but no task from the app yet (or the app's last task already answered) plays the sample tasks too,
+   so an exhibition Pi is never empty while it waits for the laptop (Hesse 2026-12-15); a task the app sends is newer and wins */
+const demoIdle=()=>PLAY&&!!LK&&!(NLNK&&NLNK.task&&NLNK.task.id!=null&&!same(S.ldone,NLNK.task));
+const demoOn=()=>standalonePlayer()||demoIdle()||QS.get('demo')==='1'||!!(LCFG&&LCFG.demo);
 const demoSpeed=()=>Math.max(1,+QS.get('speed')||(LCFG&&+LCFG.speed)||60);
 /* asks the link every 3 s while something is going on, every 8 s when nothing has changed for five minutes */
 async function lnkFetch(){clearTimeout(LKT);if(!LK)return;if(LK&&document.visibilityState==='visible'){const j=await lnkApi('GET');
