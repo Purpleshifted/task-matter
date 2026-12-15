@@ -444,10 +444,20 @@ function img(t,size){const o=iconOf(t),k=JSON.stringify(o)+'|'+size;if(IMG.has(k
 
 /* ---------- live blob: the one big blob in the middle is drawn every frame, so its inside sways and only the blob beats ---------- */
 const litePlayer=new URLSearchParams(location.search).get('pi')==='1';
+/* the player's own drawing report (Hesse 2026-12-15: so Claude can check the Pi and fix it without someone reading the screen).
+   Collected here, sent with the link code further down (/api/link diag): GPU, core and mode, frame rate, and the last 20 errors,
+   each with the screen and the kind of task on it (unit shape, count, material; never the task's name). ?diag=0 sends nothing. */
+const TMD={ev:[],n:0,ms:0,gpu:'',dirty:false,last:0,
+ task(){try{const r=lwRec();if(!r)return null;const D=r.draw&&r.draw.lab||{},g=D.geo||{},a=D.appearance||{};
+  return {id:String(r.id).slice(0,30),axis:r.axis,prim:g.prim,count:g.count,arrange:g.arrange,mat:a.material,core:a.core,state:r.state}}catch(e){return null}},
+ push(kind,msg){let scr='';try{scr=S.scr}catch(e){}this.ev.push({t:Date.now(),k:kind,m:String(msg||'').slice(0,300),scr,task:this.task()});if(this.ev.length>20)this.ev.shift();this.dirty=true}};
+addEventListener('error',e=>TMD.push('error',(e.message||'')+' @'+String(e.filename||'').split('/').pop()+':'+(e.lineno||0)));
+addEventListener('unhandledrejection',e=>TMD.push('reject',e.reason&&e.reason.message||e.reason));
 let liveC=document.getElementById('live');const STILL=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function liveGraphicsStatus(message){
  let status=document.getElementById('live-graphics-status');
  if(!message){status?.remove();return}
+ TMD.push('status',message);
  if(!status){
   status=document.createElement('output');status.id='live-graphics-status';
   status.style.cssText='position:fixed;z-index:1000;top:42%;left:15%;width:70%;padding:10px;text-align:center;color:white;background:#202638;font:14px monospace;overflow-wrap:anywhere';
@@ -481,7 +491,7 @@ function liveR(){
   LV=LV0=new window.MatterRenderer(liveC,{
    antialias:false,deviceProfile:true,alphaCanvas:!litePlayer,
    lightweight:litePlayer,
-   onError:e=>{console.warn('live blob lost',e);if(!LV0?.shaderFailure)liveGraphicsStatus(e.message);LV=false;liveOn=false;render()},
+   onError:e=>{console.warn('live blob lost',e);TMD.push('lost',e&&e.message);if(!LV0?.shaderFailure)liveGraphicsStatus(e.message);LV=false;liveOn=false;render()},
    onRestored:()=>{if(!LV0)return;liveGraphicsStatus('');LV=LV0;liveKey='';liveOn=false;render()},
   });
   monitorLiveRenderer(LV);
@@ -554,6 +564,7 @@ const LIVE_RENDER_SCALES=[1,.83,.67,.5,.375,.3];
 const showStats=new URLSearchParams(location.search).has('stats');
 let statsBox,frameCount=0,elapsed=0;
 function recordFrame(ms){
+ TMD.ms+=ms;TMD.n++;
  if(!showStats)return;
  elapsed+=ms;frameCount++;
  if(elapsed<1000)return;
@@ -1339,6 +1350,15 @@ let LK=LKRX.test(QS.get('k')||'')?QS.get('k'):lkLocal(),LCFG=null,LKSIG='',LKCHG
 if(LK&&QS.get('k')===LK){try{localStorage.setItem(LKK,LK)}catch(e){}}
 if(!LK&&!PLAY){LK=lkMake();try{localStorage.setItem(LKK,LK)}catch(e){}}
 const standalonePlayer=()=>PLAY&&!LK;
+/* sends the drawing report (TMD above) 15 s after opening, then whenever something went wrong (at most every 15 s) and every 5 minutes */
+if(PLAY&&LK&&location.protocol!=='file:'&&QS.get('diag')!=='0'){
+ const dGpu=()=>{try{const gl=LV0&&LV0.renderer&&LV0.renderer.getContext();if(!gl||gl.isContextLost())return TMD.gpu;const x=gl.getExtension('WEBGL_debug_renderer_info');
+   return TMD.gpu=String(gl.getParameter(x?x.UNMASKED_RENDERER_WEBGL:gl.RENDERER)).slice(0,160)}catch(e){return TMD.gpu}};
+ const dSend=()=>{const fps=TMD.ms?Math.round(1e4*TMD.n/TMD.ms)/10:0;TMD.n=TMD.ms=0;TMD.dirty=false;TMD.last=Date.now();
+  lnkApi('POST',{diag:{at:Date.now(),ua:navigator.userAgent.slice(0,200),gpu:dGpu(),pi:!!window.TM_PI,lite:litePlayer,vc4:!!(LV0&&LV0.vc4),direct:!!(LV0&&LV0.direct),
+   lost:!!(LV0&&LV0.lost),off:LV===false,px:liveC&&liveC.width||0,q:LV0&&LV0.quality||0,fps,scr:S.scr,task:TMD.task(),up:Math.round(performance.now()/1e3),
+   mem:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null,ev:TMD.ev}})};
+ setTimeout(dSend,15e3);setInterval(()=>{if(TMD.dirty||Date.now()-TMD.last>3e5)dSend()},15e3)}
 async function lnkApi(method,body){if(!LK||location.protocol==='file:')return null;
  try{const r=await fetch(method==='GET'?'/api/link?k='+LK:'/api/link',{method,headers:{'content-type':'application/json'},body:body?JSON.stringify({k:LK,...body}):undefined,cache:'no-store'});LKERR=!r.ok;return r.ok?await r.json():null}catch(e){LKERR=true;return null}}
 const demoOn=()=>standalonePlayer()||QS.get('demo')==='1'||!!(LCFG&&LCFG.demo);
