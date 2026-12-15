@@ -91,9 +91,11 @@ esac
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/tm-kiosk.lock"; flock -n 9 || exit 0
 B=$(command -v chromium || command -v chromium-browser || true)
 [ -n "$B" ] || { echo "Chromium is not installed: sudo apt install chromium" >&2; exit 1; }
-GPU_FLAGS=()
+# after a GPU crash Chromium refuses WebGL to the site until it restarts ("WebGL 1 context unavailable" in the player's report);
+# these two let it start the GPU process again and keep WebGL allowed, so a reload of the page brings the player back
+GPU_FLAGS=(--disable-gpu-process-crash-limit --disable-domain-blocking-for-3d-apis)
 if [ "${TM_GPU:-swiftshader}" != hardware ]; then
-  GPU_FLAGS=(--use-gl=angle --use-angle=swiftshader)
+  GPU_FLAGS+=(--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader)
 fi
 # wait for the network (up to a minute) so the first page is not an error page
 for _ in $(seq 30); do getent hosts "$(host | sed -E 's#^https?://([^/]+).*#\1#')" >/dev/null && break; sleep 2; done
